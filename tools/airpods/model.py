@@ -12,6 +12,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 from pxr import Usd, UsdGeom, UsdShade
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
 
 SRC, OUT = Path(sys.argv[1]), Path(sys.argv[2])
@@ -48,7 +50,7 @@ def read(p):
 MESH = [read(p) for p in stage.Traverse() if p.IsA(UsdGeom.Mesh)]
 
 # ---------- 재질 ----------
-PARTS = ['shell', 'inner', 'tip', 'nozzle', 'weave', 'lens', 'chrome', 'letter', 'press', 'hinge', 'brass', 'loop', 'port', 'dark', 'speaker']
+PARTS = ['shell', 'inner', 'tip', 'nozzle', 'weave', 'lens', 'chrome', 'letter', 'press', 'hinge', 'brass', 'loop', 'port', 'speaker']
 BUD = dict(Wwrj='shell', Hsvh='tip', uxJO='nozzle', vdKo='weave', qUpS='lens', wlGB='chrome', BExw='letter', BCEM='press', FesG='dark')
 CASE = dict(Pbyp='shell', HhSK='inner', XZac='inner', lLRB='shell', etXD='inner', OGZC='hinge', maKU='hinge', nnrN='hinge', advr='brass', BiFb='loop',
             DkuO='led', ITTM='speaker', BXmm='dark', scFG='dark', VZSJ='dark', KTcv='dark')
@@ -82,6 +84,7 @@ def rim(P):
 
 GROUP = dict(body=[], lid=[], bud=[], left=[], right=[])
 for m in MESH:
+    if BUD.get(m['mat']) == 'dark' and ('BLvf' in m['path'] or 'bqtv' in m['path']) or CASE.get(m['id']) == 'dark': continue     # 겉면 바로 밑의 검은 안감: 밖에서는 보이지 않습니다
     P, N, uv, left, right = m['P'], m['N'], m['U'], 'BLvf' in m['path'], 'bqtv' in m['path']
     if left or right:
         part = BUD[m['mat']]; node = 'bud'
@@ -100,21 +103,48 @@ for m in MESH:
     shade = np.ones(len(P)); st = np.stack([uv[:, 0], 1 - uv[:, 1]], 1)
     if part == 'weave': shade = np.clip(rim(P) / .55, 0, 1); st = uv * 10.75               # 그림 좌표를 mm로: 그물은 셰이더에서 짭니다
     elif part == 'speaker': st = (uv - .5) * 1.38
-    elif part in ('dark', 'letter'): st = np.tile(WHITE[kind], (len(P), 1))
+    elif part == 'letter': st = np.tile(WHITE[kind], (len(P), 1))
     elif part == 'port': shade = ao('snhp', uv); st = np.tile(WHITE[kind], (len(P), 1))
     GROUP[node].append(dict(P=P, N=N, U=st, X=np.stack([np.full(len(P), PARTS.index(part), 'f8'), shade], 1), name=part, id=m['id'], mat=m['mat']))
 
 # ---------- 꼭짓점 묶기 ----------
 def weld(parts):
     P, N, U, X = (np.concatenate([p[k] for p in parts]) for k in 'PNUX')
-    t = cKDTree(P); near = t.query_pairs(3e-4, output_type='ndarray')                       # 조각의 이음매가 벌어지지 않게 붙입니다
-    root = np.arange(len(P)); np.minimum.at(root, near[:, 1], near[:, 0]) if len(near) else None
-    for _ in range(12): root = root[root]
-    P = P[root]
+    near = cKDTree(P).query_pairs(1.2e-3, output_type='ndarray')                            # 조각의 이음매가 벌어지지 않게, 이웃의 이웃까지 한 자리로 모읍니다
+    _, root = connected_components(coo_matrix((np.ones(len(near)), near.T), (len(P), len(P))), directed=False)
+    home = np.zeros((root.max() + 1, 3)); np.add.at(home, root, P); home /= np.bincount(root)[:, None]; print('  붙이며 옮긴 거리', np.abs(home[root] - P).max().round(5), 'cm')
+    P = home[root]
     key = np.concatenate([np.round(P * 1e5), np.round(N * 2000), np.round(U * 16384), np.round(X * 255)], 1).astype(np.int64)
     _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); I = inv.reshape(-1, 3)
     ok = (I[:, 0] != I[:, 1]) & (I[:, 1] != I[:, 2]) & (I[:, 0] != I[:, 2])
     return dict(P=P[first], N=N[first], U=U[first], X=X[first], I=I[ok].reshape(-1))
+
+def stitch(w, tol=1.5e-3):
+    """조각마다 면을 다르게 나눠 이음매에 생긴 머리카락 같은 틈을 꿰맵니다: 남의 모서리 위에 놓인 꼭짓점에서 그 모서리를 쪼갭니다"""
+    P, N, U, X, I = w['P'], w['N'], w['U'], w['X'], w['I'].reshape(-1, 3); done = 0
+    for _ in range(4):
+        _, at, pid = np.unique(np.round(P * 1e5).astype(np.int64), axis=0, return_index=True, return_inverse=True); pid = pid.reshape(-1); Q = P[at]
+        T = pid[I]; E = np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]); face, turn = np.tile(np.arange(len(T)), 3), np.repeat(np.arange(3), len(T))
+        _, inv, n = np.unique(np.sort(E, 1), axis=0, return_inverse=True, return_counts=True); lone = np.flatnonzero(n[inv.reshape(-1)] == 1)
+        ends = np.unique(E[lone]); tree = cKDTree(Q[ends]); A, B = Q[E[lone, 0]], Q[E[lone, 1]]; L = np.linalg.norm(B - A, axis=1)
+        cut = {}                                                                             # 면 -> (모서리, [(t, 꼭짓점)])
+        for k, near in enumerate(tree.query_ball_point((A + B) / 2, L / 2 + tol)):
+            f = face[lone[k]]
+            if f in cut or L[k] < tol: continue
+            v = ends[np.array(near, int)]; v = v[(v != E[lone[k], 0]) & (v != E[lone[k], 1])]
+            if not len(v): continue
+            t = ((Q[v] - A[k]) @ (B[k] - A[k])) / L[k] ** 2; off = np.linalg.norm(Q[v] - A[k] - t[:, None] * (B[k] - A[k]), axis=1)
+            ok = (off < tol) & (t * L[k] > tol) & ((1 - t) * L[k] > tol)
+            if ok.any(): o = np.argsort(t[ok]); cut[f] = (turn[lone[k]], t[ok][o], v[ok][o])
+        if not cut: break
+        done += sum(len(c[1]) for c in cut.values()); more = dict(P=[], N=[], U=[], X=[]); tri, base = [], len(P)
+        for f, (e, t, v) in cut.items():
+            a, b, c = I[f][e], I[f][(e + 1) % 3], I[f][(e + 2) % 3]; t = t[:, None]; chain = [a, *range(base, base + len(v)), b]; base += len(v)
+            m = N[a] * (1 - t) + N[b] * t; more['P'].append(Q[v]); more['N'].append(m / np.linalg.norm(m, axis=1, keepdims=True))
+            more['U'].append(U[a] * (1 - t) + U[b] * t); more['X'].append(X[a] * (1 - t) + X[b] * t); tri += [(chain[i], chain[i + 1], c) for i in range(len(chain) - 1)]
+        keep = np.ones(len(I), bool); keep[list(cut)] = False; I = np.concatenate([I[keep], np.array(tri)])
+        P, N, U, X = (np.concatenate([o, *more[k]]) for o, k in ((P, 'P'), (N, 'N'), (U, 'U'), (X, 'X')))
+    return dict(P=P, N=N, U=U, X=X, I=I.reshape(-1)), done, len(lone)
 
 # ---------- GLB ----------
 j = dict(asset=dict(version='2.0', generator='madapple'), scene=0, scenes=[dict(nodes=[])], nodes=[], meshes=[], accessors=[], bufferViews=[], buffers=[],
@@ -134,12 +164,12 @@ for k, (key, size, q) in enumerate([('SuTP', 1024, 84), ('JOvJ', 2048, 80)]):
     print('그늘 그림', key, round(len(b.getvalue()) / 1024), 'KB')
 total = 0
 for node, parts in GROUP.items():
-    w = weld(parts); total += len(w['I']) // 3
+    w, sewn, open_edges = stitch(weld(parts)); total += len(w['I']) // 3
     at = dict(POSITION=acc(w['P'].astype('f4'), 'VEC3', box=True), NORMAL=acc(w['N'].astype('f4'), 'VEC3'), TEXCOORD_0=acc(w['U'].astype('f4'), 'VEC2'), _PART=acc(w['X'].astype('f4'), 'VEC2'))
     j['meshes'].append(dict(name=node, primitives=[dict(attributes=at, indices=acc(w['I'].astype('u4'), 'SCALAR', 34963), material=1 if node in ('body', 'lid') else 0)]))
     n = dict(name=node, mesh=len(j['meshes']) - 1)
     j['nodes'].append(n); j['scenes'][0]['nodes'].append(len(j['nodes']) - 1)
-    print(f"{node:6s} {len(w['I'])//3:6d}면 {len(w['P']):6d}점 {w['P'].min(0).round(3)} {w['P'].max(0).round(3)}  " + ' '.join(sorted({p['name'] for p in parts})))
+    print(f"{node:6s} {len(w['I'])//3:6d}면 {len(w['P']):6d}점 {w['P'].min(0).round(3)} {w['P'].max(0).round(3)}  " + ' '.join(sorted({p['name'] for p in parts})), f' 꿰맨 자리 {sewn}, 남은 가장자리 {open_edges}')
 j['buffers'] = [dict(byteLength=len(data))]; j['extensionsUsed'] = ['EXT_texture_webp']
 for k, t in enumerate(j['textures']): t['extensions'] = dict(EXT_texture_webp=dict(source=t.pop('source')))
 js = json.dumps(j, separators=(',', ':')).encode(); js += b' ' * (-len(js) % 4); data.extend(b'\0' * (-len(data) % 4))

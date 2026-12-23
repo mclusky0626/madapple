@@ -98,25 +98,29 @@ export const LIGHT = /* glsl */`
 
 const vertex = /* glsl */`
   in vec2 _part;
-  out vec3 vW, vN, vO;
-  out vec2 vUv;
+  centroid out vec3 vW, vN, vO;     // 가는 삼각형에서 값이 면 밖까지 넘겨 재어지지 않게 합니다
+  centroid out vec2 vUv;
+  out vec2 vKnit;
   out float vShade;
   flat out int vPart;
+  uniform float uOpen;
   void main() {
     vec4 w = modelMatrix * vec4(position, 1.);
     vW = w.xyz;
     vN = mat3(modelMatrix) * normal;
     vO = position;
-    vUv = uv;
+    vUv = vKnit = uv;
     vPart = int(_part.x + .5);
     vShade = _part.y;
     gl_Position = projectionMatrix * viewMatrix * w;
+    if (uOpen <= 0. && (vPart == 1 || vPart == 9 || vPart == 10)) gl_Position = vec4(2., 2., 2., 1.); // 닫혀 있으면 속은 그리지 않습니다
   }`;
 
 const fragment = /* glsl */`
   precision highp float;
-  in vec3 vW, vN, vO;
-  in vec2 vUv;
+  centroid in vec3 vW, vN, vO;
+  centroid in vec2 vUv;
+  in vec2 vKnit;
   in float vShade;
   flat in int vPart;
   out vec4 color;
@@ -125,8 +129,8 @@ const fragment = /* glsl */`
   uniform int uSelf;             // 스스로는 빼고
   uniform float uOpen;           // 뚜껑이 열린 만큼 케이스 속이 밝아집니다
   uniform vec3 uLed;             // 상태 표시등
-  uniform float uFlip;
-  uniform float uClear;          // 1에서 0으로 가면 비칩니다
+  uniform sampler2D uFloor;      // 바닥의 색. 유광 표면에 비치고, 아래쪽 면을 물들입니다
+  uniform vec2 uFloorIs;         // 바닥의 크기와 비치는 정도
   ${LIGHT}
 
   /* 금속 그물. 실 두 방향이 하나씩 위아래로 엇갈립니다. p는 mm */
@@ -151,7 +155,16 @@ const fragment = /* glsl */`
     vec2 back = vec2(n.x + n.y, n.x - n.y) * .70711;
     return vec4(back, n.z, mix(smoothstep(-.2, .42, top), .62, far));
   }
-  float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
+  vec3 ground(vec2 q, float lod, vec3 other) {
+    vec2 uv = vec2(q.x, -q.y) / uFloorIs.x + .5, o = abs(uv - .5);
+    return mix(other, textureLod(uFloor, uv, lod).rgb, uFloorIs.y * smoothstep(.5, .36, max(o.x, o.y)));
+  }
+  vec3 around(vec3 d, float rough1) {
+    vec3 c = studio(d, rough1);
+    if (uFloorIs.y <= 0. || d.y > 0.) return c;
+    float t = max(vW.y, .05) / max(-d.y, .03);
+    return mix(c, ground(vW.xz + d.xz * t, log2(1. + (rough1 + .015) * t * 128. / uFloorIs.x * 1.6), c), smoothstep(0., .1 + rough1 * .5, -d.y));
+  }
 
   void main() {
     vec3 V = normalize(cameraPosition - vW);
@@ -165,12 +178,12 @@ const fragment = /* glsl */`
     if (vPart == 1) ao *= mix(.02, 1., uOpen);
     if (vPart == 2) { base = vec3(.9, .905, .915); coat = .5; gloss = .42; thin = 1.; }
     else if (vPart == 3) { base = vec3(.62, .625, .64); coat = .4; gloss = .3; }
-    else if (vPart == 4 || vPart == 14) {
+    else if (vPart == 4 || vPart == 13) {
       // 그림 좌표의 두 축을 화면에서 되짚어 그물의 결을 세웁니다
-      vec3 dx = dFdx(vW), dy = dFdy(vW); vec2 ux = dFdx(vUv), uy = dFdy(vUv);
+      vec3 dx = dFdx(vW), dy = dFdy(vW); vec2 ux = dFdx(vKnit), uy = dFdy(vKnit);
       vec3 a = dx * uy.y - dy * ux.y, b = dy * ux.x - dx * uy.x;
       float s = 1. / sqrt(max(max(dot(a, a), dot(b, b)), 1e-20)), hole;
-      vec4 w = weave(vUv, vPart == 4 ? .287 : .22, hole);
+      vec4 w = weave(vKnit, vPart == 4 ? .287 : .22, hole);
       N = normalize(a * s * w.x + b * s * w.y + N * w.z * 1.05);
       base = mix(vec3(.085, .088, .095), vec3(.0012), hole);
       metal = 1. - hole; rough = .36; coat = 0.;
@@ -183,7 +196,6 @@ const fragment = /* glsl */`
     else if (vPart == 9 || vPart == 11) { base = vec3(.71, .715, .73); metal = 1.; rough = .27; coat = 0.; }
     else if (vPart == 10) { base = vec3(.83, .66, .38); metal = 1.; rough = .3; coat = 0.; ao *= mix(.02, 1., uOpen); }
     else if (vPart == 12) { base = vec3(.42, .425, .44); metal = 1.; rough = .3; coat = 0.; ao = vShade * .8; }
-    else if (vPart == 13) { base = vec3(.002); coat = 0.; ao = .2; }
 
     /* 둘레의 덩어리가 가리는 하늘 */
     float block = 1.;
@@ -199,6 +211,7 @@ const fragment = /* glsl */`
     vec3 R = reflect(-V, N);
     float fres = pow(1. - nv, 5.);
     vec3 E = bath(N);
+    if (uFloorIs.y > 0.) E += (ground(vW.xz, 4.6, uEarth) - uEarth) * max(0., .5 - .5 * N.y) * .85;
     if (thin > 0.) {                                   // 실리콘은 빛이 반대편까지 배어 나옵니다
       E = mix(E, haze(), .42) + bath(-N) * .07 + .1 * haze() * pow(1. - nv, 2.);
       ao = mix(ao, 1., .22);
@@ -207,12 +220,12 @@ const fragment = /* glsl */`
     vec3 c = base * (1. - metal) * E * mix(ao, bleed, .45);
     if (metal > 0.) {
       vec3 f = base + (1. - base) * fres * (1. - rough);
-      c += f * studio(R, rough) * min(1., ao * 1.15) * metal;
+      c += f * around(R, rough) * min(1., ao * 1.15) * metal;
     }
     if (coat > 0.) {
       float so = clamp(pow(nv + ao, 1.3) - 1. + ao, 0., 1.);
       float f = coat * (.042 + .958 * fres * (1. - gloss * .7));
-      c = c * (1. - f) + studio(R, gloss) * f * so;
+      c = c * (1. - f) + around(R, gloss) * f * so;
     }
     if (vPart == 0 && uSelf == 9 && vO.z > 1. && abs(vO.y + .69) < .5) {   // 흰 플라스틱 밑에 숨은 표시등
       float d = length(vec2(vO.x, vO.y + .69)) / .058;
@@ -225,10 +238,11 @@ export async function loadPods() {
   const file = await glb('assets/airpods/airpods.glb');
   const get = (n) => file.scene.getObjectByName(n);
   const rig = new Rig();
-  const balls = Array.from({ length: 8 }, () => new T.Vector4());
-  const shared = { ...rig.uniforms, uBall: { value: balls }, uOpen: { value: 1 }, uLed: { value: new T.Vector3() }, uFlip: { value: 1 }, uClear: { value: 1 } };
+  const empty = () => Array.from({ length: 8 }, () => new T.Vector4(0, 0, 0, 0));
+  const [balls, cast] = [empty(), empty()];   // 서로에게, 그리고 바닥에 드리우는 그늘
+  const shared = { ...rig.uniforms, uBall: { value: balls }, uOpen: { value: 1 }, uLed: { value: new T.Vector3() }, uFloor: { value: null }, uFloorIs: { value: new T.Vector2(1, 0) } };
   const shade = (n) => { const t = get(n).material.aoMap; t.anisotropy = 8; return { value: t }; };
-  const skin = (map, self, side = T.FrontSide) => new T.ShaderMaterial({ glslVersion: '300 es', vertexShader: vertex, fragmentShader: fragment, side, uniforms: { ...shared, uShade: map, uSelf: { value: self } } });
+  const skin = (map, self) => new T.ShaderMaterial({ glslVersion: '300 es', vertexShader: vertex, fragmentShader: fragment, uniforms: { ...shared, uShade: map, uSelf: { value: self } } });
   const forms = {};
   for (const n of ['body', 'lid', 'bud', 'left', 'right']) forms[n] = unpack(get(n));
   const [budShade, caseShade] = [shade('bud'), shade('body')];
@@ -247,7 +261,7 @@ export async function loadPods() {
     const turn = new T.Group();            // 오른쪽은 왼쪽을 거울에 비춘 것입니다
     turn.scale.x = side;
     const s = side > 0 ? 0 : 1;
-    turn.add(new T.Mesh(forms.bud, skin(budShade, s, side > 0 ? T.FrontSide : T.FrontSide)), new T.Mesh(side > 0 ? forms.left : forms.right, skin(budShade, s)));
+    turn.add(new T.Mesh(forms.bud, skin(budShade, s)), new T.Mesh(side > 0 ? forms.left : forms.right, skin(budShade, s)));
     g.add(turn);
     return g;
   };
@@ -259,17 +273,18 @@ export async function loadPods() {
   const P = new T.Vector3();
   const LUMPS = [[-0.02, 0.36, -0.2, 0.86], [0.62, 0.1, 0.02, 0.6], [-0.33, -1.2, 0.1, 0.44]]; // 머리, 팁, 줄기
   return {
-    root, box, body, lid, left, right, rig, shared, balls,
+    root, box, body, lid, left, right, rig, shared, balls, cast,
     /** 케이스에 앉은 자리 */
     seat(side, out = new T.Vector3()) { return out.set(HEART[0] * side, HEART[1], HEART[2]).applyMatrix4(box.matrixWorld); },
     /** 뚜껑을 deg도로 엽니다 */
     open(deg) { lid.rotation.x = -deg * RAD; shared.uOpen.value = clamp((deg - 1) / 62); },
-    /** 자리가 정해진 뒤에: 서로 드리우는 그늘을 옮깁니다 */
-    update() {
+    /** 자리가 정해진 뒤에: 드리우는 그늘을 옮깁니다. free는 이어버드가 케이스 밖으로 나온 만큼 */
+    update(free = 1) {
       root.updateMatrixWorld(true);
       [left, right].forEach((b, s) => LUMPS.forEach(([x, y, z, r], k) => {
         P.set(s ? -x : x, y, z).applyMatrix4(b.matrixWorld);
         balls[s * 3 + k].set(P.x, P.y, P.z, b.visible ? r : 0);
+        cast[s * 3 + k].set(P.x, P.y, P.z, b.visible ? r * free : 0);
       }));
     },
   };
