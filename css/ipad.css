@@ -23,7 +23,7 @@
 .s-music { height: 210vh; }
 .s-music .pin.under { text-align: center; padding-top: calc(var(--nav) + 2.2vh); }
 .s-music .pin.over { margin-top: -100vh; }
-.music__words { font-size: clamp(44px, 8.1vw, 150px); white-space: nowrap; }
+.music__words { font-size: clamp(44px, min(8.1vw, 19.7vh - 64px), 150px); white-space: nowrap; }
 .music__words br { display: none; }
 .pin--two { justify-content: space-between; }
 .s-music .text { width: min(21vw, 280px); }

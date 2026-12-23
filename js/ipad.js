@@ -125,6 +125,7 @@ const ripples = [];
 let time = 0;
 const watch = new Watch();
 let still = 0;
+const CHROMIUM = !!navigator.userAgentData; // 움직이는 동안 흐림을 꺼 두어야 하는 쪽
 let scene = 'line';
 let snapped = [0, 0];
 let linger = 0;                          // 앱을 닫는 동안은 화면을 켜 둡니다
@@ -271,7 +272,7 @@ function frame(dt) {
   // 달라진 것이 없으면 그리지 않습니다
   const moved3 = watch.moved([v.x, v.y, v.z, v.ty, v.tz, v.sx, v.sy, pen, fold, kit, dim, glow, turned.v, dark, thud.v], set.pad.matrix.elements);
   still = moved3 ? 0 : still + dt;
-  stage.host.classList.toggle('is-moving', still < 0.12);
+  stage.host.classList.toggle('is-moving', CHROMIUM && still < 0.12);
   if (!moved3 && !grow && !down && !(aur > 0 && !calm) && !(keys > 0 && !calm)) return false;
   set.root.updateMatrixWorld(true);
   set.update();
@@ -394,10 +395,11 @@ addEventListener('keydown', (e) => {
   const field = e.target.matches && e.target.matches('input:not([type="range"]), textarea');
   const here = scene === 'music' || scene === 'num';
   if (here && !e.repeat) down(code === 'Lang1' ? 'CapsLock' : code);
+  if (here && field && code === 'Escape') e.target.blur();
   if (!here || field) return;
   const meta = e.metaKey || e.ctrlKey;
   if (code === 'Escape' && awake) {
-    if (scene === 'num' ? !numbers.key({ code }) : !(music.now && (music.closeNow(), true))) { setAwake(false); wake.focus({ preventScroll: true }); }
+    if (scene === 'num' ? !numbers.key({ code }) : !music.escape()) { setAwake(false); wake.focus({ preventScroll: true }); }
     e.preventDefault();
     return;
   }

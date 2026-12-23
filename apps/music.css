@@ -8,6 +8,7 @@
 /* ---------- 내용 ---------- */
 .mus__main { position: absolute; inset: 0; overflow: hidden auto; scrollbar-width: none; overscroll-behavior: contain; }
 .mus__main::-webkit-scrollbar, .mus .rail::-webkit-scrollbar { display: none; }
+.mus__main img { background-color: #e6e6ea; }
 .page { padding: 32px 0 130px; }
 .page[hidden] { display: none; }
 .page h1 { padding: 0 56px 0 calc(var(--side) + 34px); font-size: 34px; line-height: 44px; font-weight: 700; letter-spacing: -.03em; }
@@ -104,8 +105,11 @@
 .who .rail { clear: both; }
 .none { padding: 26px 56px 0 calc(var(--side) + 34px); color: #6e6e73; font-size: 17px; }
 .field { display: flex; align-items: center; gap: 10px; height: 46px; margin: 20px 56px 4px calc(var(--side) + 34px); padding: 0 14px; border-radius: 23px; background: #eeeeef; color: #6e6e73; }
+.field:focus-within { box-shadow: 0 0 0 3px rgba(0, 122, 255, .45); }
 .field svg { width: 22px; height: 22px; }
 .field input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: none; color: #000; font: inherit; font-size: 18px; outline: none; user-select: text; -webkit-user-select: text; -webkit-appearance: none; appearance: none; }
+.mus .field input:focus-visible { outline: 0; }
+.field input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; width: 20px; height: 20px; border-radius: 50%; background: #8e8e93; cursor: pointer; -webkit-mask: radial-gradient(circle, #000 9px, transparent 9.5px); mask: radial-gradient(circle, #000 9px, transparent 9.5px); }
 .found > h2 { margin-top: 24px; }
 
 /* 앨범 하나 */

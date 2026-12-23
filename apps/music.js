@@ -3,7 +3,7 @@
 
      왼쪽 사이드바 · 가운데 내용 · 떠 있는 재생 막대 · 지금 재생 중(감상 노트, 다음 곡)
    ===================================================================== */
-import { NOTES, TITLES, NAMES, ARTISTS, UPDATED, EPISODES } from './music-notes.js';
+import { NOTES, TITLES, NAMES, ARTISTS, UPDATED, EPISODES, COMPOSER } from './music-notes.js';
 
 const Kit = window.Kit;
 const { ALBUMS, TRACKS, LISTS, GENRES } = Kit.data;
@@ -195,8 +195,8 @@ export class PadMusic {
       const k = input.value.trim().toLowerCase();
       if (!k) { out.innerHTML = `<h2>둘러보기</h2><div class="tiles">${GENRES.map((g) => tile(g)).join('')}</div>`; return; }
       const hit = (...s) => s.some((v) => String(v).toLowerCase().includes(k));
-      const songs = ALL.filter((t) => hit(TITLES[t], TRACKS[t].title, TRACKS[t].artist, ARTISTS[TRACKS[t].artist], NAMES[TRACKS[t].album]));
-      const refs = [...Object.keys(ALBUMS).filter((a) => hit(NAMES[a], ALBUMS[a].title, ALBUMS[a].artist, ARTISTS[ALBUMS[a].artist])).map((a) => 'album:' + a), ...Object.keys(LISTS).filter((l) => hit(LISTS[l].title)).map((l) => 'list:' + l)];
+      const songs = ALL.filter((t) => hit(TITLES[t], TRACKS[t].title, TRACKS[t].artist, ARTISTS[TRACKS[t].artist], NAMES[TRACKS[t].album], COMPOSER[TRACKS[t].album] || ''));
+      const refs = [...Object.keys(ALBUMS).filter((a) => hit(NAMES[a], ALBUMS[a].title, ALBUMS[a].artist, ARTISTS[ALBUMS[a].artist], COMPOSER[a] || '')).map((a) => 'album:' + a), ...Object.keys(LISTS).filter((l) => hit(LISTS[l].title)).map((l) => 'list:' + l)];
       out.innerHTML = songs.length || refs.length ? `${refs.length ? `<h2>앨범과 플레이리스트</h2><div class="grid">${refs.map(cell).join('')}</div>` : ''}${songs.length ? `<h2>노래</h2>${table(songs, 'search')}` : ''}` : `<p class="none">‘${esc(input.value)}’에 맞는 음악이 없습니다. 작곡가 이름으로 찾아보세요.</p>`;
       this.mark();
     };
@@ -343,6 +343,7 @@ export class PadMusic {
     const m = this.menu;
     m.innerHTML = items.map(([i, a, t]) => `<button type="button" role="menuitem" data-do="${a}">${icon(i)}${t}</button>`).join('');
     m.dataset.id = id;
+    if (m.hidden) this._from = document.activeElement;
     m.hidden = false;
     m.style.left = `${clamp(x - 240, 16, 1376 - 266)}px`;
     m.style.top = `${clamp(y + 12, 40, 1032 - 230)}px`;
@@ -442,9 +443,17 @@ export class PadMusic {
     if (a === 'more') { const r = this.pad.local(e); this.popup(this.track, r[0], r[1] > 700 ? r[1] - 250 : r[1]); }
     if (a === 'airplay') this.audio.webkitShowPlaybackTargetPicker();
   }
+  /** esc: 열려 있는 것을 하나 닫습니다. 닫을 것이 없으면 false */
+  escape() {
+    if (!this.menu.hidden) { this.menu.hidden = true; if (this._from) this._from.focus({ preventScroll: true }); return true; }
+    if (this.now) { this.closeNow(); return true; }
+    return false;
+  }
   /** 자판에서 온 누름. 처리했으면 true */
   key(k) {
     if (k.typing) return false;
+    const way = { ArrowDown: 1, ArrowUp: -1 }[k.code];
+    if (way && !this.menu.hidden) { const b = [...this.menu.children]; b[(b.indexOf(document.activeElement) + way + b.length) % b.length].focus({ preventScroll: true }); return true; }
     const f = { Space: () => this.toggle(), F8: () => this.toggle(), F7: () => this.step(-1), F9: () => this.step(1), ArrowRight: () => this.step(1), ArrowLeft: () => this.step(-1), F4: () => { if (this.now) this.closeNow(); this.go('search'); } }[k.code];
     if (!f) return false;
     f();

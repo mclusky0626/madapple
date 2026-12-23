@@ -109,6 +109,15 @@ function layout() {
   v.up = (stage.h - H) / 2 / stage.h * v.H; // 주소창이 접히는 만큼 가운데를 올립니다
   v.narrow = stage.w <= 760 || stage.w / stage.h < 0.8;
   at.end = show.offsetHeight - H;
+  // 불빛 글자가 설 자리: 넓은 화면은 왼쪽 위, 좁은 화면은 렌즈 아래 모서리와 글 사이
+  const W = stage.w;
+  at.sign = [W * 0.075, H * 0.13, W * 0.37];
+  if (v.narrow) {
+    const lo = H * 0.23 + W * 0.345;
+    const room = H * 0.925 - $('.camera__text').offsetHeight - lo;
+    const w = clamp(room * 1.92, W * 0.45, W * 0.7);
+    at.sign = [(W - w) / 2, lo + Math.max(0, room - w / 2.14) / 2, w];
+  }
   // 글이 휴대폰 위를 지나가지 않도록, 휴대폰이 움직이기 전에 걷고 좁은 화면에서는 자리에 다 왔을 때만 보입니다: [요소, 나타나는 곳, 사라지는 곳]
   for (const [el] of at.words || []) el.style.opacity = '';
   const from = (n) => (v.narrow ? n : -Infinity);
@@ -276,8 +285,8 @@ function frame(dt, t) {
   lights.mesh.visible = on > 0;
   if (on > 0) {
     const u = lights.u;
-    const box = v.narrow ? [stage.w * 0.15, at.H * 0.42, stage.w * 0.7, stage.w * 0.7 / 2.14] : [stage.w * 0.075, at.H * 0.13, stage.w * 0.37, stage.w * 0.37 / 2.14];
-    u.uBox.value.set(...box);
+    const box = at.sign;
+    u.uBox.value.set(...box, box[2] / 2.14);
     u.uView.value.set(stage.w, stage.h);
     u.uPix.value = stage.w / stage.canvas.width;
     u.uOpen.value = STOPS[0] / f;

@@ -48,6 +48,7 @@ export class Spring {
     const n = Math.max(1, Math.ceil(dt / 0.006));
     const h = dt / n;
     for (let i = 0; i < n; i++) { this.s += ((this.to - this.v) * this.k - this.s * this.d) * h; this.v += this.s * h; }
+    if (this.still) this.jump(this.to); // 눈에 안 보일 만큼 남으면 멈춥니다. 그래야 그리기도 멈춥니다
     return this.v;
   }
   get still() { return Math.abs(this.to - this.v) < 1e-4 && Math.abs(this.s) < 1e-3; }

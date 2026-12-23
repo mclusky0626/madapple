@@ -40,3 +40,6 @@ export const LIGHTS = {
   preludes: ['#3f86e8', '#e0563a'], nocturnes: ['#1fa58a', '#f0a84a'], valses: ['#f29a2e', '#3f86ff'], impromptu: ['#e6b92a', '#4a7de0'], goldberg: ['#ff3f24', '#ffd9a0'], wtc: ['#ffab00', '#ffe08a'],
   peergynt: ['#2f95ff', '#8fe04a'], hebrides: ['#1b63e0', '#7fe0f0'], american: ['#ff4f1f', '#58a6ff'], mavlast: ['#1f86e0', '#7fe0a8'], figaro: ['#ff2020', '#ff9f80'],
 };
+
+/* 연주자 이름으로 실린 앨범의 작곡가. 검색에서 작곡가 이름으로도 찾게 합니다 */
+export const COMPOSER = { goldberg: '바흐 Johann Sebastian Bach', wtc: '바흐 Johann Sebastian Bach' };

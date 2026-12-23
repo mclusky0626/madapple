@@ -51,6 +51,7 @@
 .camera { height: 300vh; background: #141416; color: #f5f5f7; }
 .camera__pin { position: sticky; top: 0; height: 100vh; display: flex; align-items: flex-end; padding: 0 var(--gutter) 7.5vh; }
 .camera__text { width: min(500px, 42vw); }
+.camera__text .headline { white-space: nowrap; font-size: clamp(36px, min(1.2rem + 3.7vw, 6.4vh + 6px), 66px); }
 .camera__text .lead { margin-top: 16px; color: #b4b4ba; }
 .stops { position: relative; margin-top: 30px; max-width: 420px; }
 .stops input { display: block; width: 100%; height: 44px; margin: 0; background: none; -webkit-appearance: none; appearance: none; cursor: pointer; }
@@ -82,6 +83,7 @@
   .wall__note { right: var(--gutter); width: auto; }
   .camera__pin { align-items: flex-end; padding-bottom: 6vh; }
   .camera__text { width: 100%; }
+  .camera__text .headline { font-size: min(9.2vw, 48px); }
   .stops { max-width: none; margin-top: 16px; }
 }
 /* 옆으로 눕힌 휴대폰: 높이가 낮으니 글을 줄이고, 마지막 글은 고리 옆으로 뺍니다 */
@@ -96,6 +98,7 @@
   .pick img { width: 32px; height: 32px; }
   .camera__pin { padding-bottom: 14px; }
   .camera__text .lead { display: none; }
+  .camera__text .headline { font-size: 28px; }
   .stops { margin-top: 6px; }
   .bloom__pin { place-items: center start; padding: 0 var(--gutter); text-align: left; }
 }
