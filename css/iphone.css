@@ -1,0 +1,81 @@
+/* iPhone 페이지 */
+/* ---------- 첫 장면: 열두 대 ---------- */
+.hero { height: 150vh; }
+.hero__words { padding: calc(var(--nav) + 3.4vh) var(--gutter) 0; }
+.hero__side { position: absolute; right: var(--gutter); top: calc(var(--nav) + 4.6vh); width: min(300px, 27vw); }
+.hero__side .btn { margin-top: 18px; }
+
+/* ---------- 음악 앱 ---------- */
+.music { padding: 0 var(--gutter); }
+.card { display: flex; flex-direction: column; justify-content: center; width: min(520px, 40vw); min-height: 100vh; }
+.card .lead { margin-top: 20px; color: var(--ink-2); max-width: 27em; }
+.picks { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
+.pick { display: flex; align-items: center; gap: 12px; padding: 7px 20px 7px 7px; border: 0; border-radius: 999px; background: rgb(0 0 0 / .06); color: var(--ink); font-size: 16px; font-weight: 600; letter-spacing: -.02em; cursor: pointer; transition: background .2s; }
+.pick:hover { background: rgb(0 0 0 / .1); }
+.pick img { width: 40px; height: 40px; border-radius: 50%; }
+.pick.is-on { background: var(--ink); color: #fff; }
+
+/* 화면 속 앱 */
+.device { position: absolute; left: 0; top: 0; width: 375px; height: 812px; transform-origin: 0 0; }
+.device__app { position: absolute; inset: 0; border-radius: 58px; opacity: .999; }
+.device .scroller { overscroll-behavior: auto; }
+.device.is-live { pointer-events: auto; }
+.device__wake { position: absolute; z-index: 60; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 58px; background: none; cursor: pointer; touch-action: pan-y; -webkit-tap-highlight-color: transparent; }
+.device__wake[hidden] { display: none; }
+.device__wake:focus-visible { outline: 5px solid var(--blue); outline-offset: -9px; }
+.float { position: absolute; left: 0; top: 0; width: 375px; height: 812px; transform-origin: 0 0; opacity: .999; --top: 0px; container-type: inline-size; }
+.device__casts { position: absolute; inset: 0; border-radius: 58px; overflow: hidden; pointer-events: none; }
+.device__casts[hidden] { display: none; }
+.device__casts i { position: absolute; border-radius: 999px; background: rgb(0 0 0 / .3); filter: blur(13px); transform: translateY(var(--drop, 0)); }
+.device.is-apart .device__app .mapp__nav, .device.is-apart .device__app .mapp__bars { opacity: 0; visibility: hidden; }
+.stage.is-moving .gk:not(.lg-mirror-on, .lg-mirror *) { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+.stage.is-moving .gk:not(.lg-mirror-on, .lg-mirror *)::before { background: color-mix(in srgb, var(--g-face) 93%, transparent); transition: none; }
+
+/* ---------- 색 벽 네 장 ----------
+   글자는 화면에 붙어 있고 벽이 그 앞을 지나갑니다. 벽의 이음매가 글자와 휴대폰의 색을 한 줄로 훑습니다 */
+.wall { position: relative; height: 150vh; background: var(--wall); color: var(--note); clip-path: inset(0); }
+.wall:last-of-type { height: 130vh; }
+.wall__name { position: fixed; left: 0; right: 0; top: 50vh; text-align: center; font-size: min(var(--size), 66vh); line-height: 1; font-weight: 800; letter-spacing: -.075em; white-space: nowrap; color: var(--name); transform: translateY(-54%); }
+.wall__note { position: fixed; left: var(--gutter); bottom: 5.6vh; width: min(330px, 30vw); }
+.wall--burgundy { --size: 33vw; --wall: #8d3c4c; --name: #a5505f; --note: #fff; }
+.wall--glacier { --size: 25.5vw; --wall: #a4bbf4; --name: #bdd0ff; --note: #14203c; }
+.wall--silver { --size: 46vw; --wall: #d3d1cc; --name: #e6e4df; --note: #1d1d1f; }
+.wall--black { --size: 46vw; --wall: #141416; --name: #26262a; --note: #f5f5f7; }
+
+/* ---------- 조리개 ---------- */
+.camera { height: 300vh; background: #141416; color: #f5f5f7; }
+.camera__pin { position: sticky; top: 0; height: 100vh; display: flex; align-items: flex-end; padding: 0 var(--gutter) 7.5vh; }
+.camera__text { width: min(500px, 42vw); }
+.camera__text .lead { margin-top: 16px; color: #b4b4ba; }
+.stops { position: relative; margin-top: 30px; max-width: 420px; }
+.stops input { display: block; width: 100%; height: 44px; margin: 0; background: none; -webkit-appearance: none; appearance: none; cursor: pointer; }
+.stops input::-webkit-slider-runnable-track { height: 3px; border-radius: 2px; background: #56565c; }
+.stops input::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; margin-top: -12.5px; border-radius: 50%; background: #fff; }
+.stops input::-moz-range-track { height: 3px; border-radius: 2px; background: #56565c; }
+.stops input::-moz-range-thumb { width: 28px; height: 28px; border: 0; border-radius: 50%; background: #fff; }
+.stops input:focus-visible { outline: none; }
+.stops input:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px #0a84ff; }
+.stops__marks { display: flex; justify-content: space-between; margin: 2px -10px 0; }
+.stops__marks button { min-width: 58px; min-height: 40px; padding: 0; border: 0; background: none; color: #8e8e93; font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; transition: color .2s; }
+.stops__marks button.is-on { color: #fff; }
+
+/* ---------- 마지막: 둥글게 ---------- */
+.bloom { height: 190vh; background: var(--paper); }
+.bloom__pin { position: sticky; top: 0; display: grid; place-items: center; height: 100vh; text-align: center; }
+.bloom__text h2 { font-size: clamp(22px, 1rem + 1.2vw, 34px); line-height: 1.2; font-weight: 750; letter-spacing: -.04em; }
+.bloom__text .btn { margin-top: 16px; min-height: 44px; padding: 0 20px; font-size: 16px; }
+
+/* ---------- 좁은 화면 ---------- */
+@media (max-width: 760px), (max-aspect-ratio: 4/5) {
+  .hero__side { position: relative; right: auto; top: auto; width: auto; margin: 16px var(--gutter) 0; display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: center; }
+  .hero__side .btn { margin: 0; }
+  .card { width: auto; justify-content: flex-start; padding-top: calc(var(--nav) + 2vh); }
+  .card .lead { margin-top: 10px; }
+  .picks { flex-wrap: nowrap; overflow-x: auto; margin: 16px calc(var(--gutter) * -1) 0; padding: 0 var(--gutter); scrollbar-width: none; }
+  .pick { flex: none; }
+  .wall__name { top: 23vh; }
+  .wall__note { right: var(--gutter); width: auto; }
+  .camera__pin { align-items: flex-end; padding-bottom: 6vh; }
+  .camera__text { width: 100%; }
+  .stops { max-width: none; margin-top: 16px; }
+}

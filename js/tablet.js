@@ -1,0 +1,305 @@
+/* =====================================================================
+   iPad Pro 13, Magic Keyboard, Apple Pencil Pro 한 벌
+
+     const set = await loadTablet();
+     stage.scene.add(set.root);
+     set.fold(1);                    자판 덮개: 0 닫힘 – 1 다 펼침 (경첩 두 개가 차례로 돕니다)
+     set.pad / set.pencil            따로 움직이는 묶음 (T.Group). dockPad()·dockPencil()이 붙는 자리를 알려 줍니다
+     set.press('KeyA', true);        실제 자판을 1mm 누릅니다
+     set.dance((x, z) => 0–1)        자판마다 불을 켜고 그만큼 띄웁니다. x는 왼쪽 0 – 오른쪽 1, z는 아랫줄 0 – 윗줄 1
+
+   원점은 책상 위 자판 한가운데, 화면은 +z를 봅니다. 단위는 미터.
+   ===================================================================== */
+import { T, RAD, clamp, smooth, span, glb, picture, texture } from './stage.js';
+import { screenMaterial } from './fleet.js';
+import { PARTS, KEYS } from './ipad-parts.js';
+
+export { KEYS };
+/** 화면 네모 (iPad 한가운데가 원점). 앱은 1376 × 1032pt입니다 */
+export const PAD = { x: -0.13173, y: 0.099035, z: 0.0001, w: 0.26346, h: 0.19807 };
+export const PT = { w: 1376, h: 1032 };
+export const BODY = { w: 0.2808, h: 0.2158, d: 0.0053 };
+const H1 = [0, -0.00332, -0.113255];
+const KEY_TOP = -0.00342;
+const TRAVEL = 0.0011;
+const RISE = 0.0036;
+const TILT = 30; // 다 펼쳤을 때 화면이 뒤로 기운 각도
+
+const shared = { uFold: { value: 0 }, uKey: { value: Array.from({ length: 80 }, () => new T.Vector2()) }, uKeyA: { value: new T.Color(1, 1, 1) }, uKeyB: { value: new T.Color(1, 1, 1) }, uScreen: { value: new T.Vector4(0, 0, 0, 0) }, uTint: { value: new T.Color(1, 1, 1) }, uDim: { value: 1 } };
+
+/* 화면이 자판에 비추는 빛과 자판 뒷불빛은 재질마다 같은 조각을 끼워 넣어 그립니다 */
+const LIGHT = `
+  uniform vec4 uScreen; uniform vec3 uTint; uniform float uDim;
+  varying vec3 vWorld;
+`;
+function patch(mat, { vert = '', head = '', body = '', frag = [], key }) {
+  mat.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, shared);
+    s.vertexShader = s.vertexShader
+      .replace('#include <common>', `#include <common>\nvarying vec3 vWorld;\n${head}`)
+      .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n${body}`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\n${vert}\nvWorld = (modelMatrix * vec4(transformed, 1.)).xyz;`);
+    let f = s.fragmentShader.replace('#include <common>', `#include <common>\n${LIGHT}\n${frag[0] || ''}`);
+    for (const [a, b] of frag.slice(1)) f = f.replace(a, b);
+    s.fragmentShader = f.replace('#include <opaque_fragment>', `
+      { // 화면에서 새어 나온 빛: 화면 아래 모서리에 가까울수록 밝습니다
+        vec3 to = uScreen.xyz - vWorld; float d2 = dot(to, to);
+        vec3 n = inverseTransformDirection(normal, viewMatrix);
+        float lit = max(dot(n, normalize(to)) * .8 + .2, 0.) / (d2 * 60. + .35);
+        outgoingLight = outgoingLight * uDim + (diffuseColor.rgb * .7 + .018) * uTint * lit * uScreen.w;
+      }
+      #include <opaque_fragment>`);
+  };
+  mat.customProgramCacheKey = () => `tablet-${key}`;
+  return mat;
+}
+
+/** 압축을 풀어 미터 단위의 도형으로 바꿉니다. 압축된 좌표는 묶음마다 자(배율)가 달라, 그대로 두면 경첩과 자판이 엉뚱하게 움직입니다 */
+function unpack(mesh) {
+  const src = mesh.geometry;
+  const g = new T.BufferGeometry();
+  g.setIndex(src.index);
+  for (const [k, a] of Object.entries(src.attributes)) {
+    const f = new Float32Array(a.count * a.itemSize);
+    for (let i = 0; i < a.count; i++) for (let c = 0; c < a.itemSize; c++) f[i * a.itemSize + c] = a.getComponent(i, c);
+    g.setAttribute(k, new T.BufferAttribute(f, a.itemSize));
+  }
+  mesh.updateMatrix();
+  g.applyMatrix4(mesh.matrix);
+  mesh.position.set(0, 0, 0);
+  mesh.quaternion.identity();
+  mesh.scale.set(1, 1, 1);
+  return g;
+}
+/** 부품 표의 색을 꼭짓점에 새깁니다 */
+function bake(g) {
+  const p = g.attributes._part;
+  const color = new Float32Array(p.count * 4);
+  const more = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) {
+    const v = PARTS[Math.round(p.getX(i))];
+    color.set([v[0], v[1], v[2], v[5]], i * 4);
+    more.set([v[4], v[3], g.attributes._ao.getX(i)], i * 3);
+  }
+  g.setAttribute('aColor', new T.BufferAttribute(color, 4));
+  g.setAttribute('aMore', new T.BufferAttribute(more, 3));
+  g.deleteAttribute('_part');
+  g.deleteAttribute('_ao');
+}
+const BITS = {
+  head: 'attribute vec4 aColor; attribute vec3 aMore; varying vec4 vColor4; varying vec3 vMore;',
+  vert: 'vColor4 = aColor; vMore = aMore;',
+  frag: ['varying vec4 vColor4; varying vec3 vMore;',
+    ['#include <color_fragment>', 'diffuseColor = vColor4;'],
+    ['#include <roughnessmap_fragment>', 'float roughnessFactor = max(vMore.x, .06);'],
+    ['#include <metalnessmap_fragment>', 'float metalnessFactor = vMore.y;'],
+    ['#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= vMore.z; reflectedLight.indirectSpecular *= vMore.z * mix(.1, 1., vMore.z);']],
+};
+const BEND = { // 덮개 가죽: 아래 판에 붙은 쪽은 그대로, 위 판에 붙은 쪽은 경첩만큼 접힙니다
+  head: `attribute float _bend; uniform float uFold;
+    mat2 bend() { float a = _bend * uFold, c = cos(a), s = sin(a); return mat2(c, s, -s, c); }`,
+  body: 'objectNormal.yz = bend() * objectNormal.yz;',
+  vert: 'transformed.yz = bend() * (transformed.yz - vec2(.07862, -.00755)) + vec2(.07862, -.00755);',
+};
+/* 자판 하나에 값 둘: 높낮이(미터)와 불빛 */
+const DOWN = {
+  head: 'attribute float _key; uniform vec2 uKey[80]; varying vec3 vCap;',
+  vert: 'vec2 mine = uKey[int(_key + .5)]; vCap = vec3(transformed.x, transformed.y, mine.y); transformed.y += mine.x;',
+};
+const HUE = 'uniform vec3 uKeyA, uKeyB; vec3 hue(float x) { return mix(uKeyA, uKeyB, smoothstep(-.115, .115, x)); }';
+
+export async function loadTablet() {
+  const [gltf, portrait, landscape] = await Promise.all([glb('assets/ipad/ipad.glb'), picture('assets/ipad/wall-portrait.webp'), picture('assets/ipad/wall-landscape.webp')]);
+  // 세로 배경화면은 누운 화면에 맞춰 미리 돌려 둡니다
+  const c = document.createElement('canvas');
+  [c.width, c.height] = [portrait.naturalHeight, portrait.naturalWidth];
+  const x = c.getContext('2d');
+  x.translate(0, c.height);
+  x.rotate(-Math.PI / 2);
+  x.drawImage(portrait, 0, 0);
+  return new Tablet(gltf.scene, { portrait: texture(c), landscape: texture(landscape) });
+}
+
+/* 자판 밑: 어두운 바닥과, 자판 틈으로 새어 나오는 불빛. 자리마다 가장 가까운 자판 둘을 미리 적어 둡니다 */
+function well() {
+  const [x0, z0, w, d] = [-0.137, -0.0735, 0.274, 0.106];
+  const [W, H] = [548, 212];
+  const map = new Uint8Array(W * H * 4);
+  for (let j = 0; j < H; j++) {
+    const z = z0 + ((j + 0.5) / H) * d;
+    const near = KEYS.map((k, i) => [i, k]).filter(([, k]) => Math.abs(z - k[2]) < k[4] / 2 + 0.007);
+    for (let i = 0; i < W; i++) {
+      const x = x0 + ((i + 0.5) / W) * w;
+      const two = [[0, 0], [0, 0]];
+      for (const [n, k] of near) {
+        const away = Math.hypot(Math.max(0, Math.abs(x - k[1]) - k[3] / 2), Math.max(0, Math.abs(z - k[2]) - k[4] / 2));
+        const g = Math.exp(-away / 0.0016);
+        if (g > two[0][1]) { two[1] = two[0]; two[0] = [n, g]; } else if (g > two[1][1]) two[1] = [n, g];
+      }
+      map.set([two[0][0], two[0][1] * 255, two[1][0], two[1][1] * 255], (j * W + i) * 4);
+    }
+  }
+  const t = new T.DataTexture(map, W, H);
+  t.needsUpdate = true;
+  const flat = (y, mat) => { const m = new T.Mesh(new T.PlaneGeometry(w, d), mat); m.rotation.x = -Math.PI / 2; m.position.set(x0 + w / 2, y, z0 + d / 2); m.frustumCulled = false; return m; };
+  const floor = flat(-0.0058, new T.MeshBasicMaterial({ color: 0x050506 }));
+  const glow = flat(-0.0044, new T.ShaderMaterial({
+    uniforms: { uMap: { value: t }, uKey: shared.uKey, uKeyA: shared.uKeyA, uKeyB: shared.uKeyB },
+    vertexShader: 'varying vec2 vUv; varying float vX; void main() { vUv = vec2(uv.x, 1. - uv.y); vX = position.x; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: `uniform sampler2D uMap; uniform vec2 uKey[80]; varying vec2 vUv; varying float vX; ${HUE}
+      void main() {
+        vec4 m = texture2D(uMap, vUv) * 255.;
+        float g = uKey[int(m.r + .5)].y * m.g / 255. + uKey[int(m.b + .5)].y * m.a / 255.;
+        gl_FragColor = vec4(hue(vX) * g * .95, 0.);
+        #include <colorspace_fragment>
+        gl_FragColor.a = 0.;
+      }`,
+    transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor,
+  }));
+  return [floor, glow];
+}
+
+class Tablet {
+  spark = 0;   // 누른 자판이 스스로 내는 빛
+  rise = 1;    // 떠오르는 정도
+  constructor(model, walls) {
+    this.walls = walls;
+    this.root = new T.Group();
+    this.kit = new T.Group();       // 자판 쪽
+    this.pad = new T.Group();       // iPad
+    this.pencil = new T.Group();
+    this.root.add(this.kit, this.pad, this.pencil);
+    const get = (n) => model.getObjectByName(n);
+    this.base = get('base');
+    this.lower = get('lower');
+    this.upper = get('upper');
+    this.dock = get('dock');
+    const pad = get('ipad');
+    const pen = get('pencil');
+    this.pen0 = new T.Matrix4().compose(pen.position, pen.quaternion, pen.scale).premultiply(new T.Matrix4().compose(pad.position, pad.quaternion, pad.scale).invert());
+    this.kit.add(this.base, this.lower);
+    const list = [];
+    model.traverse((o) => o.isMesh && list.push(o));
+    this.kit.traverse((o) => o.isMesh && list.push(o));
+    pad.traverse((o) => o.isMesh && list.includes(o) === false && list.push(o));
+    for (const o of [...new Set(list)]) this.dress(o);
+    for (const o of [...pad.children]) this.pad.add(o);
+    for (const o of [...pen.children]) this.pencil.add(o);
+    this.kit.add(...well());
+    this.down = new Float32Array(80);   // 손가락이 누른 만큼 (0–1)
+    this.push = new Float32Array(80);
+    this.lit = new Float32Array(80);    // 음악이 들어 올린 만큼 (0–1)
+    this.fold(1);
+  }
+
+  dress(o) {
+    const name = o.name.replace(/^[a-z]+-/, '');
+    o.geometry = unpack(o);
+    o.frustumCulled = false;
+    if (name === 'screen') {
+      this.screen = o;
+      const g = o.geometry;
+      // 그림을 화면 네모에 꼭 맞춥니다
+      const p = g.attributes.position;
+      const uv = new Float32Array(p.count * 2);
+      for (let i = 0; i < p.count; i++) { uv[i * 2] = (p.getX(i) - PAD.x) / PAD.w; uv[i * 2 + 1] = (PAD.y - p.getY(i)) / PAD.h; }
+      g.setAttribute('uv', new T.BufferAttribute(uv, 2));
+      o.material = screenMaterial();
+      o.material.envMapIntensity = 0.3;
+      o.material.userData.u.uA.value = this.walls.landscape;
+      o.material.userData.u.uB.value = this.walls.portrait;
+      o.material.userData.u.uMix.value = 0;
+      o.renderOrder = -1;
+      return;
+    }
+    const m = o.material.clone();
+    m.dithering = true;
+    if (o.geometry.attributes._part) {
+      bake(o.geometry);
+      if (name === 'clear') { m.transparent = true; m.depthWrite = false; }
+      patch(m, { ...BITS, key: `bits-${name === 'clear'}` });
+      if (name === 'shell') patch(m, { frag: BITS.frag, head: BITS.head + BEND.head, body: BEND.body, vert: BITS.vert + BEND.vert, key: 'shell' });
+    } else if (name === 'keys') {
+      // 불빛은 자판 옆면을 타고 올라옵니다
+      patch(m, { ...DOWN, key: 'keys', frag: [`varying vec3 vCap; ${HUE}`, ['#include <emissivemap_fragment>', 'totalEmissiveRadiance += hue(vCap.x) * vCap.z * (1. - smoothstep(-.0049, -.00352, vCap.y)) * 1.5;']] });
+    } else if (name === 'legends') {
+      m.color.setScalar(0.5);
+      patch(m, { ...DOWN, key: 'legends', frag: [`varying vec3 vCap; ${HUE}`, ['#include <emissivemap_fragment>', 'totalEmissiveRadiance += mix(hue(vCap.x), vec3(1.), .45) * vCap.z * 2.4;']] });
+    } else {
+      if (m.transparent) m.depthWrite = false;
+      if (name === 'glass') m.envMapIntensity = 0.3; // 비스듬히 볼 때 테두리 유리가 하얗게 뜨지 않게
+      patch(m, { key: o.material.name });
+    }
+    o.material = m;
+  }
+
+  /** 0 닫힘 – 1 펼침. 먼저 아래 경첩이 서고, 끝에서 위 경첩이 화면을 눕힙니다 */
+  fold(t) {
+    this.open = t;
+    const a = 90 * (1 - smooth(span(t, 0, 0.86)));
+    const b = TILT * (1 - smooth(span(t, 0.5, 1)));
+    this.lower.rotation.x = a * RAD;
+    this.upper.rotation.x = b * RAD;
+    shared.uFold.value = b * RAD;
+  }
+  /** iPad가 붙는 자리 (root 기준 행렬) */
+  dockPad(out = new T.Matrix4()) {
+    this.kit.updateMatrix();
+    out.copy(this.kit.matrix);
+    for (const n of [this.lower, this.upper, this.dock]) { n.updateMatrix(); out.multiply(n.matrix); }
+    return out;
+  }
+  /** Pencil이 iPad 윗변에 붙는 자리 */
+  dockPencil(out = new T.Matrix4()) { this.pad.updateMatrix(); return out.multiplyMatrices(this.pad.matrix, this.pen0); }
+
+  /* ---------- 자판 ---------- */
+  key(code) { return KEYS.findIndex((k) => k[0] === code); }
+  press(code, on) { const i = typeof code === 'number' ? code : this.key(code); if (i >= 0) this.push[i] = on ? 1 : 0; }
+  /** level(x, z)가 돌려주는 값만큼 자판에 불을 켜고 띄웁니다 */
+  dance(level, a, b, rise = 1) {
+    this.rise = rise;
+    for (let i = 0; i < KEYS.length; i++) this.lit[i] = level ? level(clamp((KEYS[i][1] + 0.12) / 0.24), clamp((0.0245 - KEYS[i][2]) / 0.0905), i) : 0;
+    if (a) { shared.uKeyA.value.copy(a); shared.uKeyB.value.copy(b); }
+  }
+  /** 눌리고 떠오르는 자판을 부드럽게 움직입니다. 움직이는 동안 true */
+  step(dt) {
+    let busy = false;
+    for (let i = 0; i < KEYS.length; i++) {
+      const gap = this.push[i] - this.down[i];
+      this.down[i] = Math.abs(gap) < 0.004 ? this.push[i] : this.down[i] + gap * Math.min(1, dt * (gap > 0 ? 42 : 20));
+      const u = shared.uKey.value[i];
+      const y = this.lit[i] * RISE * this.rise * (1 - this.down[i]) - this.down[i] * TRAVEL;
+      const lit = Math.max(this.lit[i], this.down[i] * this.spark);
+      if (Math.abs(u.x - y) > 1e-7 || Math.abs(u.y - lit) > 1e-4) busy = true;
+      u.set(y, lit);
+    }
+    return busy;
+  }
+  /** 방의 밝기 (1 낮 – 0 밤)와 화면이 뿜는 빛 */
+  room(dim, glow, tint) { shared.uDim.value = dim; shared.uScreen.value.w = glow; if (tint) shared.uTint.value.set(tint); }
+  /** 화면에 띄울 그림: turn 0은 가로 배경화면, 1은 세로. hole이면 화면 자리를 비워 밑에 깔린 앱을 보입니다 */
+  show(turn, hole, gain) {
+    const u = this.screen.material.userData.u;
+    u.uSpin.value = turn;
+    u.uMix.value = smooth(span(turn, 0.25, 0.75));
+    u.uHole.value.setScalar(hole ? 1 : 0);
+    u.uGain.value = gain;
+  }
+  /** 화면 아래쪽 한 점을 빛의 자리로 씁니다 */
+  update() {
+    const v = new T.Vector3(0, -PAD.h * 0.28, 0.012).applyMatrix4(this.pad.matrixWorld);
+    shared.uScreen.value.x = v.x;
+    shared.uScreen.value.y = v.y;
+    shared.uScreen.value.z = v.z;
+  }
+  /** 광선이 닿은 자판 번호. 없으면 -1 */
+  pickKey(ray) {
+    const inv = new T.Matrix4().copy(this.base.matrixWorld).invert();
+    const o = ray.origin.clone().applyMatrix4(inv);
+    const d = ray.direction.clone().transformDirection(inv);
+    if (d.y >= 0) return -1;
+    const t = (KEY_TOP - o.y) / d.y;
+    const [x, z] = [o.x + d.x * t, o.z + d.z * t];
+    return KEYS.findIndex((k) => Math.abs(x - k[1]) < k[3] / 2 + 0.0012 && Math.abs(z - k[2]) < k[4] / 2 + 0.0012);
+  }
+}

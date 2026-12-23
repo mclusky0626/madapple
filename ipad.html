@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>iPad Pro · madapple</title>
+<meta name="description" content="5.1mm 선이 화면이 되고, 배경화면에서 빛이 솟고, 음악에 맞춰 자판이 춤추고, 표에서 막대가 자라는 3D iPad Pro.">
+<meta name="theme-color" content="#f5f5f7">
+<link rel="preload" as="fetch" href="assets/ipad/ipad.glb" crossorigin>
+<link rel="modulepreload" href="vendor/three.min.js">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400..800&display=swap">
+<link rel="stylesheet" href="kit/kit.css">
+<link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="apps/pad.css">
+<link rel="stylesheet" href="apps/music.css">
+<link rel="stylesheet" href="apps/numbers.css">
+<link rel="stylesheet" href="css/ipad.css">
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header class="nav" id="nav">
+  <a class="nav__home" href="./">madapple</a>
+  <nav aria-label="기기"><a href="iphone.html">iPhone</a><a href="ipad.html" aria-current="page">iPad</a></nav>
+  <button class="nav__sound" id="sound" type="button" aria-label="음악 멈추기" hidden><i aria-hidden="true"><b></b><b></b><b></b><b></b></i></button>
+</header>
+
+<main id="main" class="show">
+  <div class="show__stage" id="stage"></div>
+
+  <section class="part s-line">
+    <h1 class="title line__words over">옆모습은<br>선 하나입니다</h1>
+    <p class="lead line__lead over">iPad Pro 13, 두께 5.1mm.<br>아래로 넘기면 선이 화면이 됩니다.</p>
+  </section>
+
+  <section class="part s-lamp is-dark">
+    <div class="pin over"><div class="text">
+      <h2 class="headline">배경화면에 깊이를 줬습니다</h2>
+      <p class="lead">사진에서 밝은 자리를 읽어, 밝은 만큼 빛을 위로 세웠습니다. 끌면 돌려 볼 수 있습니다.</p>
+    </div></div>
+  </section>
+
+  <section class="part s-dock is-dark">
+    <div class="pin over"><div class="text">
+      <h2 class="headline">자석이 제자리를 찾습니다</h2>
+      <p class="lead">Magic Keyboard가 경첩 두 개를 차례로 펴면 iPad와 Pencil이 날아와 붙습니다.</p>
+    </div></div>
+  </section>
+
+  <section class="part s-music is-dark">
+    <div class="pin under"><h2 class="title music__words">음악을 틀면 <br>자판이 춤춥니다</h2></div>
+    <div class="pin pin--two over">
+      <div class="text">
+        <p class="lead">낮은 음은 왼쪽 글쇠를, 높은 음은 오른쪽 글쇠를 들어 올립니다. 화면을 누르면 앱이 가까이 옵니다.</p>
+        <button class="btn" type="button" id="play"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 1.2v11.6a.8.8 0 0 0 1.2.7l9-5.8a.8.8 0 0 0 0-1.4l-9-5.8a.8.8 0 0 0-1.2.7z"/></svg><span>연주 시작</span></button>
+      </div>
+      <div class="songs-pick" role="group" aria-label="곡 고르기">
+        <button type="button" data-track="hebrides"><img src="assets/music/covers/sm/hebrides.jpg" alt="핑갈의 동굴" width="64" height="64"></button>
+        <button type="button" data-track="mountain-king"><img src="assets/music/covers/sm/peergynt.jpg" alt="산속 마왕의 궁전에서" width="64" height="64"></button>
+        <button type="button" data-track="valse"><img src="assets/music/covers/sm/valses.jpg" alt="화려한 대왈츠" width="64" height="64"></button>
+        <button type="button" data-track="figaro"><img src="assets/music/covers/sm/figaro.jpg" alt="피가로의 결혼 서곡" width="64" height="64"></button>
+      </div>
+    </div>
+  </section>
+
+  <section class="part s-num">
+    <div class="pin over"><div class="text">
+      <h2 class="headline">숫자를 치면 막대가 화면 밖으로 자랍니다</h2>
+      <p class="lead">3D 자판은 지금 쓰는 자판과 이어져 있습니다. 아무 글쇠나 눌러 보세요. 3D 글쇠를 직접 눌러도 됩니다.</p>
+      <button class="btn" type="button" id="burst">금요일에 99잔 넣기</button>
+    </div></div>
+  </section>
+
+  <section class="part s-end">
+    <div class="pin over"><div class="text">
+      <h2 class="headline">덮으면 다시 선 하나</h2>
+      <a class="btn" href="iphone.html">iPhone 보러 가기</a>
+    </div></div>
+  </section>
+</main>
+<button class="leave" id="leave" type="button" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg><span>물러나기</span></button>
+
+<footer class="foot">
+  <p>iPad, Magic Keyboard, Apple Pencil 모델과 배경화면의 저작권은 Apple에 있습니다. 이 페이지는 Apple과 관련이 없는 개인 작업입니다. 음악은 퍼블릭 도메인 녹음이며 출처는 <a href="https://github.com/mclusky0626/madapple#출처">저장소</a>에 적었습니다.</p>
+</footer>
+
+<script src="kit/icons.js"></script>
+<script src="kit/data.js"></script>
+<script type="module" src="js/ipad.js"></script>
+</body>
+</html>

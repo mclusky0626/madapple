@@ -1,0 +1,262 @@
+/* =====================================================================
+   3D 무대. 캔버스 한 장이 화면을 덮고, 그 밑에 진짜 앱(DOM)이 깔립니다.
+
+   기기의 화면 자리에는 캔버스에 구멍을 뚫어 둡니다. 그래서 앞을 지나는 다른 기기가
+   DOM을 정말로 가리고, 유리의 반사도 DOM 위에 얹힙니다.
+   카메라 행렬 하나를 three.js와 CSS matrix3d가 함께 쓰므로 둘은 어긋나지 않습니다.
+   ===================================================================== */
+import * as T from '../vendor/three.min.js';
+
+export { T };
+export const RAD = Math.PI / 180;
+export const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+export const lerp = (a, b, t) => a + (b - a) * t;
+export const smooth = (t) => { t = clamp(t); return t * t * (3 - 2 * t); };
+export const smoother = (t) => { t = clamp(t); return t * t * t * (t * (t * 6 - 15) + 10); };
+export const span = (v, a, b) => clamp((v - a) / (b - a));
+export const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+
+const root = new URL('../', import.meta.url).href;
+export const asset = (path) => root + path;
+
+let loader = null;
+export function glb(path) {
+  if (!loader) { loader = new T.GLTFLoader(); loader.setMeshoptDecoder(T.MeshoptDecoder); }
+  return loader.loadAsync(asset(path));
+}
+export async function picture(path) {
+  const img = new Image();
+  img.src = asset(path);
+  await img.decode();
+  return img;
+}
+export function texture(img, srgb = true) {
+  const t = new T.Texture(img);
+  if (srgb) t.colorSpace = T.SRGBColorSpace;
+  t.flipY = false;
+  t.anisotropy = 8;
+  t.needsUpdate = true;
+  return t;
+}
+
+/** 값 하나를 부드럽게 따라가게 하는 스프링 */
+export class Spring {
+  constructor(v = 0, stiff = 90, damp = 19) { this.v = this.to = v; this.s = 0; this.k = stiff; this.d = damp; }
+  jump(v) { this.v = this.to = v; this.s = 0; return this; }
+  step(dt) {
+    const n = Math.max(1, Math.ceil(dt / 0.006));
+    const h = dt / n;
+    for (let i = 0; i < n; i++) { this.s += ((this.to - this.v) * this.k - this.s * this.d) * h; this.v += this.s * h; }
+    return this.v;
+  }
+  get still() { return Math.abs(this.to - this.v) < 1e-4 && Math.abs(this.s) < 1e-3; }
+}
+
+/* 스튜디오 조명. 회색 방에 흰 소프트박스 몇 장을 두고 그 반사만 씁니다. 색이 있는 빛은 없습니다 */
+function studio() {
+  const s = new T.Scene();
+  const room = new T.Mesh(new T.BoxGeometry(20, 14, 20), new T.MeshBasicMaterial({ side: T.BackSide }));
+  room.material.color.setScalar(0.42);
+  s.add(room);
+  const panel = (w, h, x, y, z, light) => {
+    const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ side: T.DoubleSide }));
+    m.material.color.setScalar(light);
+    m.position.set(x, y, z);
+    m.lookAt(0, 0, 0);
+    s.add(m);
+  };
+  panel(9, 6, 0, 6.8, 1.5, 6);
+  panel(2.4, 11, -9, 1, 3.4, 9);
+  panel(1.6, 11, 9, 1, 2.4, 10);
+  panel(5, 2.4, 1.5, 3.5, 9, 2.4);
+  panel(9, 5, 0, 1, -9, 3.4);
+  return s;
+}
+
+const layer = (cls, tag = 'div') => { const n = document.createElement(tag); n.className = cls; return n; };
+const M = new T.Matrix4();
+const M2 = new T.Matrix4();
+const V = new T.Vector3();
+
+export class Stage {
+  constructor(host, { fov = 22 } = {}) {
+    this.host = host;
+    this.back = layer('stage__dom');               // 캔버스 밑: 화면 속 진짜 앱
+    this.canvas = layer('stage__gl', 'canvas');    // 3D
+    this.front = layer('stage__front');            // 캔버스 위: 떠오른 유리, 손가락 자국
+    this.canvas.setAttribute('aria-hidden', 'true');
+    host.classList.add('stage');
+    host.append(this.back, this.canvas, this.front);
+    this.cam = new T.PerspectiveCamera(fov, 1, 0.02, 12);
+    /* 카메라: 자리(x y z), 보는 곳(tx ty tz), 화각, 그림 전체를 미는 픽셀(sx sy).
+       픽셀로 밀면 원근은 그대로라 화면 어디에 두어도 같은 모양입니다 */
+    this.view = { x: 0, y: 0, z: 1, tx: 0, ty: 0, tz: 0, fov, sx: 0, sy: 0 };
+    this.scene = new T.Scene();
+    this.grade = 0;
+    this.time = 0;
+    this._late = 0;
+    this.planes = [];
+    this.measure();
+    new ResizeObserver(() => { if (this.measure() && this.gl) { this.resolve(true); this.draw(); } }).observe(host);
+    new IntersectionObserver((l) => { this.seen = l[l.length - 1].isIntersecting; this.wake(); }).observe(host);
+    document.addEventListener('visibilitychange', () => this.wake());
+  }
+
+  /** WebGL을 켜고 build(this)로 장면을 채웁니다. 셰이더를 다 만든 뒤에 첫 장면을 그립니다 */
+  async start(build) {
+    const gl = new T.WebGLRenderer({ canvas: this.canvas, antialias: true, alpha: true });
+    if (!gl.capabilities.isWebGL2) throw new Error('webgl2');
+    gl.toneMapping = T.NeutralToneMapping;
+    gl.toneMappingExposure = 1.3;
+    const pm = new T.PMREMGenerator(gl);
+    this.scene.environment = pm.fromScene(studio(), 0.015).texture;
+    pm.dispose();
+    this.gl = gl;
+    await build(this);
+    this.resolve(true);
+    this.aim();
+    if (gl.compileAsync) await gl.compileAsync(this.scene, this.cam);
+    this.canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.gl = null; this.host.classList.remove('is-3d'); this.host.dispatchEvent(new Event('stage-lost')); });
+    this.host.classList.add('is-3d');
+    this.ready = true;
+    this.wake();
+    return this;
+  }
+
+  measure() {
+    const w = this.host.clientWidth;
+    const h = this.host.clientHeight;
+    if (!w || !h || (w === this.w && h === this.h)) return false;
+    this.w = w;
+    this.h = h;
+    if (this.onresize) this.onresize(w, h);
+    return true;
+  }
+
+  /* ---------- 느린 기기 ----------
+     프레임이 계속 늦으면 한 단계씩 가볍게 그립니다. 앱은 DOM이라 언제나 선명합니다.
+     캔버스 크기를 바꾸는 순간 WebKit은 그림을 한 장 비우므로, 낮춘 해상도는 되돌리지 않습니다 */
+  resolve(force) {
+    const full = Math.min(2, devicePixelRatio || 1, Math.sqrt(5.6e6 / (this.w * this.h)));
+    const k = Math.min(full, [2, 1.5, 1.2, 1][this.grade]);
+    if (!force && k === this._ratio) return;
+    this._ratio = k;
+    this.gl.setPixelRatio(k);
+    this.gl.setSize(this.w, this.h, false);
+    if (this.onratio) this.onratio(this.canvas.width, this.canvas.height);
+  }
+  beat(gap) {
+    if (gap > 400 || this.pinned) return; // 탭을 옮겼다 온 경우는 세지 않습니다
+    this._late = Math.max(0, this._late + (gap > 24 ? 1 : -0.4));
+    if (this._late > 14 && this.grade < 3) { this.grade++; this._late = 0; this.resolve(); }
+  }
+
+  /* ---------- 돌리기 ---------- */
+  wake() {
+    if (this._raf || !this.ready || !this.seen || document.hidden) return;
+    this._last = 0;
+    const step = (t) => {
+      this._raf = 0;
+      if (!this.seen || document.hidden || !this.gl) return;
+      const gap = this._last ? t - this._last : 16;
+      this._last = t;
+      const dt = Math.min(0.05, gap / 1000);
+      this.time += dt;
+      this._raf = requestAnimationFrame(step);
+      if (this.onframe && this.onframe(dt, this.time) === false) return; // 달라진 것이 없으면 그리지 않습니다
+      this.beat(gap);
+      this.draw();
+    };
+    this._raf = requestAnimationFrame(step);
+  }
+  aim() {
+    const { cam, view: v, w, h } = this;
+    cam.fov = v.fov;
+    cam.aspect = w / h;
+    cam.position.set(v.x, v.y, v.z);
+    cam.lookAt(v.tx, v.ty, v.tz);
+    if (v.sx || v.sy) cam.setViewOffset(w, h, -v.sx, -v.sy, w, h); else cam.clearViewOffset();
+    cam.updateProjectionMatrix();
+    cam.updateMatrixWorld();
+  }
+  draw() {
+    if (!this.gl) return;
+    this.aim();
+    if (this.onaim) this.onaim();
+    for (const p of this.planes) this.place(p);
+    if (this.onrender) this.onrender(this.gl, this.cam);
+    this.gl.render(this.scene, this.cam);
+  }
+
+  /* ---------- DOM을 3D 위의 네모에 겹치기 ----------
+     plane = { el, w, h, matrix, rect: { x, y, z, w, h }, on }
+     w × h      요소의 크기 (px)
+     matrix     기기의 자리 (T.Matrix4)
+     rect       기기 안에서 그 네모의 왼쪽 위 모서리와 크기 (미터) */
+  plane(p) { p.el.style.transformOrigin = '0 0'; this.planes.push(p); return p; }
+  css(matrix, rect, w, h, depth = 0) {
+    M.multiplyMatrices(this.cam.projectionMatrix, this.cam.matrixWorldInverse).multiply(matrix);
+    M2.set(rect.w / w, 0, 0, rect.x, 0, -rect.h / h, 0, rect.y, 0, 0, 1, rect.z + depth, 0, 0, 0, 1);
+    M.multiply(M2);
+    const e = M.elements;
+    const W = this.w / 2;
+    const H = this.h / 2;
+    // 깊이는 쓰지 않으므로 z 행과 열은 비웁니다
+    const m = [
+      W * e[0] + W * e[3], -H * e[1] + H * e[3], 0, e[3],
+      W * e[4] + W * e[7], -H * e[5] + H * e[7], 0, e[7],
+      0, 0, 1, 0,
+      W * e[12] + W * e[15], -H * e[13] + H * e[15], 0, e[15],
+    ];
+    const k = 1 / m[15];
+    for (let i = 0; i < 16; i++) if (i !== 10) m[i] *= k;
+    return m;
+  }
+  place(p) {
+    const show = p.on !== false;
+    if (show) {
+      const m = p.m = this.css(p.matrix, p.rect, p.w, p.h, p.depth || 0);
+      const t = `matrix3d(${m.map((v) => (Math.abs(v) < 1e-9 ? 0 : +v.toPrecision(8))).join(',')})`;
+      if (t !== p._t) p.el.style.transform = p._t = t;
+      // 뒤를 향하면 감춥니다: 세 꼭짓점이 도는 방향으로 압니다
+      const at = (x, y) => { const q = m[3] * x + m[7] * y + m[15]; return [(m[0] * x + m[4] * y + m[12]) / q, (m[1] * x + m[5] * y + m[13]) / q]; };
+      const [a, b, c] = [at(0, 0), at(p.w, 0), at(0, p.h)];
+      p.front = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) > 0;
+    }
+    const vis = show && p.front;
+    if (vis !== p._vis) {
+      p._vis = vis;
+      // 거울 방식의 유리는 visibility만 꺼서는 자국이 남으므로 투명도도 함께 내립니다
+      p.el.style.visibility = vis ? '' : 'hidden';
+      p.el.style.opacity = vis ? '' : '0';
+    }
+  }
+  /** 화면의 한 점(clientX, clientY)이 기울어진 네모 위에서는 어디인지, 그 네모의 px로 돌려줍니다 */
+  local(p, x, y) {
+    const r = this.host.getBoundingClientRect();
+    const [u, v] = [x - r.left, y - r.top];
+    const m = p.m;
+    // (u, v)가 되는 (X, Y)를 두 줄짜리 연립방정식으로 풉니다
+    const [a, b, c] = [m[0] - u * m[3], m[4] - u * m[7], u * m[15] - m[12]];
+    const [d, e, f] = [m[1] - v * m[3], m[5] - v * m[7], v * m[15] - m[13]];
+    const k = a * e - b * d;
+    return [(c * e - b * f) / k, (a * f - c * d) / k];
+  }
+  /** 화면의 한 점에서 3D 속으로 뻗는 광선 */
+  ray(x, y) {
+    const r = this.host.getBoundingClientRect();
+    this._ray = this._ray || new T.Raycaster();
+    this._ray.setFromCamera({ x: ((x - r.left) / this.w) * 2 - 1, y: 1 - ((y - r.top) / this.h) * 2 }, this.cam);
+    return this._ray.ray;
+  }
+  /** 3D의 한 점이 놓이는 무대 좌표 (px) */
+  project(x, y, z, matrix) {
+    V.set(x, y, z);
+    if (matrix) V.applyMatrix4(matrix);
+    V.project(this.cam);
+    return [(V.x + 1) * this.w / 2, (1 - V.y) * this.h / 2, V.z];
+  }
+  /** 보는 곳까지의 거리에서 화면 높이에 담기는 길이 (미터) */
+  height(dist) { return 2 * dist * Math.tan((this.view.fov * RAD) / 2); }
+}

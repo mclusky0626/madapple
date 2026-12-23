@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>iPhone 18 Pro · madapple</title>
+<meta name="description" content="네 가지 색 iPhone 18 Pro 열두 대를 웹에서 3D로 세우고, 화면에는 진짜로 눌리는 음악 앱을 얹었습니다.">
+<meta name="theme-color" content="#f5f5f7">
+<link rel="preload" as="fetch" href="assets/iphone/iphone.glb" crossorigin>
+<link rel="modulepreload" href="vendor/three.min.js">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400..800&display=swap">
+<link rel="stylesheet" href="kit/kit.css">
+<link rel="stylesheet" href="kit/app.css">
+<link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/iphone.css">
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header class="nav" id="nav">
+  <a class="nav__home" href="./">madapple</a>
+  <nav aria-label="기기"><a href="iphone.html" aria-current="page">iPhone</a><a href="ipad.html">iPad</a></nav>
+  <button class="nav__sound" id="sound" type="button" aria-label="음악 멈추기" hidden><i aria-hidden="true"><b></b><b></b><b></b><b></b></i></button>
+</header>
+
+<main id="main" class="show">
+  <div class="show__stage" id="stage"></div>
+
+  <section class="scene hero" data-scene="hero">
+    <h1 class="title hero__words under">열두 대가<br>한 곡을 연주합니다</h1>
+    <div class="hero__side over">
+      <p class="lead">iPhone 18 Pro, 네 가지 색. 손으로 쓸면 한 대씩 돌아섭니다.</p>
+      <button class="btn" type="button" id="perform"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 1.2v11.6a.8.8 0 0 0 1.2.7l9-5.8a.8.8 0 0 0 0-1.4l-9-5.8a.8.8 0 0 0-1.2.7z"/></svg><span>연주 시작</span></button>
+    </div>
+  </section>
+
+  <section class="scene music" data-scene="music">
+    <article class="card over" id="card-app">
+      <h2 class="headline">화면 속 앱은 진짜로 눌립니다</h2>
+      <p class="lead">그림이 아니라 웹으로 만든 음악 앱이 3D 화면 자리에 끼워져 있습니다. 곡을 고르면 뒤에 선 세 대가 첼로, 비올라, 바이올린 음역을 나눠 듣고 움직입니다.</p>
+      <div class="picks" role="group" aria-label="곡 고르기">
+        <button class="pick" type="button" data-track="american"><img src="assets/music/covers/sm/american.jpg" alt="" width="40" height="40">아메리카 사중주</button>
+        <button class="pick" type="button" data-track="vltava"><img src="assets/music/covers/sm/mavlast.jpg" alt="" width="40" height="40">몰다우</button>
+        <button class="pick" type="button" data-track="valse"><img src="assets/music/covers/sm/valses.jpg" alt="" width="40" height="40">화려한 대왈츠</button>
+      </div>
+    </article>
+    <article class="card over" id="card-glass">
+      <h2 class="headline">유리 단추는 한 겹 위에 떠 있습니다</h2>
+      <p class="lead">탭 막대와 재생 막대만 화면에서 떼어 냈습니다. 떠 있는 동안에도 밑에 깔린 앨범 표지를 굴절시킵니다.</p>
+    </article>
+  </section>
+
+  <section class="wall wall--burgundy" data-wall="burgundy">
+    <h2 class="wall__name">버건디</h2>
+    <p class="wall__note lead">그늘에서는 와인, 빛이 닿으면 장밋빛.</p>
+  </section>
+  <section class="wall wall--glacier" data-wall="glacier">
+    <h2 class="wall__name">글레이셔</h2>
+    <p class="wall__note lead">맑은 날 빙하 안쪽에서 비치는 파랑.</p>
+  </section>
+  <section class="wall wall--silver" data-wall="silver">
+    <h2 class="wall__name">실버</h2>
+    <p class="wall__note lead">흰 유리와 따뜻한 회색 알루미늄.</p>
+  </section>
+  <section class="wall wall--black" data-wall="black">
+    <h2 class="wall__name">블랙</h2>
+    <p class="wall__note lead">로고까지 어둠에 묻었습니다.</p>
+  </section>
+
+  <section class="scene camera is-dark" data-scene="camera">
+    <div class="camera__pin over">
+      <div class="camera__text">
+        <h2 class="headline">조리개를 조이면 불빛이 글자가 됩니다</h2>
+        <p class="lead">메인 카메라의 날 여섯 장이 축을 따라 실제로 돕니다. 활짝 열면 불빛이 둥글게 번지고, 조이면 육각형으로 작아집니다.</p>
+        <div class="stops">
+          <input id="stop" type="range" min="0" max="3" step="0.01" value="0" aria-label="조리개 값" aria-valuetext="f/1.48">
+          <div class="stops__marks"><button type="button" data-stop="0" class="is-on">f/1.48</button><button type="button" data-stop="1">f/1.8</button><button type="button" data-stop="2">f/2.8</button><button type="button" data-stop="3">f/4.0</button></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="scene bloom" data-scene="bloom">
+    <div class="bloom__pin over"><div class="bloom__text">
+      <h2>손끝으로<br>돌려 보세요</h2>
+      <a class="btn" href="ipad.html">iPad 보러 가기</a>
+    </div></div>
+  </section>
+</main>
+
+<footer class="foot">
+  <p>iPhone 모델과 배경화면의 저작권은 Apple에 있습니다. 이 페이지는 Apple과 관련이 없는 개인 작업입니다. 음악은 퍼블릭 도메인 녹음이며 출처는 <a href="https://github.com/mclusky0626/madapple#출처">저장소</a>에 적었습니다.</p>
+</footer>
+
+<script src="js/glass.js"></script>
+<script src="kit/icons.js"></script>
+<script src="kit/data.js"></script>
+<script src="kit/kit.js"></script>
+<script src="kit/app.js"></script>
+<script type="module" src="js/iphone.js"></script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+/* 위쪽 막대: 지나는 벽이 어두우면 글자를 희게, 음악이 나오면 멈춤 단추를 보입니다 */
+const nav = document.getElementById('nav');
+let dark = null;
+export function ink(isDark) {
+  if (isDark === dark) return;
+  dark = isDark;
+  nav.classList.toggle('is-light', isDark);
+}
+export function sound(app) {
+  const btn = document.getElementById('sound');
+  const bars = btn.querySelectorAll('b');
+  btn.addEventListener('click', () => app.toggle());
+  let used = false;
+  app.el.addEventListener('app-play', (e) => {
+    used = used || e.detail.playing;
+    btn.hidden = !used;
+    btn.setAttribute('aria-label', e.detail.playing ? '음악 멈추기' : '음악 이어 듣기');
+  });
+  return (env) => { if (used) bars.forEach((b, i) => b.style.setProperty('--v', (0.2 + 0.8 * env(i)).toFixed(2))); };
+}
+
+/* 곡마다 네 성부의 세기 (tools로 미리 잰 값, 1초에 20번). 소리에 맞춰 움직일 때 씁니다 */
+const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+export class Voices {
+  constructor(app) { this.app = app; this.level = 0; }
+  async load() { if (!this.data) { this.data = {}; this.data = await (await fetch(new URL('../assets/music/bands.json', import.meta.url))).json(); } }
+  step(dt) {
+    if (this.app.playing) this.load();
+    this.level += ((this.app.playing ? 1 : 0) - this.level) * Math.min(1, dt * 5);
+    if (this.level < 0.002) this.level = 0;
+  }
+  /** voice: 0 첼로 – 3 제1바이올린, lag: 몇 초 늦게 */
+  at(voice, lag = 0) {
+    const s = this.level && this.data && this.data[this.app.track];
+    if (!s) return 0;
+    const t = Math.max(0, (this.app.audio.currentTime - lag) * 20);
+    const i = Math.min(s.length / 4 - 2, Math.floor(t));
+    if (i < 0) return 0;
+    const [a, b] = [ABC.indexOf(s[i * 4 + voice]), ABC.indexOf(s[i * 4 + 4 + voice])];
+    return ((a + (b - a) * Math.min(1, t - i)) / 63) * this.level;
+  }
+}

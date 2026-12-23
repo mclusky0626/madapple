@@ -1,0 +1,522 @@
+/* =====================================================================
+   iPad 페이지. 스크롤 하나가 iPad 한 벌을 여섯 장면에 데려갑니다.
+
+     선 → 배경화면의 빛 → 자석으로 붙기 → 음악(자판이 춤춤) → Numbers(막대가 자람) → 덮으면 다시 선
+
+   움직이는 값마다 [스크롤 위치, 값] 표가 하나씩 있고, 프레임마다 그 사이를 읽습니다.
+   ===================================================================== */
+import { T, Stage, Spring, RAD, clamp, lerp, smooth, smoother, span, reduced, wait } from './stage.js';
+import { RES } from './fleet.js';
+import { loadTablet, PAD, PT, BODY, KEYS } from './tablet.js';
+import { Aurora } from './aurora.js';
+import { Bars } from './bars.js';
+import { ink, sound, Voices } from './site.js';
+import { Pad } from '../apps/pad.js';
+import { PadMusic } from '../apps/music.js';
+import { Numbers } from '../apps/numbers.js';
+import { LIGHTS } from '../apps/music-notes.js';
+
+const $ = (q, el = document) => el.querySelector(q);
+const show = $('#main');
+const nav = $('#nav');
+const stage = new Stage($('#stage'));
+const room = document.createElement('div');
+room.className = 'room';
+show.prepend(room);
+
+/* ---------- 화면 속 앱 ---------- */
+const device = document.createElement('div');
+device.className = 'device';
+device.innerHTML = '<div></div><button class="device__wake" type="button"></button>';
+stage.back.append(device);
+const wake = $('.device__wake', device);
+const pad = new Pad(device.firstChild, { music: PadMusic, numbers: Numbers }, { wallpaper: 'assets/ipad/wall-landscape.webp' });
+const { music, numbers } = pad.apps;
+pad.el.inert = true;
+pad.el.classList.add('is-asleep');
+const plane = stage.plane({ el: device, w: PT.w, h: PT.h, matrix: null, rect: PAD, on: false });
+pad.local = (e) => stage.local(plane, e.clientX, e.clientY);
+const voices = new Voices(music);
+const needles = sound(music);
+music.queue = ['hebrides', 'american', 'vltava', 'nocturne', 'morning', 'figaro', 'goldberg-aria', 'valse', 'mountain-king', 'raindrop', 'impromptu', 'wtc-prelude-c'];
+music.at = 0;
+music.showTrack();
+music.openNow('notes');
+
+/* ---------- 치수와 스크롤 자리 ---------- */
+const at = {};
+const tr = {};
+let narrow = false;
+const FOV = 22;
+const tan = Math.tan((FOV * RAD) / 2);
+const P0 = 0.12;                                       // 떠 있을 때 iPad 한가운데의 높이
+const read = (k, s) => {
+  const t = tr[k];
+  if (s <= t[0][0]) return t[0][1];
+  for (let i = 1; i < t.length; i++) if (s < t[i][0]) { const [a, b] = [t[i - 1], t[i]]; return lerp(a[1], b[1], (b[2] || smooth)((s - a[0]) / (b[0] - a[0]))); }
+  return t[t.length - 1][1];
+};
+/* 자석: 천천히 다가오다 마지막에 끌려갑니다 */
+const magnet = (t) => { t = clamp(t); return t * t * t * (0.35 + 0.65 * t); };
+
+function layout() {
+  const H = innerHeight;
+  const zero = show.getBoundingClientRect().top;
+  const [L, D, M, N, E] = ['.s-lamp', '.s-dock', '.s-music', '.s-num', '.s-end'].map((q) => $(q).getBoundingClientRect().top - zero);
+  Object.assign(at, { H, L, D, M, N, E });
+  narrow = stage.w <= 760 || stage.w / stage.h < 0.8;
+  const asp = stage.w / stage.h;
+  const vh = H / stage.h;
+  // 너비 w가 화면의 fw만큼, 높이 h가 fh만큼을 넘지 않는 거리
+  const fit = (w, fw, h = 0, fh = 1) => Math.max(w / (fw * 2 * tan * asp), h / (fh * vh * 2 * tan));
+  at.fit = fit;
+  const n = narrow;
+  const full = 1 - (2 * parseFloat(getComputedStyle(nav).paddingLeft)) / stage.w;   // 선은 글과 같은 여백에 맞춰 화면을 가로지릅니다
+  Object.assign(tr, {
+    az: [[0, 0], [L + 0.75 * H, 0], [L + 1.3 * H, -28, smoother], [D - 0.95 * H, 30], [D, 218, smoother], [D + 0.6 * H, 292], [D + 1.45 * H, 345], [M, 360], [N - 0.9 * H, 360], [N - 0.1 * H, n ? 344 : 333, smoother], [E - 0.9 * H, n ? 344 : 333], [E, 360, smoother]],
+    el: [[0.05 * H, 0], [L, 0], [L + 0.75 * H, 0], [L + 1.3 * H, 15], [D - 0.9 * H, 17], [D, 15], [D + 1.4 * H, 14], [M, n ? 33 : 27], [N - 0.9 * H, n ? 33 : 27], [N - 0.1 * H, n ? 30 : 25], [E - 0.9 * H, n ? 30 : 25], [E - 0.05 * H, 0, smoother]],
+    d: [[0, fit(BODY.w, full) + BODY.h / 2], [L * 0.86, n ? fit(BODY.w, 0.92) : fit(BODY.w, 0.54, BODY.h, 0.64)], [L + 0.1 * H, n ? fit(BODY.w, 0.92) : fit(BODY.w, 0.54, BODY.h, 0.64)], [L + 0.45 * H, n ? fit(BODY.h, 0.66) : fit(BODY.h, 0.4, BODY.w, 0.76)], [L + 1.25 * H, n ? fit(0.3, 0.94) : fit(0.33, 0.6, 0.2, 0.7)], [D - H, n ? fit(0.3, 0.94) : fit(0.33, 0.6, 0.2, 0.7)],
+      [D, n ? fit(0.34, 0.92) : fit(0.36, 0.56, 0.28, 0.66)], [D + 1.45 * H, n ? fit(0.33, 0.95) : fit(0.36, 0.6, 0.28, 0.68)], [M, n ? fit(0.3, 0.98) : fit(0.36, 0.76, 0.31, 0.72)], [N - 0.9 * H, n ? fit(0.3, 0.98) : fit(0.36, 0.76, 0.31, 0.72)], [N - 0.1 * H, n ? fit(0.34, 0.98) : fit(0.37, 0.64, 0.33, 0.74)], [E - 0.9 * H, n ? fit(0.34, 0.98) : fit(0.37, 0.64, 0.33, 0.74)], [E, fit(BODY.w, full) + 0.1085, smoother]],
+    ty: [[0, P0 - 0.0026], [L * 0.8, P0], [D - H, P0], [D, 0.085], [M - 0.2 * H, 0.066], [E - 0.9 * H, 0.066], [E, 0]],
+    tz: [[D - H, 0], [D, -0.075], [D + 1.4 * H, -0.06], [M, -0.045], [E - 0.9 * H, -0.05], [E, 0]],
+    cx: [[0, 0.5], [L, n ? 0.5 : 0.655], [L + 1.2 * H, n ? 0.5 : 0.63], [D - H, n ? 0.5 : 0.63], [D, n ? 0.5 : 0.4], [D + 1.4 * H, n ? 0.5 : 0.4], [M, 0.5], [N - 0.9 * H, 0.5], [N - 0.1 * H, n ? 0.5 : 0.665], [E - 0.9 * H, n ? 0.5 : 0.665], [E, 0.5]],
+    cy: [[0, 0.615], [L, n ? 0.36 : 0.52], [L + 1.3 * H, n ? 0.4 : 0.64], [D - H, n ? 0.4 : 0.64], [D, n ? 0.4 : 0.58], [D + 1.4 * H, n ? 0.4 : 0.58], [M, n ? 0.48 : 0.63], [N - 0.9 * H, n ? 0.48 : 0.63], [N - 0.1 * H, n ? 0.36 : 0.62], [E - 0.9 * H, n ? 0.36 : 0.62], [E, 0.4]],
+    pitch: [[0.04 * H, -90], [L * 0.82, 0, smoother], [L + 0.8 * H, 0], [L + 1.3 * H, -78, smoother], [D - 0.95 * H, -78], [D - 0.35 * H, -24]],
+    roll: [[L + 0.02 * H, 0], [L + 0.4 * H, -90, smoother], [L + 0.68 * H, -90], [L + 1.12 * H, 0, smoother]],
+    fy: [[0, 0], [L + 0.8 * H, 0], [L + 1.3 * H, -0.03], [D - 0.95 * H, -0.03], [D - 0.35 * H, 0.05]],
+    near: [[D - 0.7 * H, 0], [D + 0.12 * H, 1]],
+    gap: [[D + 0.18 * H, 1], [D + 0.72 * H, 0, magnet]],
+    kit: [[D - 0.85 * H, 0], [D - 0.15 * H, 1]],
+    fold: [[D - 0.55 * H, 0], [D + 0.4 * H, 1, (t) => clamp(t)], [E - 0.8 * H, 1], [E - 0.08 * H, 0, (t) => clamp(t)]],
+    pen: [[D + 0.72 * H, 0], [D + 1.25 * H, 1, magnet]],
+    dark: [[L * 0.34, 0], [L * 0.86, 1], [N - 0.78 * H, 1], [N - 0.3 * H, 0]],
+    dim: [[D + 0.6 * H, 1], [D + 1.3 * H, 0.6], [M, 0.17], [N - 0.78 * H, 0.17], [N - 0.3 * H, 1]],
+    glow: [[D, 0], [D + 0.7 * H, 0.4], [M, 0.85], [N - 0.8 * H, 0.85], [N - 0.4 * H, 0]],
+    keys: [[D + 0.9 * H, 0], [M - 0.2 * H, 1], [N - 0.85 * H, 1], [N - 0.5 * H, 0]],
+    aur: [[L + 1.05 * H, 0], [L + 1.5 * H, 1], [D - 0.95 * H, 1], [D - 0.45 * H, 0]],
+  });
+}
+
+/* ---------- 바닥: 밝은 방에서는 그림자, 어두운 방에서는 새어 나온 빛 ---------- */
+function makeFloor() {
+  const u = { uShade: { value: 0 }, uGlow: { value: 0 }, uA: { value: new T.Color() }, uB: { value: new T.Color() } };
+  const m = new T.Mesh(new T.PlaneGeometry(1.4, 1.2), new T.ShaderMaterial({
+    uniforms: u, transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor,
+    vertexShader: 'varying vec2 vP; void main() { vP = vec2(position.x, -position.y); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: `varying vec2 vP; uniform float uShade, uGlow; uniform vec3 uA, uB;
+      float soft(float x, float h, float s) { return smoothstep(-h - s, -h + s, x) * (1. - smoothstep(h - s, h + s, x)); }
+      float pool(vec2 p, vec2 h, float s) { return soft(p.x, h.x, s) * soft(p.y, h.y, s); }
+      void main() {
+        float a = .5 * pool(vP, vec2(.1385, .106), .007) + .2 * pool(vP - vec2(.004, .012), vec2(.134, .102), .045) + .1 * pool(vP - vec2(.01, .03), vec2(.13, .1), .13);
+        float d = length(max(abs(vP) - vec2(.139, .1065), 0.));
+        vec3 c = mix(uA, uB, smoothstep(-.17, .17, vP.x)) * exp(-d * 17.) * uGlow * (1. - smoothstep(.35, .6, length(vP)));
+        c = pow(c * .16, vec3(1. / 2.2)) + (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) / 255.;
+        gl_FragColor = vec4(max(c, 0.) * step(.001, uGlow), min(1., a) * uShade);
+      }`,
+  }));
+  m.rotation.x = -Math.PI / 2;
+  m.position.y = -0.0081;
+  m.renderOrder = -2;
+  m.userData.u = u;
+  return m;
+}
+
+/* ---------- 움직이는 값 ---------- */
+let set;
+let aurora;
+let bars;
+let floor;
+const spin = new Spring(0, 60, 12);     // 손으로 돌린 각도
+const tip = new Spring(0, 60, 12);
+const near = new Spring(0, 52, 15);     // 앱 가까이
+const thud = new Spring(0, 220, 14);    // 자석이 붙는 순간의 떨림
+const back = new Spring(0, 40, 13);     // 막대가 높이 솟으면 한 걸음 물러섭니다
+const turned = new Spring(0, 90, 17);   // 화면 속 그림이 도는 정도
+const hello = new Spring(1, 9, 6);      // 처음 한 번, 앞을 보이던 iPad가 옆으로 돌아서며 선이 됩니다
+const scroll = new Spring(scrollY, 260, 32);
+const lamp = [new T.Color('#7fb4ff'), new T.Color('#ffffff')];
+const goal = [new T.Color(), new T.Color()];
+const ripples = [];
+let time = 0;
+let last = '';
+let still = 0;
+let scene = 'line';
+let snapped = [0, 0];
+
+const mA = new T.Matrix4();
+const mB = new T.Matrix4();
+const mC = new T.Matrix4();
+const e1 = new T.Euler(0, 0, 0, 'YXZ');
+const [pA, pB, sA] = [new T.Vector3(), new T.Vector3(), new T.Vector3()];
+const [qA, qB] = [new T.Quaternion(), new T.Quaternion()];
+const ONE = new T.Vector3(1, 1, 1);
+const at3 = (m, x, y, z, rx = 0, ry = 0, rz = 0) => m.compose(pA.set(x, y, z), qA.setFromEuler(e1.set(rx * RAD, ry * RAD, rz * RAD)), ONE);
+
+/* 네 성부의 세기를 자판 왼쪽(낮은 음)에서 오른쪽(높은 음)으로 폅니다 */
+function level(x, z, i) {
+  const t = x * 3;
+  const k = Math.min(2, Math.floor(t));
+  const loud = lerp(voices.at(k, 0), voices.at(k + 1, 0), smooth(t - k)) * 1.3;
+  const beat = smooth(span(loud, z * 0.94 - 0.1, z * 0.94 + 0.16)) * (0.3 + 0.7 * Math.min(1, loud));
+  let v = voices.level ? beat * voices.level : 0;
+  v += (1 - voices.level) * (0.3 + 0.16 * Math.sin(x * 7 - time * 1.1 + z * 2.4));
+  for (const r of ripples) {
+    const age = time - r.t;
+    const far = Math.hypot(KEYS[i][1] - r.x, KEYS[i][2] - r.z);
+    v += Math.exp(-age * 2.4) * Math.exp(-(((far - age * 0.3) / 0.016) ** 2)) * 1.2;
+  }
+  return Math.min(1.25, v) * read('keys', at.s);
+}
+
+/* ---------- 매 프레임 ---------- */
+function frame(dt) {
+  const calm = reduced();
+  const raw = clamp(scrollY, 0, 1e7);
+  scroll.to = raw;
+  if (calm || Math.abs(raw - scroll.v) > at.H * 2.5) scroll.jump(raw); else scroll.step(dt);
+  const s = at.s = scroll.v;
+  const { H, L, D, M, N, E, fit } = at;
+  if (!calm) time += dt;
+  for (const x of [spin, tip, near, thud, back, turned]) x.step(dt);
+  if (calm) hello.jump(0); else hello.step(dt);
+  voices.step(dt);
+  needles((i) => voices.at(i));
+
+  // 장면
+  const now = s < L - H * 0.3 ? 'line' : s < D - H * 0.5 ? 'lamp' : s < M - H * 0.62 ? 'dock' : s < N - H * 0.6 ? 'music' : s < E - H * 0.8 ? 'num' : 'end';
+  if (now !== scene) enter(now);
+  if (awake && ((scene !== 'music' && scene !== 'num') || Math.abs(raw - woke) > H * 0.16)) setAwake(false);
+
+  // 방의 불
+  const dark = read('dark', s);
+  const c = dark > 0.999 ? '#000' : `rgb(${[245, 245, 247].map((v) => Math.round(v * (1 - dark) ** 1.6)).join()})`;
+  if (c !== room.__c) room.style.background = room.__c = c;
+  ink(raw + 26 < N ? dark > 0.5 : false);
+  leave.classList.toggle('is-dark', dark > 0.5);
+
+  // 자판 덮개와 iPad
+  const fold = read('fold', s);
+  set.fold(fold);
+  const kit = read('kit', s);
+  set.kit.visible = kit > 0;
+  set.kit.position.set(0, -0.34 * (1 - smoother(kit)), 0);
+  set.kit.rotation.x = -thud.v * 0.8 * RAD;
+  const dock = set.dockPad(mA);
+  const join = read('near', s);
+  const gap = read('gap', s);
+  const roll = read('roll', s);
+  const free = 1 - join;
+  if (free > 0) {
+    const bob = calm ? 0 : Math.sin(time * 0.9) * (1 - span(s, 0, H * 0.4));
+    at3(mB, 0, P0 + read('fy', s) + bob * 0.0016, 0, 0, spin.v, 0);
+    mB.multiply(at3(mC, 0, 0, 0, read('pitch', s) + tip.v + 62 * hello.v, 0, 0)).multiply(at3(mC, 0, 0, 0, 0, 0, roll + bob * 0.25));
+  }
+  mC.copy(dock).multiply(at3(set.pad.matrix, 0, 0.018 * gap, 0.17 * gap, -9 * gap, 0, 0));
+  if (free > 0) {
+    mB.decompose(pA, qA, sA);
+    mC.decompose(pB, qB, sA);
+    set.pad.matrix.compose(pA.lerp(pB, join), qA.slerp(qB, join), ONE);
+  } else set.pad.matrix.copy(mC);
+  const pen = read('pen', s);
+  set.pencil.visible = pen > 0;
+  if (pen > 0) set.pencil.matrix.copy(set.pad.matrix).multiply(at3(mC, 0.2 * (1 - pen), 0.075 * (1 - pen), 0.06 * (1 - pen), 0, -20 * (1 - pen), -24 * (1 - pen))).multiply(set.pen0);
+  // 붙는 순간
+  const hit = [gap < 0.004 && join === 1 ? 1 : 0, pen > 0.996 ? 1 : 0];
+  if (hit[0] > snapped[0] && !calm) thud.s += 26;
+  if (hit[1] > snapped[1] && !calm) thud.s += 9;
+  snapped = hit;
+  turned.to = roll < -45 ? 1 : 0;
+  if (calm) turned.jump(turned.to);
+
+  // 카메라
+  const n = smooth(near.v);
+  const face = scene === 'num'
+    ? { az: 360, el: narrow ? 32 : 39, d: narrow ? fit(BODY.w, 0.98) : fit(BODY.w, 0.8, 0.3, 0.97), ty: narrow ? 0.1 : 0.074, tz: narrow ? -0.13 : -0.078, cx: 0.5, cy: narrow ? 0.42 : 0.535 }
+    : { az: 360, el: 30, d: fit(PAD.w, 0.985, PAD.h, 0.9), ty: 0.1087, tz: -0.1324, cx: 0.5, cy: narrow ? 0.45 : 0.527 };
+  const get = (k) => (n > 0 ? lerp(read(k, s), face[k], n) : read(k, s));
+  const docked = join === 1;
+  const az = (get('az') - (docked ? spin.v : 0)) * RAD;
+  const el = clamp(get('el') + (docked ? tip.v : 0), -8, 74) * RAD;
+  const d = get('d') + back.v * (1 - n) + 0.12 * hello.v;
+  const v = stage.view;
+  Object.assign(v, { tx: 0, ty: get('ty'), tz: get('tz') });
+  Object.assign(v, { x: v.tx + d * Math.sin(az) * Math.cos(el), y: v.ty + d * Math.sin(el), z: v.tz + d * Math.cos(az) * Math.cos(el) });
+  v.sx = (get('cx') - 0.5) * stage.w;
+  v.sy = (get('cy') - 0.5) * H - (stage.h - H) / 2;
+
+  // 빛
+  const aur = read('aur', s);
+  aurora.u.uOn.value = aur;
+  aurora.u.uT.value = calm ? 0 : time;
+  const dim = read('dim', s);
+  const glow = read('glow', s);
+  const keys = read('keys', s);
+  LIGHTS[Kit.data.TRACKS[music.track].album].forEach((x, i) => { goal[i].set(x); lamp[i].lerp(goal[i], Math.min(1, dt * 4)); });
+  set.room(dim, glow * (0.7 + 0.5 * voices.level * voices.at(1)), scene === 'music' ? lamp[0] : 0x8fb6e8);
+  while (ripples.length && time - ripples[0].t > 2.2) ripples.shift();
+  set.spark = keys * 1.2;
+  set.dance(keys > 0 ? level : null, lamp[0], lamp[1], voices.level);
+  const live = plane.on = docked && s > M - H * 0.62 && s < E - H * 0.8;
+  set.show(turned.v, live, lerp(1, 0.5, dark));
+  const fu = floor.userData.u;
+  floor.visible = kit > 0.9;
+  fu.uShade.value = (1 - dark) * span(kit, 0.98, 1);
+  // 붙는 장면에서는 배경화면의 빛이, 음악 장면에서는 자판 불빛이 책상에 번집니다
+  fu.uGlow.value = dark * lerp(0.34 * smooth(span(s, D - H * 0.2, D + H * 0.7)), 0.4 + 0.8 * voices.level * (voices.at(0) + voices.at(2)), keys);
+  fu.uA.value.set('#ff8a2a').lerp(lamp[0], keys);
+  fu.uB.value.set('#38c4ff').lerp(lamp[1], keys);
+
+  // 막대
+  const deep = scene === 'num' && pad.app === 'numbers' && s > N - H * 0.22;
+  if (deep !== at.deep) { at.deep = deep; numbers.el.toggleAttribute('data-deep', deep); }
+  const grow = bars.step(dt, deep);
+  back.to = deep ? bars.over * 1.15 : 0;
+  const down = set.step(dt);
+
+  // 달라진 것이 없으면 그리지 않습니다
+  const sum = [v.x, v.y, v.z, v.ty, v.tz, v.sx, v.sy, ...set.pad.matrix.elements, pen, fold, kit, dim, glow, turned.v, dark, thud.v].map((x) => x.toFixed(5)).join();
+  const moved3 = sum !== last;
+  last = sum;
+  still = moved3 ? 0 : still + dt;
+  stage.host.classList.toggle('is-moving', still < 0.12);
+  if (!moved3 && !grow && !down && !(aur > 0 && !calm) && !(keys > 0 && !calm)) return false;
+  set.root.updateMatrixWorld(true);
+  set.update();
+  return true;
+}
+
+/* ---------- 막대 위의 숫자 ---------- */
+const tags = document.createElement('div');
+tags.setAttribute('aria-hidden', 'true');
+stage.front.append(tags);
+function tag() {
+  const on = bars.deep.v > 0.004;
+  tags.hidden = !on;
+  if (!on) return;
+  bars.list.forEach((b, i) => {
+    const t = tags.children[i] || tags.appendChild(Object.assign(document.createElement('b'), { className: 'tag' }));
+    const has = b.v !== null && b.h.v > 0.001;
+    t.style.opacity = has ? 1 : 0;
+    if (!has) return;
+    const text = String(Math.round(b.v * 100) / 100);
+    if (t.textContent !== text) t.textContent = text;
+    const [x, y] = stage.project(b.x, b.base + b.h.v + 0.0035, bars.deep.v, set.pad.matrixWorld);
+    t.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
+  });
+}
+
+/* ---------- 장면이 바뀔 때 ---------- */
+let opening = 0;
+function enter(now) {
+  const was = scene;
+  scene = now;
+  spin.to = tip.to = 0;
+  spin.v = ((spin.v + 180) % 360 + 360) % 360 - 180;
+  const app = { music: 'music', num: 'numbers' }[now] || '';
+  pad.el.classList.toggle('is-asleep', !app);
+  clearTimeout(opening);
+  if (!app) pad.home(true); else if (pad.app !== app) {
+    pad.lock(!pad.app);
+    pad.home();
+    setTimeout(() => pad.lock(false), 60);
+    opening = setTimeout(() => pad.open(app, null, reduced()), was === 'dock' || was === 'end' ? 620 : 460);
+  }
+  wake.setAttribute('aria-label', app === 'numbers' ? 'Numbers 가까이 보기' : '음악 앱 가까이 보기');
+  if (now === 'num' && !typed) start(); else if (now !== 'num') halt();
+}
+
+/* ---------- 앱 가까이 가기 ---------- */
+const leave = $('#leave');
+let awake = false;
+let woke = 0;
+function setAwake(on, x, y) {
+  if (on === awake) return;
+  awake = on;
+  woke = scrollY;
+  near.to = on ? 1 : 0;
+  if (reduced()) near.jump(near.to);
+  spin.to = tip.to = 0;
+  pad.el.inert = !on;
+  wake.hidden = on;
+  leave.hidden = !on;
+  show.classList.toggle('is-near', on);
+  if (!on) { if (pad.el.contains(document.activeElement)) document.activeElement.blur(); return; }
+  if (scene === 'num') { halt(); $('.tb__grid', numbers.el).focus({ preventScroll: true }); }
+  if (x == null) return;
+  // 켜는 데 쓴 첫 누름도 그 자리의 단추나 칸에 전합니다
+  const hit = document.elementFromPoint(x, y);
+  if (!hit || !pad.el.contains(hit)) return;
+  const b = hit.closest('button');
+  if (b) b.click(); else for (const k of ['pointerdown', 'pointerup']) hit.dispatchEvent(new PointerEvent(k, { bubbles: true, clientX: x, clientY: y, pointerId: 1 }));
+}
+wake.addEventListener('click', (e) => { if (!moved) setAwake(true, e.detail ? e.clientX : null, e.clientY); });
+leave.addEventListener('click', () => { setAwake(false); wake.focus({ preventScroll: true }); });
+pad.el.addEventListener('pad-app', (e) => { if (awake && scene === 'num' && e.detail.app === 'numbers') $('.tb__grid', numbers.el).focus({ preventScroll: true }); });
+
+/* ---------- 자판: 진짜 자판, 3D 자판, 저절로 치는 손이 모두 이리로 옵니다 ---------- */
+let typed = false;     // 견본을 다 쳤는지
+let ghost = 0;
+function down(code) {
+  const i = set.key(code);
+  if (i < 0) return;
+  set.press(i, true);
+  if (scene === 'music') { ripples.push({ x: KEYS[i][1], z: KEYS[i][2], t: time }); if (ripples.length > 6) ripples.shift(); }
+}
+const up = (code) => set.press(code, false);
+async function type(codes, gap) {
+  const id = ++ghost;
+  for (const code of codes) {
+    if (id !== ghost) return false;
+    down(code);
+    numbers.key({ code });
+    await wait(gap * 0.55);
+    up(code);
+    await wait(gap * (0.35 + Math.random() * 0.5) + (code === 'Tab' || code === 'Enter' ? gap * 0.5 : 0));
+  }
+  return id === ghost;
+}
+async function start() {
+  typed = true;
+  numbers.clear();
+  if (reduced()) { numbers.fill(); return; }
+  const id = ++ghost;
+  await wait(1250);
+  if (id === ghost && await type(Numbers.script(), 104)) numbers.fill();
+}
+/** 저절로 치던 손을 멈춥니다. 덜 쳤으면 나머지를 채웁니다 */
+function halt() { if (!ghost) return; const live = ghost; ghost++; if (typed && live % 1 === 0 && !numbers.s.cells['7,1'] && numbers.n === 0) numbers.fill(); }
+
+let script = '';
+addEventListener('keydown', (e) => {
+  if (!set || e.isComposing) return;
+  const code = e.key === 'HangulMode' ? 'Lang1' : e.code;
+  const field = e.target.matches && e.target.matches('input:not([type="range"]), textarea');
+  const here = scene === 'music' || scene === 'num';
+  if (here && !e.repeat) down(code === 'Lang1' ? 'CapsLock' : code);
+  if (!here || field) return;
+  const meta = e.metaKey || e.ctrlKey;
+  if (code === 'Escape' && awake) {
+    if (scene === 'num' ? !numbers.key({ code }) : !(music.now && (music.closeNow(), true))) { setAwake(false); wake.focus({ preventScroll: true }); }
+    e.preventDefault();
+    return;
+  }
+  // 쓰던 입력 언어를 따라갑니다
+  const kind = /[ㄱ-ㅎㅏ-ㅣ가-힣]/.test(e.key) ? 'ko' : /^[a-z]$/i.test(e.key) ? 'en' : '';
+  if (scene === 'num' && kind && kind !== script && !meta) { if (script || kind !== numbers.lang) numbers.setLang(kind, !script); script = kind; }
+  if (scene === 'num' && pad.app === 'numbers' && !e.altKey) {
+    if (!awake && (meta || !/^(Key[A-Z]|Digit\d|Numpad.+|Equal|Minus|Period)$/.test(code))) return;
+    if (awake && e.target.closest && e.target.closest('.leave')) return;
+    halt();
+    if (numbers.key({ code, shift: e.shiftKey, meta, caps: e.getModifierState && e.getModifierState('CapsLock') })) { e.preventDefault(); if (!awake) setAwake(true); }
+  } else if (scene === 'music' && awake && !meta && !e.altKey && !(e.target.closest && e.target.closest('[data-bar], button') && (code === 'Space' || code === 'Enter'))) { if (music.key({ code })) e.preventDefault(); }
+});
+addEventListener('keyup', (e) => { if (set) up(e.key === 'HangulMode' || e.code === 'Lang1' ? 'CapsLock' : e.code); });
+addEventListener('blur', () => { if (set) KEYS.forEach((k, i) => set.press(i, false)); });
+
+/* ---------- 손: 3D 자판 누르기, 끌어서 돌리기 ---------- */
+let hand = null;
+let moved = false;
+const over3D = (e) => !e.target.closest('a, button:not(.device__wake), input') && !(awake && device.contains(e.target));
+show.addEventListener('pointerdown', (e) => {
+  moved = false;
+  if (e.button || !set || !over3D(e)) return;
+  hand = { id: e.pointerId, x: e.clientX, y: e.clientY, spin: spin.v, tip: tip.v, key: -1, mouse: e.pointerType === 'mouse' };
+  if ((scene === 'music' || scene === 'num') && !device.contains(e.target)) {
+    const i = set.pickKey(stage.ray(e.clientX, e.clientY));
+    if (i >= 0) {
+      hand.key = i;
+      const code = KEYS[i][0];
+      down(code);
+      if (scene === 'num' && pad.app === 'numbers') { halt(); numbers.key({ code, shift: held }); held = /^Shift/.test(code) ? !held : false; } else if (scene === 'music') music.key({ code });
+      e.preventDefault();
+    }
+  }
+});
+let held = false;   // 3D 자판의 Shift는 한 번 누르면 다음 글자까지 갑니다
+addEventListener('pointermove', (e) => {
+  if (!hand || e.pointerId !== hand.id || hand.key >= 0) return;
+  const [dx, dy] = [e.clientX - hand.x, e.clientY - hand.y];
+  if (!moved) {
+    if (Math.hypot(dx, dy) < 7) return;
+    if (!hand.mouse && Math.abs(dy) > Math.abs(dx)) { hand = null; return; }
+    moved = true;
+    show.classList.add('is-turning');
+  }
+  const free = scene === 'line' || scene === 'lamp' || scene === 'dock';
+  const soft = (x, m) => m * Math.tanh(x / m);
+  spin.v = spin.to = hand.spin + (free ? dx * 0.42 : soft(dx * 0.2, 62));
+  if (hand.mouse) tip.v = tip.to = hand.tip + soft(dy * (free ? 0.22 : 0.1), free ? 50 : 22);
+  spin.s = tip.s = 0;
+});
+function release(e) {
+  if (!hand || e.pointerId !== hand.id) return;
+  if (hand.key >= 0) up(hand.key);
+  if (moved) {
+    spin.v = ((spin.v + 180) % 360 + 360) % 360 - 180;
+    spin.to = tip.to = 0;
+    addEventListener('click', (c) => { if (show.contains(c.target)) { c.stopPropagation(); c.preventDefault(); } }, { capture: true, once: true });
+    setTimeout(() => { moved = false; }, 60);
+  }
+  hand = null;
+  show.classList.remove('is-turning');
+}
+addEventListener('pointerup', release);
+addEventListener('pointercancel', release);
+
+/* ---------- 단추 ---------- */
+const play = $('#play');
+play.addEventListener('click', () => music.toggle());
+const picks = [...document.querySelectorAll('.songs-pick button')];
+for (const b of picks) b.addEventListener('click', () => { if (music.track === b.dataset.track && music.playing) music.pause(); else if (music.track === b.dataset.track) music.start(); else music.play(b.dataset.track); });
+music.el.addEventListener('app-play', (e) => {
+  const { playing, track } = e.detail;
+  $('span', play).textContent = playing ? '멈추기' : '연주 시작';
+  $('path', play).setAttribute('d', playing ? 'M3 1h2.6v12H3zM8.4 1H11v12H8.4z' : 'M2.5 1.2v11.6a.8.8 0 0 0 1.2.7l9-5.8a.8.8 0 0 0 0-1.4l-9-5.8a.8.8 0 0 0-1.2.7z');
+  for (const b of picks) { b.classList.toggle('is-on', playing && b.dataset.track === track); b.setAttribute('aria-pressed', playing && b.dataset.track === track); }
+});
+const burst = $('#burst');
+burst.addEventListener('click', async () => {
+  if (pad.app !== 'numbers') return;
+  halt();
+  if (numbers.n !== 0) { numbers.commit(); numbers.n = 0; numbers.build(); }
+  numbers.select(5, 1);
+  numbers.from = 1;
+  const big = Number(numbers.raw(5, 1)) >= 99;
+  await type([...(big ? ['Digit5'] : ['Digit9', 'Digit9']), 'Enter'], 230);
+});
+numbers.el.addEventListener('num-change', () => { if (bars) { bars.set(numbers.bars); burst.textContent = Number(numbers.raw(5, 1)) >= 99 ? '금요일을 5잔으로 되돌리기' : '금요일에 99잔 넣기'; } });
+
+/* ---------- 시작 ---------- */
+stage.onratio = (w, h) => { RES.value.set(w, h); if (aurora) aurora.size(w, h); };
+stage.onresize = () => { if (set) layout(); };
+stage.onaim = tag;
+addEventListener('resize', () => { if (set) layout(); });
+document.fonts.ready.then(() => { if (set) layout(); });
+stage.start(async (s) => {
+  set = await loadTablet();
+  for (const g of [set.pad, set.pencil]) g.matrixAutoUpdate = false;
+  aurora = new Aurora(set.walls.landscape);
+  bars = new Bars();
+  floor = makeFloor();
+  set.pad.add(bars.group);
+  // 반사의 세기를 재질마다 달리하려면 환경맵을 재질에 직접 물려야 합니다
+  set.root.traverse((o) => { if (o.isMesh && o.material.envMapIntensity !== undefined && o.material.envMapIntensity !== 1) o.material.envMap = s.scene.environment; });
+  const key = new T.DirectionalLight(0xffffff, 0.8);
+  key.position.set(-0.4, 0.85, 0.7);
+  s.scene.add(set.root, aurora.mesh, floor, key);
+  s.onrender = (gl, cam) => aurora.render(gl, cam, set.pad.matrixWorld);
+  plane.matrix = set.pad.matrixWorld;
+  bars.set(numbers.bars);
+  layout();
+  scroll.jump(scrollY);
+  if (scrollY > 40) hello.jump(0);
+  frame(0.001);
+  set.root.updateMatrixWorld(true);
+  for (const o of [aurora.mesh, bars.group, floor, set.kit, set.pencil]) o.visible = true; // 셰이더를 미리 만들도록 모두 켭니다
+}).then((s) => {
+  hello.to = 0;
+  s.onframe = frame;
+  document.documentElement.dataset.ready = '';
+  window.__ready = true;
+}).catch((e) => { console.error(e); show.classList.add('is-flat'); });
+Object.assign(window, { __page: { stage, pad, music, numbers, spin, tip, near, at, tr, voices, setAwake, hello, type, get set() { return set; }, get bars() { return bars; }, get scene() { return scene; }, get aurora() { return aurora; } } });

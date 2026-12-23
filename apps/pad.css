@@ -1,0 +1,40 @@
+/* 아이패드 안쪽. 1px = 1pt, 화면은 1376 × 1032입니다 (iPad Pro 13) */
+.pad { position: relative; width: 1376px; height: 1032px; overflow: hidden; border-radius: 34px; background: #000; color: #000; font: 400 17px/1.3 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Kit Inter", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; letter-spacing: -.01em; word-break: keep-all; -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+:where(.pad) button { margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-align: inherit; cursor: pointer; }
+:where(.pad) button:disabled { cursor: default; }
+:where(.pad) img { display: block; -webkit-user-drag: none; }
+:where(.pad) svg { display: block; }
+:where(.pad) :is(h1, h2, h3, p, ul) { margin: 0; padding: 0; }
+.pad :focus-visible { outline: 4px solid #0a84ff; outline-offset: 2px; }
+.pad__glass { background: rgb(252 252 253 / .62); -webkit-backdrop-filter: blur(16px) saturate(1.8); backdrop-filter: blur(16px) saturate(1.8); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .75), 0 0 0 .5px rgb(0 0 0 / .1), 0 10px 34px rgb(0 0 0 / .13); }
+/* Chromium은 움직이는 동안 배경 흐림을 다시 셈하느라 끊깁니다. 그동안만 면을 불투명하게 바꿉니다 */
+.stage.is-moving .pad__glass, .stage.is-moving .mus__side { -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* ---------- 상태 막대 ---------- */
+.pad__status { position: absolute; z-index: 40; inset: 0 0 auto; display: flex; align-items: center; height: 32px; padding: 0 27px 0 25px; font-size: 14.5px; font-weight: 560; letter-spacing: -.02em; pointer-events: none; transition: color .3s; }
+.pad__status span + span { margin-left: 11px; }
+.pad__status svg { width: 17px; height: 13px; margin-left: auto; fill: currentColor; }
+.pad__status b { display: grid; place-items: center; width: 25px; height: 13px; margin-left: 7px; border-radius: 4px; background: currentColor; font-size: 11px; font-weight: 700; }
+.pad__status b i { font-style: normal; color: #fff; }
+.pad[data-ink="light"] .pad__status { color: #fff; }
+.pad[data-ink="light"] .pad__status b i { color: #000; }
+
+/* ---------- 홈 화면 ---------- */
+.pad__desk { position: absolute; inset: 0; background: #000 center / 100% 100%; color: #fff; }
+.pad__clock { position: absolute; left: 0; right: 0; top: 92px; text-align: center; font-weight: 600; transition: opacity .35s, transform .5s cubic-bezier(.3, .8, .2, 1); }
+.pad__clock span { display: block; font-size: 25px; letter-spacing: -.02em; opacity: .92; }
+.pad__clock b { display: block; margin-top: -4px; font-size: 148px; line-height: 1.1; font-weight: 600; letter-spacing: -.045em; font-variant-numeric: tabular-nums; opacity: .92; }
+.pad__dock { position: absolute; left: 50%; bottom: 22px; display: flex; gap: 22px; padding: 16px 20px 18px; border-radius: 40px; transform: translateX(-50%); transition: transform .6s cubic-bezier(.25, 1.1, .4, 1), opacity .3s; background: rgb(255 255 255 / .2); -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .22); }
+.pad__icon { position: relative; width: 82px; height: 82px; border-radius: 21px; transition: transform .25s; }
+.pad__icon svg { width: 100%; height: 100%; border-radius: 21px; }
+.pad__icon:active { transform: scale(.92); filter: brightness(.82); }
+.pad[data-locked] .pad__dock { transform: translate(-50%, 160px); opacity: 0; }
+
+/* ---------- 앱 창 ---------- */
+.pad__win { position: absolute; z-index: 10; inset: 0; overflow: hidden; border-radius: 34px; background: #fff; transform-origin: var(--ox) var(--oy); transition: transform .52s cubic-bezier(.32, .72, 0, 1), opacity .22s, border-radius .5s, visibility 0s; }
+.pad__win[hidden] { display: block; visibility: hidden; opacity: 0; border-radius: 300px; transform: scale(.06, .08); transition: transform .42s cubic-bezier(.32, .72, 0, 1), opacity .16s .2s, border-radius .4s, visibility 0s .42s; }
+.pad.is-instant .pad__win { transition: none; }
+.pad__home { position: absolute; z-index: 50; left: 50%; bottom: 0; width: 420px; height: 24px; transform: translateX(-50%); touch-action: none; }
+.pad__home::after { content: ""; position: absolute; left: 50%; bottom: 8px; width: 356px; height: 5px; border-radius: 3px; background: #000; transform: translateX(-50%); transition: background .3s; }
+.pad[data-ink="light"] .pad__home::after { background: #fff; }
+.pad[data-app=""] .pad__home { display: none; }

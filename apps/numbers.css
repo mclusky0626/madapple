@@ -1,0 +1,110 @@
+/* 아이패드 Numbers. 치수는 보내 준 영상(1376 × 1032pt)에서 쟀습니다 */
+.num { background: #fff; font-size: 16px; }
+.num__top { position: absolute; z-index: 3; inset: 0 0 auto; height: 141px; background: #f8f7fe; }
+.num__cap { position: absolute; top: 32px; height: 44px; border-radius: 22px; background: rgb(255 255 255 / .62); box-shadow: 0 0 0 .5px rgb(40 40 90 / .09), 0 4px 14px rgb(40 40 90 / .05); }
+.num .num__back { left: 9px; width: 44px; display: grid; place-items: center; }
+.num__b { position: absolute; top: 0; display: grid; place-items: center; width: 52px; height: 44px; transform: translateX(-50%); border-radius: 22px; }
+.num svg { width: 28px; height: 28px; }
+.num__b:active, .num__back:active { background: rgb(0 0 0 / .07); }
+.num__b:disabled { opacity: .3; }
+.num .is-violet { color: #8453cf; }
+.num__title { position: absolute; left: 66px; top: 32px; display: flex; align-items: center; gap: 9px; height: 44px; }
+.num__title b { font-size: 17px; font-weight: 650; letter-spacing: -.03em; }
+.num__title i { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: #e4e3ea; }
+.num__title i svg { width: 14px; height: 14px; stroke-width: 3; }
+.num__tabs { position: absolute; left: 0; top: 89px; display: flex; align-items: center; gap: 8px; }
+.num__add { display: grid; place-items: center; width: 37px; height: 38px; padding-left: 7px; color: #55555c; }
+.num .num__add svg { width: 26px; height: 26px; }
+.num__tab { min-width: 140px; height: 38px; padding: 0 22px; border-radius: 19px; font-size: 14px; text-align: center; color: #3c3c43; }
+.num .num__tab { text-align: center; }
+.num__tab[aria-current] { background: #0db14b; color: #fff; }
+.num__sheet { position: absolute; inset: 141px 0 0; overflow: auto; scrollbar-width: none; overscroll-behavior: contain; }
+.num__sheet::-webkit-scrollbar { display: none; }
+
+/* ---------- 표 ---------- */
+.tb { position: absolute; width: calc(var(--cw) * var(--cols)); font-size: calc(13.2px * var(--z)); }
+.tb::after { content: ""; position: absolute; top: 100%; width: 1px; height: 130px; }
+.tb__cols { position: absolute; left: 0; right: 0; top: -65px; display: flex; height: 18px; border: 1px solid #dcdce4; border-radius: 9px; overflow: hidden; }
+.tb__cols button, .tb__rows button { flex: 1; min-width: 0; color: #6b6b73; font-size: 11px; text-align: center; }
+.tb__cols button + button { border-left: 1px solid #ececf2; }
+.tb__rows { position: absolute; left: -30px; top: -38px; bottom: 0; display: flex; flex-direction: column; width: 19px; padding-top: 38px; border: 1px solid #dcdce4; border-radius: 9px; overflow: hidden; }
+.num :is(.tb__cols, .tb__rows) button { text-align: center; }
+.tb .is-on { background: #a9c3fb; color: #23344f; }
+.tb :is(.tb__all, .tb__addc, .tb__addr) { position: absolute; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 1px solid #dcdce4; background: #fff; color: #3f7fe0; font-size: 11px; line-height: 1; }
+.tb .tb__all { left: -31px; top: -67px; }
+.tb .tb__all::after { content: ""; width: 7px; height: 7px; border: 1.4px solid #4a9be8; border-radius: 50%; }
+.tb .tb__addc { right: -30px; top: -67px; }
+.tb .tb__addr { left: -31px; bottom: -31px; font-size: 14px; }
+.tb :is(.tb__all, .tb__addc, .tb__addr)::before { content: ""; position: absolute; inset: -9px; }
+.tb__name { position: absolute; left: 0; right: 0; bottom: 100%; padding-bottom: 8px; text-align: center; font-size: calc(9px + 6px * var(--z)); font-weight: 500; }
+.tb__grid { position: relative; border: 1px solid #a9a9ab; outline-offset: 6px; touch-action: pan-y; }
+.tb__grid > div { display: flex; }
+.c { display: flex; align-items: center; width: var(--cw); height: var(--rh); padding: 0 calc(5px * var(--z)); border-right: 1px solid #d4d4d6; border-bottom: 1px solid #d4d4d6; overflow: hidden; white-space: pre; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+.c:last-child { border-right: 0; }
+.tb__grid > div:last-child .c { border-bottom: 0; }
+.c--s { background: var(--s); border-right-color: #8e8e90; border-bottom-color: rgb(0 0 0 / .13); }
+.c--h { background: var(--h); color: var(--ht); font-weight: 650; border-bottom-color: #8e8e90; border-right-color: rgb(0 0 0 / .1); }
+.c em { font-style: normal; color: #d8342a; font-size: .86em; }
+.c u { text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.caret { flex: none; width: calc(1px + 1px * var(--z)); height: 1.2em; margin-left: 1px; background: #0db14b; animation: caret 1.06s steps(1) infinite; }
+@keyframes caret { 50% { opacity: 0; } }
+.tb__sel { position: absolute; margin: -1px 0 0 -1px; border: 3px solid #2f6fd0; pointer-events: none; transition: left .09s, top .09s, width .09s, height .09s; }
+.tb__sel.is-range { background: rgb(47 111 208 / .12); }
+.tb__sel i { position: absolute; width: 11px; height: 11px; border: 1.5px solid #fff; border-radius: 50%; background: #2f6fd0; }
+.tb__sel i:first-child { left: -7px; top: -7px; }
+.tb__sel i:last-child { right: -7px; bottom: -7px; }
+
+/* ---------- 그래프 ---------- */
+.ch { position: absolute; margin: 0; color: #3c3c43; }
+.ch[hidden] { display: none; }
+.ch figcaption { position: absolute; left: 0; right: 0; top: calc(12px * var(--k)); text-align: center; font-size: calc(30px * var(--k)); font-weight: 700; letter-spacing: -.03em; color: #000; }
+.ch hr { position: absolute; height: 0; margin: 0; border: 0; border-top: 1.5px solid #e1e1e5; }
+.ch hr:first-of-type { border-top-color: #8e8e93; }
+.ch small { position: absolute; font-size: calc(21px * var(--k)); line-height: 1; text-align: right; transform: translateY(-50%); color: #7c7c82; }
+.ch b { position: absolute; font-size: calc(24px * var(--k)); font-weight: 500; line-height: 1.2; text-align: center; overflow: hidden; }
+.ch i { position: absolute; border-radius: calc(9px * var(--k)) calc(9px * var(--k)) 0 0; background: linear-gradient(#2fd367, #0db14b); transform: translateY(-100%); transition: height .5s cubic-bezier(.3, 1.3, .5, 1), opacity .3s; }
+.ch.is-new i { height: 0 !important; }
+.ch svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ch text { font: 600 calc(26px * var(--k)) -apple-system, "Kit Inter", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; fill: #fff; text-anchor: middle; dominant-baseline: central; }
+.num[data-deep] .ch i { opacity: 0; }
+
+/* ---------- 그림, 도형 ---------- */
+.o { position: absolute; touch-action: none; cursor: grab; }
+.o img, .num .o > svg { width: 100%; height: 100%; object-fit: cover; border-radius: 4px; }
+.o button { display: none; }
+.o.is-on { outline: 2.5px solid #2f6fd0; outline-offset: 2px; }
+.num .o.is-on button { position: absolute; right: -17px; top: -17px; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #1d1d1f; color: #fff; transform: rotate(45deg); }
+.num .o button svg { width: 24px; height: 24px; }
+
+/* ---------- 아래 막대, 언어, 메뉴 ---------- */
+.num__pill { position: absolute; z-index: 4; left: 615px; top: 962px; display: flex; align-items: center; width: 146px; height: 44px; padding: 0 8px; border-radius: 22px; background: rgb(250 250 252 / .92); box-shadow: 0 0 0 .5px rgb(0 0 0 / .07), 0 5px 18px rgb(0 0 0 / .08); }
+.num__pill button { display: flex; align-items: center; justify-content: center; height: 44px; font-size: 17px; font-weight: 500; }
+.num__pill button:nth-of-type(1) { width: 52px; }
+.num__pill button:nth-of-type(2) { width: 34px; }
+.num__pill button:nth-of-type(3) { flex: 1; }
+.num__pill kbd { display: grid; place-items: center; width: 27px; height: 20px; border: 1.8px solid currentColor; border-radius: 6px; font: 600 12px/1 inherit; font-family: inherit; }
+.num__pill > i { width: 1.5px; height: 20px; background: #77777c; }
+.num .num__pill svg { width: 24px; height: 24px; }
+.num .num__pill button:last-child svg { width: 20px; height: 20px; }
+.num__lang { position: absolute; z-index: 5; display: flex; width: 108px; height: 44px; padding: 5px; border-radius: 22px; background: rgb(240 240 243 / .96); box-shadow: 0 3px 14px rgb(0 0 0 / .14); opacity: 0; transform: scale(.7); transition: opacity .18s, transform .25s cubic-bezier(.3, 1.5, .5, 1); pointer-events: none; }
+.num__lang.is-on { opacity: 1; transform: none; }
+.num__lang span { display: grid; place-items: center; width: 49px; height: 34px; border-radius: 17px; font-size: 16px; font-weight: 600; }
+.num__lang[data-lang="ko"] span:first-child, .num__lang[data-lang="en"] span:last-child { background: #0db14b; color: #fff; }
+.num__pop { position: absolute; z-index: 8; padding: 8px; border-radius: 26px; background: rgb(251 251 253 / .9); transform-origin: 50% 0; animation: pop .22s cubic-bezier(.3, 1.4, .5, 1); }
+.num__pop[hidden] { display: none; }
+@keyframes pop { from { opacity: 0; transform: scale(.86); } }
+.num__pop p { padding: 8px 14px 4px; font-size: 14px; color: #6e6e73; }
+.num__pop > button { display: flex; align-items: center; width: 100%; height: 46px; padding: 0 14px; border-radius: 17px; font-size: 17px; }
+.num__pop > button:hover { background: rgb(0 0 0 / .06); }
+.sw, .sh, .ft, .fl { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; padding: 8px; }
+.sw button { height: 44px; border-radius: 8px; overflow: hidden; background: linear-gradient(var(--h) 30%, transparent 30%), linear-gradient(90deg, var(--s) 34%, #fff 34%); box-shadow: 0 0 0 1px rgb(0 0 0 / .16); }
+.sh { grid-template-columns: repeat(3, 1fr); }
+.sh button { display: grid; place-items: center; height: 70px; border-radius: 14px; }
+.sh button:hover { background: rgb(0 0 0 / .06); }
+.num .sh svg { width: 42px; height: 42px; overflow: visible; }
+.ft { grid-template-columns: repeat(4, 1fr); }
+.ft button { display: grid; place-items: center; height: 44px; border-radius: 14px; background: rgb(0 0 0 / .05); font-size: 19px; }
+.fl { grid-template-columns: repeat(6, 1fr); }
+.fl button { height: 34px; border-radius: 50%; box-shadow: 0 0 0 1px rgb(0 0 0 / .18); }
+.num .fl button:first-child { background: linear-gradient(to top right, transparent 47%, #ff3b30 47% 53%, transparent 53%), #fff !important; }
+.num__say { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
