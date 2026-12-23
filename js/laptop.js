@@ -139,16 +139,22 @@ const DOWN = {
   vert: 'vec2 mine = uKey[int(_key + .5)]; vCap = vec2(transformed.y, mine.y); transformed.y += mine.x;',
 };
 
-export async function loadMac() { return new Mac((await glb('assets/mac/mac.glb')).scene); }
+/* 덮개 틈으로 새는 빛깔. x는 0 – 5, 노을에서 하늘까지 */
+const SUNSET = ['#ff8a2a', '#ff5a4a', '#ff3d8f', '#9a52ff', '#4a6dff', '#28b8ff'].map((c) => new T.Color(c));
+export const sunset = (out, x) => { x = clamp(x, 0, 4.999); const i = Math.floor(x); return out.copy(SUNSET[i]).lerp(SUNSET[i + 1], x - i); };
+
+/** shut이면 닫힌 채로만 쓸 맥입니다. 덮개에 가려 보이지 않는 부품은 뺍니다 */
+export async function loadMac({ shut = false } = {}) { return new Mac((await glb('assets/mac/mac.glb')).scene, shut); }
 
 class Mac {
-  constructor(model) {
+  constructor(model, shut) {
     this.root = new T.Group();
     this.base = model.getObjectByName('base');
     this.lid = model.getObjectByName('lid');
     this.lid.position.set(...HINGE);
     this.lid.quaternion.identity();
     this.root.add(this.base, this.lid);
+    if (shut) for (const o of [...this.base.children, ...this.lid.children]) if (!/metal|bits|trackpad/.test(o.name)) o.removeFromParent();
     for (const o of [...this.base.children, ...this.lid.children]) this.dress(o);
     this.desk = desk();
     this.haze = haze();
@@ -243,12 +249,12 @@ class Mac {
     shared.uDim.value = 0.045 + 0.955 * day;
     shared.uDay.value = day;
     shared.uBack.value = back;
-    this.screen.material.userData.u.uGlare.value = 0.05 + 0.95 * day;
+    if (this.screen) this.screen.material.userData.u.uGlare.value = 0.05 + 0.95 * day;
   }
   /** 화면이 뿜는 빛 여덟 칸 (왼쪽 위부터)과 세기. on은 바탕 화면이 보이는 정도 */
   shine(colors, power, on = 1) {
     colors.forEach((c, i) => shared.uLampC.value[i].copy(c).multiplyScalar(power));
-    this.screen.material.userData.u.uOn.value = on;
+    if (this.screen) this.screen.material.userData.u.uOn.value = on;
   }
   /** 자리가 정해진 뒤에 부릅니다: 빛 여덟 개와 덮개·본체의 그림자 자리 */
   update() {
@@ -259,6 +265,21 @@ class Mac {
     shared.uPlate.value[0].copy(m).multiply(LID).invert();
     shared.uPlate.value[1].copy(this.root.matrixWorld).multiply(BASE).invert();
   }
+  /** 틈에 걸린 빛을 카메라 쪽으로 세웁니다. 앞모서리를 축으로 돌려, 맥이 어디를 보아도 빛의 양 끝이 모서리에 맞습니다 */
+  mist(cam) {
+    const h = this.haze;
+    const m = this.root.matrixWorld;
+    X.setFromMatrixColumn(m, 0);
+    h.position.set(0, 0.004, 0.112).applyMatrix4(m);
+    Z.copy(cam.position).sub(h.position);
+    const front = Y.setFromMatrixColumn(m, 2).dot(Z) / Z.length(); // 앞면이 보이는 정도
+    Z.addScaledVector(X, -Z.dot(X)).normalize();
+    h.quaternion.setFromRotationMatrix(B.makeBasis(X, Y.crossVectors(Z, X), Z));
+    const u = h.material.uniforms;
+    u.uGap.value = Math.sin(this.angle * RAD) * 0.2186;
+    u.uFront.value = smooth(span(front, 0.05, 0.45));
+    h.visible = seam.uLeak.value > 0.004 && front > 0.05;
+  }
   /** 광선이 닿은 자판 번호. 없으면 -1 */
   pickKey(ray) {
     if (ray.direction.y >= 0) return -1;
@@ -267,6 +288,8 @@ class Mac {
     return KEYS.findIndex((k) => Math.abs(x - k[1]) < k[3] / 2 + 0.0012 && Math.abs(z - k[2]) < k[4] / 2 + 0.0012);
   }
 }
+const [X, Y, Z] = [new T.Vector3(), new T.Vector3(), new T.Vector3()];
+const B = new T.Matrix4();
 const LID = new T.Matrix4().makeTranslation(0, 0.1078, -0.002);
 const BASE = new T.Matrix4().makeRotationX(-Math.PI / 2).setPosition(0, -0.003, 0);
 
@@ -308,21 +331,23 @@ export const seam = { uSeam: { value: Array.from({ length: 6 }, () => new T.Colo
 function desk() {
   const m = new T.Mesh(new T.PlaneGeometry(3, 2.4), new T.ShaderMaterial({
     uniforms: { ...shared, ...seam }, transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor,
-    vertexShader: 'varying vec3 vWorld; void main() { vWorld = (modelMatrix * vec4(position, 1.)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.); }',
-    fragmentShader: `varying vec3 vWorld; ${SHADE}\n${LAMPS}\n${LEAK}
+    vertexShader: 'varying vec3 vWorld; varying vec2 vP; void main() { vP = vec2(position.x, -position.y); vWorld = (modelMatrix * vec4(position, 1.)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.); }',
+    fragmentShader: `varying vec3 vWorld; varying vec2 vP; ${SHADE}\n${LAMPS}\n${LEAK}
       void main() {
-        vec2 p = vWorld.xz;
+        vec2 p = vP;   // 맥이 돌면 함께 도는 자리
         float a = 1. - shade(vWorld, -1);
         vec2 q = abs(p) - vec2(.144, .099); float d = length(max(q, 0.)) + min(max(q.x, q.y), 0.) - .012;
         a = 1. - (1. - a * .5) * (1. - .42 * uDay * (1. - smoothstep(-.004, .0055, d))) * (1. - .16 * uDay * exp(-max(d, 0.) * 26.));
         // 틈에서 새어 나온 빛: 멀어질수록 옅어지고 색이 섞입니다. 틈은 앞이 가장 넓고 경첩 쪽으로 좁아집니다
         float f = length(vec2(max(abs(p.x) - .152, 0.), max(p.y - .1108, 0.))), gap = clamp((p.y + .1078) / .2186, 0., 1.);
-        float side = smoothstep(.13, .2, abs(p.x)) * step(p.y, .1108);   // 옆구리로는 앞보다 덜, 더 부드럽게 샙니다
+        float corner = smoothstep(0., 1.5, atan(max(p.y - .1108, 0.), max(abs(p.x) - .152, .0001)));
+        float side = smoothstep(.13, .2, abs(p.x)) * (1. - corner);   // 옆구리로는 앞보다 덜, 더 부드럽게 샙니다. 모서리를 돌며 이어집니다
         vec3 c = seam(p.x, .04 + f * .5) * (mix(.9, .2, side) * exp(-f * mix(34., 15., side)) + .3 * exp(-f * 11.) + .1 * exp(-f * 4.5)) * smoothstep(-.001, .001, d) * gap * gap * uLeak;
         c += lamps(vWorld, vec3(0., 1., 0.)) * (1. - uDay) * .5 * step(0., d) * smoothstep(-.12, .05, p.y);   // 화면의 뒤쪽 경계는 부드럽게
         c *= 1. - smoothstep(.5, 1.05, length(p));
         c = pow(max(c, 0.) * .5, vec3(1. / 2.2)) * smoothstep(0., .02, max(c.r, max(c.g, c.b)));
         c += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) / 255. * step(.002, c.r + c.g + c.b);
+        a = 1. - (1. - a) * (1. - .85 * uDay * clamp(max(c.r, max(c.g, c.b)), 0., 1.));   // 밝은 종이는 빛을 더해도 하얗기만 하므로, 그만큼 종이를 걷어 물들입니다
         gl_FragColor = vec4(max(c, 0.), clamp(a, 0., 1.));
       }`,
   }));
@@ -335,12 +360,12 @@ function desk() {
 /** 틈에서 뿜어 나와 공기에 걸린 빛 */
 function haze() {
   const m = new T.Mesh(new T.PlaneGeometry(0.9, 0.36), new T.ShaderMaterial({
-    uniforms: { ...seam, uGap: { value: 0 } }, transparent: true, depthWrite: false, depthTest: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor,
+    uniforms: { ...seam, uGap: { value: 0 }, uFront: { value: 1 } }, transparent: true, depthWrite: false, depthTest: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor,
     vertexShader: 'varying vec2 vP; void main() { vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    fragmentShader: `varying vec2 vP; uniform float uGap; ${LEAK}
+    fragmentShader: `varying vec2 vP; uniform float uGap, uFront; ${LEAK}
       void main() {
-        float side = max(abs(vP.x) - .15, 0.), y = max(abs(vP.y) - uGap * .5, 0.) * (vP.y > 0. ? 1.9 : 1.), f = length(vec2(side * 1.2, y)); // 덮개가 위를 막아 빛은 아래로 더 흐릅니다
-        vec3 c = seam(vP.x, .035 + f * .4) * (.5 * exp(-f * 150.) + .16 * exp(-f * 38.) + .05 * exp(-f * 13.)) * uLeak * (1. - smoothstep(.016, .066, uGap));
+        float y = max(abs(vP.y) - uGap * .5, 0.) * (vP.y > 0. ? 1.9 : 1.), x = .152 - abs(vP.x);   // 덮개가 위를 막아 빛은 아래로 더 흐르고, 틈의 양 끝에서는 멀리 간 빛일수록 천천히 사그라집니다
+        vec3 c = seam(vP.x, .035 + y * .4) * (.5 * exp(-y * 150.) * smoothstep(-.008, .035, x) + .16 * exp(-y * 38.) * smoothstep(-.05, .07, x) + .05 * exp(-y * 13.) * smoothstep(-.17, .13, x)) * uLeak * uFront * (1. - smoothstep(.016, .066, uGap));
         c *= (1. - smoothstep(.2, .45, abs(vP.x))) * (1. - smoothstep(.08, .18, abs(vP.y)));
         c = pow(max(c, 0.) * .55, vec3(1. / 2.2)) * smoothstep(0., .012, max(c.r, max(c.g, c.b)));
         c += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) / 255. * step(.002, c.r + c.g + c.b);

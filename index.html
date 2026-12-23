@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>madapple</title>
-<meta name="description" content="누운 iPad 위에 iPhone 네 대가 서서 돕니다. 힘껏 돌리면, 밤이 옵니다.">
+<meta name="description" content="맥 위에 iPad, iPad 위에 iPhone 네 대. 힘껏 돌리면, 밤이 옵니다.">
 <meta name="theme-color" content="#f5f5f7">
 <style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } } /* 페이지를 옮길 때 앞 장면이 스며듭니다 */</style>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,12 +13,13 @@
 <link rel="stylesheet" href="css/home.css">
 <link rel="preload" as="fetch" href="assets/iphone/iphone.glb" crossorigin>
 <link rel="preload" as="fetch" href="assets/ipad/ipad.glb" crossorigin>
+<link rel="preload" as="fetch" href="assets/mac/mac.glb" crossorigin>
 <link rel="modulepreload" href="vendor/three.min.js">
 </head>
 <body>
 <a class="skip" href="#go">기기 고르기로 건너뛰기</a>
 <header class="nav" id="nav">
-  <nav aria-label="기기"><a href="iphone.html">iPhone</a><a href="ipad.html">iPad</a></nav>
+  <nav aria-label="기기"><a href="iphone.html">iPhone</a><a href="ipad.html">iPad</a><a href="mac.html">Mac</a></nav>
 </header>
 
 <main id="main" class="show home">
@@ -26,8 +27,9 @@
   <h1 class="home__name under" aria-label="madapple"><span aria-hidden="true"><span class="key key--start" style="--n:-3.5;--m:-1"></span><span class="key" style="--n:-3.5;--m:-1;--t:0.32s;--u:0.45s">m</span><span class="key" style="--n:-2.5;--m:0;--t:0.45s;--u:0.56s">a</span><span class="key" style="--n:-1.5;--m:1;--t:0.56s;--u:0.84s">d</span></span><span aria-hidden="true"><span class="key" style="--n:-0.5;--m:-2;--t:0.84s;--u:0.96s">a</span><span class="key" style="--n:0.5;--m:-1;--t:0.96s;--u:1.06s">p</span><span class="key" style="--n:1.5;--m:0;--t:1.06s;--u:1.19s">p</span><span class="key" style="--n:2.5;--m:1;--t:1.19s;--u:1.33s">l</span><span class="key" style="--n:3.5;--m:2;--t:1.33s">e</span></span></h1>
   <p class="home__say over">힘껏 돌리면,<br>밤이 옵니다.</p>
   <div class="home__go over" id="go">
-    <a class="btn" href="iphone.html" data-go="iphone">iPhone 보러 가기</a>
-    <a class="btn" href="ipad.html" data-go="ipad">iPad 보러 가기</a>
+    <a class="btn" href="iphone.html" data-go="iphone">iPhone</a>
+    <a class="btn" href="ipad.html" data-go="ipad">iPad</a>
+    <a class="btn" href="mac.html" data-go="mac">Mac</a>
   </div>
 </main>
 

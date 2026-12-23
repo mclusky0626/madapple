@@ -1,13 +1,14 @@
 # madapple
 Yee
 
-웹에서 3D로 만든 iPhone과 iPad입니다. 기기마다 페이지가 하나씩 있고, 화면 속 앱은 그림이 아니라 진짜 HTML이라 누르고 치고 들을 수 있습니다.
+웹에서 3D로 만든 iPhone과 iPad, Mac입니다. 기기마다 페이지가 하나씩 있고, 화면 속 앱은 그림이 아니라 진짜 HTML이라 누르고 치고 들을 수 있습니다.
 
 | 페이지 | 볼 것 |
 | --- | --- |
-| `index.html` | madapple이 타자로 찍히고, iPhone 네 대가 누운 iPad 위로 떨어질 때마다 두 글자씩 큰 글자로 조판됩니다. 세게 돌리면 휴대폰이 꽃잎처럼 벌어지고 방의 불이 꺼지면서 배경화면의 빛이 솟습니다. |
+| `index.html` | madapple이 타자로 찍히고, iPhone 네 대가 누운 iPad 위로 떨어질 때마다 두 글자씩 큰 글자로 조판됩니다. iPad 밑에는 덮인 맥이 깔려 있습니다. 세게 돌리면 휴대폰이 꽃잎처럼 벌어지고 방의 불이 꺼지면서, iPad에서는 배경화면의 빛이 솟고 맥의 덮개 틈에서는 노을빛이 새어 바닥을 훑습니다. |
 | `iphone.html` | 네 가지 색 iPhone 18 Pro 열두 대입니다. 노래를 틀면 화면 열두 장이 앨범의 빛깔로 한 폭처럼 이어집니다. 음악 앱을 든 iPhone 뒤의 다른 iPhone을 누르면 앞으로 걸어 나와 앱을 넘겨받고, 조리개처럼 닫히는 색 벽을 지나면 조리개를 조이는 만큼 밤 사진이 또렷해집니다. |
 | `ipad.html` | iPad Pro의 옆모습인 5.1mm 수평선에서 시작해 Magic Keyboard와 Pencil이 자석처럼 붙습니다. 음악 앱에서는 키보드가 춤추고, Numbers에서는 숫자를 치는 대로 3D 막대가 화면 밖으로 자랍니다. |
+| `mac.html` | 덮인 MacBook Pro의 틈으로 빛이 새고, 덮개가 열리는 만큼 방이 밝아집니다. 맥에서는 macOS가 돌아갑니다. Finder, 음악, Pages, 사진, Xcode의 창을 겹치고, 테두리 밖으로 끌어내 던지고, 중력을 켜 책상에 쏟을 수 있습니다. 자판을 치면 글자가 종이로 날아가고, 화면에 비친 iPhone은 테두리를 넘으며 두께를 얻고, 코드 속 숫자를 밀면 맥이 따라 움직입니다. |
 
 ## 켜기
 
@@ -30,20 +31,26 @@ npx serve .
 - **배경화면에서 솟는 빛.** 배경화면의 밝은 자리를 읽어 그 위로 빛의 커튼을 세웁니다. 픽셀마다 광선을 마흔 번 짚어 더합니다. (`js/aurora.js`)
 - **춤추는 키보드.** 곡을 네 음역으로 나눠 세기를 미리 재 두고(`assets/music/bands.json`), 소리가 나는 자리에 맞춰 키 78개를 들어 올립니다. (`js/tablet.js`)
 - **Numbers.** 두벌식 한글 조합(`apps/hangul.js`)과 수식 계산(`apps/formula.js`)을 직접 만들었습니다. 진짜 키보드를 쳐도, 3D 키를 눌러도 같은 표에 글자가 들어갑니다.
+- **방의 조명 스위치가 된 덮개.** 방의 밝기를 스크롤이 아니라 덮개의 각도에서 구합니다. 그래서 코드로 덮개를 닫아도 밤이 옵니다. 화면은 여덟 칸으로 나눈 넓은 빛이 되어 자판과 책상을 물들이고, 창과 덮개의 그림자는 해를 향해 쏜 선이 둥근 판의 가장자리에서 얼마나 떨어져 지나는지로 셈해 멀리 뜬 창일수록 번집니다. (`js/laptop.js`)
+- **창틀을 넘는 창.** macOS의 창은 저마다 따로 선 DOM 한 장이고, 3D 속에서는 무게와 두께를 가진 유리판입니다. 화면에 붙어 있을 때는 맥과 한 몸이다가 테두리를 넘으면 공중에 걸립니다. 중력을 켜면 모서리마다 부딪힘을 셈해 떨어지고, 튀고, 서로 위에 쌓입니다. (`js/panes.js`)
+- **macOS.** 실제 화면 사진에서 치수를 재어 메뉴 막대, Dock, 제어 센터, 창과 앱을 다시 짰습니다. Pages에는 빈 종이 말고도 템플릿이 서른여섯 장 있고, 진짜 키보드로도 3D 자판으로도 씁니다. (`apps/mac.js`, `apps/mac-music.js`, `apps/pages.js`)
+- **기기를 건너는 노래.** 맥에서 iPhone으로 넘기면 앨범 표지가 창에서 떨어져 나와 날아가고, 노래는 듣던 마디부터 이어집니다. (`js/mac.js`)
 - **막힌 네트워크.** 노래와 표지는 Apple 서버에서 바로 받습니다. 받지 못하면 같은 길이의 침묵과 앨범 색 음반으로 바꿔 끼워, 소리만 빠지고 장면은 이어집니다. (`kit/data.js`)
 - **느린 기기.** 달라진 것이 없으면 그리지 않습니다. 프레임이 계속 늦으면 3D의 해상도만 한 단계씩 낮추고, 앱은 DOM이라 언제나 선명합니다. 움직임 줄이기 설정을 따릅니다.
 
 ```
 js/       3D 무대와 페이지 스크립트
-apps/     iPad 화면 속 앱 (홈 화면, 음악, Numbers)
+apps/     iPad 화면 속 앱 (홈 화면, 음악, Numbers)과 맥 화면 속 앱 (바탕 화면, Finder, 음악, Pages, 사진, Xcode)
 kit/      iPhone 화면 속 음악 앱과 유리 부품 (Liquid Glass Lab에서 가져옴)
 vendor/   three.js에서 쓰는 부분만 묶은 파일
-assets/   3D 모델, 배경화면, 조리개별 밤 사진, 곡마다 잰 소리의 세기, 3D를 못 켤 때 보일 그림
+assets/   3D 모델, 배경화면, macOS의 앱 아이콘, 조리개별 밤 사진, 곡마다 잰 소리의 세기, 3D를 못 켤 때 보일 그림
 ```
 
 ## 출처
 
-**기기 모델과 배경화면.** iPhone 18 Pro, iPad Pro, Magic Keyboard, Apple Pencil Pro의 3D 모델과 배경화면은 저작권이 Apple에 있습니다. 모델은 Apple의 AR용 USDZ를 웹에서 쓸 수 있도록 GLB로 바꾼 것입니다.
+**기기 모델과 배경화면.** iPhone 18 Pro, iPad Pro, Magic Keyboard, Apple Pencil Pro, MacBook Pro의 3D 모델과 배경화면은 저작권이 Apple에 있습니다. 모델은 Apple의 AR용 USDZ를 웹에서 쓸 수 있도록 GLB로 바꾼 것입니다.
+
+**macOS.** 바탕 화면과 앱의 생김새는 Apple의 사용 설명서에 실린 화면을 보고 옮겼습니다: [Dock](https://support.apple.com/ko-kr/guide/mac-help/mh35859/mac), [앱 보기](https://support.apple.com/ko-kr/guide/mac-help/mh35840/mac), [제어 센터](https://support.apple.com/ko-kr/guide/mac-help/mchl50f94f8f/mac), [Finder](https://support.apple.com/ko-kr/guide/mac-help/mchlp2605/mac), [음악](https://support.apple.com/ko-kr/guide/music/welcome/mac)과 [전체 화면 플레이어](https://support.apple.com/ko-kr/guide/music/musf438ffc97/mac), [Pages](https://support.apple.com/ko-kr/guide/pages/tan5c52a733c/mac)와 [템플릿](https://support.apple.com/ko-kr/guide/pages/tan239d80198/mac), [사진](https://support.apple.com/ko-kr/guide/photos/pht9b1d4d744/mac), [iPhone 미러링](https://support.apple.com/ko-kr/120421). 앱 아이콘 스무 개는 [Mac에 포함된 앱](https://support.apple.com/en-kw/guide/mac-help/mchl110b00b7/26/mac/26)에 공개된 그림이고, 큰 그림이 공개되지 않은 나머지는 Dock 사진을 보고 다시 그렸습니다. 아이콘의 저작권은 Apple에 있습니다. Pages의 템플릿은 이 저장소에서 새로 만들었습니다.
 
 **노래와 앨범 표지, 아티스트 사진.** 「최애의 아이」의 노래들을 비롯한 J-팝 마흔네 곡을 iTunes가 제공하는 30초 미리듣기로 들려줍니다(provided courtesy of iTunes). 표지와 아티스트 사진은 Apple Music에 공개된 공식 이미지입니다. 노래와 이미지 파일은 저장소에 담지 않았고, 화면에 나올 때 Apple 서버에서 바로 불러옵니다. 주소는 [iTunes Search API](https://developer.apple.com/library/archive/documentation/AudioVideo/Conceptual/iTuneSearchAPI/index.html)와 Apple Music의 아티스트 페이지에서 얻었습니다. 저작권은 각 아티스트와 음반사에 있습니다.
 
@@ -61,4 +68,4 @@ assets/   3D 모델, 배경화면, 조리개별 밤 사진, 곡마다 잰 소리
 
 **코드와 글꼴.** [three.js](https://threejs.org)(MIT)를 씁니다. Apple 기기에서는 시스템 글꼴을, 그 밖에서는 [Inter](https://github.com/rsms/inter)와 [Noto Sans KR](https://fonts.google.com/noto/specimen/Noto+Sans+KR)(SIL Open Font License 1.1)을 씁니다. 색 벽에 놓인 색 이름의 윤곽(`assets/iphone/names.json`)은 Noto Sans KR에서 뽑았습니다.
 
-Apple, iPhone, iPad, Magic Keyboard, Apple Pencil, Apple Music, Numbers는 Apple Inc.의 상표입니다. 이 저장소는 Apple과 관련이 없는 개인 작업입니다.
+Apple, iPhone, iPad, Mac, MacBook Pro, macOS, Finder, Magic Keyboard, Apple Pencil, Apple Music, Numbers, Pages, Xcode는 Apple Inc.의 상표입니다. 이 저장소는 Apple과 관련이 없는 개인 작업입니다.

@@ -7,7 +7,7 @@
    창과 iPhone은 저마다 스프링으로 제자리를 찾아갑니다(js/panes.js). 스크롤은 어디로 갈지만 정합니다.
    ===================================================================== */
 import { T, Stage, Spring, Watch, RAD, clamp, lerp, smooth, smoother, span, track, reduced } from './stage.js';
-import { loadMac, shared, seam, SCREEN, PT, BODY, KEYS } from './laptop.js';
+import { loadMac, shared, seam, sunset, SCREEN, PT, BODY, KEYS } from './laptop.js';
 import { Panes, U } from './panes.js';
 import { loadFleet, RES, PHONE, SCREEN as GLASS } from './fleet.js';
 import { ink, tint, sound, flat, Voices } from './site.js';
@@ -184,11 +184,9 @@ const by = { lid: null, turn: null };      // 코드에서 정한 값
 const watch = new Watch();
 let time = 0;
 let scene = '';
-const SUNSET = ['#ff8a2a', '#ff5a4a', '#ff3d8f', '#9a52ff', '#4a6dff', '#28b8ff'].map((c) => new T.Color(c));
 /* 벽지를 가로 넷, 세로 둘로 나눈 칸의 평균 빛깔 */
 const WALL = [[0.1145, 0.0252, 0.0136], [0.1124, 0.0149, 0.0377], [0.0419, 0.0099, 0.0742], [0.0197, 0.0236, 0.1005], [0.0592, 0.01, 0.0084], [0.0545, 0.0089, 0.0462], [0.0195, 0.0105, 0.0707], [0.0033, 0.0106, 0.0338]].map((c) => new T.Color(...c).multiplyScalar(6));
 const lamps = WALL.map(() => new T.Color());
-const hue = (out, x) => { x = clamp(x, 0, 4.999); const i = Math.floor(x); return out.copy(SUNSET[i]).lerp(SUNSET[i + 1], x - i); };
 /** 장면마다 창이 나왔다 들어가는 때. [나오기 시작, 다 나옴, 들어가기 시작, 다 들어감] */
 const stagger = (a, b, i) => (s) => smooth(span(s, a + i * 0.1 * at.H, a + (0.6 + i * 0.1) * at.H)) * (1 - smooth(span(s, b + i * 0.05 * at.H, b + (0.5 + i * 0.05) * at.H)));
 const outs = { photo: 0, music: 1, pages: 2, code: 3, finder: 4 };
@@ -246,21 +244,24 @@ function frame(dt) {
   const mode = g >= 1 ? 'day' : g <= 0 ? 'night' : 'dawn';
   if (mode !== room.__m) { room.__m = mode; room.style.background = mode === 'day' ? '#f5f5f7' : '#000'; dawn.style.visibility = mode === 'dawn' ? '' : 'hidden'; }
   if (mode === 'dawn') dawn.style.transform = `translate(${(cx - 450).toFixed(1)}px, ${(cy - 450).toFixed(1)}px) scale(${k.toFixed(4)})`;
-  const lit = 0.62 * 450 * k > Math.hypot(stage.w / 2 - 60, cy - 26);
-  ink(mode === 'night' || (mode === 'dawn' && !lit));
-  tint(mode === 'night' || !lit ? '#000' : '');
-  show.classList.toggle('is-night', g < 0.62);
+  const reach = 0.86 * 450 * k; // 이 안에서는 검은 글자가, 밖에서는 흰 글자가 읽힙니다
+  const lit = (x, y) => mode === 'day' || (mode === 'dawn' && reach > Math.hypot(x - cx, y - cy));
+  const bright = lit(stage.w - 60, 26);
+  ink(!bright);
+  tint(bright ? '' : '#000');
+  cut(mode === 'dawn' && PRINT[scene] ? PRINT[scene] : NONE, cx, cy, reach);
+  const b = mode === 'dawn' && scene === 'end' && onward.getBoundingClientRect();
+  show.classList.toggle('is-night', b ? !lit(b.left + b.width / 2, b.top + b.height / 2) : g < 0.62);
 
   // 빛
   const beat = voices.level * (0.5 * voices.at(0) + 0.3 * voices.at(2));
   const drift = calm ? 0 : 0.9 * Math.sin(time * 0.34);
-  seam.uSeam.value.forEach((c, i) => hue(c, i * 0.84 + 0.4 + drift));
+  seam.uSeam.value.forEach((c, i) => sunset(c, i * 0.84 + 0.4 + drift));
   seam.uLeak.value = hello.v * smooth(span(lid, 0.15, 3)) * (1 - smooth(span(lid, 16, 52))) * (0.9 + 0.7 * beat + (calm ? 0 : 0.06 * Math.sin(time * 1.1)));
   const vivid = 1 - smooth(span(lid, 30, 70));
-  lamps.forEach((c, i) => hue(c, ((i % 4) + 0.5) * 1.3 + drift * 0.7).lerp(WALL[i], 1 - vivid));
+  lamps.forEach((c, i) => sunset(c, ((i % 4) + 0.5) * 1.3 + drift * 0.7).lerp(WALL[i], 1 - vivid));
   mac.shine(lamps, desk.light * hello.v * lerp(0.95 + 0.7 * beat, 0.05, day), smooth(span(lid, 9, 15)));
   mac.room(day, (1 - day) * smooth(span(lid, 8, 24)));
-  mac.haze.visible = seam.uLeak.value > 0.004;
 
   // 창
   panes.on = deskPlane.on = overPlane.on = lid > 8;
@@ -273,9 +274,7 @@ function frame(dt) {
   if (scene === 'code' && awake !== panes.code) panes.code.pin = narrow ? anchor(panes.code.pin || pose(), 0.5, at.codeTop - 0.19, fit(panes.code.W, 0.92, panes.code.H, 0.32)) : anchor(panes.code.pin || pose(), 0.27, at.codeY, at.codeD, 13);
   if (awake && awake.id && awake.zoom) anchor(awake.pin, 0.5, 0.53, fit(awake.W * awake.size, narrow ? 0.94 : 0.8, awake.H * awake.size, 0.8));
   mac.update();
-  mac.haze.position.set(0, 0.004, 0.112).applyMatrix4(mac.root.matrixWorld);
-  mac.haze.quaternion.copy(stage.cam.quaternion);
-  mac.haze.material.uniforms.uGap.value = Math.sin(lid * RAD) * 0.2186;
+  mac.mist(stage.cam);
   const busy = [panes.step(dt, calm), glide(dt), loft(dt), panes.open(tops(dt))].some(Boolean);
   panes.sort();
   frost();
@@ -296,6 +295,15 @@ function frame(dt) {
   const moved3 = watch.moved([v.x, v.y, v.z, v.tx, v.ty, v.tz, v.sx, v.sy, lid, near.v, hello.v, desk.light]);
   const flowing = !calm && (seam.uLeak.value > 0.004 || (day < 1 && voices.level > 0));
   return moved3 || busy || down || flowing || touched() ? true : false;
+}
+/* 새벽의 가장자리가 글 위를 지나면, 글자도 그 선을 따라 검은 쪽과 흰 쪽으로 갈립니다 */
+const NONE = [];
+const PRINT = Object.fromEntries(['shut', 'code', 'end'].map((k) => [k, [...document.querySelectorAll(`.s-${k} :is(.title, .headline, .lead), .nav__home, .nav nav a`)]]));
+const onward = $('.s-end .btn');
+let split = NONE;
+function cut(list, x, y, r) {
+  if (list !== split) { for (const n of split) n.classList.remove('is-split'); for (const n of list) n.classList.add('is-split'); split = list; }
+  for (const n of list) { const b = n.getBoundingClientRect(); n.style.setProperty('--edge', `${r.toFixed(1)}px at ${(x - b.left).toFixed(1)}px ${(y - b.top).toFixed(1)}px`); }
 }
 let _touch = '';
 const touched = () => { const t = shared.uTouch.value; const k = `${t.x.toFixed(4)},${t.y.toFixed(4)},${t.z.toFixed(2)}`; const hit = k !== _touch; _touch = k; return hit; };
@@ -796,7 +804,7 @@ stage.start(async (s) => {
   tell();
   document.documentElement.dataset.ready = '';
   window.__ready = true;
-}).catch((e) => { console.error(e); flat(show, 'mac', 940, 700); });
+}).catch((e) => { console.error(e); flat(show, 'mac', 1400, 616); });
 /** 살펴볼 때: 그리지 않고 시간을 앞으로 돌립니다 */
 const tick = (n = 60, h = 1 / 60) => { for (let i = 0; i < n; i++) frame(h); stage.draw(); };
 Object.assign(window, { __page: { tick, stage, desk, apps, pocket, at, tr, by, spin, tip, near, peek, look, bend, face, scroll, hello, voices, open, hide, gravity, paint, write, setAwake, act, handoff, layout, T, keys: KEYS, get panes() { return panes; }, get mac() { return mac; }, get fleet() { return fleet; }, get scene() { return scene; }, get awake() { return awake; }, get speaker() { return speaker; } } });

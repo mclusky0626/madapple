@@ -33,6 +33,8 @@ export function flat(show, name, width, height) {
   title.className = 'title';
   const why = Object.assign(document.createElement('p'), { className: 'lead', textContent: '이 브라우저에서는 3D를 켤 수 없어 그림으로 대신합니다. 최신 브라우저에서 하드웨어 가속을 켜면 직접 돌려 볼 수 있습니다.' });
   show.className = 'flat';
+  ink(false);
+  tint('');
   show.replaceChildren(title, why, Object.assign(new Image(width, height), { src: `assets/still/${name}.jpg`, alt: '' }));
 }
 

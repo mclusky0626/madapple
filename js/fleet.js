@@ -337,13 +337,15 @@ class Fleet {
     return m;
   }
 
-  set(i, p) {
+  /** onto는 휴대폰이 올라선 바닥이 기운 만큼의 행렬 */
+  set(i, p, onto) {
     E.set(p.pitch * RAD, p.yaw * RAD, p.roll * RAD);
     Q.setFromEuler(E);
     const s = p.show > 0.001 ? p.scale : 0;
     P.set(p.x, p.y, p.z);
     if (p.ax || p.ay || p.az) P.sub(S.set(p.ax, p.ay, p.az).multiplyScalar(p.scale).applyQuaternion(Q));
     this.matrices[i].compose(P, Q, S.setScalar(s || 1e-6));
+    if (onto) this.matrices[i].premultiply(onto);
     this.matrices[i].toArray(this.iMat.array, i * 16);
     this.uInv.value[i].copy(this.matrices[i]).invert();
     this.iMore.array[i * 4] = p.show;
