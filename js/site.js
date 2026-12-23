@@ -35,6 +35,7 @@ export function flat(show, name, width, height) {
   show.className = 'flat';
   ink(false);
   tint('');
+  document.querySelector('#sound')?.setAttribute('hidden', '');
   show.replaceChildren(title, why, Object.assign(new Image(width, height), { src: `assets/still/${name}.jpg`, alt: '' }));
 }
 
