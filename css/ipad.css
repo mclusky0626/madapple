@@ -2,7 +2,9 @@
 .show { background: var(--paper); }
 .room { position: fixed; z-index: -1; inset: 0; background: var(--paper); }
 .part { position: relative; }
+.part { transition: color .25s; }
 .part.is-dark { color: #fff; }
+.show.is-lit .part.is-dark { color: var(--ink); }
 .pin { position: sticky; top: 0; height: 100vh; }
 .pin.over { display: flex; align-items: flex-end; padding: 0 var(--gutter) max(6.5vh, 34px); pointer-events: none; }
 .pin .text { width: min(33vw, 420px); }
@@ -10,6 +12,7 @@
 .pin .headline { font-size: clamp(34px, 1.1rem + 2.7vw, 60px); }
 .pin .lead { margin-top: 16px; }
 .pin .btn { margin-top: 22px; }
+.for-hand { display: none; }
 
 .s-line { height: 170vh; }
 .line__words { padding: calc(var(--nav) + 5.5vh) var(--gutter) 0; pointer-events: none; }
@@ -44,12 +47,11 @@
 .pad.is-asleep :is(.pad__clock, .pad__status) { opacity: 0; }
 .tag { position: absolute; left: 0; top: 0; font-size: 17px; font-weight: 700; letter-spacing: -.03em; color: var(--ink); font-variant-numeric: tabular-nums; will-change: transform; }
 
-/* 앱 가까이 가기: 글은 비켜 주고, 물러나는 단추가 나옵니다 */
-.over { transition: opacity .35s; }
-.show.is-near .over { opacity: 0; visibility: hidden; transition: opacity .25s, visibility 0s .25s; }
-.leave { position: fixed; z-index: 31; right: var(--gutter); bottom: 22px; display: flex; align-items: center; gap: 7px; height: 44px; padding: 0 18px 0 13px; border: 0; border-radius: 22px; background: rgb(120 120 128 / .3); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); color: var(--ink); font-size: 15px; font-weight: 600; cursor: pointer; }
-.leave.is-dark { color: #fff; }
-.leave[hidden] { display: none; }
+/* 앱 가까이 가기: 글은 비켜 주고, 위쪽 막대에 물러나는 단추가 나옵니다 */
+.over, .under { transition: opacity .35s; }
+.show.is-near :is(.over, .under) { opacity: 0 !important; visibility: hidden; transition: opacity .25s, visibility 0s .25s; }
+.leave { display: flex; align-items: center; gap: 6px; height: 40px; margin-left: auto; padding: 0 16px 0 11px; border: 0; border-radius: 20px; background: rgb(120 120 128 / .34); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); color: inherit; font-size: 15px; font-weight: 600; letter-spacing: -.02em; cursor: pointer; pointer-events: auto; }
+.leave[hidden], .nav:has(.leave:not([hidden])) nav { display: none; }
 .leave svg { width: 20px; height: 20px; stroke: currentColor; stroke-width: 2; stroke-linecap: round; fill: none; }
 
 /* ---------- 좁은 화면 ---------- */
@@ -60,8 +62,12 @@
   .s-music .pin.over { flex-direction: column; justify-content: flex-end; align-items: stretch; gap: 18px; }
   .s-music .text { width: 100%; }
   .s-music .text .btn { margin-top: 14px; }
-  .music__words { font-size: clamp(44px, 12.5vw, 84px); }
+  .pin.over { transition: none; }
+  .s-music .pin.under { padding-top: calc(var(--nav) + 1vh); }
+  .music__words { font-size: clamp(36px, 11.4vw, 110px); }
   .music__words br { display: inline; }
   .songs-pick { grid-template-columns: repeat(4, 64px); justify-content: space-between; }
   .s-end .pin.over { padding-top: 40vh; }
+  .for-keys { display: none; }
+  .for-hand { display: inline; }
 }

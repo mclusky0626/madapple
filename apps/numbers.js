@@ -126,7 +126,7 @@ export class Numbers {
       const x = s.cells[`${r},${c}`] || {};
       const on = this.edit && this.edit.r === r && this.edit.c === c;
       const v = on ? null : this.look(r, c);
-      const html = on ? `<span>${esc(this.edit.t)}<u>${esc(this.ime.text)}</u></span><b class="caret"></b>` : v instanceof Error ? '<em>⚠ 식 오류</em>' : `<span>${esc(show(v))}</span>`;
+      const html = on ? `<span>${esc(this.edit.t)}<u>${esc(this.ime.text)}</u></span><b class="caret"></b>` : v instanceof Error ? (v.message === '빈 범위' ? '' : '<em>⚠ 식 오류</em>') : `<span>${esc(show(v))}</span>`;
       const key = html + JSON.stringify(x) + typeof v;
       if (n.__k === key) return;
       n.__k = key;

@@ -46,6 +46,7 @@ export class Bars {
           float r = min(${R.toFixed(4)}, iA.z * .5), d = max(uDeep, .00002);
           vec3 half3 = vec3(iA.y * .5 - ${R.toFixed(4)}, iA.z * .5 - r, max(d * .5 - ${R.toFixed(4)}, 0.));
           vec3 transformed = aSide * half3 + normal * vec3(${R.toFixed(4)}, r, min(${R.toFixed(4)}, d * .5)) + vec3(iA.x, iA.w + iA.z * .5, d * .5 + .0003);
+          transformed *= step(.0002, iA.y); // 값이 없는 막대는 그리지 않습니다
           vBar = vec3((transformed.y - iA.w) / .1, iB.x, iB.y);`);
       s.fragmentShader = s.fragmentShader
         .replace('#include <common>', '#include <common>\nvarying vec3 vBar;')

@@ -22,7 +22,7 @@ export const BODY = { w: 0.2808, h: 0.2158, d: 0.0053 };
 const H1 = [0, -0.00332, -0.113255];
 const KEY_TOP = -0.00342;
 const TRAVEL = 0.0011;
-const RISE = 0.0036;
+const RISE = 0.0048;
 const TILT = 30; // 다 펼쳤을 때 화면이 뒤로 기운 각도
 
 const shared = { uFold: { value: 0 }, uKey: { value: Array.from({ length: 80 }, () => new T.Vector2()) }, uKeyA: { value: new T.Color(1, 1, 1) }, uKeyB: { value: new T.Color(1, 1, 1) }, uScreen: { value: new T.Vector4(0, 0, 0, 0) }, uTint: { value: new T.Color(1, 1, 1) }, uDim: { value: 1 } };
@@ -130,13 +130,10 @@ function well() {
     const near = KEYS.map((k, i) => [i, k]).filter(([, k]) => Math.abs(z - k[2]) < k[4] / 2 + 0.007);
     for (let i = 0; i < W; i++) {
       const x = x0 + ((i + 0.5) / W) * w;
-      const two = [[0, 0], [0, 0]];
-      for (const [n, k] of near) {
-        const away = Math.hypot(Math.max(0, Math.abs(x - k[1]) - k[3] / 2), Math.max(0, Math.abs(z - k[2]) - k[4] / 2));
-        const g = Math.exp(-away / 0.0016);
-        if (g > two[0][1]) { two[1] = two[0]; two[0] = [n, g]; } else if (g > two[1][1]) two[1] = [n, g];
-      }
-      map.set([two[0][0], two[0][1] * 255, two[1][0], two[1][1] * 255], (j * W + i) * 4);
+      const near3 = near.map(([n, k]) => [n, Math.exp(-Math.hypot(Math.max(0, Math.abs(x - k[1]) - k[3] / 2), Math.max(0, Math.abs(z - k[2]) - k[4] / 2)) / 0.0016)]).sort((a, b) => b[1] - a[1]);
+      const [a, b2, c] = [0, 1, 2].map((n) => near3[n] || [0, 0]);
+      // 셋째 자판의 몫을 둘째에서 빼 두면, 둘째가 바뀌는 자리에서도 빛이 끊기지 않습니다
+      map.set([a[0], a[1] * 255, b2[0], (b2[1] - c[1]) * 255], (j * W + i) * 4);
     }
   }
   const t = new T.DataTexture(map, W, H);
@@ -276,7 +273,7 @@ class Tablet {
     return busy;
   }
   /** 방의 밝기 (1 낮 – 0 밤)와 화면이 뿜는 빛 */
-  room(dim, glow, tint) { shared.uDim.value = dim; shared.uScreen.value.w = glow; if (tint) shared.uTint.value.set(tint); }
+  room(dim, glow, tint) { shared.uDim.value = dim; this.screen.material.envMapIntensity = 0.3 * dim; shared.uScreen.value.w = glow; if (tint) shared.uTint.value.set(tint); }
   /** 화면에 띄울 그림: turn 0은 가로 배경화면, 1은 세로. hole이면 화면 자리를 비워 밑에 깔린 앱을 보입니다 */
   show(turn, hole, gain) {
     const u = this.screen.material.userData.u;
