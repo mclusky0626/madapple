@@ -5,7 +5,7 @@
 
    움직이는 값마다 [스크롤 위치, 값] 표가 하나씩 있고, 프레임마다 그 사이를 읽습니다.
    ===================================================================== */
-import { T, Stage, Spring, Watch, RAD, clamp, lerp, smooth, smoother, span, reduced, wait } from './stage.js';
+import { T, Stage, Spring, Watch, RAD, clamp, lerp, smooth, smoother, span, track, reduced, wait } from './stage.js';
 import { RES } from './fleet.js';
 import { loadTablet, makeFloor, PAD, PT, BODY, KEYS } from './tablet.js';
 import { Aurora } from './aurora.js';
@@ -50,12 +50,7 @@ const FOV = 22;
 const tan = Math.tan((FOV * RAD) / 2);
 const ZOOM = { music: PAD.w / 2, num: 0.17 };           // 좁은 화면에서 앱을 가까이 볼 때 화면 너비에 담을 길이. 세로로 세운 태블릿에는 거의 다 담습니다
 const P0 = 0.12;                                       // 떠 있을 때 iPad 한가운데의 높이
-const read = (k, s) => {
-  const t = tr[k];
-  if (s <= t[0][0]) return t[0][1];
-  for (let i = 1; i < t.length; i++) if (s < t[i][0]) { const [a, b] = [t[i - 1], t[i]]; return lerp(a[1], b[1], (b[2] || smooth)((s - a[0]) / (b[0] - a[0]))); }
-  return t[t.length - 1][1];
-};
+const read = (k, s) => track(tr[k], s);
 /* 자석: 천천히 다가오다 마지막에 끌려갑니다 */
 const magnet = (t) => { t = clamp(t); return t * t * t * (0.35 + 0.65 * t); };
 

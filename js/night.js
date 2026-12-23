@@ -13,7 +13,7 @@
 import { T, asset, clamp } from './stage.js';
 
 /* 장면은 그림 세 장에 바둑판처럼 놓여 있습니다. 크게 번진 앞쪽은 절반 크기로도 충분합니다 */
-const SHEETS = [
+export const SHEETS = [
   { file: 'night-1.webp', from: 0, cols: 4, cell: [480, 320], pad: [4, 2], size: [472, 315], soft: 1 },
   { file: 'night-2.webp', from: 28, cols: 2, cell: [960, 640], pad: [8, 5], size: [944, 630], soft: 0 },
   { file: 'night-3.webp', from: 38, cols: 2, cell: [960, 640], pad: [8, 5], size: [944, 630], soft: 0 },
@@ -24,6 +24,20 @@ export const RATIO = 944 / 630;
 const STOPS = [[0, 19.5], [19, 18], [36, 14], [47, 8]];
 
 const sheetOf = (n) => (n < 28 ? 0 : n < 38 ? 1 : 2);
+/** 조리개 눈금(0 – 3)에 맞는 장면. 소수는 다음 장면과 섞을 비율입니다 */
+export function frameAt(u) {
+  const i = Math.min(2, Math.floor(u));
+  const t = u - i;
+  const [[a, m], [b, n]] = [STOPS[i], STOPS[i + 1]];
+  return clamp((1 + 2 * t) * (1 - t) ** 2 * a + t * (1 - t) ** 2 * m + t * t * (3 - 2 * t) * b + t * t * (t - 1) * n, 0, LAST);
+}
+/** 장면이 놓인 그림과 그 안의 자리 [그림 번호, x, y, 너비, 높이] */
+export function cellOf(frame) {
+  const n = sheetOf(frame);
+  const { from, cols, cell, pad, size } = SHEETS[n];
+  const c = frame - from;
+  return [n, (c % cols) * cell[0] + pad[0], Math.floor(c / cols) * cell[1] + pad[1], ...size];
+}
 
 /* 사진 한 점의 색. at은 사진 안의 자리 (0 – 1, 왼쪽 위에서) */
 export const NIGHT = `
@@ -91,18 +105,13 @@ export class Night {
   set(u) {
     this.u = clamp(u, 0, 3);
     if (!this.ready) return;
-    const i = Math.min(2, Math.floor(this.u));
-    const t = this.u - i;
-    const [[a, m], [b, n]] = [STOPS[i], STOPS[i + 1]];
-    const at = clamp((1 + 2 * t) * (1 - t) ** 2 * a + t * (1 - t) ** 2 * m + t * t * (3 - 2 * t) * b + t * t * (t - 1) * n, 0, LAST);
+    const at = frameAt(this.u);
     const lo = Math.min(LAST - 1, Math.floor(at));
     [['A', lo], ['B', lo + 1]].forEach(([k, frame]) => {
-      const s = sheetOf(frame);
-      const { from, cols, cell, pad, size, soft } = SHEETS[s];
-      const c = frame - from;
-      this.uniforms[`uNight${k}`].value = this.sheets[s];
-      this.uniforms[`uCell${k}`].value.set((c % cols) * cell[0] + pad[0], Math.floor(c / cols) * cell[1] + pad[1], ...size);
-      this.uniforms[`uKind${k}`].value.set(0, 0, soft);
+      const [n, ...cell] = cellOf(frame);
+      this.uniforms[`uNight${k}`].value = this.sheets[n];
+      this.uniforms[`uCell${k}`].value.set(...cell);
+      this.uniforms[`uKind${k}`].value.set(0, 0, SHEETS[n].soft);
     });
     this.uniforms.uNightMix.value = at - lo;
   }

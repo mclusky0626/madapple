@@ -99,7 +99,8 @@ float others() {
 #endif
 `;
 /* 색마다 밝기를 조금씩 맞춥니다. 밝은 종이 위에서 실버와 글레이셔는 하얗게 날아가고 블랙과 버건디는 가라앉습니다 */
-const GAIN = { value: [1.12, 0.82, 0.74, 1.3] };
+const EVEN = [1.12, 0.82, 0.74, 1.3];
+const GAIN = { value: EVEN };
 /** 캔버스의 실제 픽셀 크기. 무대가 크기를 바꿀 때마다 채웁니다 */
 export const RES = { value: new T.Vector2(1, 1) };
 const row = (name) => solo[name];
@@ -385,6 +386,8 @@ class Fleet {
     }
     return best;
   }
+  /** 방의 밝기 (0 – 1) */
+  dim(v) { GAIN.value = EVEN.map((g) => g * v); }
   commit() { this.iMat.needsUpdate = this.iFin.needsUpdate = this.iMore.needsUpdate = true; }
 }
 

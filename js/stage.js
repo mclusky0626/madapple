@@ -14,6 +14,12 @@ export const lerp = (a, b, t) => a + (b - a) * t;
 export const smooth = (t) => { t = clamp(t); return t * t * (3 - 2 * t); };
 export const smoother = (t) => { t = clamp(t); return t * t * t * (t * (t * 6 - 15) + 10); };
 export const span = (v, a, b) => clamp((v - a) / (b - a));
+/** [자리, 값, 완급] 표에서 자리 s의 값을 읽습니다 */
+export function track(t, s) {
+  if (s <= t[0][0]) return t[0][1];
+  for (let i = 1; i < t.length; i++) if (s < t[i][0]) { const [a, b] = [t[i - 1], t[i]]; return lerp(a[1], b[1], (b[2] || smooth)((s - a[0]) / (b[0] - a[0]))); }
+  return t[t.length - 1][1];
+}
 export const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
@@ -40,6 +46,23 @@ export function texture(img, srgb = true) {
   return t;
 }
 
+/** 압축을 풀어 미터 단위의 도형으로 바꿉니다. 압축된 좌표는 묶음마다 자(배율)가 달라, 그대로 두면 경첩과 자판이 엉뚱하게 움직입니다 */
+export function unpack(mesh) {
+  const src = mesh.geometry;
+  const g = new T.BufferGeometry();
+  g.setIndex(src.index);
+  for (const [k, a] of Object.entries(src.attributes)) {
+    const f = new Float32Array(a.count * a.itemSize);
+    for (let i = 0; i < a.count; i++) for (let c = 0; c < a.itemSize; c++) f[i * a.itemSize + c] = a.getComponent(i, c);
+    g.setAttribute(k, new T.BufferAttribute(f, a.itemSize));
+  }
+  mesh.updateMatrix();
+  g.applyMatrix4(mesh.matrix);
+  mesh.position.set(0, 0, 0);
+  mesh.quaternion.identity();
+  mesh.scale.set(1, 1, 1);
+  return g;
+}
 /** 값 하나를 부드럽게 따라가게 하는 스프링 */
 export class Spring {
   constructor(v = 0, stiff = 90, damp = 19) { this.v = this.to = v; this.s = 0; this.k = stiff; this.d = damp; }

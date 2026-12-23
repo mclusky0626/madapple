@@ -4,15 +4,10 @@
      왼쪽 사이드바 · 가운데 내용 · 떠 있는 재생 막대 · 지금 재생 중(감상 노트, 다음 곡)
    ===================================================================== */
 import { NOTES, NAMES, UPDATED, EPISODES } from './music-notes.js';
+import { Player, ALBUMS, TRACKS, LISTS, GENRES, ALL, NEWEST, MAKERS, STATIONS, esc, clamp, clock, mix, nameOf, byOf, byTitle, songsOf, tracksOf, kin, seek } from './player.js';
 
 const Kit = window.Kit;
-const { ALBUMS, TRACKS, LISTS, GENRES } = Kit.data;
 const icon = Kit.icon;
-const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-const mix = (list) => list.map((v) => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map((v) => v[1]);
-const ALL = Object.keys(TRACKS);
 
 /* 사이드바의 파란 선 아이콘 (28칸) */
 const L = (d, more = '') => `<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/>${more}</svg>`;
@@ -35,8 +30,6 @@ const MENU = [['search', '검색'], ['home', '홈'], ['new', '새로운 음악']
 const SHELF = [['recent', '최근 추가된 항목'], ['artist', '아티스트'], ['album', '앨범'], ['song', '노래'], ['genre', '장르'], ['loaded', '다운로드됨']];
 
 /* ---------- 조각 ---------- */
-const nameOf = (ref) => { const [k, id] = ref.split(/:(.*)/); return k === 'album' ? ALBUMS[id].title : k === 'artist' ? id : NAMES[id]; };
-const byOf = (ref) => { const [k, id] = ref.split(/:(.*)/); return k === 'album' ? ALBUMS[id].artist : { list: 'madapple', genre: '장르', artist: '아티스트' }[k]; };
 const pic = (src, w, h = w) => `<img src="${src}" alt="" width="${w}" height="${h}" loading="lazy" decoding="async" draggable="false">`;
 const head = (t, go) => (go ? `<h2><button type="button" data-go="${go}">${t}${icon('chevron')}</button></h2>` : `<h2>${t}</h2>`);
 const rail = (t, items, { go, cls = '' } = {}) => `<section class="sec ${cls}">${t ? head(t, go) : ''}<div class="rail">${items.join('')}</div></section>`;
@@ -48,13 +41,7 @@ const live = (id) => `<button class="live" type="button" data-station="${id}"><s
 const song = (id, from) => `<li class="song" data-track="${id}"${from ? ` data-from="${from}"` : ''}><button type="button" data-play="${id}">${pic(Kit.cover(TRACKS[id].album, true), 48)}<span><b>${esc(TRACKS[id].title)}</b><i>${esc(TRACKS[id].artist)}</i></span></button><button class="dots" type="button" data-menu="${id}" aria-label="${esc(TRACKS[id].title)} 더 보기">${icon('more')}</button></li>`;
 const columns = (t, list, go, from = 'new') => { const c = []; for (let i = 0; i < list.length; i += 4) c.push(`<ul class="songs">${list.slice(i, i + 4).map((s) => song(s, from)).join('')}</ul>`); return rail(t, c, { go }); };
 
-const STATIONS = {
-  you: ['나만의 스테이션', ALL], all: ['제이팝 온종일', ALL], oshi: ['최애 라디오', LISTS.oshi.tracks], roar: ['크게, 더 크게', LISTS.roar.tracks],
-  night: ['새벽 두 시 라디오', LISTS.night.tracks], anime: ['오프닝만 골라서', LISTS.anime.tracks], city: ['되감기 라디오', LISTS.city.tracks],
-};
 const LIVES = ['all', 'oshi', 'roar', 'night', 'anime', 'city'].map(live);
-const NEWEST = Object.keys(ALBUMS).reverse();
-const MAKERS = [...new Set(NEWEST.map((a) => ALBUMS[a].artist))].sort((a, b) => a.localeCompare(b, 'en'));
 const PAGES = {
   home: () => `<h1>홈</h1>${rail('인기 추천곡', [
     `<button class="tcard" type="button" data-station="you" style="--tint:#0c1415">${pic(Kit.pic('station'), 236, 315)}<span><i>나만을 위한 추천</i><b>나만의 스테이션</b><em>마흔네 곡을 아무 순서로</em></span></button>`,
@@ -78,7 +65,7 @@ const PAGES = {
   recent: () => grid('최근 추가된 항목', ['list:oshi', 'album:serenade', 'album:kira', 'album:irisout', 'list:night', 'album:lilac', 'album:burning', 'list:city', 'album:bling', 'album:mayonaka', 'album:kyougen', 'list:anime', 'album:specialz', 'album:nightdancer', 'album:lemon']),
   album: () => grid('앨범', NEWEST.map((a) => 'album:' + a)),
   artist: () => `<h1>아티스트</h1><div class="grid">${MAKERS.map(face).join('')}</div>`,
-  song: () => `<h1>노래</h1>${table([...ALL].sort((a, b) => TRACKS[a].title.localeCompare(TRACKS[b].title)), 'song')}`,
+  song: () => `<h1>노래</h1>${table([...ALL].sort(byTitle), 'song')}`,
   genre: () => `<h1>장르</h1><div class="tiles">${GENRES.map(tile).join('')}</div>`,
   loaded: () => '<h1>다운로드됨</h1><p class="none">비어 있습니다. 여기 있는 노래는 저장하지 않고, 들을 때마다 Apple에서 흘려보냅니다.</p>',
   favs: (app) => `<h1>즐겨찾는 노래</h1>${app.favs.size ? table(ALL.filter((t) => app.favs.has(t)), 'favs') : '<p class="none">아직 없습니다. 곡 옆의 점 세 개를 눌러 별을 달아 보세요.</p>'}`,
@@ -91,16 +78,11 @@ const table = (list, from) => `<div class="cols" aria-hidden="true"><span></span
 function near(ref) {
   const [kind, id] = ref.split(':');
   if (kind !== 'album') return rail('다른 플레이리스트', Object.keys(LISTS).filter((l) => l !== id).map((l) => cell('list:' + l)));
-  const i = NEWEST.indexOf(id);
-  const rest = [...NEWEST.slice(i + 1), ...NEWEST.slice(0, i)];
-  const by = ALBUMS[id].artist;
-  const more = rest.filter((a) => ALBUMS[a].artist === by);
-  // 한 장뿐인 아티스트라면 같은 재생 목록에 든 앨범을 권합니다
-  const kin = new Set(Object.values(LISTS).filter((l) => l.tracks.some((t) => TRACKS[t].album === id)).flatMap((l) => l.tracks.map((t) => TRACKS[t].album)));
-  return rail(more.length ? `${esc(by)}의 다른 앨범` : '함께 듣기 좋은 앨범', (more.length ? more : rest.filter((a) => kin.has(a))).slice(0, 8).map((a) => cell('album:' + a)));
+  const { own, list } = kin(id);
+  return rail(own ? `${esc(ALBUMS[id].artist)}의 다른 앨범` : '함께 듣기 좋은 앨범', list.map((a) => cell('album:' + a)));
 }
 function person(name) {
-  const songs = ALL.filter((t) => TRACKS[t].artist === name);
+  const songs = songsOf(name);
   const lists = Object.keys(LISTS).filter((l) => LISTS[l].tracks.some((t) => songs.includes(t)));
   return `<button class="back pad__glass" type="button" data-back aria-label="뒤로">${icon('back')}</button>
     <header class="top top--face">${pic(Kit.cover(name), 270)}<div><h1>${esc(name)}</h1><small>${songs.length}곡</small><span><button class="go" type="button" data-all="artist:${esc(name)}">${icon('play')}재생</button></span></div></header>
@@ -116,9 +98,10 @@ function detail(ref) {
     <p class="from">30초 미리듣기, iTunes 제공.${kind === 'album' ? ` <a href="${Kit.link(id)}" target="_blank" rel="noopener">Apple Music에서 전곡 듣기</a>` : ''}</p>${near(ref)}`;
 }
 
-export class PadMusic {
+export class PadMusic extends Player {
   constructor(el, pad) {
-    Object.assign(this, { el, pad, ink: 'dark', queue: ALL.slice(), at: 0, playing: false, repeat: false, order: null, favs: new Set(['lemon', 'usseewa', 'robinson']), now: false, panel: 'notes', stack: [] });
+    super(el);
+    Object.assign(this, { pad, ink: 'dark', now: false, panel: 'notes', stack: [] });
     el.classList.add('mus');
     el.innerHTML = `
       <div class="mus__main"></div>
@@ -161,12 +144,7 @@ export class PadMusic {
       <div class="mus__toast" role="status"></div>`;
     const q = (s) => el.querySelector(s);
     Object.assign(this, { main: q('.mus__main'), side: q('.mus__side'), bar: q('.mus__bar'), np: q('.np'), menu: q('.mus__menu') });
-    this.audio = new Audio();
-    this.audio.preload = 'none';
-    // iPhone·iPad에서는 웹이 음량을 바꿀 수 없으므로 그때는 음량 막대를 감춥니다
-    this.audio.volume = 0.5;
-    q('.np__vol').hidden = this.audio.volume !== 0.5;
-    this.audio.volume = 1;
+    q('.np__vol').hidden = !this.loud;
     q('.np__air').hidden = !this.audio.webkitShowPlaybackTargetPicker;
     this.bind();
     this.go('home');
@@ -204,9 +182,7 @@ export class PadMusic {
     const run = () => {
       const k = input.value.trim().toLowerCase();
       if (!k) { out.innerHTML = `<h2>둘러보기</h2><div class="tiles">${GENRES.map(tile).join('')}</div>`; return; }
-      const hit = (...s) => s.some((v) => String(v).toLowerCase().includes(k));
-      const songs = ALL.filter((t) => hit(TRACKS[t].title, TRACKS[t].artist, TRACKS[t].by, TRACKS[t].also, ALBUMS[TRACKS[t].album].title));
-      const refs = [...Object.keys(LISTS).filter((l) => hit(NAMES[l], LISTS[l].title, LISTS[l].also || '')).map((l) => 'list:' + l), ...NEWEST.filter((a) => hit(ALBUMS[a].title, ALBUMS[a].artist)).map((a) => 'album:' + a)];
+      const { songs, refs } = seek(k);
       out.innerHTML = songs.length || refs.length ? `${refs.length ? `<h2>앨범과 플레이리스트</h2><div class="grid">${refs.map(cell).join('')}</div>` : ''}${songs.length ? `<h2>노래</h2>${table(songs, 'search')}` : ''}` : `<p class="none">‘${esc(input.value)}’에 맞는 음악이 없습니다. ‘최애의 아이’, ‘요네즈’, ‘시티팝’으로 찾아보세요.</p>`;
       this.mark();
     };
@@ -215,53 +191,11 @@ export class PadMusic {
   }
 
   /* ---------- 재생 ---------- */
-  get track() { return this.queue[this.at]; }
-  play(id, queue, from) {
-    if (queue) { this.queue = queue.slice(); this.order = null; this.from = from || ''; }
-    let i = this.queue.indexOf(id);
-    if (i < 0) { this.queue.splice(this.at + 1, 0, id); i = this.at + 1; }
-    this.at = i;
-    this.showTrack();
-    this.start();
-  }
-  start() {
-    const a = this.audio;
-    const src = Kit.audio(this.track);
-    if (this._src !== src) { this._src = src; a.src = src; }
-    this.setPlaying(true);
-    Kit.roll(a, () => this.toast('소리를 받지 못해 화면만 연주합니다')).catch(() => { this.setPlaying(false); this.toast('재생 단추를 한 번 더 눌러 주세요'); });
-  }
-  pause() { this.audio.pause(); this.setPlaying(false); }
-  toggle() { if (this.playing) this.pause(); else this.start(); }
-  step(d, auto) {
-    if (d < 0 && this.audio.currentTime > 3) { this.audio.currentTime = 0; return; }
-    if (auto && this.repeat) { this.audio.currentTime = 0; this.start(); return; }
-    const go = this.playing || auto;
-    this.at = (this.at + d + this.queue.length) % this.queue.length;
-    this.showTrack();
-    if (go) this.start(); else { this._src = ''; this.audio.removeAttribute('src'); }
-  }
-  station(id) {
-    const who = id.startsWith('artist:') && id.slice(7);
-    const [name, list] = who ? [`${who}와 비슷한 음악`, ALL] : STATIONS[id];
-    const q = who ? [...mix(list.filter((t) => TRACKS[t].artist === who)), ...mix(list.filter((t) => TRACKS[t].artist !== who))] : mix(list);
-    this.play(q[0], q, 'station:' + id); this.toast(`${name} 방송을 틀었습니다`);
-  }
-  shuffle(on = !this.order) {
-    const cur = this.track;
-    if (on && !this.order) { this.order = this.queue.slice(); this.queue = [cur, ...mix(this.queue.filter((t) => t !== cur))]; this.at = 0; } else if (!on && this.order) { this.queue = this.order; this.order = null; this.at = Math.max(0, this.queue.indexOf(cur)); }
-    this.showTrack();
-  }
-  setPlaying(on) {
-    this.playing = on;
+  onplaying(on) {
     this.np.classList.toggle('is-paused', !on);
     this.el.querySelectorAll('[data-act="toggle"]').forEach((b) => { b.innerHTML = icon(on ? 'pause' : 'play'); b.setAttribute('aria-label', on ? '일시 정지' : '재생'); });
     this.mark();
-    if (on) this.follow();
-    if ('mediaSession' in navigator) navigator.mediaSession.playbackState = on ? 'playing' : 'paused';
-    this.el.dispatchEvent(new CustomEvent('app-play', { bubbles: true, detail: { playing: on, track: this.track } }));
   }
-  get tint() { return ALBUMS[TRACKS[this.track].album].tint; }
   showTrack() {
     const id = this.track;
     const t = TRACKS[id];
@@ -276,40 +210,14 @@ export class PadMusic {
     np.querySelector('.np__notes div').innerHTML = NOTES[id].map((l) => `<button type="button">${l}</button>`).join('');
     np.querySelector('.np__queue ul').innerHTML = [...this.queue.slice(this.at + 1), ...this.queue.slice(0, this.at)].slice(0, 9).map((s) => song(s, 'queue')).join('');
     this._line = -1;
-    this.wash(t.album);
+    this.wash(np.querySelector('.np__bg'), t.album);
     this.paintTime(0);
     this.mark();
-    if ('mediaSession' in navigator && window.MediaMetadata) navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: t.artist, album: ALBUMS[t.album].title, artwork: [{ src: Kit.cover(t.album), sizes: '600x600', type: 'image/jpeg' }] });
-  }
-  /** 표지를 아주 작게 줄여 흐린 뒤 크게 늘립니다. 넓은 화면에 흐림 필터를 거는 것보다 훨씬 가볍습니다 */
-  wash(album) {
-    const c = this.np.querySelector('.np__bg');
-    const img = new Image();
-    img.crossOrigin = 'anonymous'; // Apple에서 받은 그림을 다시 읽으려면 필요합니다
-    img.onerror = () => { const x = c.getContext('2d'); x.fillStyle = ALBUMS[album].tint; x.fillRect(0, 0, c.width, c.height); };
-    img.onload = () => {
-      if (TRACKS[this.track].album !== album) return;
-      const [w, h] = [c.width, c.height];
-      const x = c.getContext('2d', { willReadFrequently: true });
-      x.save();
-      x.translate(w / 2, h / 2);
-      x.rotate(-0.5);
-      x.drawImage(img, -w * 0.75, -w * 0.75, w * 1.5, w * 1.5);
-      x.restore();
-      const d = x.getImageData(0, 0, w, h);
-      const p = Float32Array.from(d.data);
-      const o = new Float32Array(p.length);
-      const pass = (a, b, dx, dy) => { for (let y = 0; y < h; y++) for (let i = 0; i < w; i++) for (let k = 0; k < 3; k++) { let s = 0; for (let r = -4; r <= 4; r++) s += a[(clamp(y + dy * r, 0, h - 1) * w + clamp(i + dx * r, 0, w - 1)) * 4 + k]; b[(y * w + i) * 4 + k] = s / 9; } };
-      for (let n = 0; n < 2; n++) { pass(p, o, 1, 0); pass(o, p, 0, 1); }
-      for (let i = 0; i < p.length; i += 4) { const g = p[i] * 0.3 + p[i + 1] * 0.59 + p[i + 2] * 0.11; for (let k = 0; k < 3; k++) d.data[i + k] = clamp((g + (p[i + k] - g) * 1.5) * 0.5 + 6, 0, 150); }
-      x.putImageData(d, 0, 0);
-    };
-    img.src = Kit.cover(album).replace('600x600', '80x80');
+    super.showTrack();
   }
   mark() {
     this.el.querySelectorAll('.song').forEach((n) => { n.classList.toggle('is-on', n.dataset.track === this.track && !!this._src); n.classList.toggle('is-going', n.dataset.track === this.track && this.playing); });
   }
-  get length() { const d = this.audio.duration; return d > 0 && isFinite(d) ? d : 30; }
   paintTime(t) {
     const bar = this.np.querySelector('.np__time');
     bar.style.setProperty('--p', clamp(t / this.length).toFixed(4));
@@ -325,7 +233,6 @@ export class PadMusic {
     rows.forEach((r, i) => { r.classList.toggle('is-on', i === n); r.style.setProperty('--far', Math.min(4, Math.abs(i - Math.max(0, n)))); });
     this.np.querySelector('.np__notes div').style.transform = `translateY(${n > 1 ? -rows[n - 1].offsetTop : 0}px)`;
   }
-  follow() { if (this._raf) return; const f = () => { this._raf = 0; if (!this.playing) return; if (!this._drag) this.paintTime(this.audio.currentTime); this._raf = setTimeout(f, 100); }; f(); }
   paintVolume() { const b = this.np.querySelector('[data-bar="vol"]'); b.style.setProperty('--p', this.audio.volume); b.setAttribute('aria-valuenow', Math.round(this.audio.volume * 100)); }
 
   /* ---------- 지금 재생 중 ---------- */
@@ -364,7 +271,6 @@ export class PadMusic {
     m.style.top = `${clamp(y + 12, 40, 1032 - 280)}px`;
     m.querySelector('button').focus({ preventScroll: true });
   }
-  fav(id) { if (this.favs.has(id)) this.favs.delete(id); else this.favs.add(id); this.toast(this.favs.has(id) ? '즐겨찾는 노래에 넣었습니다' : '즐겨찾는 노래에서 뺐습니다'); this.showTrack(); this.paintTime(this.audio.currentTime); if (this.ref === 'favs') this.go('favs'); }
 
   /* ---------- 손과 자판 ---------- */
   bind() {
@@ -377,7 +283,7 @@ export class PadMusic {
         this.menu.hidden = true;
         if (d) {
           if (d.dataset.do === 'play') this.play(id);
-          if (d.dataset.do === 'after') { this.queue = this.queue.filter((t, i) => t !== id || i === this.at); this.at = Math.max(0, this.at - 0); this.queue.splice(this.queue.indexOf(this.track) + 1, 0, id); this.at = this.queue.indexOf(this.track); this.showTrack(); this.toast('바로 다음 곡으로 넣었습니다'); }
+          if (d.dataset.do === 'after') this.after(id);
           if (d.dataset.do === 'fav') this.fav(id);
           if (d.dataset.do === 'full') window.open(Kit.link(id), '_blank', 'noopener');
           if (d.dataset.do === 'album') { if (this.now) this.closeNow(); this.go('album:' + TRACKS[id].album); }
@@ -398,7 +304,7 @@ export class PadMusic {
         const list = box ? [...box.closest('ul, .page').querySelectorAll('.song')].map((n) => n.dataset.track) : null;
         this.play(play, list && list.length > 1 ? [...new Set(list)] : ALL, from);
       } else if (menu) { const r = this.pad.local(e); this.popup(menu, r[0], r[1]); } else if (station) this.station(station);
-      else if (all) { const c = all.startsWith('artist:') ? { tracks: ALL.filter((t) => TRACKS[t].artist === all.slice(7)) } : Kit.data.collection(all); const list = b.hasAttribute('data-mix') ? mix(c.tracks) : c.tracks; this.play(list[0], list, all); } else if (act) this.act(act, e);
+      else if (all) { const l = tracksOf(all); const list = b.hasAttribute('data-mix') ? mix(l) : l; this.play(list[0], list, all); } else if (act) this.act(act, e);
       else if (b.closest('.np__notes')) { const rows = [...b.parentNode.children]; if (!this._src) this.start(); audio.currentTime = (rows.indexOf(b) / rows.length) * this.length + 0.01; this.paintTime(audio.currentTime); }
     });
     // 막대 끌기: 기울어진 화면에서도 맞도록 앱 좌표로 바꿔 셈합니다
@@ -421,7 +327,7 @@ export class PadMusic {
       const up = () => {
         t.removeEventListener('pointermove', move);
         this.np.style.transition = '';
-        if (this._drag === 'time' && this._to != null) { if (!this._src) { this._src = Kit.audio(this.track); audio.src = this._src; } audio.currentTime = this._to; }
+        if (this._drag === 'time' && this._to != null) this.jump(this._to);
         if (this._drag === 'grab') { if (this._dy > 170) this.closeNow(); else this.np.style.transform = ''; this._moved = this._dy > 6; }
         this._drag = this._to = null;
         this._dy = 0;
@@ -439,9 +345,6 @@ export class PadMusic {
       e.stopPropagation();
       if (bar.dataset.bar === 'vol') { audio.volume = clamp(audio.volume + d * 0.06); this.paintVolume(); } else { audio.currentTime = clamp(audio.currentTime + d * 3, 0, this.length); this.paintTime(audio.currentTime); }
     });
-    audio.addEventListener('ended', () => this.step(1, true));
-    audio.addEventListener('pause', () => { if (this.playing && !audio.ended && audio.readyState > 2) this.setPlaying(false); });
-    if ('mediaSession' in navigator) for (const [k, f] of [['play', () => this.start()], ['pause', () => this.pause()], ['previoustrack', () => this.step(-1)], ['nexttrack', () => this.step(1)]]) try { navigator.mediaSession.setActionHandler(k, f); } catch (_) { /* 지원하지 않는 동작 */ }
   }
   act(a, e) {
     if (a === 'side') this.el.classList.toggle('is-wide');

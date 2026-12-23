@@ -10,7 +10,7 @@
 
    원점은 책상 위 자판 한가운데, 화면은 +z를 봅니다. 단위는 미터.
    ===================================================================== */
-import { T, RAD, clamp, smooth, span, glb, picture, texture } from './stage.js';
+import { T, RAD, clamp, smooth, span, glb, picture, texture, unpack } from './stage.js';
 import { screenMaterial } from './fleet.js';
 import { PARTS, KEYS } from './ipad-parts.js';
 
@@ -54,23 +54,6 @@ function patch(mat, { vert = '', head = '', body = '', frag = [], key }) {
   return mat;
 }
 
-/** 압축을 풀어 미터 단위의 도형으로 바꿉니다. 압축된 좌표는 묶음마다 자(배율)가 달라, 그대로 두면 경첩과 자판이 엉뚱하게 움직입니다 */
-function unpack(mesh) {
-  const src = mesh.geometry;
-  const g = new T.BufferGeometry();
-  g.setIndex(src.index);
-  for (const [k, a] of Object.entries(src.attributes)) {
-    const f = new Float32Array(a.count * a.itemSize);
-    for (let i = 0; i < a.count; i++) for (let c = 0; c < a.itemSize; c++) f[i * a.itemSize + c] = a.getComponent(i, c);
-    g.setAttribute(k, new T.BufferAttribute(f, a.itemSize));
-  }
-  mesh.updateMatrix();
-  g.applyMatrix4(mesh.matrix);
-  mesh.position.set(0, 0, 0);
-  mesh.quaternion.identity();
-  mesh.scale.set(1, 1, 1);
-  return g;
-}
 /** 부품 표의 색을 꼭짓점에 새깁니다 */
 function bake(g) {
   const p = g.attributes._part;

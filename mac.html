@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MacBook Pro · madapple</title>
+<meta name="description" content="덮개를 열면 방이 밝아지고, 창이 화면 밖으로 넘치고, 화면 속 iPhone이 두께를 얻어 걸어 나옵니다.">
+<meta name="theme-color" content="#f5f5f7">
+<style>html, body { background: #000; } @media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } } /* 페이지를 옮길 때 앞 장면이 스며듭니다 */</style>
+<link rel="preload" as="fetch" href="assets/mac/mac.glb" crossorigin>
+<link rel="modulepreload" href="vendor/three.min.js">
+<link rel="preconnect" href="https://is1-ssl.mzstatic.com">
+<link rel="preconnect" href="https://audio-ssl.itunes.apple.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400..800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="kit/kit.css">
+<link rel="stylesheet" href="kit/app.css">
+<link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="apps/mac.css">
+<link rel="stylesheet" href="apps/mac-music.css">
+<link rel="stylesheet" href="apps/pages.css">
+<link rel="stylesheet" href="css/mac.css">
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header class="nav is-light" id="nav">
+  <a class="nav__home" href="./">madapple</a>
+  <nav aria-label="기기"><a href="iphone.html">iPhone</a><a href="ipad.html">iPad</a><a href="mac.html" aria-current="page">Mac</a></nav>
+  <button class="leave" id="leave" type="button" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg><span>물러나기</span></button>
+  <button class="nav__sound" id="sound" type="button" aria-label="음악 멈추기" hidden><i aria-hidden="true"><b></b><b></b><b></b><b></b></i></button>
+</header>
+
+<main id="main" class="show">
+  <div class="show__stage" id="stage"></div>
+
+  <section class="part s-shut">
+    <h1 class="title shut__words over">열면,<br>넘칩니다</h1>
+    <p class="lead shut__lead over">MacBook Pro 14. 덮개 틈으로 빛이 먼저 샙니다.<br>아래로 넘기면 방이 밝아집니다.</p>
+  </section>
+
+  <section class="part s-desk">
+    <div class="pin over"><div class="text">
+      <h2 class="headline">책상 위의<br>책상</h2>
+      <p class="lead">화면을 누르면 맥 앞에 당겨 앉습니다. 창은 겹치고, Dock은 부풀고, 테두리 밖으로 끌고 나온 창은 그대로 공중에 걸립니다.</p>
+    </div></div>
+  </section>
+
+  <section class="part s-type">
+    <div class="pin over"><div class="text">
+      <h2 class="headline">손끝에서<br>종이까지</h2>
+      <p class="lead">자판을 두드리면 글자가 하나씩 떠올라 Pages에 내려앉습니다. 빈 종이가 막막하다면 템플릿이 서른여덟 장 있습니다.</p>
+    </div></div>
+  </section>
+
+  <section class="part s-out">
+    <div class="pin under"><h2 class="title out__words">창이 창틀을 <br>넘습니다</h2></div>
+    <div class="pin pin--two over"><div class="text">
+      <p class="lead">잡아서 던지면 바람을 타고, 누르면 눈앞까지 옵니다. 무게만 없을 뿐입니다.</p>
+      <button class="btn" type="button" id="heavy">중력 켜기</button>
+    </div></div>
+  </section>
+
+  <section class="part s-phone">
+    <div class="pin over"><div class="text">
+      <h2 class="headline">화면에서<br>꺼낸 iPhone</h2>
+      <p class="lead">비친 그림이던 iPhone이 테두리를 넘는 순간 두께를 얻습니다. 맥에서 듣던 노래도 듣던 마디부터 따라옵니다.</p>
+      <button class="btn" type="button" id="pass"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 1.2v11.6a.8.8 0 0 0 1.2.7l9-5.8a.8.8 0 0 0 0-1.4l-9-5.8a.8.8 0 0 0-1.2.7z"/></svg><span>맥에서 노래 틀기</span></button>
+    </div></div>
+  </section>
+
+  <section class="part s-code">
+    <div class="pin over"><div class="text">
+      <h2 class="headline">숫자가 곧<br>손잡이</h2>
+      <p class="lead">편집기 속 값을 옆으로 밀어 보세요. 덮개가 접히고, 책상이 돌고, 누른 자리부터 색이 번집니다.</p>
+    </div></div>
+  </section>
+
+  <section class="part s-end">
+    <div class="pin over"><div class="text">
+      <h2 class="headline">덮으면, 밤</h2>
+      <a class="btn" href="iphone.html">iPhone 보러 가기</a>
+    </div></div>
+  </section>
+</main>
+
+<footer class="foot">
+  <p>노래는 iTunes에서 제공하는 30초 미리듣기입니다. 노래와 앨범 표지, 아티스트 사진의 저작권은 각 아티스트와 음반사에, MacBook Pro와 iPhone 모델, 배경화면, 앱 아이콘의 저작권은 Apple에 있습니다. 이 페이지는 Apple과 관련이 없는 개인 작업이며, 출처는 <a href="https://github.com/mclusky0626/madapple#출처">저장소</a>에 적었습니다.</p>
+</footer>
+
+<script src="js/glass.js"></script>
+<script src="kit/icons.js"></script>
+<script src="kit/data.js"></script>
+<script src="kit/kit.js"></script>
+<script src="kit/app.js"></script>
+<script type="module" src="js/mac.js"></script>
+</body>
+</html>
