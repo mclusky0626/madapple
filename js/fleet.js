@@ -198,8 +198,20 @@ const SPIN = `vec3 spun(sampler2D t, vec2 uv, float k) {
   vec2 in01 = step(vec2(0.), q) * step(q, vec2(1.));
   return texture2D(t, q).rgb * in01.x * in01.y;
 }`;
-/** gain: 유리에 비치는 빛의 세기, clear: 진짜 앱이 보이는 자리에 남길 반사의 비율 */
-export function screenMaterial(gain = 1, clear = 1) {
+/* 물결: uDrops = (떨어진 자리 u, v, 지난 시간, 세기). 유리에 서 있는 것은 uMirror에 뒤집어 그려 둔 그림으로 비칩니다 */
+const POND = `
+  uniform vec4 uDrops[8]; uniform sampler2D uMirror;
+  vec3 pond(vec2 at) {
+    vec3 sum = vec3(0.);
+    for (int i = 0; i < 8; i++) {
+      vec4 k = uDrops[i]; vec2 d = (at - k.xy) * vec2(1.3302, 1.); float r = length(d) + 1e-4, f = r - k.z * .62;
+      float w = sin(f * 88.) * exp(-f * f * 210. - k.z * 2.1) * k.w * smoothstep(.0, .06, k.z);
+      sum += vec3(d / r * w, w);
+    }
+    return sum;
+  }`;
+/** gain: 유리에 비치는 빛의 세기, clear: 진짜 앱이 보이는 자리에 남길 반사의 비율, pond: 물결과 비침을 쓸지 */
+export function screenMaterial(gain = 1, clear = 1, pond = false) {
   const u = { uA: { value: null }, uB: { value: null }, uEdge: { value: -1 }, uOn: { value: 1 }, uHole: { value: new T.Vector2() }, uShow: { value: 1 }, uGain: { value: gain }, uClear: { value: clear }, uMix: { value: -1 }, uSpin: { value: 0 }, uRes: RES };
   const blank = new T.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
   blank.needsUpdate = true;
@@ -207,24 +219,32 @@ export function screenMaterial(gain = 1, clear = 1) {
   const m = new T.MeshStandardMaterial({ color: 0, roughness: 0.07, metalness: 0, envMapIntensity: 0.34 });
   m.toneMapped = false;
   m.blending = T.NoBlending;
+  if (pond) { m.defines = { ...m.defines, F_POND: 1 }; u.uDrops = { value: Array.from({ length: 8 }, () => new T.Vector4(0.5, 0.5, 99, 0)) }; u.uMirror = { value: blank }; }
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vS;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvS = uv;');
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec2 vS; uniform sampler2D uA, uB; uniform float uEdge, uOn, uShow, uGain, uClear, uMix, uSpin; uniform vec2 uRes, uHole;\n' + SPIN)
+      .replace('#include <common>', '#include <common>\nvarying vec2 vS; uniform sampler2D uA, uB; uniform float uEdge, uOn, uShow, uGain, uClear, uMix, uSpin; uniform vec2 uRes, uHole;\n' + SPIN + (pond ? POND : ''))
       .replace('#include <opaque_fragment>', `
         bool above = gl_FragCoord.y / uRes.y > uEdge;
         float hole = above ? uHole.x : uHole.y;
         vec3 glare = outgoingLight * uGain * mix(1., uClear, hole);
         glare /= 1. + 2.2 * max(glare.r, max(glare.g, glare.b)); // 비스듬히 볼 때 화면이 하얗게 날아가지 않게
-        vec3 pic = (uMix < 0. ? (above ? texture2D(uA, vS).rgb : texture2D(uB, vS).rgb) : mix(spun(uA, vS, uSpin), spun(uB, vS, uSpin - 1.), uMix)) * uOn * (1. - hole);
+        vec2 at = vS;
+        #ifdef F_POND
+          vec3 wave = pond(vS);
+          at += wave.xy * vec2(.0113, .015);
+          vec3 seen = texture2D(uMirror, gl_FragCoord.xy / uRes + wave.xy * .012).rgb;
+          glare += seen / (1. + seen) * (.12 + 1.1 * pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 4.)) + max(wave.z, 0.) * vec3(.085, .1, .12);
+        #endif
+        vec3 pic = (uMix < 0. ? (above ? texture2D(uA, at).rgb : texture2D(uB, at).rgb) : mix(spun(uA, at, uSpin), spun(uB, at, uSpin - 1.), uMix)) * uOn * (1. - hole);
         gl_FragColor = vec4(glare + pic * (1. - dot(glare, vec3(.333))), 1.);`)
       .replace('#include <dithering_fragment>', `
         float veil = clamp(max(gl_FragColor.r, max(gl_FragColor.g, gl_FragColor.b)), 0., 1.);
         gl_FragColor.a = mix(1., veil, hole);
         gl_FragColor *= uShow;`);
   };
-  m.customProgramCacheKey = () => 'screen';
+  m.customProgramCacheKey = () => (pond ? 'screen-pond' : 'screen');
   m.userData = { u, blank };
   return m;
 }
@@ -365,6 +385,26 @@ class Fleet {
     return best;
   }
   commit() { this.iMat.needsUpdate = this.iFin.needsUpdate = this.iMore.needsUpdate = true; }
+}
+
+/* ---------- 잠금 화면: 색마다 다른 배경화면 위에 지금 시각 ---------- */
+export async function lockScreen(name) {
+  const img = await picture(`assets/iphone/wall-${name}.webp`);
+  const c = document.createElement('canvas');
+  [c.width, c.height] = [img.naturalWidth, img.naturalHeight];
+  const x = c.getContext('2d');
+  x.drawImage(img, 0, 0);
+  const now = new Date();
+  const k = c.width / 375;
+  const face = getComputedStyle(document.body).fontFamily;
+  x.textAlign = 'center';
+  x.fillStyle = name === 'silver' ? 'rgba(40,40,42,.72)' : 'rgba(255,255,255,.88)';
+  x.font = `600 ${21 * k}px ${face}`;
+  x.fillText(new Intl.DateTimeFormat('ko', { month: 'long', day: 'numeric', weekday: 'long' }).format(now), c.width / 2, 98 * k);
+  x.font = `600 ${98 * k}px ${face}`;
+  if ('letterSpacing' in x) x.letterSpacing = `${-3 * k}px`;
+  x.fillText(`${now.getHours() % 12 || 12}:${String(now.getMinutes()).padStart(2, '0')}`, c.width / 2, 192 * k);
+  return texture(c);
 }
 
 /* ---------- 벽에 지는 그림자 ----------

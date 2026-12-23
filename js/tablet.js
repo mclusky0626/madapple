@@ -108,7 +108,8 @@ const DOWN = {
 };
 const HUE = 'uniform vec3 uKeyA, uKeyB; vec3 hue(float x) { return mix(uKeyA, uKeyB, smoothstep(-.115, .115, x)); }';
 
-export async function loadTablet() {
+/** pond를 켜면 화면에 물결이 지고, 위에 선 것이 비칩니다 (첫 페이지) */
+export async function loadTablet({ pond = false } = {}) {
   const [gltf, portrait, landscape] = await Promise.all([glb('assets/ipad/ipad.glb'), picture('assets/ipad/wall-portrait.webp'), picture('assets/ipad/wall-landscape.webp')]);
   // 세로 배경화면은 누운 화면에 맞춰 미리 돌려 둡니다
   const c = document.createElement('canvas');
@@ -117,7 +118,7 @@ export async function loadTablet() {
   x.translate(0, c.height);
   x.rotate(-Math.PI / 2);
   x.drawImage(portrait, 0, 0);
-  return new Tablet(gltf.scene, { portrait: texture(c), landscape: texture(landscape) });
+  return new Tablet(gltf.scene, { portrait: texture(c), landscape: texture(landscape) }, pond);
 }
 
 /* 자판 밑: 어두운 바닥과, 자판 틈으로 새어 나오는 불빛. 자리마다 가장 가까운 자판 둘을 미리 적어 둡니다 */
@@ -156,11 +157,36 @@ function well() {
   return [floor, glow];
 }
 
+/* ---------- 바닥: 밝은 방에서는 그림자, 어두운 방에서는 새어 나온 빛 ---------- */
+export function makeFloor() {
+  const u = { uShade: { value: 0 }, uGlow: { value: 0 }, uA: { value: new T.Color() }, uB: { value: new T.Color() } };
+  const m = new T.Mesh(new T.PlaneGeometry(1.4, 1.2), new T.ShaderMaterial({
+    uniforms: u, transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor,
+    vertexShader: 'varying vec2 vP; void main() { vP = vec2(position.x, -position.y); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: `varying vec2 vP; uniform float uShade, uGlow; uniform vec3 uA, uB;
+      float soft(float x, float h, float s) { return smoothstep(-h - s, -h + s, x) * (1. - smoothstep(h - s, h + s, x)); }
+      float pool(vec2 p, vec2 h, float s) { return soft(p.x, h.x, s) * soft(p.y, h.y, s); }
+      void main() {
+        float a = .5 * pool(vP, vec2(.1385, .106), .007) + .2 * pool(vP - vec2(.004, .012), vec2(.134, .102), .045) + .1 * pool(vP - vec2(.01, .03), vec2(.13, .1), .13);
+        float d = length(max(abs(vP) - vec2(.139, .1065), 0.));
+        vec3 c = mix(uA, uB, smoothstep(-.17, .17, vP.x)) * exp(-d * 17.) * uGlow * (1. - smoothstep(.35, .6, length(vP)));
+        c = pow(c * .16, vec3(1. / 2.2)) + (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) / 255.;
+        gl_FragColor = vec4(max(c, 0.) * step(.001, uGlow), min(1., a) * uShade);
+      }`,
+  }));
+  m.rotation.x = -Math.PI / 2;
+  m.position.y = -0.0081;
+  m.renderOrder = -2;
+  m.userData.u = u;
+  return m;
+}
+
 class Tablet {
   spark = 0;   // 누른 자판이 스스로 내는 빛
   rise = 1;    // 떠오르는 정도
-  constructor(model, walls) {
+  constructor(model, walls, pond) {
     this.walls = walls;
+    this.pond = pond;
     this.root = new T.Group();
     this.kit = new T.Group();       // 자판 쪽
     this.pad = new T.Group();       // iPad
@@ -201,7 +227,7 @@ class Tablet {
       const uv = new Float32Array(p.count * 2);
       for (let i = 0; i < p.count; i++) { uv[i * 2] = (p.getX(i) - PAD.x) / PAD.w; uv[i * 2 + 1] = (PAD.y - p.getY(i)) / PAD.h; }
       g.setAttribute('uv', new T.BufferAttribute(uv, 2));
-      o.material = screenMaterial();
+      o.material = screenMaterial(1, 1, this.pond);
       o.material.envMapIntensity = 0.3;
       o.material.userData.u.uA.value = this.walls.landscape;
       o.material.userData.u.uB.value = this.walls.portrait;

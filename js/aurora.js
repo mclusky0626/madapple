@@ -11,7 +11,8 @@ const H = 0.15;
 const FULL = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
 
 export class Aurora {
-  constructor(picture) {
+  /** posts: 화면 위에 세운 상자(휴대폰)의 수. 그 뒤의 빛은 가려집니다 */
+  constructor(picture, posts = 0, half = [0, 0, 0]) {
     const n = 64;
     const grain = new Uint8Array(n * n * 4);
     for (let i = 0; i < grain.length; i++) grain[i] = Math.random() * 256;
@@ -19,19 +20,25 @@ export class Aurora {
     noise.wrapS = noise.wrapT = T.RepeatWrapping;
     noise.magFilter = noise.minFilter = T.LinearFilter;
     noise.needsUpdate = true;
-    this.u = { uPic: { value: picture }, uNoise: { value: noise }, uCam: { value: new T.Vector3() }, uOn: { value: 0 }, uT: { value: 0 } };
+    this.u = { uPic: { value: picture }, uNoise: { value: noise }, uCam: { value: new T.Vector3() }, uOn: { value: 0 }, uT: { value: 0 }, uPost: { value: Array.from({ length: Math.max(1, posts) }, () => new T.Matrix4()) } };
     this.scene = new T.Scene();
     this.box = new T.Mesh(new T.BoxGeometry(PAD.w * 1.12, PAD.h * 1.12, H), new T.ShaderMaterial({
       uniforms: this.u, side: T.BackSide, depthTest: false, depthWrite: false, blending: T.NoBlending,
       vertexShader: 'varying vec3 vP; void main() { vP = position + vec3(0., 0., ' + (H / 2).toFixed(4) + '); gl_Position = projectionMatrix * modelViewMatrix * vec4(vP, 1.); }',
       fragmentShader: `
-        varying vec3 vP; uniform sampler2D uPic, uNoise; uniform vec3 uCam; uniform float uOn, uT;
+        varying vec3 vP; uniform sampler2D uPic, uNoise; uniform vec3 uCam; uniform float uOn, uT; uniform mat4 uPost[${Math.max(1, posts)}];
         const vec3 B = vec3(${(PAD.w * 0.56).toFixed(5)}, ${(PAD.h * 0.56).toFixed(5)}, ${H.toFixed(4)});
         void main() {
           vec3 d = normalize(vP - uCam);
           vec3 a = (vec3(-B.x, -B.y, 0.) - uCam) / d, b = (vec3(B.x, B.y, B.z) - uCam) / d;
           vec3 lo = min(a, b), hi = max(a, b);
           float t0 = max(max(lo.x, max(lo.y, lo.z)), 0.), t1 = min(hi.x, min(hi.y, hi.z));
+          for (int k = 0; k < ${posts}; k++) {
+            vec3 o = (uPost[k] * vec4(uCam, 1.)).xyz, r = mat3(uPost[k]) * d, m = vec3(${half.map((v) => v.toFixed(5)).join(', ')});
+            vec3 p = (-m - o) / r, q = (m - o) / r, n = min(p, q), f = max(p, q);
+            float s = max(n.x, max(n.y, n.z));
+            if (s > 0. && s < min(f.x, min(f.y, f.z))) t1 = min(t1, s);
+          }
           if (t1 <= t0) discard;
           const int N = 40;
           float dt = (t1 - t0) / float(N);
@@ -83,12 +90,13 @@ export class Aurora {
   }
   size(w, h) { this.rt.setSize(Math.ceil(w / 2), Math.ceil(h / 2)); this.mesh.material.uniforms.uPx.value.set(2 / w, 2 / h); }
   /** 본 장면을 그리기 직전에 부릅니다 */
-  render(gl, cam, matrix) {
+  render(gl, cam, matrix, stand = []) {
     this.mesh.visible = this.u.uOn.value > 0.002;
     if (!this.mesh.visible) return;
     this.box.matrix.copy(matrix);
     this.box.matrixWorld.copy(matrix);
     this.u.uCam.value.copy(cam.position).applyMatrix4(new T.Matrix4().copy(matrix).invert());
+    for (let i = 0; i < stand.length; i++) this.u.uPost.value[i].copy(stand[i]).invert().multiply(matrix);
     gl.setRenderTarget(this.rt);
     gl.clear();
     gl.render(this.scene, cam);

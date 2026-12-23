@@ -129,6 +129,7 @@ export class Stage {
     this.aim();
     if (gl.compileAsync) await gl.compileAsync(this.scene, this.cam);
     this.canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.gl = null; this.host.classList.remove('is-3d'); this.host.dispatchEvent(new Event('stage-lost')); });
+    this.canvas.addEventListener('webglcontextrestored', () => location.reload()); // 오래 덮어 두었다 열면 그림판이 비어 있습니다. 새로 그리는 편이 확실합니다
     this.host.classList.add('is-3d');
     this.ready = true;
     this.wake();

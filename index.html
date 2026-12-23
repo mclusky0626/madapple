@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>madapple</title>
+<meta name="description" content="웹으로 만든 iPhone과 iPad. 화면 속 앱까지 진짜로 눌립니다.">
+<meta name="theme-color" content="#f5f5f7">
+<style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } } /* 페이지를 옮길 때 앞 장면이 스며듭니다 */</style>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400..800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/home.css">
+<link rel="preload" as="fetch" href="assets/iphone/iphone.glb" crossorigin>
+<link rel="preload" as="fetch" href="assets/ipad/ipad.glb" crossorigin>
+<link rel="modulepreload" href="vendor/three.min.js">
+</head>
+<body>
+<a class="skip" href="#go">기기 고르기로 건너뛰기</a>
+<header class="nav" id="nav">
+  <nav aria-label="기기"><a href="iphone.html">iPhone</a><a href="ipad.html">iPad</a></nav>
+</header>
+
+<main id="main" class="show home">
+  <div class="show__stage" id="stage"></div>
+  <h1 class="home__name under" aria-label="madapple"><span>mad</span><span>apple</span></h1>
+  <p class="home__say lead over">iPad 위에 iPhone 네 대를 세웠습니다.<br>세게 돌리면 불이 꺼집니다.</p>
+  <div class="home__go over" id="go">
+    <a class="btn" href="iphone.html" data-go="iphone">iPhone 보러 가기</a>
+    <a class="btn" href="ipad.html" data-go="ipad">iPad 보러 가기</a>
+  </div>
+</main>
+
+<footer class="foot">
+  <p>기기 모델과 배경화면의 저작권은 Apple에 있습니다. 이 사이트는 Apple과 관련이 없는 개인 작업입니다. 출처는 <a href="https://github.com/mclusky0626/madapple#출처">저장소</a>에 적었습니다.</p>
+</footer>
+
+<script type="module" src="js/home.js"></script>
+</body>
+</html>

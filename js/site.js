@@ -19,6 +19,12 @@ export function sound(app) {
   return (env) => { if (used) bars.forEach((b, i) => b.style.setProperty('--v', (0.2 + 0.8 * env(i)).toFixed(2))); };
 }
 
+/** 3D를 켤 수 없는 브라우저에는 까닭과 방법을 적어 둡니다 */
+export function flat(show) {
+  show.classList.add('is-flat');
+  show.append(Object.assign(document.createElement('p'), { className: 'flat', textContent: '이 브라우저에서는 3D를 켤 수 없습니다. 최신 Safari, Chrome, Edge, Firefox에서 하드웨어 가속을 켜고 열어 주세요.' }));
+}
+
 /* 곡마다 네 성부의 세기 (tools로 미리 잰 값, 1초에 20번). 소리에 맞춰 움직일 때 씁니다 */
 const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 export class Voices {

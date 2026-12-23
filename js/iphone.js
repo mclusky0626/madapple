@@ -5,10 +5,10 @@
 
    대형 하나는 "i번째 휴대폰의 자리"를 돌려주는 함수입니다. 스크롤이 두 대형 사이에 있으면 자리를 섞습니다.
    ===================================================================== */
-import { Stage, Spring, Watch, RAD, clamp, lerp, smooth, smoother, span, reduced, picture, texture } from './stage.js';
-import { loadFleet, FINISH, RES, Shadows, PHONE, SCREEN, LENS, STOPS } from './fleet.js';
+import { Stage, Spring, Watch, RAD, clamp, lerp, smooth, smoother, span, reduced } from './stage.js';
+import { loadFleet, lockScreen, FINISH, RES, Shadows, PHONE, SCREEN, LENS, STOPS } from './fleet.js';
 import { Lights } from './lights.js';
-import { ink, sound, Voices } from './site.js';
+import { ink, sound, flat, Voices } from './site.js';
 
 const $ = (q, el = document) => el.querySelector(q);
 const N = 12;
@@ -168,7 +168,7 @@ const FORM = [
     if (i === LIVE) return { x: X(0.5) + 0.037 * sc, y: cy - 0.006 * sc, z: -0.03, yaw: 338 + sway * 0.8 + turn.v, pitch: 3, roll: 5, scale: sc };
     if (i === BACK) return { x: X(0.5) - 0.036 * sc, y: cy + 0.006 * sc, z: 0.03, yaw: 203 + sway + turn.v, pitch: -3, roll: 5, scale: sc };
     const side = i % 2 ? -1 : 1;
-    return { x: side * (v.W / 2 + 0.2), y: cy, z: -0.1, yaw: 180 + side * 40, pitch: 0, roll: side * 20, scale: sc * 0.7 };
+    return { x: side * (v.W / 2 + 0.2), y: cy, z: -0.1, yaw: 180 + side * 40, pitch: 0, roll: side * 20, scale: sc * 0.7, shade: 0 };
   },
   /* 렌즈 앞으로 */
   (i, k) => {
@@ -198,26 +198,6 @@ function mix(a, b, t) {
 }
 // 돌아가는 길이 가까운 쪽이 되도록 맞춥니다
 const near = (from, to) => to + 360 * Math.round((from - to) / 360);
-
-/* ---------- 잠금 화면 ---------- */
-async function lockScreen(name) {
-  const img = await picture(`assets/iphone/wall-${name}.webp`);
-  const c = document.createElement('canvas');
-  [c.width, c.height] = [img.naturalWidth, img.naturalHeight];
-  const x = c.getContext('2d');
-  x.drawImage(img, 0, 0);
-  const now = new Date();
-  const k = c.width / 375;
-  const face = getComputedStyle(document.body).fontFamily;
-  x.textAlign = 'center';
-  x.fillStyle = name === 'silver' ? 'rgba(40,40,42,.72)' : 'rgba(255,255,255,.88)';
-  x.font = `600 ${21 * k}px ${face}`;
-  x.fillText(new Intl.DateTimeFormat('ko', { month: 'long', day: 'numeric', weekday: 'long' }).format(now), c.width / 2, 98 * k);
-  x.font = `600 ${98 * k}px ${face}`;
-  if ('letterSpacing' in x) x.letterSpacing = `${-3 * k}px`;
-  x.fillText(`${now.getHours() % 12 || 12}:${String(now.getMinutes()).padStart(2, '0')}`, c.width / 2, 192 * k);
-  return texture(c);
-}
 
 /* ---------- 매 프레임 ---------- */
 let fleet;
@@ -453,5 +433,5 @@ stage.start(async (s) => {
   if (reduced()) flip.forEach((f) => f.jump(0)); else setTimeout(() => ripple(0, 80), 350);
   document.documentElement.dataset.ready = '';
   window.__ready = true;
-}).catch((e) => { console.error(e); show.classList.add('is-flat'); });
+}).catch((e) => { console.error(e); flat(show); });
 Object.assign(window, { __page: { stage, app, flip, turn, lift, wheel, iris, setStop, at, v, voices, get fleet() { return fleet; }, get scene() { return scene; } } });

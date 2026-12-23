@@ -7,10 +7,10 @@
    ===================================================================== */
 import { T, Stage, Spring, Watch, RAD, clamp, lerp, smooth, smoother, span, reduced, wait } from './stage.js';
 import { RES } from './fleet.js';
-import { loadTablet, PAD, PT, BODY, KEYS } from './tablet.js';
+import { loadTablet, makeFloor, PAD, PT, BODY, KEYS } from './tablet.js';
 import { Aurora } from './aurora.js';
 import { Bars } from './bars.js';
-import { ink, sound, Voices } from './site.js';
+import { ink, sound, flat, Voices } from './site.js';
 import { Pad } from '../apps/pad.js';
 import { PadMusic } from '../apps/music.js';
 import { Numbers } from '../apps/numbers.js';
@@ -103,30 +103,6 @@ function layout() {
     keys: [[D + 0.9 * H, 0], [M - 0.2 * H, 1], [N - 0.85 * H, 1], [N - 0.5 * H, 0]],
     aur: [[L + 1.05 * H, 0], [L + 1.5 * H, 1], [D - 0.95 * H, 1], [D - 0.45 * H, 0]],
   });
-}
-
-/* ---------- 바닥: 밝은 방에서는 그림자, 어두운 방에서는 새어 나온 빛 ---------- */
-function makeFloor() {
-  const u = { uShade: { value: 0 }, uGlow: { value: 0 }, uA: { value: new T.Color() }, uB: { value: new T.Color() } };
-  const m = new T.Mesh(new T.PlaneGeometry(1.4, 1.2), new T.ShaderMaterial({
-    uniforms: u, transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor,
-    vertexShader: 'varying vec2 vP; void main() { vP = vec2(position.x, -position.y); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    fragmentShader: `varying vec2 vP; uniform float uShade, uGlow; uniform vec3 uA, uB;
-      float soft(float x, float h, float s) { return smoothstep(-h - s, -h + s, x) * (1. - smoothstep(h - s, h + s, x)); }
-      float pool(vec2 p, vec2 h, float s) { return soft(p.x, h.x, s) * soft(p.y, h.y, s); }
-      void main() {
-        float a = .5 * pool(vP, vec2(.1385, .106), .007) + .2 * pool(vP - vec2(.004, .012), vec2(.134, .102), .045) + .1 * pool(vP - vec2(.01, .03), vec2(.13, .1), .13);
-        float d = length(max(abs(vP) - vec2(.139, .1065), 0.));
-        vec3 c = mix(uA, uB, smoothstep(-.17, .17, vP.x)) * exp(-d * 17.) * uGlow * (1. - smoothstep(.35, .6, length(vP)));
-        c = pow(c * .16, vec3(1. / 2.2)) + (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) / 255.;
-        gl_FragColor = vec4(max(c, 0.) * step(.001, uGlow), min(1., a) * uShade);
-      }`,
-  }));
-  m.rotation.x = -Math.PI / 2;
-  m.position.y = -0.0081;
-  m.renderOrder = -2;
-  m.userData.u = u;
-  return m;
 }
 
 /* ---------- 움직이는 값 ---------- */
@@ -553,5 +529,5 @@ stage.start(async (s) => {
   s.onframe = frame;
   document.documentElement.dataset.ready = '';
   window.__ready = true;
-}).catch((e) => { console.error(e); show.classList.add('is-flat'); });
+}).catch((e) => { console.error(e); flat(show); });
 Object.assign(window, { __page: { KEYS, stage, pad, music, numbers, spin, tip, near, pan, at, tr, voices, setAwake, hello, type, get set() { return set; }, get bars() { return bars; }, get scene() { return scene; }, get aurora() { return aurora; } } });

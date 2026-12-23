@@ -65,6 +65,8 @@ button { font: inherit; }
 .foot p { max-width: 74ch; }
 .foot a { color: inherit; }
 
+.flat { position: fixed; z-index: 20; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); width: min(460px, 100vw - 40px); padding: 16px 22px; border-radius: 18px; background: var(--ink); color: #fff; font-size: 15px; line-height: 1.5; font-weight: 500; transform: translateX(-50%); }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }

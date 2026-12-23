@@ -1,0 +1,22 @@
+/* 첫 페이지. 이름이 뒤에 크게 서고 그 앞에서 기기가 돕니다 */
+.room { position: fixed; z-index: -1; inset: 0; background: var(--paper); }
+.home { height: 100vh; min-height: 520px; cursor: grab; transition: color .25s; }
+.home.is-over { cursor: pointer; }
+.home.is-dark { color: #fff; }
+.home__name { position: absolute; left: 0; right: 0; top: calc(var(--nav) + 3vh); margin: 0; text-align: center; font-size: min(20.6vw, 50vh); text-indent: -.06em; line-height: .86; font-weight: 800; letter-spacing: -.065em; white-space: nowrap; color: var(--ink); -webkit-user-select: none; user-select: none; }
+.home__say { text-wrap: balance; position: absolute; left: var(--gutter); bottom: 6.5vh; width: min(290px, 24vw); }
+.home__go { position: absolute; right: var(--gutter); bottom: 6.5vh; display: grid; gap: 10px; }
+.home__go .btn { transition: transform .35s cubic-bezier(.3, 1.6, .5, 1), background .25s, color .25s; }
+.home__go .btn.is-on { transform: scale(1.05); }
+
+@media (max-width: 760px), (max-aspect-ratio: 4/5) {
+  .home__name { top: calc(var(--nav) + 1vh); font-size: min(39vw, 27vh); line-height: .8; }
+  .home__name span { display: block; }
+  .home__say { right: var(--gutter); bottom: calc(5vh + 66px); width: auto; max-width: 420px; }
+  .home__go { left: var(--gutter); bottom: 5vh; grid-template-columns: 1fr 1fr; max-width: 420px; }
+  .home__go .btn { padding: 0 12px; font-size: 16px; }
+}
+@media (max-height: 480px) and (min-aspect-ratio: 4/5) {
+  .home { min-height: 0; }
+  .home__say { font-size: 15px; }
+}
