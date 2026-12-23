@@ -174,7 +174,8 @@ function layout() {
   Object.assign(at, { H, near: top('.s-near'), city: top('.s-city'), hush: top('.s-hush'), song: top('.s-song'), end: show.offsetHeight - H });
   at.quiet = at.hush + 0.12 * H;   // 이 문턱을 넘으면 고요가 번집니다
   at.songs = SONGS.map((_, i) => at.song + (0.32 + i * 1.04) * H);   // 노래가 하나씩 떨어지는 자리
-  at.hold = top('.s-voice') + 0.12 * H;   // 누가 부르면 노래가 비켜섭니다
+  at.hold = at.songs[3] + 1.16 * H;   // 누가 부르면 노래가 비켜서고
+  at.back = at.hold + 1.5 * H;        // 말이 끝나면 듣던 자리에서 돌아옵니다
   for (const t of steps) t.style.opacity = '';
   at.open = 0.5 * H;
   at.shut = 1e7;
@@ -206,14 +207,24 @@ function layout() {
   const dive = { ...home, az: 8, el: 25, w: n ? 9 : 27, h: 20, y: 3 };
   const lift = { ...home, az: 46, el: 48, w: n ? 13 : 32, h: 25, y: 2 };
   const land = { ...home, az: -14, el: 50, w: n ? 13 : 34, h: 26, y: 2.6 };
+  // 솟은 말을 한눈에 내려다봅니다. 이어버드는 '이거' 옆의 빈자리에서 듣습니다
+  const talk1 = { ...home, az: 0, el: 56, w: n ? 42 : 76, h: 50, z: 2, cy: n ? 0.5 : 0.42 };
+  const talk2 = { ...talk1, el: 48, w: n ? 40 : 71, h: 47 };
   /** 카메라 앞 q cm에 둡니다. u는 오른쪽, v는 위로 */
   const before = (o, q, u, v) => {
-    const [a, e, k] = [o.az * RAD, o.el * RAD, Math.exp(see(o)) - q];
+    const [a, e, k] = [o.az * RAD, o.el * RAD, Math.exp(o.d || see(o)) - q];
     return { x: o.x + Math.sin(a) * Math.cos(e) * k + Math.cos(a) * u - Math.sin(a) * Math.sin(e) * v, y: o.y + Math.sin(e) * k + Math.cos(e) * v, z: o.z + Math.cos(a) * Math.cos(e) * k - Math.sin(a) * u - Math.cos(a) * Math.sin(e) * v };
   };
   /** 그 카메라에서 볼 때의 자세 */
   const facing = (o, pose) => spin(o.az, -o.el).multiply(pose);
   const around = (r, deg) => [r * Math.cos(deg * RAD), r * Math.sin(deg * RAD)];
+  /** before의 거꾸로: 세상의 자리가 그 카메라 앞의 어디인지 */
+  const seen = (o, p) => {
+    const [a, e, x, y, z] = [o.az * RAD, o.el * RAD, p.x - o.x, p.y - o.y, p.z - o.z];
+    return [Math.exp(o.d || see(o)) - (Math.sin(a) * Math.cos(e) * x + Math.sin(e) * y + Math.cos(a) * Math.cos(e) * z), Math.cos(a) * x - Math.sin(a) * z, -Math.sin(a) * Math.sin(e) * x + Math.cos(e) * y - Math.cos(a) * Math.sin(e) * z];
+  };
+  /** a에서 b까지 카메라에 태웁니다. from과 to는 카메라 앞의 자리 */
+  const ride = (a, b, from, to) => Array.from({ length: 5 }, (_, i) => { const [s, x] = [lerp(a, b, i / 4), i / 4]; return [s, before(eyeAt(s), ...from.map((v, k) => lerp(v, to[k], x)))]; });
   eyeAt = path(shots([
     [0, { az: -26, el: 7, w: n ? 8.6 : 14.4, h: 10.4, x: 0, y: 2.5, z: 0, fov: 22, cx: 0.5, cy: n ? 0.6 : 0.63 }],
     [O, { az: -15, el: 9, w: n ? 8.4 : 13, h: 9.6, y: 2.7 }],
@@ -236,8 +247,12 @@ function layout() {
     [K - 0.1 * H, { az: 0, el: n ? 7 : 3, w: n ? 7.4 : 17, h: 12, y: EARS - 0.35 }],
     [K + 0.15 * H, {}],
     [K + 1.1 * H, { el: 13, w: n ? 7.2 : 16, h: 11.4, y: 4.4 }],
-    [S0 + 0.04 * H, {}], [S0 + 0.3 * H, rise], [S0 + 0.62 * H, high], [S1 - 0.18 * H, high2], [S1 + 0.03 * H, dive], [S1 + 0.26 * H, low], [S2 - 0.2 * H, low2], [S2 + 0.02 * H, lift], [S2 + 0.26 * H, over], [S3 - 0.18 * H, over2], [S3 + 0.08 * H, land], [S3 + 0.4 * H, face],
+    [S0 + 0.04 * H, {}], [S0 + 0.3 * H, rise], [S0 + 0.62 * H, high], [S1 - 0.18 * H, high2], [S1 + 0.03 * H, dive], [S1 + 0.26 * H, low], [S2 - 0.2 * H, low2], [S2 + 0.02 * H, lift], [S2 + 0.26 * H, over], [S3 - 0.18 * H, over2], [S3 + 0.08 * H, land], [S3 + 0.4 * H, face], [S3 + 0.66 * H, { az: -5, el: 27 }], [at.hold - 0.06 * H, talk1], [at.back + 0.03 * H, talk2], [at.back + 0.62 * H, face],
   ]), FIRST);
+
+  if (n !== talk.narrow) board(n);
+  const sit = (side) => ({ x: 4 + side * ear * (n ? 1.08 : 1.25), y: 6, z: 9.4 });                 // 레몬 뒤에 마주 앉은 자리
+  const hear = (side) => (n ? [18, side * 1.9, 5.1] : [18, 4.9 + side * 2.5, 3.6]);               // 말을 듣는 자리
 
   // 이어버드: 케이스에서 곧게 올라온 다음에야 몸을 돌립니다
   const seat = { x: -HEART[0], y: HEART[1] + BASE, z: HEART[2] };
@@ -246,27 +261,29 @@ function layout() {
     [up, seat], [up + 0.3 * H, { y: seat.y + 2.1 }], [up + 0.72 * H, { x: -1.667, y: 6.75, z: 0.89 }], [off - 0.35 * H, { y: 7.4 }],
     [N - 0.05 * H, { x: C[0], y: C[1], z: C[2] }],
     [cutTo, {}], [cutTo + 0.5, { x: -ear, y: 25, z: 0 }], [T0 + 0.95 * H, {}], [T0 + 2 * H, { y: EARS }], [K + 0.12 * H, {}], [K + 1.1 * H, { y: 5 }],
-    [S0 + 0.04 * H, {}], [S0 + 0.3 * H, before(rise, 12.4, ...(n ? [-1.2, 1.9] : [-4, 0.7]))], [S0 + 0.62 * H, before(high, 13, ...(n ? [-1.1, 2.9] : [-4.7, 0.5]))], [S1 - 0.18 * H, before(high2, 12.6, ...(n ? [-1.2, 3] : [-4.5, 0.2]))],
-    [S1 + 0.03 * H, before(dive, 9.4, ...(n ? [-0.4, 1.2] : [-0.6, 0.4]))], [S1 + 0.26 * H, before(low, n ? 7.4 : 5.9, n ? 0.4 : 1.42, 0.16)], [S2 - 0.2 * H, before(low2, n ? 7 : 5.5, n ? 0.3 : 1.45, 0.1)],
-    [S2 + 0.02 * H, before(lift, 11, ...(n ? [-1, 0.6] : [-1.6, 0.2]))], [S2 + 0.26 * H, before(over, n ? 20 : 16, ...around(n ? 2 : 3.7, 180 - 18))], [S3 - 0.18 * H, before(over2, n ? 20 : 16, ...around(n ? 2 : 3.7, 180 + 26))],
-    [S3 + 0.08 * H, before(land, n ? 20 : 15, n ? -2 : -3.8, 0)], [S3 + 0.4 * H, { x: 4 - ear * (n ? 1.08 : 1.25), y: 6, z: 9.4 }],
+    [S0 + 0.04 * H, {}], [S0 + 0.3 * H, before(rise, 12.4, ...(n ? [-1.2, 1.9] : [-4, 0.7]))], ...ride(S0 + 0.62 * H, S1 - 0.18 * H, [13, ...(n ? [-1.1, 2.9] : [-4.7, 0.5])], [12.6, ...(n ? [-1.2, 3] : [-4.5, 0.2])]),
+    [S1 + 0.03 * H, before(dive, 9.4, ...(n ? [-0.4, 1.2] : [-0.6, 0.4]))], ...ride(S1 + 0.26 * H, S2 - 0.2 * H, n ? [7.4, 0.4, 0.16] : [5.9, 1.42, 0.16], n ? [7, 0.3, 0.1] : [5.5, 1.45, 0.1]),
+    [S2 + 0.02 * H, before(lift, 11, ...(n ? [-1, 0.6] : [-1.6, 0.2]))], ...ride(S2 + 0.26 * H, S3 - 0.18 * H, [n ? 20 : 16, ...around(n ? 2 : 3.7, 180 - 18)], [n ? 20 : 16, ...around(n ? 2 : 3.7, 180 + 26)]),
+    [S3 + 0.08 * H, before(land, n ? 20 : 15, n ? -2 : -3.8, 0)], [S3 + 0.4 * H, sit(-1)],
+    ...ride(S3 + 0.66 * H, at.hold - 0.06 * H, seen(eyeAt(S3 + 0.66 * H), sit(-1)), hear(-1)), ...ride(at.hold, at.back, hear(-1), hear(-1)), ...ride(at.back + 0.03 * H, at.back + 0.62 * H, hear(-1), seen(eyeAt(at.back + 0.62 * H), sit(-1))),
   ], seat);
   rightAt = path([
     [up + 0.07 * H, { ...seat, x: HEART[0] }], [up + 0.37 * H, { y: seat.y + 2.1 }], [up + 0.79 * H, { x: 1.667, y: 6.75, z: 0.89 }], [off - 0.35 * H, { y: 7.4 }],
     [N - 0.05 * H, { x: C[0] + 0.95, y: C[1] - 0.45, z: C[2] + 2.05 }], [N + 0.45 * H, {}], [N + 1.3 * H, { x: C[0] + 1.2, y: C[1] - 5.5, z: C[2] + 4 }],
     [cutTo, {}], [cutTo + 0.5, { x: ear, y: 25, z: 0 }], [T0 + 0.95 * H, {}], [T0 + 2 * H, { y: EARS }], [K + 0.12 * H, {}], [K + 1.1 * H, { y: 5 }],
-    [S0 + 0.04 * H, {}], [S0 + 0.3 * H, before(rise, 13.4, ...(n ? [1.2, -1.2] : [4.2, 0.1]))], [S0 + 0.62 * H, before(high, 14.4, ...(n ? [1.3, -2.4] : [4.9, -0.7]))], [S1 - 0.18 * H, before(high2, 14, ...(n ? [1.2, -2.2] : [4.7, -0.5]))],
-    [S1 + 0.03 * H, before(dive, 13, ...(n ? [0.6, -1.4] : [1.4, -0.4]))], [S1 + 0.26 * H, before(low, 13.5, n ? -1.9 : -4.4, 1.1)], [S2 - 0.2 * H, before(low2, 12.6, n ? -1.8 : -4.6, 1.2)],
-    [S2 + 0.02 * H, before(lift, 14, ...(n ? [1, -0.8] : [0.8, -0.8]))], [S2 + 0.26 * H, before(over, n ? 20 : 16, ...around(n ? 2 : 3.7, -18))], [S3 - 0.18 * H, before(over2, n ? 20 : 16, ...around(n ? 2 : 3.7, 26))],
-    [S3 + 0.08 * H, before(land, n ? 20 : 15, n ? 2 : 3.8, 0)], [S3 + 0.4 * H, { x: 4 + ear * (n ? 1.08 : 1.25), y: 6, z: 9.4 }],
+    [S0 + 0.04 * H, {}], [S0 + 0.3 * H, before(rise, 13.4, ...(n ? [1.2, -1.2] : [4.2, 0.1]))], ...ride(S0 + 0.62 * H, S1 - 0.18 * H, [14.4, ...(n ? [1.3, -2.4] : [4.9, -0.7])], [14, ...(n ? [1.2, -2.2] : [4.7, -0.5])]),
+    [S1 + 0.03 * H, before(dive, 13, ...(n ? [0.6, -1.4] : [1.4, -0.4]))], ...ride(S1 + 0.26 * H, S2 - 0.2 * H, [13.5, n ? -1.9 : -4.4, 1.1], [12.6, n ? -1.8 : -4.6, 1.2]),
+    [S2 + 0.02 * H, before(lift, 14, ...(n ? [1, -0.8] : [0.8, -0.8]))], ...ride(S2 + 0.26 * H, S3 - 0.18 * H, [n ? 20 : 16, ...around(n ? 2 : 3.7, -18)], [n ? 20 : 16, ...around(n ? 2 : 3.7, 26)]),
+    [S3 + 0.08 * H, before(land, n ? 20 : 15, n ? 2 : 3.8, 0)], [S3 + 0.4 * H, sit(1)],
+    ...ride(S3 + 0.66 * H, at.hold - 0.06 * H, seen(eyeAt(S3 + 0.66 * H), sit(1)), hear(1)), ...ride(at.hold, at.back, hear(1), hear(1)), ...ride(at.back + 0.03 * H, at.back + 0.62 * H, hear(1), seen(eyeAt(at.back + 0.62 * H), sit(1))),
   ], { ...seat, x: HEART[0] });
   const I = spin();
   leftTurn = turns([[up + 0.24 * H, I], [up + 0.75 * H, HOVER], [off - 0.3 * H, HOVER], [N - 0.05 * H, I],
     [S0 + 0.04 * H, I], [S0 + 0.62 * H, facing(high, HOVER)], [S1 - 0.18 * H, facing(high2, spin(-14, 4, 4).multiply(HOVER))], [S1 + 0.26 * H, facing(low, spin(-74, -6, 4))], [S2 - 0.2 * H, facing(low2, spin(-104, -8, 2))],
-    [S2 + 0.26 * H, facing(over, spin(0, 0, -18))], [S3 - 0.18 * H, facing(over2, spin(0, 0, 26))], [S3 + 0.4 * H, I]]);
+    [S2 + 0.26 * H, facing(over, spin(0, 0, -18))], [S3 - 0.18 * H, facing(over2, spin(0, 0, 26))], [S3 + 0.4 * H, I], [S3 + 0.66 * H, I], [at.hold - 0.06 * H, facing(talk1, I)], [at.back + 0.03 * H, facing(talk2, I)], [at.back + 0.62 * H, I]]);
   rightTurn = turns([[up + 0.31 * H, I], [up + 0.82 * H, mirror(HOVER)], [off - 0.3 * H, mirror(HOVER)], [N - 0.05 * H, spin(-120, 0, 0).multiply(spin(0, 0, 180))], [cutTo, spin(-120, 0, 0).multiply(spin(0, 0, 180))], [cutTo + 0.5, I],
     [S0 + 0.04 * H, I], [S0 + 0.62 * H, facing(high, mirror(HOVER))], [S1 - 0.18 * H, facing(high2, spin(16, 4, -4).multiply(mirror(HOVER)))], [S1 + 0.26 * H, facing(low, spin(-24, 0, -8))], [S2 - 0.2 * H, facing(low2, spin(-50, 0, -4))],
-    [S2 + 0.26 * H, facing(over, spin(0, 0, -18))], [S3 - 0.18 * H, facing(over2, spin(0, 0, 26))], [S3 + 0.4 * H, I]]);
+    [S2 + 0.26 * H, facing(over, spin(0, 0, -18))], [S3 - 0.18 * H, facing(over2, spin(0, 0, 26))], [S3 + 0.4 * H, I], [S3 + 0.66 * H, I], [at.hold - 0.06 * H, facing(talk1, I)], [at.back + 0.03 * H, facing(talk2, I)], [at.back + 0.62 * H, I]]);
 
   // 방의 불: 이어버드 뒤의 둥근 빛이 줄어들며 꺼집니다 (화면 높이를 1로 본 반지름)
   spotAt = (s) => (s < N - 0.56 * H ? 0 : at.corner * 2.76 * (1 - smooth(span(s, N - 0.56 * H, N - 0.05 * H))) ** 1.25);
@@ -384,12 +401,12 @@ const SONGS = ['suzume', 'nightdancer', 'idol', 'lemon'];
 const ENTER = [2.56, 4.47, 1.27, 1.58];     // 미리듣기에서 가장 세게 들어오는 박자
 const VIVID = [0, 0, 0, 1];                 // 옅은 표지는 짙은 곳만 빛나게 합니다
 const names = $$('.tune');
-const tune = { k: -1, last: -1, t: 9, dim: 0, low: 0, mean: 0, since: 0 };
+const tune = { k: -1, view: -1, last: -1, t: 9, dim: 0, low: 0, mean: 0, since: 0 };
 const covers = [];
 let blankPage;
 let asked = false;
 let fetched = false;
-for (const n of names) for (const line of n.children) { // 제목도 한 글자씩
+for (const line of $$('.tune > :not(.tune__text)')) { // 제목도 한 글자씩
   line.setAttribute('aria-label', line.textContent);
   line.replaceChildren(...[...line.textContent].map((c, i) => { const b = Object.assign(document.createElement('span'), { className: 'ch', textContent: c, ariaHidden: 'true' }); b.style.setProperty('--i', i); return b; }));
 }
@@ -423,15 +440,44 @@ function prepare() {
   });
   fetch(asset('assets/music/bands.json')).then((r) => r.json()).then((b) => SONGS.forEach((k) => score.bands(k, b[k]))).catch(() => {});
 }
-function sing(k, leap) {
-  Object.assign(tune, { last: leap ? k : tune.k, k, t: leap ? 9 : 0, mean: 0 });
-  score.choose(k < 0 ? null : SONGS[k], 0.35, ENTER[k]);
-  names.forEach((n, i) => { n.classList.toggle('is-on', i === k + 1); n.classList.toggle('is-past', i < k + 1); });
-  show.classList.toggle('is-singing', k >= 0);
-  if (leap) return;
-  pins.knock(0, 0, k < 0 ? 0.3 : 0.95);
-  kick.s -= 3;
+/** 바닥의 그림을 바꿉니다. 가운데서부터 물결을 타고 번집니다. view가 -1이면 흰 종이 */
+function cover(view, title, leap) {
+  Object.assign(tune, { last: leap ? view : tune.view, view, t: leap ? 9 : 0, mean: 0 });
+  names.forEach((n, i) => { n.classList.toggle('is-on', i === title); n.classList.toggle('is-past', i < title); });
+  show.classList.toggle('is-singing', view >= 0);
+  if (!leap) pins.knock(0, 0, view < 0 ? 0.3 : 0.95);
 }
+
+/* ---------- 목소리 ----------
+   누가 부르면 노래는 작고 먹먹하게 비켜서고, 색이 빠진 흰 바닥에서 말이 한 음절씩 활자로 솟습니다.
+   말이 끝나면 활자는 가라앉고 노래는 듣던 자리에서 되돌아옵니다 */
+const SAID = [['저기요.', '이거', '떨어뜨리셨어요.'], ['저기요.', '이거', '떨어뜨리', '셨어요.']];
+const CALL = 0.42;            // 노래가 물러나고 첫마디가 들리기까지
+const TALL = 2.4;             // 활자의 높이
+const talk = { on: false, t: 9, leap: true, narrow: null, spots: [], next: 0 };
+function board(narrow) {
+  talk.narrow = narrow;
+  talk.spots = pins.type(SAID[+narrow], { size: 18, line: 21, font: getComputedStyle(document.body).fontFamily });
+  pins.u.uInk.value.set(0.011, 0.011, 0.0125, TALL);   // 먹빛과, 다 솟은 높이
+}
+function speak(on, leap) {
+  Object.assign(talk, { on, leap, t: leap ? 9 : 0, next: 0 });
+  if (on && !leap) score.voice.play(-CALL); else score.voice.stop(0.12);
+}
+/** 들리는 음절까지 활자를 올립니다 */
+function rise(dt, calm) {
+  const { at: beats } = score.note.voice;
+  const now = !talk.on ? -1 : talk.leap ? 9 : score.voice.t;
+  const { value } = pins.u.uSay;
+  beats.forEach((b, i) => { value[i] = Math.max(TALL * smooth(span(now, b - 0.05, b + 0.1)), calm ? 0 : value[i] - dt * 9); });
+  while (!calm && talk.on && talk.next < 12 && now > beats[talk.next]) { // 낱말의 첫소리마다 바닥에 잔물결이 입니다
+    if (now < 3 && [0, 3, 5, 9].includes(talk.next)) pins.knock(...talk.spots[talk.next], 0.2);
+    talk.next++;
+  }
+  score.voice.set(1, 480 * 40 ** smooth(span(now, 0.02, 0.42)), 0.03);         // 첫마디는 먹먹하게 시작해서 또렷해집니다
+  if (score.song) score.song.set(talk.on ? 0.085 : 1, talk.on ? 620 : 20000, talk.on ? 0.07 : 0.22);
+}
+
 /** 지난 1초 남짓 들은 소리를 바닥에 넘깁니다. 바깥일수록 조금 전의 소리입니다 */
 function listen(dt, calm) {
   const { trail, history, u } = pins;
@@ -442,7 +488,7 @@ function listen(dt, calm) {
   }
   history.needsUpdate = true;
   tune.low += (trail[0] - tune.low) * (1 - Math.exp(-dt * (trail[0] > tune.low ? 16 : 3.4)));
-  u.uSong.value = calm ? 0.0001 : tune.dim;
+  u.uSong.value = calm ? 0.0001 : Math.max(tune.dim, talk.on ? 0.05 : 0.0001);
   u.uRelief.value = 0.75 * tune.dim;
   // 박자가 크게 들어올 때마다 노즐에서 유리 고리가 흘러나옵니다
   tune.since += dt;
@@ -548,20 +594,26 @@ function frame(dt) {
   if (asked && score.on && !fetched) { fetched = true; SONGS.reduce((p, k) => p.then(() => score.fetchSong(k)), Promise.resolve()); }
   let k = -1;
   while (asked && k < SONGS.length - 1 && s > at.songs[k + 1] - (tune.k > k ? 0.04 * H : 0)) k++;
-  if (s > at.hold - (tune.k < 0 ? 0.04 * H : 0)) k = -1;
-  if (k !== tune.k) { sing(k, leap); stir = Math.max(stir, 1); }
+  const calling = k === 3 && s > at.hold - (talk.on ? 0.04 * H : 0) && s < at.back + (talk.on ? 0.02 * H : -0.02 * H);
+  const [other, called] = [k !== tune.k, calling !== talk.on];
+  if (other) { tune.k = k; score.choose(k < 0 ? null : SONGS[k], 0.35, ENTER[k]); if (!leap) kick.s -= 3; }
+  if (called) speak(calling, leap);
+  if (other || called) { cover(calling ? -1 : k, calling ? 5 : k + 1, leap); stir = Math.max(stir, 1.4); }
+  talk.t += dt;
+  rise(dt, calm);
   tune.t += dt;
-  const dimmed = k < 0 ? 0 : 1;
-  tune.dim = leap ? dimmed : lerp(dimmed, tune.dim, Math.exp(-dt * 3.4));
+  const { view } = tune;
+  const dimmed = view < 0 ? 0 : 1;
+  tune.dim = leap ? dimmed : lerp(dimmed, tune.dim, Math.exp(-dt * (talk.on ? 5.5 : 3.4)));
   if (Math.abs(tune.dim - dimmed) < 0.002) tune.dim = dimmed;
   const turning = tune.t < 1.25;
-  if (tune.dim > 0 || turning) listen(dt, calm); else pins.u.uSong.value = 0;
-  const colours = tones(tune.last).map((a, i) => mix(a, tones(k)[i], smooth(span(tune.t, 0, 0.9))));
+  if (tune.dim > 0 || turning || talk.on) listen(dt, calm); else pins.u.uSong.value = 0;
+  const colours = tones(tune.last).map((a, i) => mix(a, tones(view)[i], smooth(span(tune.t, 0, 0.9))));
   Object.assign(pins.u.uTurn, { value: turning ? (tune.t * 1.08 + 0.05) / 1.35 : 1 });
   pins.u.uCoverA.value = tune.last < 0 ? blankPage : covers[tune.last].map;
-  pins.u.uCoverB.value = k < 0 ? blankPage : covers[k].map;
-  pins.u.uVivid.value.set(VIVID[tune.last] || 0, VIVID[k] || 0);
-  pins.u.uTint.value = k >= 0 || turning ? 1 : 0;
+  pins.u.uCoverB.value = view < 0 ? blankPage : covers[view].map;
+  pins.u.uVivid.value.set(VIVID[tune.last] || 0, VIVID[view] || 0);
+  pins.u.uTint.value = view >= 0 || turning ? 1 : 0;
   pins.u.uGlowUp.value = tune.dim * (1.25 + 0.55 * tune.low);
   pins.u.uMood.value.set(...mix(colours[0], colours[1], 0.1).map((v) => v * 0.15), tune.dim);
 
@@ -571,6 +623,7 @@ function frame(dt) {
   const panels = [...light.panels];
   if (glint < 0.6 && !calm) { const x = glint / 0.6; panels[5] = { ...NONE, az: eye.az + lerp(-84, 100, smooth(x)), el: 26, w: 0.09, h: 1.3, soft: 0.05, round: 0.08, wash: 0.1, light: 5 * Math.sin(Math.PI * x) }; }
   if (night && siren) panels[4] = { ...NONE, az: siren.x > 0 ? 84 : -84, el: -14, w: 0.3, h: 0.2, soft: 0.3, color: siren.hue, light: 9 * siren.power * Math.exp(-((siren.x / 13) ** 2)) * (1 - span(quiet.t, 0.02, 0.2)) };
+  if (talk.on || talk.t < 1) panels[4] = { ...NONE, az: eye.az + 180, el: 47, w: 1.3, h: 0.16, soft: 0.14, light: 7 * (1 - tune.dim) * (talk.on ? 1 : 1 - span(talk.t, 0, 0.5)) };   // 활자의 윗면에 비치는 긴 조명
   shine({ ...light, panels });
   pins.u.uLamp.value = lamp;
   const wide = spotAt(s);
@@ -581,7 +634,7 @@ function frame(dt) {
   } else pins.u.uSpot.value.w = 0;
   const paint = `rgb(${[PAPER.r, PAPER.g, PAPER.b].map((q) => byte(q * lamp)).join()})`;
   if (paint !== shade) room.style.backgroundColor = shade = paint;
-  const alive = (night || tune.dim > 0) && !calm;
+  const alive = (night || tune.dim > 0 || talk.on) && !calm;
   const dark = lamp < 0.32 || (wide > 0 && wide < at.corner * 1.32) || (night && quiet.t < 0.68);
   tint(night && dark ? '#05060d' : lamp < 0.995 ? paint : '');
   ink(dark);
@@ -648,4 +701,4 @@ stage.start(async (s) => {
 }).catch((e) => { console.error(e); flat(show, 'airpods', 1400, 1050); });
 /** 살펴볼 때: 그리지 않고 시간을 앞으로 돌립니다 */
 const tick = (n = 60, h = 1 / 60) => { for (let i = 0; i < n; i++) frame(h); stage.draw(); };
-Object.assign(window, { __page: { tick, frame, stage, score, at, flip, layout, scroll, LIGHTS, T, voice, snap, quiet, streets, tune, covers, get pods() { return pods; }, get pins() { return pins; }, get rings() { return rings; }, get eye() { return eyeAt(at.s); } } });
+Object.assign(window, { __page: { tick, frame, stage, score, at, flip, layout, scroll, LIGHTS, T, voice, snap, quiet, streets, tune, talk, covers, get pods() { return pods; }, get pins() { return pins; }, get rings() { return rings; }, get eye() { return eyeAt(at.s); } } });

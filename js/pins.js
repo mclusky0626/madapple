@@ -12,7 +12,7 @@ import { town } from './town.js';
 
 const WAVES = 6;
 const HORNS = 4;
-const SAY = 8;
+const SAY = 12;
 
 /** 화면 가득한 세모 하나로 그림을 그리는 도구 */
 export class Pass {
@@ -100,10 +100,10 @@ const MOVE = (n) => /* glsl */`
       k = 130.; d = 21.;
     }
 
-    // 목소리: 글자가 소리 나는 만큼 솟습니다
+    // 목소리: 활자가 소리 나는 만큼 솟습니다
     vec2 q = (p - uWordBox.xy) / uWordBox.zw + .5;
     if (q.x > 0. && q.x < 1. && q.y > 0. && q.y < 1.) {
-      vec4 w = textureLod(uWords, vec2(q.x, 1. - q.y), 0.);
+      vec4 w = textureLod(uWords, q, 0.);
       int who = int(w.g * 255. / 16. + .5);
       float say = who < ${SAY} ? uSay[who] : 0.;
       want += w.r * say;
@@ -313,6 +313,9 @@ const pinFragment = (n) => /* glsl */`
   uniform vec3 uHue[${HORNS}];
   uniform float uNight, uHush, uTime, uTint, uCoverSize, uTurn, uAmbient, uFar, uGlowUp, uGloss, uClearTo, uLamp;
   uniform vec2 uVivid;
+  uniform sampler2D uWords;
+  uniform vec4 uWordBox, uInk;   // 활자의 자리와, 솟은 활자에 묻는 먹
+  uniform float uSay[${SAY}];
   ${LIGHT}
   ${SKY}
   ${HUSH}
@@ -396,14 +399,25 @@ const pinFragment = (n) => /* glsl */`
       float much;
       vec3 hue = paint(spot(vCell), much);
       vec3 base = mix(uPaper, hue, much);
+      float ink = 0.;
+      if (uInk.w > 0.) {
+        vec2 q = (spot(vCell) - uWordBox.xy) / uWordBox.zw + .5;
+        if (q.x > 0. && q.x < 1. && q.y > 0. && q.y < 1.) {
+          vec4 w = textureLod(uWords, q, 0.);
+          ink = w.r * smoothstep(0., uInk.w * .5, uSay[int(w.g * 255. / 16. + .5)]) * smoothstep(.1, 1.2, vHigh.x);
+        }
+        base = mix(base, uInk.rgb, ink);
+        much *= 1. - ink;
+      }
       float key = max(dot(n, uSun), 0.) / uSun.y, sky = .5 + .5 * n.y;
       vec3 day = base * (uAmbient * sky * vis + (1. - uAmbient) * key * sun);
       if (!top) day += base * .16 * vis;
       day *= uLamp;
       day += hue * much * uGlowUp * (top ? .55 : .2);                                   // 노래의 색은 스스로도 조금 빛납니다
-      if (uGloss > 0.) {
+      float shiny = max(uGloss, ink);
+      if (shiny > 0.) {
         float f = pow(1. - max(dot(n, V), 0.), 5.);
-        day += (studio(reflect(-V, n), .32) - uPaper * uLamp) * (.02 + .3 * f) * uGloss * vis;
+        day += (studio(reflect(-V, n), mix(.32, .12, ink)) - uPaper * uLamp * (1. - ink)) * (.02 + .3 * f) * shiny * vis;
       }
       if (uMood.w > 0.) day = mix(day, air(0.), (1. - exp(-max(far - 10., 0.) * .016)) * pow(1. - abs(V.y), 3.) * uMood.w);   // 낮게 볼수록 멀리는 그 빛이 섞인 공기에 잠깁니다
       day = mix(day, .95 + .05 * (1. - exp(-(day - .95) / .05)), step(.95, day));
@@ -577,7 +591,7 @@ export class Pins {
       uPitch: { value: pitch }, uTown: { value: plan }, uState: { value: null }, uLit: { value: this.lite.texture }, uPast: { value: null },
       uDt: { value: 0.016 }, uTime: { value: 0 }, uRise: { value: 0 }, uHush: { value: 0 }, uDin: { value: 0 }, uSong: { value: 0 }, uRelief: { value: 0 },
       uHeart: { value: new T.Vector3(0, 8, 0) }, uRipple: { value: list(WAVES, zero) }, uHorn: { value: list(HORNS, zero) }, uHue: { value: list(HORNS, () => new T.Vector3(1, 0.5, 0.2)) },
-      uSay: { value: list(SAY, () => 0) }, uWords: { value: blank(0, 0, 0) }, uWordBox: { value: new T.Vector4(0, 0, 1, 1) }, uHistory: { value: this.history },
+      uSay: { value: list(SAY, () => 0) }, uWords: { value: blank(0, 0, 0) }, uWordBox: { value: new T.Vector4(0, 0, 1, 1) }, uInk: { value: zero() }, uHistory: { value: this.history },
       uCoverA: { value: blank(245, 245, 247, true) }, uCoverB: { value: blank(245, 245, 247, true) }, uCoverSize: { value: 48 }, uTurn: { value: 0 }, uVivid: { value: new T.Vector2(0, 0) }, uTint: { value: 0 }, uGlowUp: { value: 0.3 },
       uSun: { value: new T.Vector3(-0.42, 0.78, 0.36).normalize() }, uPaper: { value: new T.Color('#f5f5f7') }, uAmbient: { value: 0.62 }, uNight: { value: 0 }, uFar: { value: n * pitch * 0.5 }, uGloss: { value: 0 }, uLamp: { value: 1 }, uSpot: { value: zero() }, uMood: { value: zero() }, // 방의 밝기, 둥근 빛, 노래의 공기
       uCase: { value: zero() }, uCast: { value: list(8, zero) }, uPaperInk: { value: new T.Vector3(245 / 255, 245 / 255, 247 / 255) }, uClearTo: { value: 26 },
@@ -626,6 +640,44 @@ export class Pins {
     gl.setRenderTarget(back);
     this.u.uState.value = this.state[0].texture;
     this.flip = 0;
+  }
+
+  /** 솟을 글을 새깁니다. 기둥 하나가 점 하나이고, 음절마다 번호가 붙습니다. 음절의 자리를 돌려줍니다
+      size는 글자 하나가 차지하는 기둥의 수, z는 글의 가운데 */
+  type(rows, { size = 18, line = 21, z = 0, font = 'sans-serif', weight = 800 } = {}) {
+    const big = 8;                                      // 여덟 배로 그려 줄이면 가장자리가 고릅니다
+    const wide = (t) => [...t].reduce((x, c) => x + (c === '.' ? 0.36 : 1) * size, 0);
+    const w = 2 * Math.ceil(Math.max(...rows.map(wide)) / 2);
+    const h = 2 * Math.ceil((rows.length * line) / 2);
+    const make = (a, b) => { const c = Object.assign(document.createElement('canvas'), { width: a, height: b }); return [c, c.getContext('2d', { willReadFrequently: true })]; };
+    const [paper, g] = make(w * big, h * big);
+    Object.assign(g, { fillStyle: '#fff', textAlign: 'center', textBaseline: 'middle', font: `${weight} ${size * big * 1.06}px ${font}` });
+    const who = new Uint8Array(w * h);
+    const spots = [];
+    rows.forEach((t, r) => {
+      let x = 0;
+      for (const c of t) {
+        const dot = c === '.';
+        const step = (dot ? 0.36 : 1) * size;
+        if (!dot) spots.push([(x + step / 2 - w / 2) * this.pitch, z + ((r + 0.5) * line - h / 2) * this.pitch]);
+        g.fillText(c, (x + step / 2 - (dot ? size * 0.05 : 0)) * big, (r + 0.5) * line * big);
+        for (let j = r * line; j < (r + 1) * line; j++) for (let i = Math.floor(x); i < x + step && i < w; i++) who[j * w + i] = spots.length - 1;
+        x += step;
+      }
+    });
+    const [small, k] = make(w, h);
+    k.imageSmoothingQuality = 'high';
+    k.drawImage(paper, 0, 0, w, h);
+    const px = k.getImageData(0, 0, w, h).data;
+    const out = new Uint8Array(w * h * 4);
+    for (let i = 0; i < w * h; i++) { out[i * 4] = px[i * 4 + 3] > 122 ? 255 : 0; out[i * 4 + 1] = who[i] * 16; }
+    const t = new T.DataTexture(out, w, h);
+    t.minFilter = t.magFilter = T.NearestFilter;
+    t.needsUpdate = true;
+    this.u.uWords.value.dispose();
+    this.u.uWords.value = t;
+    this.u.uWordBox.value.set(0, z, w * this.pitch, h * this.pitch);
+    return spots;
   }
 
   /** 바닥을 한 번 칩니다: 자리(x, z)와 세기(cm) */

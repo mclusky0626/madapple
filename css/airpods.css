@@ -41,7 +41,7 @@
 
 /* ---------- 노래 ----------
    제목은 노래가 바뀌는 순간 한 글자씩 넘어갑니다. 앞의 제목은 위로, 다음 제목은 아래에서 */
-.s-song { height: 560vh; }
+.s-song { height: 785vh; }
 .tunes { position: relative; width: min(78vw, 900px); height: 150px; }
 .tunes::before { content: ""; position: absolute; z-index: -1; left: calc(var(--gutter) * -1); bottom: calc(max(6.5vh, 34px) * -1); width: min(90vw, 900px); height: 420px; background: radial-gradient(ellipse at 0 100%, rgb(0 0 0 / .72), rgb(0 0 0 / .34) 45%, transparent 72%); opacity: 0; transition: opacity .6s; }
 .is-singing .tunes::before { opacity: 1; }
@@ -50,6 +50,8 @@
 .tune > * { overflow: clip; padding-bottom: .16em; margin-bottom: -.16em; white-space: nowrap; }
 .tune__name { font-size: clamp(46px, 1.4rem + 5.4vw, 108px); font-weight: 700; line-height: 1.04; letter-spacing: -.045em; }
 .tune .lead { margin-top: 6px; }
+.tune .tune__text { margin: 10px 0 0; max-width: 34em; font-size: var(--lead, 19px); font-weight: 500; line-height: 1.5; white-space: normal; opacity: 0; transition: opacity .3s; }
+.tune.is-on .tune__text { opacity: 1; transition: opacity .5s .5s; }
 .tune .ch { display: inline-block; white-space: pre; transform: translateY(116%); transition: transform .55s cubic-bezier(.3, 0, .1, 1) calc(var(--i) * 16ms); }
 .tune.is-past .ch { transform: translateY(-116%); }
 .tune.is-on .ch { transform: none; }
@@ -63,6 +65,8 @@
 @media (max-width: 760px), (max-aspect-ratio: 4/5) {
   .text, .hero__text { width: 100%; }
   .step:last-child .lead { max-width: 13em; }
+  .tune .headline { font-size: clamp(26px, 7.7vw, 60px); }
+  .tunes { width: calc(100vw - 2 * var(--gutter)); }
   .hero__words { padding-top: calc(var(--nav) + 7vh); font-size: clamp(54px, min(19.4vw, 15vh), 190px); line-height: 1.02; }
   .hero__words br { display: inline; }
 }
