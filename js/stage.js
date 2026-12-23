@@ -174,7 +174,7 @@ export class Stage {
      프레임이 계속 늦으면 한 단계씩 가볍게 그립니다. 앱은 DOM이라 언제나 선명합니다.
      캔버스 크기를 바꾸는 순간 WebKit은 그림을 한 장 비우므로, 낮춘 해상도는 되돌리지 않습니다 */
   resolve(force) {
-    const full = Math.min(2, devicePixelRatio || 1, Math.sqrt(5.6e6 / (this.w * this.h)));
+    const full = Math.min(2, Math.max(devicePixelRatio || 1, this.fine || 1), Math.sqrt(5.6e6 / (this.w * this.h)));
     const k = Math.min(full, [2, 1.5, 1.2, 1][this.grade]);
     if (!force && k === this._ratio) return;
     this._ratio = k;

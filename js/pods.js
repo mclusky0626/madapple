@@ -18,17 +18,18 @@ export class Rig {
     this.uniforms = {
       uTo: { value: [] }, uAcross: { value: [] }, uGlow: { value: [] }, uSoft: { value: [] },
       uSky: { value: new T.Color(1, 1, 1) }, uEven: { value: new T.Color(1, 1, 1) }, uEarth: { value: new T.Color(1, 1, 1) },
-      uExpose: { value: 1 },
+      uExpose: { value: 1 }, uAir: { value: 1 },
     };
     for (let i = 0; i < PANELS; i++) {
       this.uniforms.uTo.value.push(new T.Vector4(0, 1, 0, 1));
       this.uniforms.uAcross.value.push(new T.Vector4(1, 0, 0, 1));
       this.uniforms.uGlow.value.push(new T.Vector3());
-      this.uniforms.uSoft.value.push(new T.Vector2(0.1, 0.2));
+      this.uniforms.uSoft.value.push(new T.Vector3(0.1, 0.2, 1));
     }
   }
-  /** i번째 조명. az 0은 정면(카메라 쪽), 90은 오른쪽. w와 h는 각도의 탄젠트, soft는 번짐, turn은 기울기 */
-  panel(i, { az = 0, el = 60, w = 0.5, h = 0.5, soft = 0.06, round = 0.2, turn = 0, light = 1, color = null } = {}) {
+  /** i번째 조명. az 0은 정면(카메라 쪽), 90은 오른쪽. w와 h는 각도의 탄젠트, soft는 번짐, turn은 기울기.
+      wash는 면을 밝히는 몫입니다. 0이면 반사로만 보입니다 */
+  panel(i, { az = 0, el = 60, w = 0.5, h = 0.5, soft = 0.06, round = 0.2, turn = 0, light = 1, wash = 1, color = null } = {}) {
     const [a, e, t] = [az * RAD, el * RAD, turn * RAD];
     const to = [Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)];
     const right = [Math.cos(a), 0, -Math.sin(a)];
@@ -36,7 +37,7 @@ export class Rig {
     const u = this.uniforms;
     u.uTo.value[i].set(...to, w);
     u.uAcross.value[i].set(...right.map((v, k) => v * Math.cos(t) + up[k] * Math.sin(t)), h);
-    u.uSoft.value[i].set(soft, Math.min(round, w * 0.98, h * 0.98));
+    u.uSoft.value[i].set(soft, Math.min(round, w * 0.98, h * 0.98), wash);
     if (color) u.uGlow.value[i].set(color.r * light, color.g * light, color.b * light); else u.uGlow.value[i].setScalar(light);
   }
 }
@@ -46,9 +47,9 @@ export const LIGHT = /* glsl */`
   uniform vec4 uTo[${PANELS}];
   uniform vec4 uAcross[${PANELS}];
   uniform vec3 uGlow[${PANELS}];
-  uniform vec2 uSoft[${PANELS}];
+  uniform vec3 uSoft[${PANELS}];
   uniform vec3 uSky, uEven, uEarth;
-  uniform float uExpose;
+  uniform float uExpose, uAir;
   vec3 dome(vec3 d, float blur) {
     float s = mix(.16, .9, blur);
     vec3 c = mix(uEven, uSky, smoothstep(-s * .3, .35 + s, d.y));
@@ -80,15 +81,15 @@ export const LIGHT = /* glsl */`
       float solid = area / (1. + area * .32);
       float wide = min(.7, solid * .2);                // 넓은 조명은 모서리 너머까지 감쌉니다
       float x = max(0., (dot(n, uTo[i].xyz) + wide) / (1. + wide));
-      c += uGlow[i] * solid * .3183 * x * (.35 * x + .65 * x * x * (3. - 2. * x));
+      c += uGlow[i] * uSoft[i].z * solid * .3183 * x * (.35 * x + .65 * x * x * (3. - 2. * x));
     }
     return c;
   }
   /* 사방에서 오는 빛의 평균: 속까지 빛이 스미는 재질은 이쪽으로 기웁니다 */
   vec3 haze() {
     vec3 c = (uSky + uEven * 2. + uEarth) * .25;
-    for (int i = 0; i < ${PANELS}; i++) { float area = 4. * uTo[i].w * uAcross[i].w; c += uGlow[i] * area / (1. + area * .32) * .08; }
-    return c;
+    for (int i = 0; i < ${PANELS}; i++) { float area = 4. * uTo[i].w * uAcross[i].w; c += uGlow[i] * uSoft[i].z * area / (1. + area * .32) * .08; }
+    return c * uAir;
   }
   vec3 film(vec3 c) {
     c *= uExpose;

@@ -48,13 +48,17 @@ assets/   3D 모델, 배경화면, macOS의 앱 아이콘, 조리개별 밤 사�
 
 ## 출처
 
-**기기 모델과 배경화면.** iPhone 18 Pro, iPad Pro, Magic Keyboard, Apple Pencil Pro, MacBook Pro의 3D 모델과 배경화면은 저작권이 Apple에 있습니다. 모델은 Apple의 AR용 USDZ를 웹에서 쓸 수 있도록 GLB로 바꾼 것입니다.
+**기기 모델과 배경화면.** iPhone 18 Pro, iPad Pro, Magic Keyboard, Apple Pencil Pro, MacBook Pro, AirPods Pro의 3D 모델과 배경화면은 저작권이 Apple에 있습니다. 모델은 Apple의 AR용 USDZ를 웹에서 쓸 수 있도록 GLB로 바꾼 것입니다.
 
 **macOS.** 바탕 화면과 앱의 생김새는 Apple의 사용 설명서에 실린 화면을 보고 옮겼습니다: [Dock](https://support.apple.com/ko-kr/guide/mac-help/mh35859/mac), [앱 보기](https://support.apple.com/ko-kr/guide/mac-help/mh35840/mac), [제어 센터](https://support.apple.com/ko-kr/guide/mac-help/mchl50f94f8f/mac), [Finder](https://support.apple.com/ko-kr/guide/mac-help/mchlp2605/mac), [음악](https://support.apple.com/ko-kr/guide/music/welcome/mac)과 [전체 화면 플레이어](https://support.apple.com/ko-kr/guide/music/musf438ffc97/mac), [Pages](https://support.apple.com/ko-kr/guide/pages/tan5c52a733c/mac)와 [템플릿](https://support.apple.com/ko-kr/guide/pages/tan239d80198/mac), [사진](https://support.apple.com/ko-kr/guide/photos/pht9b1d4d744/mac), [iPhone 미러링](https://support.apple.com/ko-kr/120421). 앱 아이콘 스무 개는 [Mac에 포함된 앱](https://support.apple.com/en-kw/guide/mac-help/mchl110b00b7/26/mac/26)에 공개된 그림이고, 큰 그림이 공개되지 않은 나머지는 Dock 사진을 보고 다시 그렸습니다. 아이콘의 저작권은 Apple에 있습니다. Pages의 템플릿은 이 저장소에서 새로 만들었습니다.
 
 **노래와 앨범 표지, 아티스트 사진.** 「최애의 아이」의 노래들을 비롯한 J-팝 마흔네 곡을 iTunes가 제공하는 30초 미리듣기로 들려줍니다(provided courtesy of iTunes). 표지와 아티스트 사진은 Apple Music에 공개된 공식 이미지입니다. 노래와 이미지 파일은 저장소에 담지 않았고, 화면에 나올 때 Apple 서버에서 바로 불러옵니다. 주소는 [iTunes Search API](https://developer.apple.com/library/archive/documentation/AudioVideo/Conceptual/iTuneSearchAPI/index.html)와 Apple Music의 아티스트 페이지에서 얻었습니다. 저작권은 각 아티스트와 음반사에 있습니다.
 
 **밤 사진.** 조리개 장면은 F1.8부터 F16까지 같은 자리에서 찍은 비교 사진 여덟 장으로 만들었습니다. 사진의 저작권은 찍은 사람에게 있습니다.
+
+**케이스와 도시의 소리.** Freesound에 CC0로 공개된 녹음을 잘라 섞었습니다(`tools/airpods/sound.py`). 케이스의 '탁'은 [871536](https://freesound.org/s/871536/)(loganzsound), 이어버드가 나오고 들어가는 소리는 [520955](https://freesound.org/s/520955/)와 [520954](https://freesound.org/s/520954/)(redpanda69), 서울의 거리는 [345026](https://freesound.org/s/345026/)과 [345020](https://freesound.org/s/345020/)(3bagbrew), 남대문 시장은 [405399](https://freesound.org/s/405399/)(dikolson), 경적은 [182474](https://freesound.org/s/182474/)(keweldog), 사이렌은 [184623](https://freesound.org/s/184623/)(LanDub), 땅 파는 소리는 [271662](https://freesound.org/s/271662/)(HonorHunter)입니다.
+
+**부르는 목소리.** "저기요. 이거 떨어뜨리셨어요."는 사람이 말한 것이 아니라 [Supertonic 3](https://huggingface.co/Supertone/supertonic-3)(Supertone, OpenRAIL)로 만든 합성 음성입니다.
 
 **곡 해설.** 앱에 적은 곡 이야기에서 만든 사람과 날짜 같은 사실은 아래 글에서 확인했습니다. 가사는 싣지 않았습니다.
 
@@ -68,4 +72,4 @@ assets/   3D 모델, 배경화면, macOS의 앱 아이콘, 조리개별 밤 사�
 
 **코드와 글꼴.** [three.js](https://threejs.org)(MIT)를 씁니다. Apple 기기에서는 시스템 글꼴을, 그 밖에서는 [Inter](https://github.com/rsms/inter)와 [Noto Sans KR](https://fonts.google.com/noto/specimen/Noto+Sans+KR)(SIL Open Font License 1.1)을 씁니다. 색 벽에 놓인 색 이름의 윤곽(`assets/iphone/names.json`)은 Noto Sans KR에서 뽑았습니다.
 
-Apple, iPhone, iPad, Mac, MacBook Pro, macOS, Finder, Magic Keyboard, Apple Pencil, Apple Music, Numbers, Pages, Xcode는 Apple Inc.의 상표입니다. 이 저장소는 Apple과 관련이 없는 개인 작업입니다.
+Apple, iPhone, iPad, Mac, MacBook Pro, AirPods, AirPods Pro, macOS, Finder, Magic Keyboard, Apple Pencil, Apple Music, Numbers, Pages, Xcode는 Apple Inc.의 상표입니다. 이 저장소는 Apple과 관련이 없는 개인 작업입니다.

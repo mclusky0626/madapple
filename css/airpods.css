@@ -1,0 +1,43 @@
+/* AirPods 페이지. 방의 밝기는 장면마다 다르고, 글자는 그 방에 맞춰 검은 쪽이나 흰 쪽이 됩니다 */
+.room { position: fixed; z-index: -1; inset: 0; background: var(--paper); }
+.part { position: relative; transition: color .3s; }
+.show.is-night .part { color: #fff; }
+.show.is-night .btn { background: #fff; color: var(--ink); }
+.pin { position: sticky; top: 0; height: 100vh; }
+.pin--two { margin-top: -100vh; }
+.pin.over, .step.over { display: flex; align-items: flex-end; padding: 0 var(--gutter) max(6.5vh, 34px); pointer-events: none; }
+.text { width: min(34vw, 430px); }
+.text > * { pointer-events: auto; }
+.text .headline { font-size: clamp(34px, 1.1rem + 3vw, 64px); }
+.text .lead { margin-top: 16px; }
+.text .btn { margin-top: 22px; }
+
+/* ---------- 첫 장면 ---------- */
+.s-hero { height: 210vh; }
+.hero__words { padding: 21.5vh var(--gutter) 0; text-align: center; font-size: clamp(56px, min(11.7vw, 23vh), 230px); line-height: 1; letter-spacing: -.06em; white-space: nowrap; pointer-events: none; }
+.hero__words br { display: none; }
+.hero__words .ch { display: inline-block; will-change: transform; }
+.hero__text { width: 264px; }
+.hero__text .lead { margin-top: 0; text-wrap: balance; }
+
+/* ---------- 가까이 ---------- */
+.s-near { height: 400vh; }
+.step { height: 100vh; }
+.step + .step { margin-top: 33.3vh; }
+
+.nav::before { content: ""; position: absolute; z-index: -1; inset: 0 0 -46px; background: linear-gradient(rgb(0 0 0 / .72), rgb(0 0 0 / .45) 45%, transparent); opacity: 0; transition: opacity .3s; pointer-events: none; } /* 어두운 방에서 흰 몸체가 글자 뒤로 지나갈 때 */
+.nav.is-light::before { opacity: 1; }
+
+/* 소리: 꺼져 있으면 막대에 줄이 그어지고, 켜면 들리는 만큼 섭니다 */
+.nav__sound i { position: relative; }
+.nav__sound[aria-pressed="false"] b { opacity: .5; }
+.nav__sound[aria-pressed="false"] i::after { content: ""; position: absolute; left: 50%; top: 50%; width: 25px; height: 2px; border-radius: 1px; background: currentColor; transform: translate(-50%, -50%) rotate(-42deg); }
+
+/* ---------- 좁은 화면 ---------- */
+@media (max-width: 760px), (max-aspect-ratio: 4/5) {
+  .text, .hero__text { width: 100%; }
+  .step:last-child .lead { max-width: 13em; }
+  .hero__words { padding-top: calc(var(--nav) + 7vh); font-size: clamp(54px, min(19.4vw, 15vh), 190px); line-height: 1.02; }
+  .hero__words br { display: inline; }
+}
+@media (max-width: 440px) { .nav { gap: 14px; } .nav nav { gap: 13px; font-size: 14px; } }

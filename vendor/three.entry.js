@@ -6,7 +6,7 @@ export {
   BufferGeometry, InstancedBufferGeometry, BufferAttribute, InstancedBufferAttribute, Float32BufferAttribute, PlaneGeometry, BoxGeometry,
   MeshBasicMaterial, MeshStandardMaterial, MeshPhysicalMaterial, ShaderMaterial,
   Color, Vector2, Vector3, Vector4, Matrix3, Matrix4, Quaternion, Euler, Raycaster, Box3, Sphere, MathUtils,
-  PMREMGenerator, Texture, CanvasTexture, DataTexture, DataArrayTexture,
+  PMREMGenerator, Texture, CanvasTexture, FramebufferTexture, DataTexture, DataArrayTexture,
   DirectionalLight, PointLight, AmbientLight,
   SRGBColorSpace, LinearSRGBColorSpace, NoColorSpace, NeutralToneMapping, NoToneMapping,
   NoBlending, NormalBlending, AdditiveBlending, CustomBlending, OneFactor, OneMinusSrcAlphaFactor, SrcAlphaFactor, ZeroFactor,
