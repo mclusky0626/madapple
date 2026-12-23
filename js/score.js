@@ -46,7 +46,7 @@ class Line {
     this.buffer = null;
   }
   get t() { const t = this.score.now - this.zero; return this.loop ? ((t % this.loop) + this.loop) % this.loop : t; }
-  play(at = 0) { this.zero = this.score.now - at; this.live = true; this.hush(0.02); this.sound(); return this; }
+  play(at = 0) { this.began = at; this.zero = this.score.now - at; this.live = true; this.hush(0.02); this.sound(); return this; }
   stop(fade = 0.25) { this.live = false; this.hush(fade); }
   hush(fade) {
     if (!this.source) return;
@@ -172,8 +172,8 @@ export class Score {
   }
 
   /* ---------- 노래 ---------- */
-  /** 노래를 바꿉니다. 앞의 노래는 스며 나갑니다. null이면 멈춥니다 */
-  choose(track, fade = 0.5) {
+  /** 노래를 바꿉니다. 앞의 노래는 스며 나갑니다. null이면 멈춥니다. at은 새 노래가 시작하는 자리 */
+  choose(track, fade = 0.5, at = 0) {
     if ((this.song && this.song.track) === (track || undefined)) return;
     if (this.song) { this.song.stop(fade); this.old = [...this.old.slice(-2), this.song]; this.song = null; }
     if (!track) return;
@@ -182,7 +182,7 @@ export class Score {
     l.bands = this.songs[track] && this.songs[track].bands;
     l.buffer = this.songs[track] && this.songs[track].buffer;
     l.level = 1;
-    l.play(0);
+    l.play(at);
     if (this.on) this.fetchSong(track);
   }
   bands(track, text) { (this.songs[track] = this.songs[track] || {}).bands = new Bands(text); if (this.song && this.song.track === track) this.song.bands = this.songs[track].bands; }

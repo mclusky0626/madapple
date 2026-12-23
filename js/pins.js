@@ -37,6 +37,9 @@ export class Pass {
 const GRID = (n) => /* glsl */`
   #define N ${n}
   uniform float uPitch;
+  /* 빛깔이 얼마나 짙은지. 옅은 표지에서는 짙은 곳만 솟고 빛납니다 */
+  float rich(vec3 c) { float a = max(c.r, max(c.g, c.b)); return (a - min(c.r, min(c.g, c.b))) / (a + .04); }
+  vec3 shown(vec3 c, float vivid) { return c * mix(1., .16 + 1.9 * smoothstep(.12, .75, rich(c)), vivid); }
   vec2 spot(ivec2 c) { vec2 p = (vec2(c) - .5 * float(N - 1)) * uPitch; return vec2(p.x, -p.y); }`;
 
 /* ---------- 높이: 기둥마다 스프링 하나 ----------
@@ -52,7 +55,8 @@ const MOVE = (n) => /* glsl */`
   uniform vec4 uHorn[${HORNS}];
   uniform float uSay[${SAY}];
   uniform vec4 uWordBox;       // 글자판의 가운데와 크기
-  float grey(sampler2D t, vec2 uv) { return dot(textureLod(t, uv, 2.6).rgb, vec3(.3, .55, .15)); }
+  uniform vec2 uVivid;
+  float grey(sampler2D t, vec2 uv, float vivid) { vec3 c = textureLod(t, uv, 2.4).rgb; return mix(dot(c, vec3(.3, .55, .15)), rich(c) * 1.5, vivid); }
   void main() {
     ivec2 c = ivec2(gl_FragCoord.xy);
     vec2 p = spot(c);
@@ -90,7 +94,7 @@ const MOVE = (n) => /* glsl */`
         vec2 uv = p / uCoverSize * vec2(1., 1.) + .5;
         vec2 o = max(abs(uv - .5) - .5, 0.);
         float m = exp(-dot(o, o) * 90.);
-        float g = mix(grey(uCoverA, uv), grey(uCoverB, uv), smoothstep(-.12, .12, uTurn * 1.5 - .1 - length(uv - .5)));
+        float g = mix(grey(uCoverA, uv, uVivid.x), grey(uCoverB, uv, uVivid.y), smoothstep(-.12, .12, uTurn * 1.5 - .1 - length(uv - .5)));
         want += uRelief * m * g * (1.1 + 1.1 * e.g);
       }
       k = 130.; d = 21.;
@@ -231,6 +235,12 @@ const NIGHT = /* glsl */`
     return c * smoothstep(.3, .1, px);
   }`;
 
+/* 노래가 흐를 때의 공기. 바닥에서 올라온 빛이 지평선 가까이에 엷게 고입니다 */
+const MOOD = /* glsl */`
+  uniform vec4 uMood;
+  vec3 encode(vec3 c) { return mix(c * 12.92, 1.055 * pow(max(c, vec3(0.)), vec3(1. / 2.4)) - .055, step(.0031308, c)); }
+  vec3 air(float e) { return uPaper * uLamp + uMood.rgb * uMood.w * (exp(-max(e, 0.) * 26.) + .12 * exp(-max(e, 0.) * 3.)); }`;
+
 export const SKY = /* glsl */`
   uniform vec3 uDusk, uDeep;
   uniform float uGlint;
@@ -302,10 +312,12 @@ const pinFragment = (n) => /* glsl */`
   uniform vec4 uHorn[${HORNS}];
   uniform vec3 uHue[${HORNS}];
   uniform float uNight, uHush, uTime, uTint, uCoverSize, uTurn, uAmbient, uFar, uGlowUp, uGloss, uClearTo, uLamp;
+  uniform vec2 uVivid;
   ${LIGHT}
   ${SKY}
   ${HUSH}
   ${SPOT}
+  ${MOOD}
   ${NIGHT}
 
   /* 바닥에 선 케이스: 위에서 보면 알약 모양이고, 밑면은 둥글어 가운데만 바닥에 닿습니다 */
@@ -314,10 +326,10 @@ const pinFragment = (n) => /* glsl */`
 
   vec3 paint(vec2 p, out float much) {
     vec2 uv = p / uCoverSize + .5, o = max(abs(uv - .5) - .5, 0.);
-    float out1 = length(o), lod = 2.6 + min(out1 * 30., 3.5);
+    float out1 = length(o), lod = 2.4 + min(out1 * 30., 3.6);
     float t = smoothstep(-.1, .1, uTurn * 1.5 - .1 - length(uv - .5));
     much = uTint * exp(-out1 * 7.);
-    return mix(textureLod(uCoverA, uv, lod).rgb, textureLod(uCoverB, uv, lod).rgb, t);
+    return mix(shown(textureLod(uCoverA, uv, lod).rgb, uVivid.x), shown(textureLod(uCoverB, uv, lod).rgb, uVivid.y), t);
   }
 
   void main() {
@@ -388,13 +400,14 @@ const pinFragment = (n) => /* glsl */`
       vec3 day = base * (uAmbient * sky * vis + (1. - uAmbient) * key * sun);
       if (!top) day += base * .16 * vis;
       day *= uLamp;
-      day += base * much * uGlowUp * (top ? .55 : .2);                                   // 노래의 색은 스스로도 조금 빛납니다
+      day += hue * much * uGlowUp * (top ? .55 : .2);                                   // 노래의 색은 스스로도 조금 빛납니다
       if (uGloss > 0.) {
         float f = pow(1. - max(dot(n, V), 0.), 5.);
         day += (studio(reflect(-V, n), .32) - uPaper * uLamp) * (.02 + .3 * f) * uGloss * vis;
       }
+      if (uMood.w > 0.) day = mix(day, air(0.), (1. - exp(-max(far - 10., 0.) * .016)) * pow(1. - abs(V.y), 3.) * uMood.w);   // 낮게 볼수록 멀리는 그 빛이 섞인 공기에 잠깁니다
       day = mix(day, .95 + .05 * (1. - exp(-(day - .95) / .05)), step(.95, day));
-      c += (1. - dark) * spotted() * mix(day * 12.92, 1.055 * pow(max(day, vec3(0.)), vec3(1. / 2.4)) - .055, step(.0031308, day));
+      c += (1. - dark) * spotted() * encode(day);
     }
     if (dark > 0.) {
       float road = vPlan.b, up = vHigh.y;
@@ -464,6 +477,7 @@ const pinFragment = (n) => /* glsl */`
     float white = uNight > 0. ? milk(through(cameraPosition, -V, far)) : 0.;
     if (a < 1. && uNight > 0.) { c = mix(film(night(-V, 0.)), c, a); a = 1.; }
     else if (a < 1. && uSpot.w > 0.) { c = mix(uPaperInk * spotted(), c, a); a = 1.; }
+    else if (a < 1. && uMood.w > 0.) { c = mix(encode(air(-V.y)), c, a); a = 1.; }
     c = mix(c, uPaperInk, white);
     c += (rnd(gl_FragCoord.xy * .013 + .7) - .5) / 255.;
     color = vec4(c, 1.) * a;
@@ -474,15 +488,16 @@ const skyFragment = /* glsl */`
   precision highp float;
   in vec3 vD;
   out vec4 color;
-  uniform float uNight, uHush;
-  uniform vec3 uHeart, uPaperInk;
+  uniform float uNight, uHush, uLamp;
+  uniform vec3 uHeart, uPaperInk, uPaper;
   ${LIGHT}
   ${SKY}
   ${HUSH}
   ${SPOT}
+  ${MOOD}
   void main() {
     vec3 d = normalize(vD);
-    vec3 c = uNight > 0. ? mix(film(night(d, 0.)), uPaperInk, milk(through(cameraPosition, d, 1e4))) : uPaperInk * spotted();
+    vec3 c = uNight > 0. ? mix(film(night(d, 0.)), uPaperInk, milk(through(cameraPosition, d, 1e4))) : uMood.w > 0. ? encode(air(d.y)) : uPaperInk * spotted();
     c += (grain(gl_FragCoord.xy * .013 + .7) - .5) / 255.;
     color = vec4(c, 1.);
   }`;
@@ -494,6 +509,7 @@ const PATCH = (n) => /* glsl */`
   uniform sampler2D uState, uLit, uTown, uCoverA, uCoverB;
   uniform vec3 uPaper;
   uniform float uNight, uHush, uTint, uCoverSize, uTurn, uGlint, uTime, uLamp, uGlowUp;
+  uniform vec2 uVivid;
   uniform vec3 uHeart;
   float rnd(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
   void main() {
@@ -501,7 +517,7 @@ const PATCH = (n) => /* glsl */`
     vec2 p = spot(c);
     vec4 l = texelFetch(uLit, c, 0), t = texelFetch(uTown, c, 0), s = texelFetch(uState, c, 0);
     vec2 uv = p / uCoverSize + .5, o = max(abs(uv - .5) - .5, 0.);
-    vec3 hue = mix(textureLod(uCoverA, uv, 3.5).rgb, textureLod(uCoverB, uv, 3.5).rgb, smoothstep(-.1, .1, uTurn * 1.5 - .1 - length(uv - .5)));
+    vec3 hue = mix(shown(textureLod(uCoverA, uv, 3.3).rgb, uVivid.x), shown(textureLod(uCoverB, uv, 3.3).rgb, uVivid.y), smoothstep(-.1, .1, uTurn * 1.5 - .1 - length(uv - .5)));
     float much = uTint * exp(-length(o) * 7.);
     vec3 day = mix(uPaper, hue, much) * (.35 + .65 * l.r) * uLamp + hue * much * uGlowUp * .55;
     float road = t.b;
@@ -562,8 +578,8 @@ export class Pins {
       uDt: { value: 0.016 }, uTime: { value: 0 }, uRise: { value: 0 }, uHush: { value: 0 }, uDin: { value: 0 }, uSong: { value: 0 }, uRelief: { value: 0 },
       uHeart: { value: new T.Vector3(0, 8, 0) }, uRipple: { value: list(WAVES, zero) }, uHorn: { value: list(HORNS, zero) }, uHue: { value: list(HORNS, () => new T.Vector3(1, 0.5, 0.2)) },
       uSay: { value: list(SAY, () => 0) }, uWords: { value: blank(0, 0, 0) }, uWordBox: { value: new T.Vector4(0, 0, 1, 1) }, uHistory: { value: this.history },
-      uCoverA: { value: blank(245, 245, 247, true) }, uCoverB: { value: blank(245, 245, 247, true) }, uCoverSize: { value: 48 }, uTurn: { value: 0 }, uTint: { value: 0 }, uGlowUp: { value: 0.3 },
-      uSun: { value: new T.Vector3(-0.42, 0.78, 0.36).normalize() }, uPaper: { value: new T.Color('#f5f5f7') }, uAmbient: { value: 0.62 }, uNight: { value: 0 }, uFar: { value: n * pitch * 0.5 }, uGloss: { value: 0 }, uLamp: { value: 1 }, uSpot: { value: zero() }, // 방의 밝기
+      uCoverA: { value: blank(245, 245, 247, true) }, uCoverB: { value: blank(245, 245, 247, true) }, uCoverSize: { value: 48 }, uTurn: { value: 0 }, uVivid: { value: new T.Vector2(0, 0) }, uTint: { value: 0 }, uGlowUp: { value: 0.3 },
+      uSun: { value: new T.Vector3(-0.42, 0.78, 0.36).normalize() }, uPaper: { value: new T.Color('#f5f5f7') }, uAmbient: { value: 0.62 }, uNight: { value: 0 }, uFar: { value: n * pitch * 0.5 }, uGloss: { value: 0 }, uLamp: { value: 1 }, uSpot: { value: zero() }, uMood: { value: zero() }, // 방의 밝기, 둥근 빛, 노래의 공기
       uCase: { value: zero() }, uCast: { value: list(8, zero) }, uPaperInk: { value: new T.Vector3(245 / 255, 245 / 255, 247 / 255) }, uClearTo: { value: 26 },
       uDusk: { value: new T.Color(0.034, 0.025, 0.036) }, uDeep: { value: new T.Color(0.0022, 0.0032, 0.0085) }, uSigns: { value: signs() }, uGlint: { value: 1 },
       ...rig.uniforms,
@@ -631,6 +647,6 @@ export class Pins {
     u.uState.value = to.texture;
     this.light.run(gl, this.lite);
     this.map.run(gl, this.patch);
-    this.sky.visible = u.uNight.value > 0 || u.uSpot.value.w > 0;
+    this.sky.visible = u.uNight.value > 0 || u.uSpot.value.w > 0 || u.uMood.value.w > 0;
   }
 }
