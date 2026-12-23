@@ -6,8 +6,9 @@
   --white: #fff;
   --blue: #0071e3;
   --font: "SF Pro KR", "SF Pro Display", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
-  --gutter: clamp(20px, 4.4vw, 60px);
-  --nav: 52px;
+  --safe: env(safe-area-inset-top, 0px);
+  --gutter: max(clamp(20px, 4.4vw, 60px), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); /* 눕힌 iPhone의 카메라 자리를 비킵니다 */
+  --nav: calc(52px + var(--safe));
 }
 *, *::before, *::after { box-sizing: border-box; }
 html { background: var(--paper); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
@@ -22,7 +23,7 @@ button { font: inherit; }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* ---------- 위쪽 막대 ---------- */
-.nav { position: fixed; z-index: 30; inset: 0 0 auto; display: flex; align-items: center; gap: 26px; height: var(--nav); padding: 0 var(--gutter); font-size: 15px; font-weight: 600; letter-spacing: -.01em; color: var(--ink); pointer-events: none; transition: color .25s; }
+.nav { position: fixed; z-index: 30; inset: 0 0 auto; display: flex; align-items: center; gap: 26px; height: var(--nav); padding: var(--safe) var(--gutter) 0; font-size: 15px; font-weight: 600; letter-spacing: -.01em; color: var(--ink); pointer-events: none; transition: color .25s; }
 .nav.is-light { color: #fff; }
 .nav a { display: grid; align-items: center; min-height: 44px; text-decoration: none; pointer-events: auto; }
 .nav nav { display: flex; gap: 22px; margin-left: auto; }

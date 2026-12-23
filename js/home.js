@@ -46,8 +46,9 @@ function layout() {
   const asp = stage.w / stage.h;
   const tan = Math.tan((stage.view.fov / 2) * RAD);
   at.narrow = stage.w <= 760 || asp < 0.8;
-  at.d = Math.max(0.35 / ((at.narrow ? 1.04 : 0.66) * 2 * tan * asp), 0.23 / ((at.narrow ? 0.62 : 0.76) * 2 * tan));
-  at.cy = (innerHeight < 480 ? 0.51 : 0.56) - (stage.h - innerHeight) / 2 / stage.h;
+  const low = at.narrow ? 0 : span(asp, 1.5, 1.95); // 낮고 넓은 창에서는 조금 물러나 아래쪽이 잘리지 않게 합니다
+  at.d = Math.max(0.35 / ((at.narrow ? 1.04 : 0.66) * 2 * tan * asp), 0.23 / ((at.narrow ? 0.62 : lerp(0.76, 0.65, low)) * 2 * tan));
+  at.cy = lerp(0.56, 0.525, low) - (stage.h - innerHeight) / 2 / stage.h;
 }
 
 /* ---------- 매 프레임 ---------- */
