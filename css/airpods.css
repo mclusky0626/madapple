@@ -78,7 +78,7 @@
   .step:last-child .lead { max-width: 13em; }
   .tune .headline { font-size: clamp(26px, 7.7vw, 60px); }
   .tunes { width: calc(100vw - 2 * var(--gutter)); }
-  .hero__words { padding-top: calc(var(--nav) + 7vh); font-size: clamp(54px, min(19.4vw, 15vh), 190px); line-height: 1.02; }
+  .hero__words { padding-top: calc(var(--nav) + 7vh); font-size: clamp(54px, min(18.8vw, 15vh), 190px); line-height: 1.02; }
   .hero__words br, .shut__words br { display: inline; }
   .shut__words { padding-top: calc(var(--nav) + 3.5vh); font-size: clamp(90px, min(37vw, 20vh), 300px); line-height: 1.1; }
   .shut__text { width: 100%; }
