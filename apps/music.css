@@ -23,10 +23,11 @@
 .page button b, .page button i { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .cell { width: var(--cell); font-size: 13.5px; line-height: 17px; }
-.cell img, .cell .beam { width: var(--cell); height: var(--cell); margin-bottom: 7px; border-radius: 8px; box-shadow: 0 0 0 .5px rgb(0 0 0 / .1); object-fit: cover; }
+.cell img { width: var(--cell); height: var(--cell); margin-bottom: 7px; border-radius: 8px; box-shadow: 0 0 0 .5px rgb(0 0 0 / .1); object-fit: cover; }
 .cell b { font-weight: 500; }
 .cell i { color: #85858a; }
-.beam { display: block; background: conic-gradient(from 225deg at 100% 50%, var(--b), color-mix(in srgb, var(--b) 45%, var(--a)) 40deg, var(--a) 40deg, color-mix(in srgb, var(--a) 72%, #000) 90deg, transparent 90deg), linear-gradient(120deg, var(--a), color-mix(in srgb, var(--a) 55%, var(--b))); }
+.cell--face { text-align: center; }
+.cell--face img { border-radius: 50%; }
 
 .sec--cards .rail { padding-bottom: 34px; margin-bottom: -22px; }
 .tcard { --on: #fff; position: relative; width: 236.5px; height: 315px; border-radius: 14px; overflow: hidden; background: var(--tint); color: var(--on); box-shadow: 0 12px 26px rgb(0 0 0 / .16); }
@@ -50,7 +51,7 @@
 
 .live { width: var(--cell); font-size: 13px; line-height: 26px; }
 .live span { position: relative; display: grid; place-items: center; height: calc(var(--cell) * .5625); border-radius: 8px; overflow: hidden; }
-.live img { width: 100%; height: 100%; object-fit: cover; }
+.live img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 28%; }
 .live u { position: absolute; right: 6px; top: 5px; padding: 0 5px; border-radius: 6px; background: #f0304a; color: #fff; font-size: 9.5px; line-height: 13px; font-weight: 700; text-decoration: none; letter-spacing: 0; }
 
 .sec--stns .rail { padding-bottom: 34px; margin-bottom: -24px; }
@@ -118,6 +119,7 @@
 .top > img { flex: none; width: 270px; height: 270px; border-radius: 12px; object-fit: cover; box-shadow: 0 16px 40px rgb(0 0 0 / .22); }
 .top h1 { padding: 0; line-height: 1.15; }
 .top p { margin-top: 4px; font-size: 24px; color: var(--blue); }
+.top--face > img { width: 200px; height: 200px; border-radius: 50%; }
 .top small { display: block; margin-top: 6px; font-size: 14px; color: #85858a; }
 .top span { display: flex; gap: 12px; margin-top: 22px; }
 .go { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 156px; height: 46px; border-radius: 23px; background: #eeeeef; color: var(--blue); font-size: 17px; font-weight: 600; }

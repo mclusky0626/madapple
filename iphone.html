@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>iPhone 18 Pro · madapple</title>
-<meta name="description" content="네 가지 색, 열두 대의 iPhone 18 Pro가 한 곡에 맞춰 움직입니다. 웹에서 그린 3D입니다.">
+<meta name="description" content="네 가지 색, 열두 대의 iPhone 18 Pro. 노래를 틀면 화면 열두 장이 한 폭으로 이어지고, 벽은 조리개처럼 여닫히며 색을 바꿉니다.">
 <meta name="theme-color" content="#f5f5f7">
 <style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } } /* 페이지를 옮길 때 앞 장면이 스며듭니다 */</style>
 <link rel="preload" as="fetch" href="assets/iphone/iphone.glb" crossorigin>
@@ -32,7 +32,7 @@
   <section class="scene hero" data-scene="hero">
     <h1 class="title hero__words under">열두 대가<br>한목소리로</h1>
     <div class="hero__side over">
-      <p class="lead">iPhone 18 Pro, 네 가지 색. 손끝으로 쓸면 물결처럼 돌아섭니다.</p>
+      <p class="lead">iPhone 18 Pro, 네 가지 색. 손끝으로 쓸면 물결처럼 돌아서고, 노래를 틀면 화면 열두 장이 한 폭으로 이어집니다.</p>
       <button class="btn" type="button" id="perform"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 1.2v11.6a.8.8 0 0 0 1.2.7l9-5.8a.8.8 0 0 0 0-1.4l-9-5.8a.8.8 0 0 0-1.2.7z"/></svg><span>노래 틀기</span></button>
     </div>
   </section>
@@ -40,12 +40,13 @@
   <section class="scene music" data-scene="music">
     <article class="card over" id="card-app"><div class="card__text">
       <h2 class="headline">그림인 줄<br>알았다면</h2>
-      <p class="lead">눌러 보세요. 재생도, 검색도, 다음 곡도 화면 속에서 그대로 움직입니다. 뒤에 선 세 대는 저음과 목소리와 고음을 나눠 듣고 춤을 춥니다.</p>
+      <p class="lead">눌러 보세요. 재생도, 검색도, 다음 곡도 화면 속에서 그대로 움직입니다. 뒤에 선 세 대도 병풍은 아닙니다. 부르면 앞으로 나와 저마다 듣던 화면을 폅니다.</p>
       <div class="picks" role="group" aria-label="곡 고르기">
-        <button class="pick" type="button" data-track="usseewa"><img alt="" width="40" height="40">Usseewa</button>
-        <button class="pick" type="button" data-track="newgenesis"><img alt="" width="40" height="40">New Genesis</button>
-        <button class="pick" type="button" data-track="show"><img alt="" width="40" height="40">Show</button>
+        <button class="pick" type="button" data-track="idol"><img alt="" width="40" height="40">Idol</button>
+        <button class="pick" type="button" data-track="irisout"><img alt="" width="40" height="40">IRIS OUT</button>
+        <button class="pick" type="button" data-track="nightdancer"><img alt="" width="40" height="40">NIGHT DANCER</button>
       </div>
+      <div class="calls" id="calls" role="group" aria-label="뒤에 선 iPhone 부르기"></div>
     </div></article>
     <article class="card over" id="card-glass"><div class="card__text">
       <h2 class="headline">유리 한 장 차이</h2>
@@ -71,8 +72,8 @@
   <section class="scene camera is-dark" data-scene="camera">
     <div class="camera__pin over">
       <div class="camera__text">
-        <h2 class="headline">빛망울 속에<br>숨긴 한마디</h2>
-        <p class="lead">f/4.0까지 조여 보세요. 날 여섯 장이 닫히는 만큼 빛이 또렷해지고, 글자가 떠오릅니다.</p>
+        <h2 class="headline">조일수록<br>맺히는 밤</h2>
+        <p class="lead">활짝 열면 불빛은 둥근 망울이 되고, 조이면 다리가 됩니다. 날&nbsp;여섯&nbsp;장을 직접 여닫아 보세요.</p>
         <div class="stops">
           <input id="stop" type="range" min="0" max="3" step="0.01" value="0" aria-label="조리개 값" aria-valuetext="f/1.48">
           <div class="stops__marks"><button type="button" data-stop="0" class="is-on">f/1.48</button><button type="button" data-stop="1">f/1.8</button><button type="button" data-stop="2">f/2.8</button><button type="button" data-stop="3">f/4.0</button></div>
@@ -90,7 +91,7 @@
 </main>
 
 <footer class="foot">
-  <p>노래는 iTunes에서 제공하는 30초 미리듣기입니다. 노래와 앨범 표지의 저작권은 Ado와 음반사에, iPhone 모델과 배경화면의 저작권은 Apple에 있습니다. 이 페이지는 Apple과 관련이 없는 개인 작업이며, 출처는 <a href="https://github.com/mclusky0626/madapple#출처">저장소</a>에 적었습니다.</p>
+  <p>노래는 iTunes에서 제공하는 30초 미리듣기입니다. 노래와 앨범 표지, 아티스트 사진의 저작권은 각 아티스트와 음반사에, iPhone 모델과 배경화면의 저작권은 Apple에 있습니다. 이 페이지는 Apple과 관련이 없는 개인 작업이며, 출처는 <a href="https://github.com/mclusky0626/madapple#출처">저장소</a>에 적었습니다.</p>
 </footer>
 
 <script src="js/glass.js"></script>

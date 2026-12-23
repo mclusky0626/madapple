@@ -6,15 +6,17 @@
      walls.layout({ w, h, x, y });        x, y는 조리개의 한가운데 (px)
      walls.step(dt, 2);                   두 번째 색까지 닫기. 0이면 모두 열어 종이가 보입니다
      walls.at(x, y);                      그 점을 덮은 색의 번호
+     walls.hang(x, y, w, h, edge, dim);   마지막 벽에 인화한 밤 사진의 자리 (js/night.js)
 
    층마다 진행도 t(0 열림 – 1 닫힘)를 따로 가집니다. 빠르게 넘기면 여러 층이 한꺼번에 돌며 겹치고,
    되돌아가면 같은 길을 거꾸로 밟아 열립니다.
 
    날 하나는 꼭짓점이 60°인 쐐기입니다. 육각형 구멍의 변을 한쪽으로만 길게 늘이면 바깥이 쐐기 여섯 개로
-   빈틈없이 나뉘는데, 진짜 조리개의 날이 겹치는 모양과 같습니다. 글자는 자기가 놓일 날에 실려 함께 돕니다.
+   빈틈없이 나뉘는데, 진짜 조리개의 날이 겹치는 모양과 같습니다. 글자와 사진은 자기가 놓일 날에 실려 함께 돕니다.
    ===================================================================== */
 import { T, clamp, lerp, smooth } from './stage.js';
 import { RES } from './fleet.js';
+import { NIGHT } from './night.js';
 
 const TIME = 0.95;       // 한 번 닫히는 데 걸리는 시간 (초)
 const SHUT = 0.62;       // 이만큼 왔을 때 구멍이 다 닫힙니다. 나머지는 회전이 멎는 시간
@@ -28,13 +30,30 @@ const swing = (t) => { const u = clamp(t) - 1; return 1 + 1.9 * u * u * u + 0.9 
 
 const PLACE = 'uniform vec2 uView, uMid; vec4 place(vec2 p) { return vec4((p + uMid) / uView * 2., 0., 1.); }';
 
-function blades(shared, wall) {
+function blades(shared, wall, photo) {
   return new T.ShaderMaterial({
     depthTest: false, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor,
-    uniforms: { ...shared, uWall: { value: rgb(wall) }, uOpen: { value: 0 }, uTurn: { value: 0 }, uRelief: { value: 0 }, uFade: { value: 1 } },
+    defines: photo ? { PHOTO: 1 } : {},
+    uniforms: { ...shared, ...photo, uWall: { value: rgb(wall) }, uOpen: { value: 0 }, uSlide: { value: 0 }, uTurn: { value: 0 }, uRelief: { value: 0 }, uFade: { value: 1 }, uHang: { value: new T.Vector4(0, 0, 1, 1) }, uEdge: { value: new T.Vector4() }, uDim: { value: 0 } },
     vertexShader: `${PLACE} varying vec2 vP; void main() { vP = position.xy * uView * .5 - uMid; gl_Position = vec4(position.xy, 0., 1.); }`,
     fragmentShader: `
       varying vec2 vP; uniform vec3 uWall; uniform vec2 uView, uRes; uniform float uOpen, uTurn, uRelief, uFade;
+      #ifdef PHOTO
+        ${NIGHT}
+        uniform vec4 uHang, uEdge; uniform float uSlide, uDim; uniform vec2 uMid;
+        // 날과 함께 밀려나고 돌아간 만큼을 되돌려, 이 점에 인화된 사진의 자리를 찾습니다
+        vec3 paper(int blade) {
+          if (uExpose <= 0.) return uWall;
+          float c = cos(uTurn), s = sin(uTurn), a = float(blade) * 1.0471976 - .5235988;
+          vec2 q = vec2(vP.x * c + vP.y * s, vP.y * c - vP.x * s) - uSlide * vec2(cos(a), sin(a));
+          vec2 at = vec2(q.x - uHang.x, uHang.y - q.y) / uHang.zw + .5;
+          // 가장자리는 벽에 스며듭니다
+          float ink = smoothstep(0., uEdge.x, min(at.x, 1. - at.x)) * smoothstep(0., uEdge.y, at.y) * smoothstep(0., uEdge.z, uEdge.w - at.y);
+          vec2 e = (q + uMid) / uView + .5;                             // 글이 놓이는 왼쪽 아래는 한 번 더 눌러 둡니다
+          ink *= 1. - uDim * smoothstep(.56, .3, e.y) * smoothstep(.62, .3, e.x);
+          return uWall + night(clamp(at, 0., 1.)) * ink * (1. - uWall.r);
+        }
+      #endif
       float tone(int k) { return 1. + uRelief * .1 * cos(uTurn + float(k) * 1.0471976 - 2.1); } // 빛은 왼쪽 위에서 옵니다
       void main() {
         float s[6], far = -1e9, px = uRes.x / uView.x, unit = uView.y;
@@ -46,7 +65,13 @@ function blades(shared, wall) {
         float light = mix(tone(hit) * under + uRelief * .16 * exp(-abs(s[hit]) / 1.1), tone(over), clamp(s[over] * px + .5, 0., 1.));
         float cover = clamp(far * px + .5, 0., 1.);
         float shade = uRelief * .42 * exp(min(far, 0.) / (unit * .06)); // 구멍 속에 지는 그림자
-        gl_FragColor = vec4(uWall * light * cover, cover + (1. - cover) * shade) * uFade;
+        #ifdef PHOTO
+          vec3 wall = paper(hit);
+          wall += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) * (1.6 / 255.); // 어두운 하늘에 층이 지지 않게
+        #else
+          vec3 wall = uWall;
+        #endif
+        gl_FragColor = vec4(wall * light * cover, cover + (1. - cover) * shade) * uFade;
       }`,
   });
 }
@@ -60,8 +85,8 @@ function ink(shared, color, wall) {
 }
 
 export class Walls {
-  /** shades: [{ name: '버건디', size: 0.33, wall: '#…', ink: '#…' }], glyphs: 글자 윤곽을 삼각형으로 나눈 것 */
-  constructor(shades, { em, glyphs }) {
+  /** shades: [{ name: '버건디', size: 0.33, wall: '#…', ink: '#…' }], glyphs: 글자 윤곽을 삼각형으로 나눈 것, photo: 마지막 벽에 붙일 사진 */
+  constructor(shades, { em, glyphs }, photo) {
     this.root = new T.Group();
     this.shared = { uRes: RES, uView: { value: new T.Vector2(1, 1) }, uMid: { value: new T.Vector2() } };
     const plane = new T.PlaneGeometry(2, 2);
@@ -89,7 +114,7 @@ export class Walls {
     this.push = 0;    // 벽 속으로 들어가는 정도 (0 – 1). 글자가 커지며 벽에 스밉니다
     this.layers = shades.map((s, n) => ({
       ...s, t: 0,
-      sheet: add(plane, blades(this.shared, s.wall), n * 2 - 40),
+      sheet: add(plane, blades(this.shared, s.wall, n === shades.length - 1 && photo ? photo.uniforms : null), n * 2 - 40),
       type: [...s.name].map((c) => add(shape(c), ink(this.shared, s.ink, s.wall), n * 2 - 39)),
     }));
   }
@@ -110,6 +135,14 @@ export class Walls {
         return { p, blade: Math.round((a - SIXTH) / SIXTH) };
       });
     }
+  }
+  /** 마지막 벽에 걸린 사진의 한가운데와 크기 (px). edge: 가장자리가 벽에 스미는 폭 [양옆, 위, 아래, 아래가 끝나는 자리], dim: 글이 놓이는 구석을 어둡게 누르는 정도 */
+  hang(x, y, w, h, edge, dim) {
+    const u = this.layers[this.layers.length - 1].sheet.material.uniforms;
+    const mid = this.shared.uMid.value;
+    u.uHang.value.set(x - this.w / 2 - mid.x, this.h / 2 - y - mid.y, w, h);
+    u.uEdge.value.set(...edge);
+    u.uDim.value = dim;
   }
   /** want번째 색까지 닫습니다. 움직이는 동안 true */
   step(dt, want, calm) {
@@ -142,6 +175,7 @@ export class Walls {
       l.turn = calm ? 0 : SWING * (1 - swing(l.t));
       u.uOpen.value = l.t === 1 || calm ? -this.reach * 2 : l.open;
       u.uTurn.value = l.turn;
+      u.uSlide.value = l.t === 1 || calm ? 0 : (l.open * 2) / Math.sqrt(3);
       u.uRelief.value = calm ? 0 : 1 - smooth((l.t - 0.62) / 0.38);
       u.uFade.value = calm ? smooth(l.t) : 1;
       l.type.forEach((m, n) => {

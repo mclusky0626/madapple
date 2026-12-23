@@ -14,7 +14,6 @@ import { ink, tint, sound, flat, Voices } from './site.js';
 import { Pad } from '../apps/pad.js';
 import { PadMusic } from '../apps/music.js';
 import { Numbers } from '../apps/numbers.js';
-import { LIGHTS } from '../apps/music-notes.js';
 
 const $ = (q, el = document) => el.querySelector(q);
 const show = $('#main');
@@ -38,7 +37,7 @@ const plane = stage.plane({ el: device, w: PT.w, h: PT.h, matrix: null, rect: PA
 pad.local = (e) => stage.local(plane, e.clientX, e.clientY);
 const voices = new Voices(music);
 const needles = sound(music);
-music.queue = ['value', 'show', 'newgenesis', 'usseewa', 'rule', 'kira', 'odo', 'kura', 'totmusica', 'magic', 'ashura', 'vivarium'];
+music.queue = ['value', 'idol', 'kickback', 'mayonaka', 'bling', 'usseewa', 'nightdancer', 'specialz', 'newgenesis', 'gurenge', 'irisout', 'plastic'];
 music.at = 0;
 music.showTrack();
 music.openNow('notes');
@@ -248,7 +247,7 @@ function frame(dt) {
   const dim = read('dim', s);
   const glow = read('glow', s);
   const keys = read('keys', s);
-  LIGHTS[Kit.data.TRACKS[music.track].album].forEach((x, i) => { goal[i].set(x); lamp[i].lerp(goal[i], Math.min(1, dt * 4)); });
+  Kit.data.ALBUMS[Kit.data.TRACKS[music.track].album].tones.slice(1, 3).forEach((x, i) => { goal[i].set(x); lamp[i].lerp(goal[i], Math.min(1, dt * 4)); });
   set.room(dim, glow * (0.7 + 0.5 * voices.level * voices.at(1)), scene === 'music' ? lamp[0] : 0x8fb6e8);
   while (ripples.length && time - ripples[0].t > 2.2) ripples.shift();
   set.spark = keys * 1.2;

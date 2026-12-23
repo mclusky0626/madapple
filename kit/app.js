@@ -2,8 +2,8 @@
    음악 앱. kit.js의 컴포넌트로만 화면을 짭니다.
 
      const app = MusicApp.mount(el, { full: false, start: 'home' });
-     app.go('list:roar');   화면 옮기기
-     app.play('usseewa');   재생
+     app.go('list:oshi');   화면 옮기기
+     app.play('idol');      재생
 
    화면은 두 층입니다.
      .mapp__fit     내용 층 (탭마다 화면이 하나씩, 그 위로 밀어 넣은 화면들)
@@ -71,14 +71,14 @@
     return tag('music-cell', { 'data-open': ref, art: c.art, name: c.title, sub: c.artist });
   };
   const episode = (e) => tag('music-episode', { 'data-track': e.track, art: e.art, kicker: e.eyebrow, name: e.title, text: e.text });
-  const stations = () => hs(['all', 'roar', 'stage', 'dance', 'night', 'borrow'].map((id) => tag('music-live', { 'data-station': id, img: id, name: 'Listen Now' })));
+  const stations = () => hs(['all', 'oshi', 'roar', 'night', 'anime', 'city'].map((id) => tag('music-live', { 'data-station': id, img: id, name: 'Listen Now' })));
   const STATIONS = {
-    all: ['Ado All Day', ALL],
+    all: ['J-Pop All Day', ALL],
+    oshi: ['Front Row Radio', LISTS.oshi.tracks],
     roar: ['Loud, Loud, Loud', LISTS.roar.tracks],
-    stage: ['Uta Live', LISTS.stage.tracks],
-    dance: ['One-Letter Club', ['odo', 'show', 'kura', 'rule', 'ashura']],
     night: ['2 a.m. Radio', LISTS.night.tracks],
-    borrow: ['Covers Only', LISTS.borrow.tracks],
+    anime: ['Openings Only', LISTS.anime.tracks],
+    city: ['Rewind Radio', LISTS.city.tracks],
   };
   const pick = (ref, kicker, sub) => {
     const c = collection(ref);
@@ -92,36 +92,38 @@
   const PAGES = {
     home: () => head('Home') +
       sec('Top Picks for You', hs([
-        tag('music-top-pick', { 'data-station': 'all', img: 'station', kicker: 'Made for You', name: 'Your Station', sub: 'Every Ado song in this app' }),
-        pick('album:utattemita2', 'New Release'),
-        pick('album:uta', 'Because You Like One Piece'),
+        tag('music-top-pick', { 'data-station': 'all', img: 'station', kicker: 'Made for You', name: 'Your Station', sub: 'Forty-four songs, any order' }),
+        pick('list:oshi', 'Updated Playlist', 'All three seasons, plus B Komachi'),
+        pick('album:irisout', 'From a Film You Like'),
+        pick('album:testme', 'New Release'),
+        pick('album:mayonaka', 'Older Than Your Playlist'),
         pick('album:kira', 'For the Stands'),
-        pick('album:vivarium', 'Words and Music by Ado'),
       ], 'hs--shadow'), { first: true }) +
-      sec('Recently Played', hs(['album:kyougen', 'list:roar', 'album:show', 'album:odo', 'list:stage', 'album:kura'].map(cell)), { open: 'page:albums' }) +
-      sec('Singles', hs(['album:rule', 'album:magic', 'album:ashura', 'album:elf', 'album:mirror', 'album:value', 'album:shoka'].map(cell))) +
-      sec('Playlists for Tonight', hs(['list:night', 'list:borrow', 'list:roar', 'list:stage'].map(cell)), { open: 'page:playlists' }),
+      sec('Recently Played', hs(['album:idol', 'album:kickback', 'list:night', 'album:lemon', 'album:kyougen', 'album:nightdancer'].map(cell)), { open: 'page:albums' }) +
+      sec('Playlists for Tonight', hs(['list:night', 'list:anime', 'list:city', 'list:roar', 'list:ado', 'list:oshi'].map(cell)), { open: 'page:playlists' }) +
+      sec('More Kenshi Yonezu', hs(['album:irisout', 'album:kickback', 'album:lemon'].map(cell)), { open: 'artist:Kenshi Yonezu' }) +
+      sec('Because You Finished Frieren', hs(['album:yusha', 'album:haru', 'album:lilac', 'album:bling', 'album:gurenge'].map(cell))),
 
     new: () => head('New') +
       '<section class="sec sec--first">' + hs([
-        feature('album:utattemita2', 'New Album', 'From Metallica to vocaloid, all in one throat.'),
-        feature('album:vivarium', 'Words and Music by Ado', 'A self-portrait, released beside the novel of her life.'),
-        feature('album:kira', 'Stadium Rock', 'Written for the shirt Japan wore in 2026.'),
-        feature('list:stage', 'Updated Playlist', 'Four songs, one stage, one red and white voice.'),
+        feature('album:irisout', 'Film Theme', 'The picture closes in a circle. The song doesn’t.'),
+        feature('album:serenade', 'New Single', 'natori read the manga first, then wrote its goodbye.'),
+        feature('list:oshi', 'Updated Playlist', 'Three seasons of openings, endings and one B Komachi.'),
+        feature('album:nightdancer', 'Big in Seoul', 'The first J-pop song on Melon’s TOP 100.'),
       ], 'hs--shadow') + '</section>' +
-      sec('Non-Stop Ado', stations()) +
-      sec('Best New Songs', cols(['kira', 'vivarium', 'aiaia', 'sandman', 'mothergoose', 'magic', 'elf', 'shoka', 'rule', 'mirror', 'value', 'zero'].map((id, i) => song(id, { first: i % 4 === 0 })), 4), { open: 'page:songs' }) +
-      sec('Fresh Albums', hs(['album:aiaia', 'album:magic', 'album:elf', 'album:shoka', 'album:zanmu', 'album:utattemita'].map(cell)), { open: 'page:albums' }),
+      sec('Non-Stop J-Pop', stations()) +
+      sec('Best New Songs', cols(['serenade', 'kira', 'testme', 'irisout', 'elf', 'fatal', 'burning', 'rule', 'lilac', 'value', 'bling', 'haru'].map((id, i) => song(id, { first: i % 4 === 0 })), 4), { open: 'page:songs' }) +
+      sec('Straight from the Screen', hs(['album:suzume', 'album:collins', 'album:uta', 'album:specialz', 'album:zankyo', 'album:pretender'].map(cell)), { open: 'genre:screen' }),
 
     radio: () => head('Radio') +
       '<section class="sec sec--first">' + hs([
-        tag('music-hero', { 'data-station': 'all', img: 'kyougen', time: 'All Day', name: 'Ado All Day', text: 'Every song in this app, in shuffled order.', panel: '#3b4766' }),
-        tag('music-hero', { 'data-station': 'dance', img: 'show', time: 'On Air', name: 'One-Letter Club', text: '踊 and 唱, back to back until the floor gives in.', panel: '#6b4522' }),
-        tag('music-hero', { 'data-station': 'night', img: 'vivarium', time: 'After Midnight', name: '2 a.m. Radio', text: 'The songs she sings with the lights off.', panel: '#2b3150' }),
+        tag('music-hero', { 'data-station': 'all', img: 'idol', time: 'All Day', name: 'J-Pop All Day', text: 'From 1979 to this year, in no order whatsoever.', panel: '#3a357c' }),
+        tag('music-hero', { 'data-station': 'anime', img: 'yusha', time: 'On Air', name: 'Openings Only', text: 'Ninety seconds each, and nobody presses skip.', panel: '#5a5f92' }),
+        tag('music-hero', { 'data-station': 'city', img: 'mayonaka', time: 'After Midnight', name: 'Rewind Radio', text: 'Songs that waited decades for headphones like yours.', panel: '#3d4a52' }),
       ], 'hs--shadow') + '</section>' +
       sec('Latest Radio Episodes', cols(EPISODES.map(episode), 3), { open: 'page:episodes' }) +
       sec('Stations', stations()) +
-      sec('Albums', hs(['album:zanmu', 'album:utattemita', 'album:uta', 'album:kyougen'].map(cell)), { open: 'page:albums' }),
+      sec('Whole Albums', hs(['album:help', 'album:hachimitsu', 'album:kyougen', 'album:expressions', 'album:collins', 'album:utattemita'].map(cell)), { open: 'page:albums' }),
 
     library: () => head('Library') +
       `<ul class="lib">${[['playlist', 'Playlists', 'page:playlists'], ['mic', 'Artists', 'page:artists'], ['album', 'Albums', 'page:albums'], ['song', 'Songs', 'page:songs']]
@@ -144,11 +146,11 @@
     albums: () => small('Albums', `<div class="grid2">${Object.keys(ALBUMS).map((a) => cell('album:' + a)).join('')}</div>`),
     playlists: () => small('Playlists', `<div class="rows">${Object.keys(LISTS).map((l) => plainRow('list:' + l)).join('')}</div>`),
     episodes: () => small('Radio Episodes', `<div class="rows" data-queue>${EPISODES.map(episode).join('')}</div>`),
-    artists: () => small('Artists', `<ul class="lib">${artists().map((n) => `<li data-open="artist:${esc(n)}"><button type="button">${icon('person')}<span>${esc(n)}</span>${icon('chevron')}</button></li>`).join('')}</ul>`),
+    artists: () => small('Artists', `<ul class="lib lib--faces">${artists().map((n) => `<li data-open="artist:${esc(n)}"><button type="button"><img src="${Kit.cover(n, true)}" alt="" decoding="async" draggable="false"><span>${esc(n)}</span>${icon('chevron')}</button></li>`).join('')}</ul>`),
     about: () => small('About', `<div class="about">
       <p>An unofficial study of Apple Music’s Liquid Glass interface. It is not made by, endorsed by or connected to Apple.</p>
       <p><b>Music</b>Thirty-second previews, provided courtesy of iTunes and streamed from Apple. The full songs are on Apple Music.</p>
-      <p><b>Artwork</b>Album covers load from Apple and belong to Ado and the label. The playlist and radio covers were drawn for this app.</p></div>`),
+      <p><b>Artwork</b>Album covers and artist pictures load from Apple and belong to the artists and their labels.</p></div>`),
   };
 
   function collectionPage(c) {
@@ -165,10 +167,16 @@
       ${c.ref.startsWith('album') ? `<a class="pl__link" href="${Kit.link(c.art)}" target="_blank" rel="noopener">Listen on Apple Music</a>` : ''}
     </div>`;
   }
-  function artistPage(name) {
-    const tracks = ALL.filter((t) => TRACKS[t].artist === name);
-    const albums = Object.keys(ALBUMS).filter((a) => ALBUMS[a].artist === name);
-    return small(name, `<div class="rows" data-queue>${tracks.slice(0, 8).map((id, i) => song(id, { first: !i })).join('')}</div>` + sec('Albums', hs(albums.reverse().map((a) => cell('album:' + a))), { open: 'page:albums' }) + sec('Playlists', hs(Object.keys(LISTS).map((l) => cell('list:' + l)))));
+  function artistPage(c) {
+    const albums = Object.keys(ALBUMS).filter((a) => ALBUMS[a].artist === c.title).reverse();
+    const lists = Object.keys(LISTS).filter((l) => LISTS[l].tracks.some((t) => c.tracks.includes(t)));
+    return `<div class="ar">
+      <img class="ar__pic" src="${Kit.cover(c.art)}" alt="" decoding="async" draggable="false">
+      <h1 tabindex="-1">${esc(c.title)}</h1>
+      <music-actions data-ref="${esc(c.ref)}"></music-actions>
+      <div class="rows" data-queue data-ref="${esc(c.ref)}">${c.tracks.map((id, i) => song(id, { first: !i })).join('')}</div>
+      ${sec('Albums', hs(albums.map((a) => cell('album:' + a))), { open: 'page:albums' })}${lists.length ? sec('Featured On', hs(lists.map((l) => cell('list:' + l)))) : ''}
+    </div>`;
   }
 
   const STATUS = `<time></time><svg viewBox="0 0 70 14" aria-hidden="true"><g fill="currentColor"><rect x="0" y="8.6" width="3.1" height="4.4" rx="1"/><rect x="4.8" y="6.4" width="3.1" height="6.6" rx="1"/><rect x="9.6" y="3.7" width="3.1" height="9.3" rx="1"/><rect x="14.4" y="1" width="3.1" height="12" rx="1"/><path d="M31.4 3.6c2.4 0 4.5.9 6.1 2.5.2.2.5.2.7 0l1-1.1c.2-.2.2-.5 0-.7A11.2 11.2 0 0 0 31.4 1c-3 0-5.8 1.2-7.8 3.3-.2.2-.2.5 0 .7l1 1.1c.2.2.5.2.7 0a8.6 8.6 0 0 1 6.1-2.5zm0 3.7c1.3 0 2.5.5 3.4 1.4.2.2.5.2.7 0l1.1-1.1c.2-.2.2-.5 0-.7a7.5 7.5 0 0 0-10.4 0c-.2.2-.2.5 0 .7l1.1 1.1c.2.2.5.2.7 0 .9-.9 2.1-1.4 3.4-1.4zm2.4 3.3c.2-.2.2-.5 0-.7a3.8 3.8 0 0 0-4.8 0c-.2.2-.2.5 0 .7l2 2.1c.2.2.5.2.7 0z"/><rect x="47.1" y="3" width="17.8" height="8" rx="2.3"/><path d="M68 5.2c.9.3 1.5 1 1.5 1.8S68.9 8.5 68 8.8z" opacity=".45"/></g><rect x="45.6" y="1.5" width="20.8" height="11" rx="3.7" fill="none" stroke="currentColor" stroke-opacity=".4"/></svg><span class="mapp__island"></span>`;
@@ -193,12 +201,12 @@
       this.tab = '';
       this.stacks = {};
       this.screen = null;
-      this.saved = new Set(['album:utattemita2', 'album:kyougen', 'list:roar', 'album:kira', 'album:uta', 'album:vivarium']);
+      this.saved = new Set(['list:oshi', 'album:irisout', 'album:kyougen', 'album:mayonaka', 'list:night', 'album:lilac']);
       this.favs = new Set();
-      this.queue = LISTS.roar.tracks.slice();
+      this.queue = LISTS.oshi.tracks.slice();
       this.order = null; // 섞기 전 순서
       this.at = 0;
-      this.from = 'list:roar';
+      this.from = 'list:oshi';
       this.playing = false;
       this.repeat = false;
       this.now = false;
@@ -322,11 +330,10 @@
       let look = null;
       let title = '';
       if (kind === 'page') html = LISTINGS[id] && LISTINGS[id]();
-      else if (kind === 'artist') html = artistPage(id);
       else {
         const c = collection(ref);
         if (!c) return;
-        html = collectionPage(c);
+        html = kind === 'artist' ? artistPage(c) : collectionPage(c);
         look = { tint: c.tint, tone: c.tone, accent: c.accent };
         title = c.title;
       }
@@ -398,6 +405,23 @@
       this.showTab(tab, true);
       this.screen.firstElementChild.scrollTop = 0;
       this.minimize(false);
+    }
+
+    /** 지금 보고 있는 자리: 탭, 밀어 넣은 화면들, 화면마다의 스크롤 */
+    get spot() { return { tab: this.tab, y: this.stack.map((s) => s.el.firstElementChild.scrollTop), refs: this.stack.slice(1).map((s) => s.ref) }; }
+
+    /** 적어 둔 자리(또는 'list:oshi' 같은 화면 이름)를 움직임 없이 바로 폅니다. 노래는 그대로 이어집니다 */
+    visit(spot) {
+      if (typeof spot === 'string') spot = spot in PAGES ? { tab: spot, refs: [], y: [0] } : { tab: 'home', refs: [spot], y: [0, 0] };
+      const now = this.np;
+      this.reset(spot.tab);
+      now.getAnimations({ subtree: true }).forEach((a) => a.cancel());
+      now.hidden = true;
+      this._hold = true;
+      spot.refs.forEach((r) => this.open(r, true));
+      this.stack.forEach((s, i) => { s.el.hidden = false; s.el.firstElementChild.scrollTop = spot.y[i] || 0; s.el.hidden = i < this.stack.length - 1; });
+      this._hold = false;
+      this.onScroll(this.screen, this.screen.firstElementChild, true);
     }
 
     /* ---------- 스크롤에 따라 접히는 탭 막대 ---------- */
@@ -779,14 +803,14 @@
       tiles.hidden = !!words.length;
       if (!words.length) return;
       const hit = (...v) => { const hay = plain(v.join(' ')); return words.every((w) => hay.includes(w)); };
-      const refs = Object.keys(LISTS).map((k) => 'list:' + k).concat(Object.keys(ALBUMS).map((k) => 'album:' + k));
+      const refs = artists().map((n) => 'artist:' + n).concat(Object.keys(LISTS).map((k) => 'list:' + k), Object.keys(ALBUMS).map((k) => 'album:' + k));
       const found = refs.filter((r) => { const c = collection(r); return hit(c.title, c.artist); });
       const songs = ALL.filter((t) => hit(TRACKS[t].title, TRACKS[t].artist, TRACKS[t].by, TRACKS[t].also, ALBUMS[TRACKS[t].album].title));
       const rows = songs.map((id) => song(id)).concat(found.map((r) => {
         const c = collection(r);
-        return tag('music-song', { 'data-open': r, art: c.art, name: c.title, artist: (r.startsWith('list') ? 'Playlist' : 'Album') + ' · ' + c.artist });
+        return tag('music-song', { 'data-open': r, art: c.art, name: c.title, artist: r.startsWith('artist') ? 'Artist' : (r.startsWith('list') ? 'Playlist' : 'Album') + ' · ' + c.artist });
       }));
-      box.innerHTML = rows.length ? rows.join('') : `<p><b>No Results</b>Nothing matches “${esc(q.trim())}”.<br>Try Uta, syudou or 踊.</p>`;
+      box.innerHTML = rows.length ? rows.join('') : `<p><b>No Results</b>Nothing matches “${esc(q.trim())}”.<br>Try Ayase, City Pop or 推し.</p>`;
       this.markPlaying();
     }
     dictate(field) {

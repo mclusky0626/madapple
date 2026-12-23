@@ -56,6 +56,9 @@
 [data-kit] .lib button { display: flex; align-items: center; gap: 14px; }
 .lib button::after { content: ""; position: absolute; left: 44px; right: 0; bottom: 0; height: .5px; background: var(--k-hair); }
 .lib .ic:first-child { color: var(--k-accent); }
+.lib--faces button { height: 60px; font-size: 17px; }
+.lib--faces button::after { left: 60px; }
+.lib--faces img { width: 46px; height: 46px; border-radius: 50%; object-fit: cover; }
 .lib .ic:last-child { width: 18px; height: 18px; margin-left: auto; color: var(--k-label-2); }
 
 .results { margin: 8px var(--m) 0; }
@@ -83,6 +86,12 @@
 .pl__rows music-song:last-child::after { content: ""; position: absolute; left: 60px; right: 0; bottom: 0; height: .5px; background: var(--k-hair); }
 .pl__foot { margin: 16px var(--m) 0; text-align: left; font-size: 13px; line-height: 18px; color: var(--k-label-2); }
 [data-kit] .pl__link { display: flex; align-items: center; min-height: 44px; margin: 4px var(--m) 0; font-size: 15px; font-weight: 600; color: var(--k-accent); text-decoration: none; }
+
+/* ---------- 아티스트: 사진이 화면 위를 가득 채우다가 바탕색으로 녹아듭니다 ---------- */
+.ar { position: relative; padding: calc(100cqw - 62px) 0 176px; }
+.ar__pic { position: absolute; top: 0; left: 0; width: 100%; height: 100cqw; object-fit: cover; -webkit-mask: linear-gradient(#000 58%, transparent 98%); mask: linear-gradient(#000 58%, transparent 98%); }
+[data-kit] .ar h1 { position: relative; margin: 0 var(--m); font-size: 34px; line-height: 40px; font-weight: 700; letter-spacing: var(--k-track-lg); text-align: center; text-wrap: balance; }
+.ar music-actions { position: relative; margin: 14px 0 22px; }
 
 .mapp__nav { position: absolute; z-index: 6; left: 0; right: 0; top: calc(50px + var(--top)); height: 44px; padding: 0 16px; display: flex; justify-content: space-between; gap: 12px; pointer-events: none; }
 .mapp__nav > * { pointer-events: auto; }

@@ -7,6 +7,7 @@
      fleet.paint(0, 'glacier');           색 바꾸기
      fleet.screen(0, texture);            화면 그림. null이면 꺼진 화면
      fleet.screen(0, texture, 1);         그림을 걷어 구멍을 내면 밑에 깔린 진짜 앱이 보입니다
+     fleet.lit(0, 0.5);                   잠금 화면 위로 흐르는 빛 (js/flow.js)
      fleet.iris(0, 2.8);                  메인 카메라 조리개 (f/1.48 – f/4)
      fleet.commit();
 
@@ -14,6 +15,7 @@
    ===================================================================== */
 import { T, RAD, clamp, glb, picture, texture } from './stage.js';
 import { FINISH, parts, solo, pane } from './finish.js';
+import { FLOW } from './flow.js';
 
 export { FINISH };
 export const PHONE = { w: 0.07196, h: 0.14976, d: 0.00875 };
@@ -206,8 +208,8 @@ const POND = `
     }
     return sum;
   }`;
-/** gain: 유리에 비치는 빛의 세기, clear: 진짜 앱이 보이는 자리에 남길 반사의 비율, pond: 물결과 비침을 쓸지 */
-export function screenMaterial(gain = 1, clear = 1, pond = false) {
+/** gain: 유리에 비치는 빛의 세기, clear: 진짜 앱이 보이는 자리에 남길 반사의 비율, pond: 물결과 비침을 쓸지, flow: 노래가 나올 때 흐를 빛 */
+export function screenMaterial(gain = 1, clear = 1, pond = false, flow = null) {
   const u = { uA: { value: null }, uB: { value: null }, uOn: { value: 1 }, uHole: { value: 0 }, uShow: { value: 1 }, uGain: { value: gain }, uClear: { value: clear }, uMix: { value: -1 }, uSpin: { value: 0 }, uRes: RES };
   const blank = new T.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
   blank.needsUpdate = true;
@@ -216,11 +218,12 @@ export function screenMaterial(gain = 1, clear = 1, pond = false) {
   m.toneMapped = false;
   m.blending = T.NoBlending;
   if (pond) { m.defines = { ...m.defines, F_POND: 1 }; u.uDrops = { value: Array.from({ length: 8 }, () => new T.Vector4(0.5, 0.5, 99, 0)) }; u.uMirror = { value: blank }; }
+  if (flow) { m.defines = { ...m.defines, F_FLOW: 1 }; u.uLit = { value: 0 }; }
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, u);
+    Object.assign(s.uniforms, u, flow ? flow.uniforms : null);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vS;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvS = uv;');
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec2 vS; uniform sampler2D uA, uB; uniform float uOn, uShow, uGain, uClear, uMix, uSpin, uHole; uniform vec2 uRes;\n' + SPIN + (pond ? POND : ''))
+      .replace('#include <common>', '#include <common>\nvarying vec2 vS; uniform sampler2D uA, uB; uniform float uOn, uShow, uGain, uClear, uMix, uSpin, uHole; uniform vec2 uRes;\n' + SPIN + (pond ? POND : '') + (flow ? `uniform float uLit;${FLOW}` : ''))
       .replace('#include <opaque_fragment>', `
         vec3 glare = outgoingLight * uGain * mix(1., uClear, uHole);
         glare /= 1. + 2.2 * max(glare.r, max(glare.g, glare.b)); // 비스듬히 볼 때 화면이 하얗게 날아가지 않게
@@ -231,23 +234,29 @@ export function screenMaterial(gain = 1, clear = 1, pond = false) {
           vec3 seen = texture2D(uMirror, gl_FragCoord.xy / uRes + wave.xy * .012).rgb;
           glare += seen / (1. + seen) * (.12 + 1.1 * pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 4.)) + max(wave.z, 0.) * vec3(.085, .1, .12);
         #endif
-        vec3 pic = (uMix < 0. ? texture2D(uA, at).rgb : mix(spun(uA, at, uSpin), spun(uB, at, uSpin - 1.), uMix)) * uOn * (1. - uHole);
+        vec3 pic = uMix < 0. ? texture2D(uA, at).rgb : mix(spun(uA, at, uSpin), spun(uB, at, uSpin - 1.), uMix);
+        #ifdef F_FLOW
+          if (uLit > 0.) pic = mix(pic, flow((gl_FragCoord.xy - .5 * uRes) / uRes.y), uLit);
+          glare *= 1. - .8 * uLit;                               // 화면이 밝아지면 유리에 비친 방은 묻힙니다
+        #endif
+        pic *= uOn * (1. - uHole);
         gl_FragColor = vec4(glare + pic * (1. - dot(glare, vec3(.333))), 1.);`)
       .replace('#include <dithering_fragment>', `
         float veil = clamp(max(gl_FragColor.r, max(gl_FragColor.g, gl_FragColor.b)), 0., 1.);
         gl_FragColor.a = mix(1., veil, uHole);
         gl_FragColor *= uShow;`);
   };
-  m.customProgramCacheKey = () => (pond ? 'screen-pond' : 'screen');
+  m.customProgramCacheKey = () => (pond ? 'screen-pond' : flow ? 'screen-flow' : 'screen');
   m.userData = { u, blank };
   return m;
 }
 
-export async function loadFleet(count, file = 'assets/iphone/iphone.glb') {
+/** flow를 주면 화면마다 그 빛의 한 조각이 흐릅니다 */
+export async function loadFleet(count, { file = 'assets/iphone/iphone.glb', flow = null } = {}) {
   const [gltf, bands, ports, flash] = await Promise.all([
     glb(file), ...['bands', 'ports', 'flash'].map((n) => picture(`assets/iphone/${n}.webp`)),
   ]);
-  return new Fleet(gltf.scene, { bands: layers(bands), ports: layers(ports), flash: layers(flash) }, count);
+  return new Fleet(gltf.scene, { bands: layers(bands), ports: layers(ports), flash: layers(flash) }, count, flow);
 }
 
 const E = new T.Euler(0, 0, 0, 'YXZ');
@@ -257,7 +266,7 @@ const S = new T.Vector3();
 const I = new T.Matrix4();
 
 class Fleet {
-  constructor(model, tex, count) {
+  constructor(model, tex, count, flow) {
     this.count = count;
     this.root = new T.Group();
     this.matrices = Array.from({ length: count }, () => new T.Matrix4());
@@ -305,7 +314,7 @@ class Fleet {
     key.position.copy(this.uSun.value);
     this.root.add(key, key.target);
     for (let i = 0; i < count; i++) {
-      const m = new T.Mesh(this.screenGeo, screenMaterial(1, 0.22));
+      const m = new T.Mesh(this.screenGeo, screenMaterial(1, 0.22, false, flow));
       m.matrixAutoUpdate = false;
       m.frustumCulled = false;
       m.matrix = m.matrixWorld = this.matrices[i];
@@ -349,6 +358,8 @@ class Fleet {
     u.uA.value = picture || blank;
     u.uHole.value = hole;
   }
+  /** 잠금 화면 위로 흐르는 빛의 정도 (0 – 1) */
+  lit(i, on) { this.screens[i].material.userData.u.uLit.value = on; }
   /** 화면 밝기 0 – 1 */
   glow(i, on) { this.screens[i].material.userData.u.uOn.value = on; }
   /** 무대 좌표(px)에 놓인 가장 앞쪽 휴대폰의 번호. 없으면 -1 */
