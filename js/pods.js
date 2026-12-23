@@ -11,6 +11,10 @@ import { T, glb, unpack, RAD, clamp } from './stage.js';
 export const BASE = 3.325;            // 케이스 바닥에서 가운데까지
 export const HEART = [1.55, -0.12, 0.3]; // 이어버드의 가운데 (케이스 안에 앉았을 때, 오른쪽)
 export const PANELS = 6;
+/** 애플의 원본에서 이어버드가 케이스 위에 떠 있는 자세 (왼쪽) */
+export const HOVER = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().set(0.746, -0.0638, -0.6628, 0, -0.2449, 0.8993, -0.3623, 0, 0.6192, 0.4327, 0.6553, 0, 0, 0, 0, 1));
+/** 왼쪽 이어버드의 자세를 거울에 비추면 오른쪽의 자세입니다 */
+export const mirror = (q) => new T.Quaternion(q.x, -q.y, -q.z, q.w);
 
 /** 스튜디오. 소프트박스는 보는 방향에 붙은 둥근 네모입니다: 어디에(방위각, 고도), 얼마나 크게(가로, 세로), 얼마나 번지게 */
 export class Rig {
@@ -282,9 +286,10 @@ export async function loadPods() {
     /** 자리가 정해진 뒤에: 드리우는 그늘을 옮깁니다. free는 이어버드가 케이스 밖으로 나온 만큼 */
     update(free = 1) {
       root.updateMatrixWorld(true);
+      const k1 = root.matrixWorld.getMaxScaleOnAxis();
       [left, right].forEach((b, s) => LUMPS.forEach(([x, y, z, r], k) => {
         P.set(s ? -x : x, y, z).applyMatrix4(b.matrixWorld);
-        balls[s * 3 + k].set(P.x, P.y, P.z, b.visible ? r : 0);
+        balls[s * 3 + k].set(P.x, P.y, P.z, b.visible ? r * k1 : 0);
         cast[s * 3 + k].set(P.x, P.y, P.z, b.visible ? r * free : 0);
       }));
     },

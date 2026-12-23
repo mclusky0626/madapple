@@ -7,7 +7,7 @@
    그 소리와 물결, 유리 고리와 글자의 흔들림이 모두 같은 때에서 나옵니다. 길이는 cm입니다.
    ===================================================================== */
 import { T, Stage, Spring, Watch, RAD, asset, clamp, lerp, smooth, smoother, span, reduced } from './stage.js';
-import { loadPods, BASE, HEART, PANELS } from './pods.js';
+import { loadPods, mirror, BASE, HEART, HOVER, PANELS } from './pods.js';
 import { Pins } from './pins.js';
 import { Rings } from './rings.js';
 import { Score } from './score.js';
@@ -68,8 +68,6 @@ function turns(list) {
   };
 }
 const spin = (yaw = 0, pitch = 0, roll = 0) => new T.Quaternion().setFromEuler(new T.Euler(pitch * RAD, yaw * RAD, roll * RAD, 'YXZ'));
-/** 왼쪽 이어버드의 자세를 거울에 비추면 오른쪽의 자세입니다 */
-const mirror = (q) => new T.Quaternion(q.x, -q.y, -q.z, q.w);
 
 /* ---------- 빛 ----------
    방마다의 조명. az는 정면이 0, follow면 카메라를 따라 돕니다 */
@@ -148,8 +146,6 @@ function shine({ air, sky, even, earth, panels }) {
 }
 
 /* ---------- 이어버드의 자리 ---------- */
-/* 애플의 원본에서 이어버드가 케이스 위에 떠 있는 자세 (왼쪽) */
-const HOVER = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().set(0.746, -0.0638, -0.6628, 0, -0.2449, 0.8993, -0.3623, 0, 0.6192, 0.4327, 0.6553, 0, 0, 0, 0, 1));
 const VENT = { at: [-0.982, 0.157, -0.787], az: -126, el: 12 };   // 바깥 그물
 const TIP = { at: [0.978, 0.386, -0.149], az: 75, el: 14 };       // 이어팁
 const C = [0, 15, 0];                                              // 가까이 볼 때 이어버드가 떠 있는 곳
