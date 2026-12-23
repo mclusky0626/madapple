@@ -207,8 +207,8 @@ function layout() {
   const lift = { ...home, az: 46, el: 48, w: n ? 13 : 32, h: 25, y: 2 };
   const land = { ...home, az: -14, el: 50, w: n ? 13 : 34, h: 26, y: 2.6 };
   // 솟은 말을 한눈에 내려다봅니다. 이어버드는 '이거' 옆의 빈자리에서 듣습니다
-  const talk1 = { ...home, az: 0, el: 56, w: n ? 42 : 76, h: 50, z: 2, cy: n ? 0.5 : 0.42 };
-  const talk2 = { ...talk1, el: 48, w: n ? 40 : 71, h: 47 };
+  const talk1 = { ...home, az: 0, el: 56, w: n ? 46 : 84, h: 54, x: n ? -0.9 : -0.6, z: 2, cy: n ? 0.5 : 0.42 };
+  const talk2 = { ...talk1, el: 48, w: n ? 43.5 : 80, h: 51 };
   /** 카메라 앞 q cm에 둡니다. u는 오른쪽, v는 위로 */
   const before = (o, q, u, v) => {
     const [a, e, k] = [o.az * RAD, o.el * RAD, Math.exp(o.d || see(o)) - q];
