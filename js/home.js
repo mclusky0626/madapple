@@ -243,5 +243,5 @@ stage.start(async (s) => {
   s.onframe = frame;
   document.documentElement.dataset.ready = '';
   window.__ready = true;
-}).catch((e) => { console.error(e); flat(show); });
+}).catch((e) => { console.error(e); flat(show, 'home', 1100, 770); });
 Object.assign(window, { __page: { stage, wheel, bloom, legs, at, pick, drip, get fleet() { return fleet; }, get set() { return set; }, get aurora() { return aurora; }, tick(n = 1) { for (let i = 0; i < n; i++) frame(1 / 60); stage.draw(); } } });

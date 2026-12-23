@@ -424,8 +424,8 @@ marks.forEach((m, i) => m.addEventListener('click', () => setStop(i, true)));
 
 /* ---------- 시작 ---------- */
 stage.onresize = () => { if (fleet) layout(); };
-addEventListener('resize', layout);
-document.fonts.ready.then(layout);
+addEventListener('resize', () => { if (fleet) layout(); });
+document.fonts.ready.then(() => { if (fleet) layout(); });
 stage.start(async (s) => {
   fleet = await loadFleet(N);
   await Promise.all(FINISH.map(async (f) => { lock[f] = await lockScreen(f); }));
@@ -442,5 +442,5 @@ stage.start(async (s) => {
   if (reduced()) flip.forEach((f) => f.jump(0)); else setTimeout(() => ripple(0, 80), 350);
   document.documentElement.dataset.ready = '';
   window.__ready = true;
-}).catch((e) => { console.error(e); flat(show); });
+}).catch((e) => { console.error(e); flat(show, 'iphone', 940, 960); });
 Object.assign(window, { __page: { stage, app, flip, turn, lift, wheel, iris, setStop, at, v, voices, get fleet() { return fleet; }, get scene() { return scene; } } });

@@ -65,7 +65,9 @@ button { font: inherit; }
 .foot p { max-width: 74ch; }
 .foot a { color: inherit; }
 
-.flat { position: fixed; z-index: 20; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); width: min(460px, 100vw - 40px); padding: 16px 22px; border-radius: 18px; background: var(--ink); color: #fff; font-size: 15px; line-height: 1.5; font-weight: 500; transform: translateX(-50%); }
+.flat { padding: calc(var(--nav) + 5vh) var(--gutter) 6vh; }
+.flat .lead { max-width: 520px; margin-top: 18px; text-wrap: balance; }
+.flat img { display: block; width: min(100%, 860px); height: auto; margin: 3vh auto 0; -webkit-mask: linear-gradient(#000 95%, transparent), linear-gradient(90deg, transparent, #000 8% 92%, transparent); -webkit-mask-composite: source-in; mask: linear-gradient(#000 95%, transparent), linear-gradient(90deg, transparent, #000 8% 92%, transparent); mask-composite: intersect; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }

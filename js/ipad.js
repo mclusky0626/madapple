@@ -531,5 +531,5 @@ stage.start(async (s) => {
   s.onframe = frame;
   document.documentElement.dataset.ready = '';
   window.__ready = true;
-}).catch((e) => { console.error(e); flat(show); });
+}).catch((e) => { console.error(e); flat(show, 'ipad', 940, 970); });
 Object.assign(window, { __page: { KEYS, stage, pad, music, numbers, spin, tip, near, pan, at, tr, voices, setAwake, hello, type, get set() { return set; }, get bars() { return bars; }, get scene() { return scene; }, get aurora() { return aurora; } } });

@@ -34,7 +34,7 @@ js/       3D 무대와 페이지 스크립트
 apps/     iPad 화면 속 앱 (홈 화면, 음악, Numbers)
 kit/      iPhone 화면 속 음악 앱과 유리 부품 (Liquid Glass Lab에서 가져옴)
 vendor/   three.js에서 쓰는 부분만 묶은 파일
-assets/   3D 모델, 배경화면, 음악
+assets/   3D 모델, 배경화면, 음악, 3D를 못 켤 때 보일 그림
 ```
 
 ## 출처
