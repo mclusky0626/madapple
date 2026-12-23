@@ -49,7 +49,7 @@ const MOVE = (n) => /* glsl */`
   out vec4 color;
   ${GRID(n)}
   uniform sampler2D uPast, uTown, uHistory, uWords, uCoverA, uCoverB;
-  uniform float uDt, uTime, uRise, uHush, uDin, uSong, uRelief, uCoverSize, uTurn;
+  uniform float uDt, uTime, uRise, uHush, uDin, uSong, uRelief, uCoverSize, uTurn, uMould;
   uniform vec3 uHeart;
   uniform vec4 uRipple[${WAVES}];
   uniform vec4 uHorn[${HORNS}];
@@ -108,6 +108,14 @@ const MOVE = (n) => /* glsl */`
       float say = who < ${SAY} ? uSay[who] : 0.;
       want += w.r * say;
       if (w.r > .02) { k = 210.; d = 21.; }
+    }
+
+    // 케이스를 빚습니다: 바닥이 케이스만 한 덩어리로 솟습니다
+    float deep = 1.09 - length(vec2(max(abs(p.x) - 2.01, 0.), p.y));
+    if (deep > -.36) {
+      float u = max(.95 - max(deep, .3), 0.);
+      want += uMould * (4.95 - .95 + sqrt(.9025 - u * u));
+      k = 120.; d = 16.5;
     }
 
     vec2 x = s.rg;
@@ -239,7 +247,8 @@ const NIGHT = /* glsl */`
 const MOOD = /* glsl */`
   uniform vec4 uMood;
   vec3 encode(vec3 c) { return mix(c * 12.92, 1.055 * pow(max(c, vec3(0.)), vec3(1. / 2.4)) - .055, step(.0031308, c)); }
-  vec3 air(float e) { return uPaper * uLamp + uMood.rgb * uMood.w * (exp(-max(e, 0.) * 26.) + .12 * exp(-max(e, 0.) * 3.)); }`;
+  vec3 air(float e) { return uPaper * uLamp + uMood.rgb * uMood.w * (exp(-max(e, 0.) * 26.) + .12 * exp(-max(e, 0.) * 3.)); }
+  float veil() { return smoothstep(0., .45, uMood.w); }`;
 
 export const SKY = /* glsl */`
   uniform vec3 uDusk, uDeep;
@@ -491,7 +500,7 @@ const pinFragment = (n) => /* glsl */`
     float white = uNight > 0. ? milk(through(cameraPosition, -V, far)) : 0.;
     if (a < 1. && uNight > 0.) { c = mix(film(night(-V, 0.)), c, a); a = 1.; }
     else if (a < 1. && uSpot.w > 0.) { c = mix(uPaperInk * spotted(), c, a); a = 1.; }
-    else if (a < 1. && uMood.w > 0.) { c = mix(encode(air(-V.y)), c, a); a = 1.; }
+    else if (a < 1. && uMood.w > 0.) { c = mix(encode(air(-V.y)), c, a); a = mix(a, 1., veil()); }
     c = mix(c, uPaperInk, white);
     c += (rnd(gl_FragCoord.xy * .013 + .7) - .5) / 255.;
     color = vec4(c, 1.) * a;
@@ -513,7 +522,7 @@ const skyFragment = /* glsl */`
     vec3 d = normalize(vD);
     vec3 c = uNight > 0. ? mix(film(night(d, 0.)), uPaperInk, milk(through(cameraPosition, d, 1e4))) : uMood.w > 0. ? encode(air(d.y)) : uPaperInk * spotted();
     c += (grain(gl_FragCoord.xy * .013 + .7) - .5) / 255.;
-    color = vec4(c, 1.);
+    color = vec4(c, 1.) * (uNight > 0. || uSpot.w > 0. ? 1. : veil());
   }`;
 
 const PATCH = (n) => /* glsl */`
@@ -589,7 +598,7 @@ export class Pins {
     const zero = () => new T.Vector4(0, 0, 0, 0);
     const u = this.u = {
       uPitch: { value: pitch }, uTown: { value: plan }, uState: { value: null }, uLit: { value: this.lite.texture }, uPast: { value: null },
-      uDt: { value: 0.016 }, uTime: { value: 0 }, uRise: { value: 0 }, uHush: { value: 0 }, uDin: { value: 0 }, uSong: { value: 0 }, uRelief: { value: 0 },
+      uDt: { value: 0.016 }, uTime: { value: 0 }, uRise: { value: 0 }, uHush: { value: 0 }, uDin: { value: 0 }, uSong: { value: 0 }, uRelief: { value: 0 }, uMould: { value: 0 },
       uHeart: { value: new T.Vector3(0, 8, 0) }, uRipple: { value: list(WAVES, zero) }, uHorn: { value: list(HORNS, zero) }, uHue: { value: list(HORNS, () => new T.Vector3(1, 0.5, 0.2)) },
       uSay: { value: list(SAY, () => 0) }, uWords: { value: blank(0, 0, 0) }, uWordBox: { value: new T.Vector4(0, 0, 1, 1) }, uInk: { value: zero() }, uHistory: { value: this.history },
       uCoverA: { value: blank(245, 245, 247, true) }, uCoverB: { value: blank(245, 245, 247, true) }, uCoverSize: { value: 48 }, uTurn: { value: 0 }, uVivid: { value: new T.Vector2(0, 0) }, uTint: { value: 0 }, uGlowUp: { value: 0.3 },

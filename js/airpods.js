@@ -1,7 +1,7 @@
 /* =====================================================================
    AirPods 페이지. 소리가 눈에 보이는 바닥 위에서 케이스 하나가 열리고 닫힙니다.
 
-     닫힌 케이스 → 탁, 열리고 → 불이 꺼진 방에서 가까이, 더 가까이 → 그물 너머 밤의 도시 → 고요 → 노래 → …
+     닫힌 케이스 → 탁, 열리고 → 불이 꺼진 방에서 가까이, 더 가까이 → 그물 너머 밤의 도시 → 고요 → 노래 → 목소리 → 닫힘
 
    스크롤은 카메라와 빛을 정하고, 순간은 시간이 정합니다. 뚜껑은 문턱을 넘는 순간 제 힘으로 튀고,
    그 소리와 물결, 유리 고리와 글자의 흔들림이 모두 같은 때에서 나옵니다. 길이는 cm입니다.
@@ -176,9 +176,11 @@ function layout() {
   at.songs = SONGS.map((_, i) => at.song + (0.32 + i * 1.04) * H);   // 노래가 하나씩 떨어지는 자리
   at.hold = at.songs[3] + 1.16 * H;   // 누가 부르면 노래가 비켜서고
   at.back = at.hold + 1.5 * H;        // 말이 끝나면 듣던 자리에서 돌아옵니다
+  at.cast = at.back + 0.92 * H;       // 바닥이 빚은 덩어리가 무너지며 케이스가 드러나고
+  at.again = at.back + 1.1 * H;       // 뚜껑이 다시 열리고
+  at.shut = at.back + 1.95 * H;       // '탁'
   for (const t of steps) t.style.opacity = '';
   at.open = 0.5 * H;
-  at.shut = 1e7;
   at.corner = Math.hypot(stage.w, stage.h) / 2 / stage.h; // 가운데에서 구석까지 (화면 높이를 1로)
   narrow = stage.w <= 760 || stage.w / stage.h < 0.8;
   const n = narrow;
@@ -194,6 +196,7 @@ function layout() {
   const P = TIP.at;
   // 노래마다의 자리. 표지를 비스듬히 내려다보고, 물결에 스칠 만큼 낮게 날고, 곧장 위에서 천천히 돌고, 마주 앉습니다
   const [S0, S1, S2, S3] = at.songs;
+  const B = at.back;
   const home = { x: 0, y: 0, z: 0, fov: 46, cx: 0.5, cy: 0.5 };
   const high = { ...home, az: -14, el: 46, w: n ? 38 : 62, h: 44 };
   const high2 = { ...high, az: -4, el: 51, w: n ? 36 : 57, h: 41 };
@@ -247,7 +250,14 @@ function layout() {
     [K - 0.1 * H, { az: 0, el: n ? 7 : 3, w: n ? 7.4 : 17, h: 12, y: EARS - 0.35 }],
     [K + 0.15 * H, {}],
     [K + 1.1 * H, { el: 13, w: n ? 7.2 : 16, h: 11.4, y: 4.4 }],
-    [S0 + 0.04 * H, {}], [S0 + 0.3 * H, rise], [S0 + 0.62 * H, high], [S1 - 0.18 * H, high2], [S1 + 0.03 * H, dive], [S1 + 0.26 * H, low], [S2 - 0.2 * H, low2], [S2 + 0.02 * H, lift], [S2 + 0.26 * H, over], [S3 - 0.18 * H, over2], [S3 + 0.08 * H, land], [S3 + 0.4 * H, face], [S3 + 0.66 * H, { az: -5, el: 27 }], [at.hold - 0.06 * H, talk1], [at.back + 0.03 * H, talk2], [at.back + 0.62 * H, face],
+    [S0 + 0.04 * H, {}], [S0 + 0.3 * H, rise], [S0 + 0.62 * H, high], [S1 - 0.18 * H, high2], [S1 + 0.03 * H, dive], [S1 + 0.26 * H, low], [S2 - 0.2 * H, low2], [S2 + 0.02 * H, lift], [S2 + 0.26 * H, over], [S3 - 0.18 * H, over2], [S3 + 0.08 * H, land], [S3 + 0.4 * H, face], [S3 + 0.66 * H, { az: -5, el: 27 }], [at.hold - 0.06 * H, talk1], [B + 0.03 * H, talk2],
+    // 바닥 한가운데로 내려와 케이스가 솟는 것을 보고, 닫힌 뒤에는 첫 장면의 자리로 돌아갑니다
+    [B + 0.62 * H, { ...home, az: -30, el: 27, w: n ? 10 : 21, h: 16, y: 3.4, fov: 34 }],
+    [B + 0.95 * H, { az: -20, el: 17, w: n ? 9.4 : 17, h: 13.6, y: 4.5, fov: 28 }],
+    [B + 1.4 * H, { az: -6, el: 12, w: n ? 9 : 15, h: 12, y: 4.4, fov: 24 }],
+    [at.shut - 0.06 * H, { az: 12, el: 9, w: n ? 8.4 : 13.4, h: 9.8, y: 2.7, fov: 22, cy: 0.6 }],
+    [at.shut + 0.3 * H, { az: 16, w: n ? 8.6 : 14, h: 10.2, y: 2.5, cy: n ? 0.6 : 0.65 }],
+    [at.end, { az: 30, el: 7 }],
   ]), FIRST);
 
   if (n !== talk.narrow) board(n);
@@ -265,7 +275,9 @@ function layout() {
     [S1 + 0.03 * H, before(dive, 9.4, ...(n ? [-0.4, 1.2] : [-0.6, 0.4]))], ...ride(S1 + 0.26 * H, S2 - 0.2 * H, n ? [7.4, 0.4, 0.16] : [5.9, 1.42, 0.16], n ? [7, 0.3, 0.1] : [5.5, 1.45, 0.1]),
     [S2 + 0.02 * H, before(lift, 11, ...(n ? [-1, 0.6] : [-1.6, 0.2]))], ...ride(S2 + 0.26 * H, S3 - 0.18 * H, [n ? 20 : 16, ...around(n ? 2 : 3.7, 180 - 18)], [n ? 20 : 16, ...around(n ? 2 : 3.7, 180 + 26)]),
     [S3 + 0.08 * H, before(land, n ? 20 : 15, n ? -2 : -3.8, 0)], [S3 + 0.4 * H, sit(-1)],
-    ...ride(S3 + 0.66 * H, at.hold - 0.06 * H, seen(eyeAt(S3 + 0.66 * H), sit(-1)), hear(-1)), ...ride(at.hold, at.back, hear(-1), hear(-1)), ...ride(at.back + 0.03 * H, at.back + 0.62 * H, hear(-1), seen(eyeAt(at.back + 0.62 * H), sit(-1))),
+    ...ride(S3 + 0.66 * H, at.hold - 0.06 * H, seen(eyeAt(S3 + 0.66 * H), sit(-1)), hear(-1)), ...ride(at.hold, at.back, hear(-1), hear(-1)),
+    ...ride(B + 0.03 * H, B + 0.62 * H, hear(-1), seen(eyeAt(B + 0.62 * H), { x: -1.9, y: 8.4, z: 0.89 })),
+    [B + 1.02 * H, { x: -1.667, y: 8.4, z: 0.89 }], [B + 1.24 * H, { y: 7.2 }], [B + 1.5 * H, { ...seat, y: seat.y + 2.1 }], [B + 1.74 * H, seat],
   ], seat);
   rightAt = path([
     [up + 0.07 * H, { ...seat, x: HEART[0] }], [up + 0.37 * H, { y: seat.y + 2.1 }], [up + 0.79 * H, { x: 1.667, y: 6.75, z: 0.89 }], [off - 0.35 * H, { y: 7.4 }],
@@ -275,20 +287,22 @@ function layout() {
     [S1 + 0.03 * H, before(dive, 13, ...(n ? [0.6, -1.4] : [1.4, -0.4]))], ...ride(S1 + 0.26 * H, S2 - 0.2 * H, [13.5, n ? -1.9 : -4.4, 1.1], [12.6, n ? -1.8 : -4.6, 1.2]),
     [S2 + 0.02 * H, before(lift, 14, ...(n ? [1, -0.8] : [0.8, -0.8]))], ...ride(S2 + 0.26 * H, S3 - 0.18 * H, [n ? 20 : 16, ...around(n ? 2 : 3.7, -18)], [n ? 20 : 16, ...around(n ? 2 : 3.7, 26)]),
     [S3 + 0.08 * H, before(land, n ? 20 : 15, n ? 2 : 3.8, 0)], [S3 + 0.4 * H, sit(1)],
-    ...ride(S3 + 0.66 * H, at.hold - 0.06 * H, seen(eyeAt(S3 + 0.66 * H), sit(1)), hear(1)), ...ride(at.hold, at.back, hear(1), hear(1)), ...ride(at.back + 0.03 * H, at.back + 0.62 * H, hear(1), seen(eyeAt(at.back + 0.62 * H), sit(1))),
+    ...ride(S3 + 0.66 * H, at.hold - 0.06 * H, seen(eyeAt(S3 + 0.66 * H), sit(1)), hear(1)), ...ride(at.hold, at.back, hear(1), hear(1)),
+    ...ride(B + 0.03 * H, B + 0.62 * H, hear(1), seen(eyeAt(B + 0.62 * H), { x: 1.9, y: 8.4, z: 0.89 })),
+    [B + 1.02 * H, { x: 1.667, y: 8.4, z: 0.89 }], [B + 1.31 * H, { y: 7.2 }], [B + 1.57 * H, { ...seat, x: HEART[0], y: seat.y + 2.1 }], [B + 1.81 * H, { ...seat, x: HEART[0] }],
   ], { ...seat, x: HEART[0] });
   const I = spin();
   leftTurn = turns([[up + 0.24 * H, I], [up + 0.75 * H, HOVER], [off - 0.3 * H, HOVER], [N - 0.05 * H, I],
     [S0 + 0.04 * H, I], [S0 + 0.62 * H, facing(high, HOVER)], [S1 - 0.18 * H, facing(high2, spin(-14, 4, 4).multiply(HOVER))], [S1 + 0.26 * H, facing(low, spin(-74, -6, 4))], [S2 - 0.2 * H, facing(low2, spin(-104, -8, 2))],
-    [S2 + 0.26 * H, facing(over, spin(0, 0, -18))], [S3 - 0.18 * H, facing(over2, spin(0, 0, 26))], [S3 + 0.4 * H, I], [S3 + 0.66 * H, I], [at.hold - 0.06 * H, facing(talk1, I)], [at.back + 0.03 * H, facing(talk2, I)], [at.back + 0.62 * H, I]]);
+    [S2 + 0.26 * H, facing(over, spin(0, 0, -18))], [S3 - 0.18 * H, facing(over2, spin(0, 0, 26))], [S3 + 0.4 * H, I], [S3 + 0.66 * H, I], [at.hold - 0.06 * H, facing(talk1, I)], [B + 0.03 * H, facing(talk2, I)], [B + 0.7 * H, HOVER], [B + 1.2 * H, HOVER], [B + 1.48 * H, I]]);
   rightTurn = turns([[up + 0.31 * H, I], [up + 0.82 * H, mirror(HOVER)], [off - 0.3 * H, mirror(HOVER)], [N - 0.05 * H, spin(-120, 0, 0).multiply(spin(0, 0, 180))], [cutTo, spin(-120, 0, 0).multiply(spin(0, 0, 180))], [cutTo + 0.5, I],
     [S0 + 0.04 * H, I], [S0 + 0.62 * H, facing(high, mirror(HOVER))], [S1 - 0.18 * H, facing(high2, spin(16, 4, -4).multiply(mirror(HOVER)))], [S1 + 0.26 * H, facing(low, spin(-24, 0, -8))], [S2 - 0.2 * H, facing(low2, spin(-50, 0, -4))],
-    [S2 + 0.26 * H, facing(over, spin(0, 0, -18))], [S3 - 0.18 * H, facing(over2, spin(0, 0, 26))], [S3 + 0.4 * H, I], [S3 + 0.66 * H, I], [at.hold - 0.06 * H, facing(talk1, I)], [at.back + 0.03 * H, facing(talk2, I)], [at.back + 0.62 * H, I]]);
+    [S2 + 0.26 * H, facing(over, spin(0, 0, -18))], [S3 - 0.18 * H, facing(over2, spin(0, 0, 26))], [S3 + 0.4 * H, I], [S3 + 0.66 * H, I], [at.hold - 0.06 * H, facing(talk1, I)], [B + 0.03 * H, facing(talk2, I)], [B + 0.7 * H, mirror(HOVER)], [B + 1.27 * H, mirror(HOVER)], [B + 1.55 * H, I]]);
 
   // 방의 불: 이어버드 뒤의 둥근 빛이 줄어들며 꺼집니다 (화면 높이를 1로 본 반지름)
   spotAt = (s) => (s < N - 0.56 * H ? 0 : at.corner * 2.76 * (1 - smooth(span(s, N - 0.56 * H, N - 0.05 * H))) ** 1.25);
   lampAt = curve([[N - 0.06 * H, 1], [N - 0.05 * H, 0], [cutTo, 0], [cutTo + 0.5, 1]]);
-  lights = [[0, 'day'], [N - 0.62 * H, 'day'], [N - 0.12 * H, 'rim'], [N + 0.14 * H, 'rim'], [N + 0.75 * H, 'near'], [T0 - 0.42 * H, 'near'], [T0 - 0.08 * H, 'off'], [T0 + 0.9 * H, 'off'], [T0 + 1.5 * H, 'night'], [K, 'night'], [K + 1, 'still'], [1e7, 'still']];
+  lights = [[0, 'day'], [N - 0.62 * H, 'day'], [N - 0.12 * H, 'rim'], [N + 0.14 * H, 'rim'], [N + 0.75 * H, 'near'], [T0 - 0.42 * H, 'near'], [T0 - 0.08 * H, 'off'], [T0 + 0.9 * H, 'off'], [T0 + 1.5 * H, 'night'], [K, 'night'], [K + 1, 'still'], [B, 'still'], [at.cast, 'day'], [1e7, 'day']];
   city = path([
     [cutTo, { night: 0 }], [cutTo + 0.5, { night: 1 }], [T0 + 0.05 * H, { rise: 0 }], [T0 + 0.5 * H, { glint: 1 }], [T0 + 0.95 * H, { rise: 1 }],
   ], { night: 0, rise: 0, glint: 0 });
@@ -308,6 +322,7 @@ const rock = new Spring(0, 420, 15);    // 케이스가 뒤로, 앞으로 기우
 const kick = new Spring(0, 260, 17);    // 카메라가 받는 충격
 let glint = 9;                          // 뚜껑이 움직일 때 표면을 훑고 가는 빛
 let led = 0;
+const cast = { mould: 0, bare: 1 };       // 바닥이 빚는 덩어리와, 케이스가 드러난 정도
 let clock = 0;
 let todo = [];
 const later = (sec, fn) => { if (sec <= 0) fn(); else todo.push([clock + sec, fn]); };
@@ -364,6 +379,14 @@ function nudge(power) {
 const loudness = new Float32Array(4);
 const HUES = [[1, 0.5, 0.16], [1, 0.72, 0.4], [1, 0.34, 0.12]];
 let siren = null;
+const HOME = 6;               // 닫힌 뒤 도시가 이어지는 자리
+let heard = 0;
+/** 돌아온 도시에서 경적이 울릴 때마다 흰 바닥 저쪽에서 잔물결이 옵니다 */
+function echo() {
+  const { t } = score.city;
+  for (const e of score.note.city.events) if (e.n === 'horn' && e.t > heard && e.t <= t) pins.knock(e.at[0], e.at[1], 0.2);
+  heard = t;
+}
 function streets(level) {
   const { events } = score.note.city;
   const { uHorn, uHue, uDin } = pins.u;
@@ -401,7 +424,7 @@ const SONGS = ['suzume', 'nightdancer', 'idol', 'lemon'];
 const ENTER = [2.56, 4.47, 1.27, 1.58];     // 미리듣기에서 가장 세게 들어오는 박자
 const VIVID = [0, 0, 0, 1];                 // 옅은 표지는 짙은 곳만 빛나게 합니다
 const names = $$('.tune');
-const tune = { k: -1, view: -1, last: -1, t: 9, dim: 0, low: 0, mean: 0, since: 0 };
+const tune = { k: -1, view: -1, last: -1, title: -1, t: 9, dim: 0, low: 0, mean: 0, since: 0 };
 const covers = [];
 let blankPage;
 let asked = false;
@@ -442,7 +465,7 @@ function prepare() {
 }
 /** 바닥의 그림을 바꿉니다. 가운데서부터 물결을 타고 번집니다. view가 -1이면 흰 종이 */
 function cover(view, title, leap) {
-  Object.assign(tune, { last: leap ? view : tune.view, view, t: leap ? 9 : 0, mean: 0 });
+  Object.assign(tune, { last: leap ? view : tune.view, view, title, t: leap ? 9 : 0, mean: 0 });
   names.forEach((n, i) => { n.classList.toggle('is-on', i === title); n.classList.toggle('is-past', i < title); });
   show.classList.toggle('is-singing', view >= 0);
   if (!leap) pins.knock(0, 0, view < 0 ? 0.3 : 0.95);
@@ -488,13 +511,14 @@ function listen(dt, calm) {
   }
   history.needsUpdate = true;
   tune.low += (trail[0] - tune.low) * (1 - Math.exp(-dt * (trail[0] > tune.low ? 16 : 3.4)));
-  u.uSong.value = calm ? 0.0001 : Math.max(tune.dim, talk.on ? 0.05 : 0.0001);
-  u.uRelief.value = 0.75 * tune.dim;
+  const flat = smooth(span(at.s, at.back + 0.12 * at.H, at.back + 0.5 * at.H));        // 케이스가 설 자리에서는 그림이 평평해집니다
+  u.uSong.value = calm ? 0.0001 : Math.max(tune.dim * (1 - 0.55 * flat), talk.on ? 0.05 : 0.0001);
+  u.uRelief.value = 0.75 * tune.dim * (1 - flat);
   // 박자가 크게 들어올 때마다 노즐에서 유리 고리가 흘러나옵니다
   tune.since += dt;
   const hit = trail[0] > tune.mean * 1.18 + 0.1 && trail[0] > trail[4 * 6];
   tune.mean += (trail[0] - tune.mean) * (1 - Math.exp(-dt * 2.6));
-  if (calm || !hit || tune.since < 0.44 || tune.dim < 0.3 || tune.t < 0.5) return;
+  if (calm || !hit || tune.since < 0.44 || tune.dim < 0.3 || tune.t < 0.5 || flat > 0.9) return;
   tune.since = 0;
   for (const [b, side] of [[pods.left, 1], [pods.right, -1]]) {
     V3.set(TIP.at[0] * side, TIP.at[1], TIP.at[2]).applyQuaternion(b.quaternion).add(b.position);
@@ -507,6 +531,7 @@ function listen(dt, calm) {
 const scroll = new Spring(scrollY, 260, 32);
 const watch = new Watch();
 const V3 = new T.Vector3();
+const sat = {};                // 케이스에 앉아 있는지
 const PAPER = new T.Color('#f5f5f7');
 const byte = (v) => Math.round(255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055));
 let stir = 1;                  // 바닥이 아직 움직이는 시간
@@ -528,14 +553,16 @@ function frame(dt) {
 
   // 뚜껑
   const slack = 0.07 * H;
-  const want = s > O - (flip.open ? slack : 0) && s < at.shut - (flip.open ? 0 : slack);
-  const thumb = flip.open ? 0 : 8 * smooth(span(s, O - 0.26 * H, O)) * (s < at.shut - H ? 1 : 0);   // 문턱까지는 손가락이 밀어 올립니다
+  const [early, late] = flip.open ? [slack, 0] : [0, slack];
+  const want = (s > O - early && s < at.near - late) || (s > at.again - early && s < at.shut - late);
+  const thumb = flip.open || s > at.shut - 0.4 * H ? 0 : 8 * smooth(s < at.near ? span(s, O - 0.26 * H, O) : span(s, at.again - 0.1 * H, at.again));   // 문턱까지는 손가락이 밀어 올립니다
+  const inside = s > at.near - 0.5 * H && s < at.cast;       // 케이스가 보이지 않는 동안에는 소리 없이 여닫습니다
   flip.t += dt;
   let deg = Math.max(lidNow(), thumb);
-  if (want !== flip.open) { snap(want, deg, leap); deg = lidNow(); }
+  if (want !== flip.open) { snap(want, deg, leap || inside); deg = lidNow(); }
   if (!calm) { rock.step(dt); kick.step(dt); } else { rock.jump(0); kick.jump(0); }
   glint += dt;
-  led += ((flip.open ? 1 : 0) - led) * (calm ? 1 : Math.min(1, dt * (flip.open ? 7 : 2.2)));
+  led += ((flip.open || flip.t < 2.4 ? 1 : 0) - led) * (calm ? 1 : Math.min(1, dt * (flip.open ? 7 : 2.2)));
 
   // 카메라
   const eye = eyeAt(s);
@@ -554,7 +581,13 @@ function frame(dt) {
   // 케이스
   const { box, left, right, shared, rig } = pods;
   pods.open(deg);
-  box.visible = s < at.near;
+  // 두 번째에는 바닥이 먼저 케이스만 한 덩어리로 솟고, 그 덩어리가 무너지면 케이스가 서 있습니다
+  const mould = s > at.cast || s < at.back ? 0 : smooth(span(s, at.back + 0.42 * H, at.back + 0.76 * H));
+  if (mould !== cast.mould) { if (!mould && cast.mould > 0.9 && !leap && s > at.cast) { pins.knock(0, 0, 0.5); glint = 0; } stir = Math.max(stir, 0.8); cast.mould = mould; }
+  pins.u.uMould.value = mould;
+  box.visible = s < at.near || s > at.back + 0.8 * H;
+  const bare = s < at.near || s > at.cast ? 1 : 0;
+  cast.bare = leap ? bare : lerp(bare, cast.bare, Math.exp(-dt * 9));
   box.rotation.x = rock.v * RAD;
   box.position.set(0, BASE + Math.abs(Math.sin(rock.v * RAD)) * 0.7, Math.sin(rock.v * RAD) * BASE);
   box.updateMatrixWorld(true);
@@ -567,6 +600,8 @@ function frame(dt) {
     pods.seat(side, V3);
     b.position.set(p.x + (V3.x - HEART[0] * side), p.y + (V3.y - HEART[1] - BASE), p.z + (V3.z - HEART[2]));
     turn(s, b.quaternion).premultiply(Q.copy(box.quaternion));
+    const seated = p.y - HEART[1] - BASE < 0.04;
+    if (seated !== sat[side]) { if (!leap && flip.open && sat[side] !== undefined) score.snap(seated ? 'back' : 'out', 0, 0.7, side > 0 ? 1.06 : 1); sat[side] = seated; }
   }
 
   // 도시와 고요
@@ -576,11 +611,13 @@ function frame(dt) {
   const c = city(s);
   const night = c.night > 0.5 && quiet.t < HUSHED;
   const near1 = at.city - 0.6 * H;
-  const here = s > near1 && s < at.quiet + 1.2 * H;
-  if (here !== score.city.live) { if (here) score.city.play(s > at.quiet ? 11 : 0.1); else score.city.stop(0.4); }
+  const after = !flip.open && s > at.shut - slack ? flip.t - flip.time : -1;           // 뚜껑이 닫힌 뒤 흐른 시간
+  const here = (s > near1 && s < at.quiet + 1.2 * H) || after > 0.3;
+  if (here !== score.city.live) { if (here) score.city.play(after > 0 ? HOME : s > at.quiet ? 11 : 0.1); else score.city.stop(0.4); }
+  show.classList.toggle('is-shut', after > 0);
   const din = here ? smooth(span(s, near1, at.city + 0.9 * H)) * (1 - smooth(span(quiet.t, 0.1, 0.62))) : 0;
   const open = Math.min(span(s, at.city - 0.4 * H, at.city + 0.5 * H), 1 - span(quiet.t, 0.02, 0.5));   // 그물 너머에서는 먹먹하고, 고요가 지나가면 높은 소리부터 사라집니다
-  score.city.set(din, 320 * 62.5 ** open);
+  if (after > 0) { score.city.set(0.5 * smooth(span(after, 0.4, 2.8)), 320 * 62.5 ** (0.2 + 0.55 * smooth(span(after, 0.4, 3.6)))); if (!calm) echo(); } else score.city.set(din, 320 * 62.5 ** open);
   Object.assign(pins.u.uNight, { value: night ? 1 : 0 });
   pins.u.uRise.value = night ? c.rise : 0;
   pins.u.uGlint.value = c.glint;
@@ -594,17 +631,20 @@ function frame(dt) {
   if (asked && score.on && !fetched) { fetched = true; SONGS.reduce((p, k) => p.then(() => score.fetchSong(k)), Promise.resolve()); }
   let k = -1;
   while (asked && k < SONGS.length - 1 && s > at.songs[k + 1] - (tune.k > k ? 0.04 * H : 0)) k++;
+  const over = after > 0;
+  if (over) k = -1;
   const calling = k === 3 && s > at.hold - (talk.on ? 0.04 * H : 0) && s < at.back + (talk.on ? 0.02 * H : -0.02 * H);
   const [other, called] = [k !== tune.k, calling !== talk.on];
-  if (other) { tune.k = k; score.choose(k < 0 ? null : SONGS[k], 0.35, ENTER[k]); if (!leap) kick.s -= 3; }
+  if (other) { tune.k = k; score.choose(k < 0 ? null : SONGS[k], over ? 0.02 : 0.35, ENTER[k]); if (!leap) kick.s -= 3; }
   if (called) speak(calling, leap);
-  if (other || called) { cover(calling ? -1 : k, calling ? 5 : k + 1, leap); stir = Math.max(stir, 1.4); }
+  const title = over ? names.length : calling ? 5 : k + 1;
+  if (other || called || title !== tune.title) { cover(calling ? -1 : k, title, leap || !(other || called)); stir = Math.max(stir, 1.4); }
   talk.t += dt;
   rise(dt, calm);
   tune.t += dt;
   const { view } = tune;
   const dimmed = view < 0 ? 0 : 1;
-  tune.dim = leap ? dimmed : lerp(dimmed, tune.dim, Math.exp(-dt * (talk.on ? 5.5 : 3.4)));
+  tune.dim = leap ? dimmed : lerp(dimmed, tune.dim, Math.exp(-dt * (talk.on || over ? 5.5 : 3.4)));
   if (Math.abs(tune.dim - dimmed) < 0.002) tune.dim = dimmed;
   const turning = tune.t < 1.25;
   if (tune.dim > 0 || turning || talk.on) listen(dt, calm); else pins.u.uSong.value = 0;
@@ -645,9 +685,9 @@ function frame(dt) {
   if (narrow) for (const n of steps) { const y = n.offsetTop + n.parentNode.offsetTop - s; n.style.opacity = smooth(span(y / H, -0.36, -0.2)).toFixed(3); }
 
   // 바닥
-  const moved = watch.moved([v.x, v.y, v.z, v.tx, v.ty, v.tz, v.sx, v.sy, v.fov, deg, rock.v, led, lamp, wide, quiet.t, c.rise, c.glint, tune.dim, pins.u.uTurn.value]);
+  const moved = watch.moved([v.x, v.y, v.z, v.tx, v.ty, v.tz, v.sx, v.sy, v.fov, deg, rock.v, led, lamp, wide, quiet.t, c.rise, c.glint, tune.dim, pins.u.uTurn.value, mould, cast.bare]);
   pods.update(free);
-  pins.u.uCase.value.set(0, 0, 0, box.visible ? 1 : 0);
+  pins.u.uCase.value.set(0, 0, 0, box.visible ? cast.bare : 0);
   pins.mesh.visible = lamp > 0;
   const flying = rings.step(dt);
   const waves = pins.u.uRipple.value.some((r) => r.w > 0);

@@ -41,7 +41,7 @@
 
 /* ---------- 노래 ----------
    제목은 노래가 바뀌는 순간 한 글자씩 넘어갑니다. 앞의 제목은 위로, 다음 제목은 아래에서 */
-.s-song { height: 785vh; }
+.s-song { height: 915vh; }
 .tunes { position: relative; width: min(78vw, 900px); height: 150px; }
 .tunes::before { content: ""; position: absolute; z-index: -1; left: calc(var(--gutter) * -1); bottom: calc(max(6.5vh, 34px) * -1); width: min(90vw, 900px); height: 420px; background: radial-gradient(ellipse at 0 100%, rgb(0 0 0 / .72), rgb(0 0 0 / .34) 45%, transparent 72%); opacity: 0; transition: opacity .6s; }
 .is-singing .tunes::before { opacity: 1; }
@@ -56,6 +56,15 @@
 .tune.is-past .ch { transform: translateY(-116%); }
 .tune.is-on .ch { transform: none; }
 
+/* ---------- 닫힘 ----------
+   앞 장면의 마지막 화면과 겹쳐 둡니다. 어두운 방의 벽에 이미 적혀 있던 말이 불이 돌아오며 보입니다 */
+.s-shut { margin-top: -120vh; height: 250vh; pointer-events: none; }
+.shut__words { padding: 15vh var(--gutter) 0; text-align: center; font-size: clamp(96px, min(20.5vw, 40vh), 420px); line-height: 1; letter-spacing: -.06em; white-space: nowrap; }
+.shut__words br { display: none; }
+.shut__words .ch { display: inline-block; will-change: transform; }
+.shut__text { width: 300px; visibility: hidden; opacity: 0; transition: opacity .3s, visibility 0s .3s; }
+.is-shut .shut__text { visibility: visible; opacity: 1; transition: opacity .6s .9s, visibility 0s; }
+
 /* 소리: 꺼져 있으면 막대에 줄이 그어지고, 켜면 들리는 만큼 섭니다 */
 .nav__sound i { position: relative; }
 .nav__sound[aria-pressed="false"] b { opacity: .5; }
@@ -68,7 +77,9 @@
   .tune .headline { font-size: clamp(26px, 7.7vw, 60px); }
   .tunes { width: calc(100vw - 2 * var(--gutter)); }
   .hero__words { padding-top: calc(var(--nav) + 7vh); font-size: clamp(54px, min(19.4vw, 15vh), 190px); line-height: 1.02; }
-  .hero__words br { display: inline; }
+  .hero__words br, .shut__words br { display: inline; }
+  .shut__words { padding-top: calc(var(--nav) + 3.5vh); font-size: clamp(90px, min(37vw, 20vh), 300px); line-height: 1.1; }
+  .shut__text { width: 100%; }
 }
-@media (prefers-reduced-motion: reduce) { .tune, .tune .ch, .hush { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .tune, .tune .ch, .tune .tune__text, .hush, .shut__text { transition: none !important; } }
 @media (max-width: 440px) { .nav { gap: 14px; } .nav nav { gap: 13px; font-size: 14px; } }
