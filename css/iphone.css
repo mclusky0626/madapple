@@ -36,19 +36,27 @@
 .stage.is-moving .gk:not(.lg-mirror-on, .lg-mirror *) { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 .stage.is-moving .gk:not(.lg-mirror-on, .lg-mirror *)::before { background: color-mix(in srgb, var(--g-face) 93%, transparent); transition: none; }
 
-/* ---------- 색 벽 네 장 ----------
-   글자는 화면에 붙어 있고 벽이 그 앞을 지나갑니다. 벽의 이음매가 글자와 휴대폰의 색을 한 줄로 훑습니다 */
-.wall { position: relative; height: 150vh; background: var(--wall); color: var(--note); clip-path: inset(0); }
-.wall:last-of-type { height: 130vh; }
-.wall__name { position: fixed; left: 0; right: 0; top: 50vh; text-align: center; font-size: min(var(--size), 66vh); line-height: 1; font-weight: 800; letter-spacing: -.075em; white-space: nowrap; color: var(--name); transform: translateY(-54%); }
-.wall__note { position: fixed; left: var(--gutter); bottom: 5.6vh; width: min(330px, 30vw); }
-.wall--burgundy { --size: 33vw; --wall: #8d3c4c; --name: #a5505f; --note: #fff; }
-.wall--glacier { --size: 25.5vw; --wall: #a4bbf4; --name: #bdd0ff; --note: #14203c; }
-.wall--silver { --size: 46vw; --wall: #d3d1cc; --name: #e6e4df; --note: #1d1d1f; }
-.wall--black { --size: 46vw; --wall: #141416; --name: #26262a; --note: #f5f5f7; }
+/* ---------- 색 벽 ----------
+   벽과 큰 글자는 캔버스가 그립니다(js/walls.js). 여기에는 한 줄 설명과 색 단추만 있습니다 */
+.shades { height: 460vh; }
+.shades__ui { position: fixed; inset: auto 0 0; display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; padding: 0 var(--gutter) 5.4vh; color: var(--ink); pointer-events: none; visibility: hidden; transition: color .3s .1s, visibility 0s .3s; }
+.shades__ui.is-on { visibility: visible; transition: color .3s .1s, visibility 0s; }
+.shades__ui.is-light { color: #f5f5f7; }
+.shade { position: absolute; left: var(--gutter); bottom: 5.4vh; opacity: 0; transition: opacity .15s; }
+.shade h2 { font-size: clamp(24px, 1.1rem + 1.1vw, 36px); line-height: 1.2; font-weight: 750; letter-spacing: -.045em; }
+.shade .lead { margin-top: 5px; }
+.shade.is-on { opacity: 1; transition: opacity .4s .55s; }
+.tints { display: flex; gap: 2px; margin: 0 -9px -9px auto; opacity: 0; transition: opacity .2s; }
+.is-on .tints { opacity: 1; pointer-events: auto; transition: opacity .4s .3s; }
+.tints button { position: relative; width: 48px; height: 48px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.tints button::before, .tints button::after { content: ""; position: absolute; inset: 11px; border-radius: 50%; }
+.tints button::before { background: var(--dot); box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 26%, transparent); }
+.tints button::after { inset: 6px; border: 2px solid currentColor; opacity: 0; transform: scale(.7); transition: transform .45s cubic-bezier(.3, 1.7, .5, 1), opacity .2s; }
+.tints button[aria-pressed="true"]::after { opacity: 1; transform: none; }
+.tints button:focus-visible { outline-offset: -2px; border-radius: 50%; }
 
 /* ---------- 조리개 ---------- */
-.camera { height: 300vh; background: #141416; color: #f5f5f7; }
+.camera { height: 300vh; color: #f5f5f7; }
 .camera__pin { position: sticky; top: 0; height: 100vh; display: flex; align-items: flex-end; padding: 0 var(--gutter) 7.5vh; }
 .camera__text { width: min(500px, 42vw); }
 .camera__text .headline { white-space: nowrap; font-size: clamp(36px, min(1.2rem + 3.7vw, 6.4vh + 6px), 66px); }
@@ -66,8 +74,9 @@
 .stops__marks button.is-on { color: #fff; }
 
 /* ---------- 마지막: 둥글게 ---------- */
-.bloom { height: 190vh; background: var(--paper); }
+.bloom { height: 190vh; }
 .bloom__pin { position: sticky; top: 0; display: grid; place-items: center; height: 100vh; text-align: center; }
+.bloom__text { transition: opacity .25s; }
 .bloom__text h2 { font-size: clamp(22px, 1rem + 1.2vw, 34px); line-height: 1.2; font-weight: 750; letter-spacing: -.04em; }
 .bloom__text .btn { margin-top: 16px; min-height: 44px; padding: 0 20px; font-size: 16px; }
 
@@ -79,8 +88,10 @@
   .card .lead { margin-top: 10px; }
   .picks { flex-wrap: nowrap; overflow-x: auto; margin: 16px calc(var(--gutter) * -1) 0; padding: 0 var(--gutter); scrollbar-width: none; }
   .pick { flex: none; }
-  .wall__name { top: 23vh; }
-  .wall__note { right: var(--gutter); width: auto; }
+  .shades__ui { padding-bottom: calc(3.4vh + env(safe-area-inset-bottom, 0px)); }
+  .shade { left: 0; right: 0; bottom: calc(3.4vh + 62px + env(safe-area-inset-bottom, 0px)); text-align: center; }
+  .shade h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* 큰 글자로 이미 보입니다. 읽어 주는 용도로만 남깁니다 */
+  .tints { margin: 0 auto; }
   .camera__pin { align-items: flex-end; padding-bottom: 6vh; }
   .camera__text { width: 100%; }
   .camera__text .headline { font-size: min(9.2vw, 48px); }

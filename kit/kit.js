@@ -3,7 +3,7 @@
    Figma의 컴포넌트 세트처럼, 속성(attribute) 하나가 변형(variant) 하나에 대응합니다.
 
      <glass-tab-bar selected="home" state="regular"></glass-tab-bar>
-     <glass-mini-player song="Raindrop" artist="Chopin" art="preludes" placement="expanded"></glass-mini-player>
+     <glass-mini-player song="Usseewa" artist="Ado" art="kyougen" placement="expanded"></glass-mini-player>
 
    앱(kit/app.js)과 컴포넌트 시트(components.html)가 똑같은 이 요소들을 씁니다.
    glass-*  조작하는 층. 유리를 씁니다.
@@ -286,7 +286,7 @@
     update() {
       const playing = this.hasAttribute('playing');
       const q = (s) => this.querySelector(s);
-      const src = Kit.cover(this.get('art', 'preludes'), true);
+      const src = Kit.cover(this.get('art', 'kyougen'), true);
       if (q('.mp__art').getAttribute('src') !== src) q('.mp__art').src = src;
       q('.mp__text b').textContent = this.get('song', 'Not Playing');
       q('.mp__text i').textContent = this.get('artist');
@@ -378,33 +378,34 @@
   define('music-search-field', ['placeholder', 'value'], (a) =>
     `${icon('search')}<input type="search" placeholder="${a.placeholder || 'Artists, Songs &amp; More'}" value="${a.value}" aria-label="Search" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search"><button type="button" aria-label="Dictate" data-act="mic"${canDictate ? '' : ' hidden'}>${icon('mic')}</button><button type="button" aria-label="Clear" data-act="clear">${icon('close')}</button>`);
 
-  define('music-top-pick', ['img', 'kicker', 'name', 'sub'], (a) =>
-    `<button type="button">${img(Kit.img('picks/' + (a.img || 'station') + '.jpg'), '', false)}<span class="txt"><i class="clamp1">${a.kicker}</i><b class="clamp1">${a.name}</b><i class="clamp1">${a.sub}</i></span></button>`);
+  // tint를 주면 네모난 표지가 아래로 갈수록 그 색에 스며듭니다
+  define('music-top-pick', ['img', 'kicker', 'name', 'sub', 'tint'], (a) =>
+    `<button type="button"${a.tint ? ` class="is-cover" style="--tint:${a.tint}"` : ''}>${img(Kit.pic(a.img || 'station', 'picks'), '', false)}<span class="txt"><i class="clamp1">${a.kicker}</i><b class="clamp1">${a.name}</b><i class="clamp1">${a.sub}</i></span></button>`);
 
   define('music-cell', ['art', 'name', 'sub'], (a) =>
-    `<button type="button">${img(Kit.cover(a.art || 'preludes'), 'art')}<span class="txt"><span class="clamp1">${a.name}</span><i class="clamp1">${a.sub}</i></span></button>`);
+    `<button type="button">${img(Kit.cover(a.art || 'kyougen'), 'art')}<span class="txt"><span class="clamp1">${a.name}</span><i class="clamp1">${a.sub}</i></span></button>`);
 
   define('music-feature', ['kicker', 'name', 'sub', 'img', 'caption'], (a) =>
-    `<button type="button"><span class="top"><span class="eyebrow-k clamp1">${a.kicker}</span><span class="clamp1">${a.name}</span><i class="clamp1">${a.sub}</i></span><span class="pic">${img(Kit.img('features/' + (a.img || 'quiet') + '.jpg'))}<span class="clamp2">${a.caption}</span></span></button>`);
+    `<button type="button"><span class="top"><span class="eyebrow-k clamp1">${a.kicker}</span><span class="clamp1">${a.name}</span><i class="clamp1">${a.sub}</i></span><span class="pic">${img(Kit.pic(a.img || 'roar', 'features'))}<span class="clamp2">${a.caption}</span></span></button>`);
 
-  define('music-live', ['img', 'name'], (a) => `<button type="button">${img(Kit.img('radio/' + (a.img || 'dawn') + '.jpg'))}<span class="clamp1">${a.name}</span></button>`);
+  define('music-live', ['img', 'name'], (a) => `<button type="button">${img(Kit.pic(a.img || 'all', 'radio'))}<span class="clamp1">${a.name}</span></button>`);
 
   define('music-hero', ['img', 'time', 'name', 'text', 'panel'], (a, el) => {
     if (a.panel) el.style.setProperty('--panel', a.panel);
-    return `<button type="button">${img(Kit.img('radio/' + (a.img || 'a440') + '.jpg'))}<span class="txt"><small>${a.time}</small><b class="clamp1">${a.name}</b><span class="clamp2">${a.text}</span></span></button>`;
+    return `<button type="button">${img(Kit.pic(a.img || 'all', 'radio'))}<span class="txt"><small>${a.time}</small><b class="clamp1">${a.name}</b><span class="clamp2">${a.text}</span></span></button>`;
   });
 
   const dots = `<button class="dots" type="button" aria-label="More" data-act="menu">${icon('more')}</button>`;
 
   define('music-episode', ['art', 'kicker', 'name', 'text'], (a) =>
-    `<button type="button" aria-label="${a.name}">${img(Kit.cover(a.art || 'american', true).replace('/sm/', '/'), 'art')}<span class="txt"><span class="eyebrow-k clamp1">${a.kicker}</span><b class="clamp2">${a.name}</b><span class="clamp2">${a.text}</span></span></button>${dots}`);
+    `<button type="button" aria-label="${a.name}">${img(Kit.cover(a.art || 'kyougen'), 'art')}<span class="txt"><span class="eyebrow-k clamp1">${a.kicker}</span><b class="clamp2">${a.name}</b><span class="clamp2">${a.text}</span></span></button>${dots}`);
 
   define('music-song', ['art', 'name', 'artist', 'mark'], (a, el) =>
-    `<button type="button">${img(Kit.cover(a.art || 'preludes', true), 'art')}<span class="eq" aria-hidden="true"><span><i></i><i></i><i></i><i></i></span></span><span class="txt"><b class="clamp1">${a.name}</b><span class="clamp1">${a.artist}</span></span></button>${el.hasAttribute('mark') ? `<span class="mark">${icon('download').replace('class="ic ', 'style="width:18px;height:18px" class="ic ')}</span>` : ''}${dots}`);
+    `<button type="button">${img(Kit.cover(a.art || 'kyougen', true), 'art')}<span class="eq" aria-hidden="true"><span><i></i><i></i><i></i><i></i></span></span><span class="txt"><b class="clamp1">${a.name}</b><span class="clamp1">${a.artist}</span></span></button>${el.hasAttribute('mark') ? `<span class="mark">${icon('download').replace('class="ic ', 'style="width:18px;height:18px" class="ic ')}</span>` : ''}${dots}`);
 
-  define('music-tile', ['genre', 'name', 'color'], (a, el) => {
+  define('music-tile', ['art', 'name', 'color'], (a, el) => {
     el.style.setProperty('--tile', a.color || '#f40f3c');
-    return `<button type="button">${img(Kit.img('tiles/' + (a.genre || 'vocal') + '.jpg'))}<span>${a.name}</span></button>`;
+    return `<button type="button">${img(Kit.pic(a.art || 'kyougen', 'tiles'))}<span>${a.name}</span></button>`;
   });
 
   define('music-actions', ['playing', 'saved', 'shuffled'], (a, el) => {

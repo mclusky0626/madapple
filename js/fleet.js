@@ -5,9 +5,8 @@
      stage.scene.add(fleet.root);
      fleet.set(0, { x, y, z, yaw, pitch, roll, scale, show });    ax·ay·az를 주면 그 점이 (x, y, z)에 옵니다
      fleet.paint(0, 'glacier');           색 바꾸기
-     fleet.paint(0, 'glacier', 'silver', y);   무대 높이 y(0 – 1, 아래가 0)를 경계로 위아래 두 색
      fleet.screen(0, texture);            화면 그림. null이면 꺼진 화면
-     fleet.screen(0, texture, texture, 1);     그림을 걷어 구멍을 내면 밑에 깔린 진짜 앱이 보입니다
+     fleet.screen(0, texture, 1);         그림을 걷어 구멍을 내면 밑에 깔린 진짜 앱이 보입니다
      fleet.iris(0, 2.8);                  메인 카메라 조리개 (f/1.48 – f/4)
      fleet.commit();
 
@@ -33,17 +32,17 @@ const num = (v) => v.toFixed(5);
 const vec = (a, n) => `vec${n}(${a.slice(0, n).map(num).join(',')})`;
 
 /* ---------- 셰이더 덧대기 ----------
-   iFin  = (경계 위의 색, 경계 아래의 색, 경계의 높이 0…1, 조리개 각도)
+   iFin  = (색 번호, –, –, 조리개 각도)
    iMore = (보이는 정도, –, –, –)  1보다 작으면 종이 바탕으로 스며듭니다 */
 const VERT_HEAD = `
 attribute vec4 iFin; attribute vec4 iMore;
-varying float vShow; varying float vEdge; varying vec3 vWorld; flat varying ivec2 vF; flat varying int vId;
+varying float vShow; varying vec3 vWorld; flat varying int vF; flat varying int vId;
 #if defined(F_LAYER) || defined(F_PANE)
   attribute vec2 fuv; varying vec2 vFuv;
 #endif
 #ifdef F_PART
   attribute float _part; attribute float _ao; uniform sampler2D uTable;
-  flat varying vec4 vC0; flat varying vec4 vC1; flat varying vec4 vMR; varying float vAo;
+  flat varying vec4 vC; flat varying vec2 vMR; varying float vAo;
 #endif
 #ifdef F_BLADE
   attribute vec2 _pivot;
@@ -51,14 +50,14 @@ varying float vShow; varying float vEdge; varying vec3 vWorld; flat varying ivec
 `;
 const VERT = `
 #include <begin_vertex>
-vShow = iMore.x; vEdge = iFin.z; vF = ivec2(iFin.xy + .5);
+vShow = iMore.x; vF = int(iFin.x + .5);
 #if defined(F_LAYER) || defined(F_PANE)
   vFuv = fuv;
 #endif
 #ifdef F_PART
-  int part = int(_part + .5); ivec2 f = vF * 2;
-  vC0 = texelFetch(uTable, ivec2(part, f.x), 0); vC1 = texelFetch(uTable, ivec2(part, f.y), 0);
-  vMR = vec4(texelFetch(uTable, ivec2(part, f.x + 1), 0).xy, texelFetch(uTable, ivec2(part, f.y + 1), 0).xy);
+  int part = int(_part + .5);
+  vC = texelFetch(uTable, ivec2(part, vF * 2), 0);
+  vMR = texelFetch(uTable, ivec2(part, vF * 2 + 1), 0).xy;
   vAo = _ao;
 #endif
 #ifdef F_BLADE
@@ -67,8 +66,8 @@ vShow = iMore.x; vEdge = iFin.z; vF = ivec2(iFin.xy + .5);
 vWorld = (instanceMatrix * vec4(transformed, 1.)).xyz; vId = gl_InstanceID;
 `;
 const FRAG_HEAD = `
-varying float vShow; varying float vEdge; varying vec3 vWorld; flat varying ivec2 vF; flat varying int vId;
-uniform float uGain[4]; uniform vec2 uRes; uniform mat4 uInv[PHONES]; uniform vec3 uSun;
+varying float vShow; varying vec3 vWorld; flat varying int vF; flat varying int vId;
+uniform float uGain[4]; uniform mat4 uInv[PHONES]; uniform vec3 uSun;
 float gShade = 1.;
 /* 다른 휴대폰이 드리운 그림자. 휴대폰을 모서리가 둥근 판으로 보고, 빛 쪽으로 쏜 선이 판의 가장자리에서
    얼마나 떨어져 지나는지로 셈합니다. 멀리서 드리운 그림자일수록 번집니다. 그림자 지도를 쓰지 않아 얼룩이 없습니다 */
@@ -94,45 +93,42 @@ float others() {
   vec3 pane(int f) { float v = fract(vFuv.y); int i = f * 4; vec3 c = uPane[i] + v * (uPane[i + 1] + v * (uPane[i + 2] + v * uPane[i + 3])); return sRGBTransferEOTF(vec4(c, 1.)).rgb; }
 #endif
 #ifdef F_PART
-  flat varying vec4 vC0; flat varying vec4 vC1; flat varying vec4 vMR; varying float vAo;
+  flat varying vec4 vC; flat varying vec2 vMR; varying float vAo;
 #endif
-// 경계 아래는 1, 위는 0. 경계는 벽의 이음매와 같은 높이의 곧은 선입니다
-float poured() { float y = gl_FragCoord.y / uRes.y; return 1. - smoothstep(vEdge - .6 / uRes.y, vEdge + .6 / uRes.y, y); }
 `;
 /* 색마다 밝기를 조금씩 맞춥니다. 밝은 종이 위에서 실버와 글레이셔는 하얗게 날아가고 블랙과 버건디는 가라앉습니다 */
 const GAIN = { value: [1.12, 0.82, 0.74, 1.3] };
 /** 캔버스의 실제 픽셀 크기. 무대가 크기를 바꿀 때마다 채웁니다 */
 export const RES = { value: new T.Vector2(1, 1) };
 const row = (name) => solo[name];
-const pick = (list, n, i) => `(${i} == 0 ? ${n(list[0])} : ${i} == 1 ? ${n(list[1])} : ${i} == 2 ? ${n(list[2])} : ${n(list[3])})`;
+const pick = (list, n) => `(vF == 0 ? ${n(list[0])} : vF == 1 ? ${n(list[1])} : vF == 2 ? ${n(list[2])} : ${n(list[3])})`;
 
 function dress(mat, name, uniforms, defines, count) {
   mat.defines = Object.assign(mat.defines || {}, defines, { PHONES: count, HALF_W: num(PHONE.w / 2), HALF_H: num(PHONE.h / 2) });
   mat.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, uniforms, { uGain: GAIN, uRes: RES });
+    Object.assign(s.uniforms, uniforms, { uGain: GAIN });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>' + VERT_HEAD).replace('#include <begin_vertex>', VERT);
     let f = s.fragmentShader.replace('#include <common>', '#include <common>' + FRAG_HEAD);
     if (solo[name]) {
       const c = (v) => vec(v, 3);
       const m = (v) => num(v[3]);
       const color = defines.F_LAYER
-        ? 'mix(texture(uLayers, vec3(vFuv, float(vF.x))).rgb, texture(uLayers, vec3(vFuv, float(vF.y))).rgb, k)'
-        : defines.F_PANE ? 'mix(pane(vF.x), pane(vF.y), k)'
-        : `mix(${pick(row(name), c, 'vF.x')}, ${pick(row(name), c, 'vF.y')}, k)`;
-      f = f.replace('#include <color_fragment>', `float k = poured(); diffuseColor.rgb = ${color};`)
-        .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\nmetalnessFactor = mix(${pick(row(name), m, 'vF.x')}, ${pick(row(name), m, 'vF.y')}, k);`);
+        ? 'texture(uLayers, vec3(vFuv, float(vF))).rgb'
+        : defines.F_PANE ? 'pane(vF)' : pick(row(name), c);
+      f = f.replace('#include <color_fragment>', `diffuseColor.rgb = ${color};`)
+        .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\nmetalnessFactor = ${pick(row(name), m)};`);
     }
     if (defines.F_PART) {
-      f = f.replace('#include <color_fragment>', 'float k = poured(); diffuseColor = mix(vC0, vC1, k);')
-        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(vMR.x, vMR.z, k);')
-        .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = mix(vMR.y, vMR.w, k);')
+      f = f.replace('#include <color_fragment>', 'diffuseColor = vC;')
+        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vMR.x;')
+        .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vMR.y;')
         .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= vAo; reflectedLight.indirectSpecular *= mix(.12, 1., vAo) * vAo;');
     }
     // 다른 휴대폰이 드리운 그림자를 주변 반사에도 조금 남겨, 겹친 자리가 떠 보이지 않게 합니다
     f = f.replace('#include <lights_fragment_begin>', 'gShade = others();\n' + T_LIGHTS)
       .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n{ float o = mix(.34, 1., gShade); reflectedLight.indirectSpecular *= o; reflectedLight.indirectDiffuse *= o; }');
     if (defines.F_PART) f = f.replace('reflectedLight.indirectDiffuse *= vAo;', '{ float o = mix(.34, 1., gShade); reflectedLight.indirectSpecular *= o; reflectedLight.indirectDiffuse *= o; } reflectedLight.indirectDiffuse *= vAo;');
-    if (solo[name] || defines.F_PART) f = f.replace('#include <opaque_fragment>', 'outgoingLight *= mix(uGain[vF.x], uGain[vF.y], k);\n#include <opaque_fragment>');
+    if (solo[name] || defines.F_PART) f = f.replace('#include <opaque_fragment>', 'outgoingLight *= uGain[vF];\n#include <opaque_fragment>');
     // 덜 보이는 휴대폰은 투명해지지 않고 종이 바탕으로 스며듭니다 (앞뒤로 겹친 것이 비치지 않습니다)
     s.fragmentShader = f.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n' + (mat.transparent ? 'gl_FragColor.a *= vShow;' : 'gl_FragColor *= vShow;'));
   };
@@ -212,7 +208,7 @@ const POND = `
   }`;
 /** gain: 유리에 비치는 빛의 세기, clear: 진짜 앱이 보이는 자리에 남길 반사의 비율, pond: 물결과 비침을 쓸지 */
 export function screenMaterial(gain = 1, clear = 1, pond = false) {
-  const u = { uA: { value: null }, uB: { value: null }, uEdge: { value: -1 }, uOn: { value: 1 }, uHole: { value: new T.Vector2() }, uShow: { value: 1 }, uGain: { value: gain }, uClear: { value: clear }, uMix: { value: -1 }, uSpin: { value: 0 }, uRes: RES };
+  const u = { uA: { value: null }, uB: { value: null }, uOn: { value: 1 }, uHole: { value: 0 }, uShow: { value: 1 }, uGain: { value: gain }, uClear: { value: clear }, uMix: { value: -1 }, uSpin: { value: 0 }, uRes: RES };
   const blank = new T.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
   blank.needsUpdate = true;
   u.uA.value = u.uB.value = blank;
@@ -224,11 +220,9 @@ export function screenMaterial(gain = 1, clear = 1, pond = false) {
     Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vS;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvS = uv;');
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec2 vS; uniform sampler2D uA, uB; uniform float uEdge, uOn, uShow, uGain, uClear, uMix, uSpin; uniform vec2 uRes, uHole;\n' + SPIN + (pond ? POND : ''))
+      .replace('#include <common>', '#include <common>\nvarying vec2 vS; uniform sampler2D uA, uB; uniform float uOn, uShow, uGain, uClear, uMix, uSpin, uHole; uniform vec2 uRes;\n' + SPIN + (pond ? POND : ''))
       .replace('#include <opaque_fragment>', `
-        bool above = gl_FragCoord.y / uRes.y > uEdge;
-        float hole = above ? uHole.x : uHole.y;
-        vec3 glare = outgoingLight * uGain * mix(1., uClear, hole);
+        vec3 glare = outgoingLight * uGain * mix(1., uClear, uHole);
         glare /= 1. + 2.2 * max(glare.r, max(glare.g, glare.b)); // 비스듬히 볼 때 화면이 하얗게 날아가지 않게
         vec2 at = vS;
         #ifdef F_POND
@@ -237,11 +231,11 @@ export function screenMaterial(gain = 1, clear = 1, pond = false) {
           vec3 seen = texture2D(uMirror, gl_FragCoord.xy / uRes + wave.xy * .012).rgb;
           glare += seen / (1. + seen) * (.12 + 1.1 * pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 4.)) + max(wave.z, 0.) * vec3(.085, .1, .12);
         #endif
-        vec3 pic = (uMix < 0. ? (above ? texture2D(uA, at).rgb : texture2D(uB, at).rgb) : mix(spun(uA, at, uSpin), spun(uB, at, uSpin - 1.), uMix)) * uOn * (1. - hole);
+        vec3 pic = (uMix < 0. ? texture2D(uA, at).rgb : mix(spun(uA, at, uSpin), spun(uB, at, uSpin - 1.), uMix)) * uOn * (1. - uHole);
         gl_FragColor = vec4(glare + pic * (1. - dot(glare, vec3(.333))), 1.);`)
       .replace('#include <dithering_fragment>', `
         float veil = clamp(max(gl_FragColor.r, max(gl_FragColor.g, gl_FragColor.b)), 0., 1.);
-        gl_FragColor.a = mix(1., veil, hole);
+        gl_FragColor.a = mix(1., veil, uHole);
         gl_FragColor *= uShow;`);
   };
   m.customProgramCacheKey = () => (pond ? 'screen-pond' : 'screen');
@@ -271,7 +265,7 @@ class Fleet {
     this.iFin = new T.InstancedBufferAttribute(new Float32Array(count * 4), 4);
     this.iMore = new T.InstancedBufferAttribute(new Float32Array(count * 4), 4);
     for (const a of [this.iMat, this.iFin, this.iMore]) a.setUsage(T.DynamicDrawUsage);
-    for (let i = 0; i < count; i++) { this.iFin.setXYZW(i, 0, 0, -1, 0); this.iMore.setX(i, 1); }
+    for (let i = 0; i < count; i++) { this.iFin.setXYZW(i, 0, 0, 0, 0); this.iMore.setX(i, 1); }
     const uTable = { value: table() };
     this.uInv = { value: Array.from({ length: count }, () => new T.Matrix4()) };
     this.uSun = { value: new T.Vector3(-0.35, 0.75, 0.9).normalize() };
@@ -346,18 +340,14 @@ class Fleet {
     this.screens[i].visible = s > 0;
     this.screens[i].material.userData.u.uShow.value = p.show;
   }
-  paint(i, above, below = above, edge = -1) {
-    this.iFin.setXYZ(i, FINISH.indexOf(above), FINISH.indexOf(below), edge);
-    this.screens[i].material.userData.u.uEdge.value = edge;
-  }
+  paint(i, name) { this.iFin.setX(i, FINISH.indexOf(name)); }
   finish(i) { return FINISH[this.iFin.getX(i)]; }
   iris(i, f) { this.iFin.setW(i, bladeAngle(f) * RAD * -1); }
-  /** 경계 위의 그림, 경계 아래의 그림. hole은 그 자리의 그림을 걷어 밑의 DOM을 보이는 정도 (0 – 1) */
-  screen(i, above, below = above, holeAbove = 0, holeBelow = holeAbove) {
+  /** hole은 그림을 걷어 밑의 DOM을 보이는 정도 (0 – 1) */
+  screen(i, picture, hole = 0) {
     const { u, blank } = this.screens[i].material.userData;
-    u.uA.value = above || blank;
-    u.uB.value = below || blank;
-    u.uHole.value.set(holeAbove, holeBelow);
+    u.uA.value = picture || blank;
+    u.uHole.value = hole;
   }
   /** 화면 밝기 0 – 1 */
   glow(i, on) { this.screens[i].material.userData.u.uOn.value = on; }

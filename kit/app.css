@@ -75,7 +75,6 @@
 .mscreen--push { box-shadow: -1px 0 0 var(--k-hair); }
 .pl { padding: calc(118px + var(--top)) 0 176px; text-align: center; }
 .pl__art { width: 240px; height: 240px; margin: 0 auto; border-radius: 10px; object-fit: cover; box-shadow: 0 0 0 .5px var(--k-art-line), 0 12px 34px rgb(0 0 0 / .18); }
-.pl--genre .pl__art { width: 292px; height: auto; aspect-ratio: 486 / 274; border-radius: 13px; }
 [data-kit] .pl h1 { margin: 21px 24px 0; font-size: 20px; line-height: 26px; font-weight: 700; letter-spacing: var(--k-track-lg); }
 .pl__by { margin: 3px 24px 0; font-size: 20px; line-height: 26px; color: var(--k-label); }
 .pl__note { margin: 3px 0 0; font-size: 11px; line-height: 14px; font-weight: 600; color: var(--k-label-2); }
@@ -83,6 +82,7 @@
 .pl__rows { margin: 0 var(--m); text-align: left; }
 .pl__rows music-song:last-child::after { content: ""; position: absolute; left: 60px; right: 0; bottom: 0; height: .5px; background: var(--k-hair); }
 .pl__foot { margin: 16px var(--m) 0; text-align: left; font-size: 13px; line-height: 18px; color: var(--k-label-2); }
+[data-kit] .pl__link { display: flex; align-items: center; min-height: 44px; margin: 4px var(--m) 0; font-size: 15px; font-weight: 600; color: var(--k-accent); text-decoration: none; }
 
 .mapp__nav { position: absolute; z-index: 6; left: 0; right: 0; top: calc(50px + var(--top)); height: 44px; padding: 0 16px; display: flex; justify-content: space-between; gap: 12px; pointer-events: none; }
 .mapp__nav > * { pointer-events: auto; }

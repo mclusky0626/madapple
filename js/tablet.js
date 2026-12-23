@@ -305,7 +305,7 @@ class Tablet {
     const u = this.screen.material.userData.u;
     u.uSpin.value = turn;
     u.uMix.value = smooth(span(turn, 0.25, 0.75));
-    u.uHole.value.setScalar(hole ? 1 : 0);
+    u.uHole.value = hole ? 1 : 0;
     u.uGain.value = gain;
   }
   /** 화면 아래쪽 한 점을 빛의 자리로 씁니다 */

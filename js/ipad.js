@@ -1,7 +1,7 @@
 /* =====================================================================
    iPad 페이지. 스크롤 하나가 iPad 한 벌을 여섯 장면에 데려갑니다.
 
-     선 → 배경화면의 빛 → 자석으로 붙기 → 음악(자판이 춤춤) → Numbers(막대가 자람) → 덮으면 다시 선
+     수평선 → 배경화면의 빛 → 자석으로 붙기 → 음악(자판이 춤춤) → Numbers(막대가 자람) → 덮으면 다시 수평선
 
    움직이는 값마다 [스크롤 위치, 값] 표가 하나씩 있고, 프레임마다 그 사이를 읽습니다.
    ===================================================================== */
@@ -10,7 +10,7 @@ import { RES } from './fleet.js';
 import { loadTablet, makeFloor, PAD, PT, BODY, KEYS } from './tablet.js';
 import { Aurora } from './aurora.js';
 import { Bars } from './bars.js';
-import { ink, sound, flat, Voices } from './site.js';
+import { ink, tint, sound, flat, Voices } from './site.js';
 import { Pad } from '../apps/pad.js';
 import { PadMusic } from '../apps/music.js';
 import { Numbers } from '../apps/numbers.js';
@@ -38,7 +38,7 @@ const plane = stage.plane({ el: device, w: PT.w, h: PT.h, matrix: null, rect: PA
 pad.local = (e) => stage.local(plane, e.clientX, e.clientY);
 const voices = new Voices(music);
 const needles = sound(music);
-music.queue = ['hebrides', 'american', 'vltava', 'nocturne', 'morning', 'figaro', 'goldberg-aria', 'valse', 'mountain-king', 'raindrop', 'impromptu', 'wtc-prelude-c'];
+music.queue = ['value', 'show', 'newgenesis', 'usseewa', 'rule', 'kira', 'odo', 'kura', 'totmusica', 'magic', 'ashura', 'vivarium'];
 music.at = 0;
 music.showTrack();
 music.openNow('notes');
@@ -183,6 +183,7 @@ function frame(dt) {
   const c = dark > 0.999 ? '#000' : `rgb(${[245, 245, 247].map((v) => Math.round(v * (1 - dark) ** 1.6)).join()})`;
   if (c !== room.__c) room.style.background = room.__c = c;
   ink(dark > 0.3);
+  tint(dark > 0.5 ? '#000' : '');
   show.classList.toggle('is-lit', dark < 0.3);
 
   // 자판 덮개와 iPad
@@ -478,10 +479,11 @@ addEventListener('pointercancel', release);
 const play = $('#play');
 play.addEventListener('click', () => music.toggle());
 const picks = [...document.querySelectorAll('.songs-pick button')];
+for (const b of picks) $('img', b).src = Kit.cover(Kit.data.TRACKS[b.dataset.track].album, true);
 for (const b of picks) b.addEventListener('click', () => { if (music.track === b.dataset.track && music.playing) music.pause(); else if (music.track === b.dataset.track) music.start(); else music.play(b.dataset.track); });
 music.el.addEventListener('app-play', (e) => {
   const { playing, track } = e.detail;
-  $('span', play).textContent = playing ? '멈추기' : '연주 시작';
+  $('span', play).textContent = playing ? '멈추기' : '노래 틀기';
   $('path', play).setAttribute('d', playing ? 'M3 1h2.6v12H3zM8.4 1H11v12H8.4z' : 'M2.5 1.2v11.6a.8.8 0 0 0 1.2.7l9-5.8a.8.8 0 0 0 0-1.4l-9-5.8a.8.8 0 0 0-1.2.7z');
   for (const b of picks) { b.classList.toggle('is-on', playing && b.dataset.track === track); b.setAttribute('aria-pressed', playing && b.dataset.track === track); }
 });

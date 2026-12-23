@@ -6,6 +6,14 @@ export function ink(isDark) {
   dark = isDark;
   nav.classList.toggle('is-light', isDark);
 }
+/** 무대 뒤와 브라우저의 위쪽 막대까지 같은 색으로 물들입니다. 색을 비우면 종이로 돌아갑니다 */
+const bar = document.querySelector('meta[name="theme-color"]');
+const paper = bar.content;
+export function tint(color, host) {
+  if ((color || paper) === bar.content) return;
+  bar.content = color || paper;
+  if (host) host.style.backgroundColor = color;
+}
 export function sound(app) {
   const btn = document.getElementById('sound');
   const bars = btn.querySelectorAll('b');
@@ -28,7 +36,7 @@ export function flat(show, name, width, height) {
   show.replaceChildren(title, why, Object.assign(new Image(width, height), { src: `assets/still/${name}.jpg`, alt: '' }));
 }
 
-/* 곡마다 네 성부의 세기 (tools로 미리 잰 값, 1초에 20번). 소리에 맞춰 움직일 때 씁니다 */
+/* 곡마다 네 음역의 세기 (미리 잰 값, 1초에 20번). 소리에 맞춰 움직일 때 씁니다 */
 const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 export class Voices {
   constructor(app) { this.app = app; this.level = 0; }
@@ -38,7 +46,7 @@ export class Voices {
     this.level += ((this.app.playing ? 1 : 0) - this.level) * Math.min(1, dt * 5);
     if (this.level < 0.002) this.level = 0;
   }
-  /** voice: 0 첼로 – 3 제1바이올린, lag: 몇 초 늦게 */
+  /** voice: 0 낮은 소리 – 3 높은 소리, lag: 몇 초 늦게 */
   at(voice, lag = 0) {
     const s = this.level && this.data && this.data[this.app.track];
     if (!s) return 0;

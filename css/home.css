@@ -4,19 +4,40 @@
 .home.is-over { cursor: pointer; }
 .home.is-dark { color: #fff; }
 .home__name { position: absolute; left: 0; right: 0; top: calc(var(--nav) + 3vh); margin: 0; text-align: center; font-size: min(20.6vw, 50vh); text-indent: -.06em; line-height: .86; font-weight: 800; letter-spacing: -.065em; white-space: nowrap; color: var(--ink); -webkit-user-select: none; user-select: none; }
-.home__say { text-wrap: balance; position: absolute; left: var(--gutter); bottom: 6.5vh; width: min(290px, 24vw); }
+.home__name .key { position: relative; display: inline-block; text-indent: 0; }
+.home__name .key--start { width: 0; letter-spacing: 0; }
+.home__name .key--start::before { content: "\200b"; }
+.home__say { position: absolute; left: var(--gutter); bottom: 6.5vh; font-size: clamp(21px, 1rem + .7vw, 30px); line-height: 1.32; font-weight: 700; letter-spacing: -.04em; }
 .home__go { position: absolute; right: var(--gutter); bottom: 6.5vh; display: grid; gap: 10px; }
 .home__go .btn { transition: transform .35s cubic-bezier(.3, 1.6, .5, 1), background .25s, color .25s; }
 .home__go .btn.is-on { transform: scale(1.05); }
 
+/* ---------- 이름을 치는 동안 ----------
+   작고 성긴 글자로 한 자씩 찍히고, 휴대폰이 떨어질 때마다 두 자씩 제 크기로 조판됩니다(js/home.js).
+   첫 화면이 그려지는 순간부터 움직이도록 치는 동작은 CSS만으로 합니다 */
+@media (prefers-reduced-motion: no-preference) {
+  .home__name:not(.is-set) { transform: scale(.74); transform-origin: 50% 66%; }
+  .home__name:not(.is-set) .key { --x: calc(var(--n) * .075em); animation: strike .13s var(--t) cubic-bezier(.2, .7, .3, 1) both; }
+  .home__name:not(.is-set) .key::after { content: ""; position: absolute; left: calc(100% + .085em); top: -.02em; width: .034em; height: .92em; border-radius: .02em; background: var(--blue); }
+  .home__name:not(.is-set) .key::after { opacity: 0; animation: caret-on 1ms var(--t) forwards, caret-off 1ms var(--u) forwards; }
+  .home__name:not(.is-set) .key--start { animation: none; transform: translateX(var(--x)); }
+  .home__name:not(.is-set) .key--start::after { left: -.03em; opacity: 1; animation: caret-off 1ms .32s forwards; }
+  .home__name:not(.is-set) span:last-child .key:last-child::after { animation: caret-on 1ms var(--t) forwards, caret-blink 1.06s calc(var(--t) + .45s) infinite; }
+}
+@keyframes strike { from { opacity: 0; transform: translate(var(--x), .05em) scale(1.05); } 40% { opacity: 1; } to { opacity: 1; transform: translate(var(--x), 0); } }
+@keyframes caret-on { to { opacity: 1; } }
+@keyframes caret-off { to { opacity: 0; } }
+@keyframes caret-blink { 0%, 48% { opacity: 1; } 58%, 90% { opacity: 0; } 100% { opacity: 1; } }
+
 @media (max-width: 760px), (max-aspect-ratio: 4/5) {
   .home__name { top: calc(var(--nav) + 1vh); font-size: min(39vw, 27vh); line-height: .8; }
-  .home__name span { display: block; }
-  .home__say { right: var(--gutter); bottom: calc(5vh + 66px); width: auto; max-width: 420px; }
+  .home__name > span { display: block; }
+  .home__name:not(.is-set) .key { --x: calc(var(--m) * .075em); }
+  .home__say { bottom: calc(5vh + 66px); }
   .home__go { left: var(--gutter); bottom: 5vh; grid-template-columns: 1fr 1fr; max-width: 420px; }
   .home__go .btn { padding: 0 12px; font-size: 16px; }
 }
 @media (max-height: 480px) and (min-aspect-ratio: 4/5) {
   .home { min-height: 0; }
-  .home__say { font-size: 15px; }
+  .home__say { font-size: 18px; }
 }

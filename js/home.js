@@ -8,7 +8,7 @@ import { T, Stage, Spring, Watch, RAD, clamp, lerp, smooth, span, reduced } from
 import { loadFleet, lockScreen, FINISH, RES, PHONE } from './fleet.js';
 import { loadTablet, makeFloor, PAD, BODY } from './tablet.js';
 import { Aurora } from './aurora.js';
-import { ink, flat } from './site.js';
+import { ink, tint, flat } from './site.js';
 
 const $ = (q) => document.querySelector(q);
 const show = $('#main');
@@ -23,7 +23,7 @@ const IDLE = 8;           // 가만히 두면 1초에 도는 각도
 const PULL = 3.6;         // 떨어지는 빠르기
 const wheel = { a: 31, w: 0, held: false };
 const bloom = new Spring(0, 16, 7);    // 0 닫힘 – 1 활짝
-const legs = FINISH.map((_, i) => ({ y: 0.34, v: 0, wait: 0.1 + i * 0.17 }));
+const legs = FINISH.map(() => ({ y: 0.34, v: 0, wait: Infinity, new: true }));
 const seat = legs.map((_, i) => [RING * Math.sin(i * 90 * RAD), -RING * Math.cos(i * 90 * RAD)]); // iPad 화면 위의 자리
 const watch = new Watch();
 let fleet;
@@ -34,6 +34,41 @@ let sparks;
 let mirror;
 let time = 0;
 let nth = 0;
+
+/* ---------- 이름 조판 ----------
+   작게 찍힌 글자를 제자리로 보냅니다. 여덟 글자를 두 자씩, 휴대폰 네 대가 내려앉는 박자에 맞춥니다.
+   아직 차례가 안 온 글자는 작은 채로 뒤에 바짝 따라붙습니다 */
+const name = $('.home__name');
+const keys = [...name.querySelectorAll('.key:not(.key--start)')];
+const typed = Promise.all((name.getAnimations ? name.getAnimations({ subtree: true }) : []).filter((a) => a.animationName === 'strike').map((a) => a.finished)).catch(() => {});
+let types = null;
+function stamp(pair) {
+  if (reduced()) { name.classList.add('is-set'); return; }
+  if (!types) {
+    const from = keys.map((k) => k.getBoundingClientRect());
+    name.classList.add('is-set');
+    types = keys.map((el, i) => {
+      const [a, b] = [from[i], el.getBoundingClientRect()];
+      const t = { el, a, b, x: new Spring(0, 400, 21), y: new Spring(0, 400, 21), s: new Spring(1, 400, 21) };
+      t.x.jump(t.dx = a.x + a.width / 2 - b.x - b.width / 2);
+      t.y.jump(a.y + a.height / 2 - b.y - b.height / 2);
+      t.s.jump(a.width / b.width || 1);
+      return t;
+    });
+    typeset(0); // 큰 자리로 옮긴 그 순간에도 작은 모습 그대로 보이게 합니다
+  }
+  const last = pair * 2 + 1;
+  types.forEach((t, i) => {
+    if (i <= last) { t.x.to = t.y.to = 0; t.s.to = 1; return; }
+    const head = types[last];
+    if (Math.abs(t.b.y - head.b.y) < 4) t.x.to = t.dx + head.b.right + (types[last + 1].a.x - head.a.right) - types[last + 1].a.x;
+  });
+}
+function typeset(dt) {
+  if (!types) return;
+  for (const t of types) t.el.style.transform = `translate(${t.x.step(dt).toFixed(2)}px, ${t.y.step(dt).toFixed(2)}px) scale(${t.s.step(dt).toFixed(4)})`;
+  if (types.every((t) => t.s.to === 1 && t.x.still && t.y.still && t.s.still)) { for (const t of types) t.el.style.transform = ''; types = null; }
+}
 
 /* ---------- 물결 ---------- */
 function drip(x, y, power) {
@@ -59,6 +94,7 @@ const ONE = new T.Vector3(1, 1, 1);
 function frame(dt) {
   const calm = reduced();
   if (!calm) time += dt;
+  typeset(dt);
   if (!wheel.held) {
     wheel.w += ((calm ? 0 : IDLE) - wheel.w) * Math.min(1, dt * (calm ? 6 : 0.85));
     wheel.a += wheel.w * dt;
@@ -73,6 +109,7 @@ function frame(dt) {
   const c = `rgb(${[245, 245, 247].map((v) => Math.round(v * (1 - dark) ** 1.6)).join()})`;
   if (c !== room.__c) room.style.background = room.__c = c;
   ink(dark > 0.4);
+  tint(dark > 0.5 ? '#000' : '');
   show.classList.toggle('is-dark', dark > 0.4);
   stage.scene.environmentIntensity = lerp(1, 0.28, dark);
   sparks.key.intensity = lerp(0.8, 0.12, dark);
@@ -91,7 +128,7 @@ function frame(dt) {
   for (const k of set.screen.material.userData.u.uDrops.value) k.z += dt;
   let wet = false;
   legs.forEach((b, i) => {
-    if (calm) b.y = b.v = b.wait = 0;
+    if (calm) { b.y = b.v = b.wait = 0; if (b.new) { b.new = false; stamp(i); } }
     b.wait -= dt;
     if (b.wait <= 0 && (b.y > 0 || b.v > 0)) {
       b.v -= PULL * dt;
@@ -99,6 +136,7 @@ function frame(dt) {
       if (b.y <= 0) {
         const hit = -b.v;
         if (hit > 0.12) drip(...seat[i], clamp(hit / 1.3, 0.2, 1));
+        if (b.new) { b.new = false; stamp(i); }
         [b.y, b.v] = [0, hit > 0.3 ? hit * 0.3 : 0];
       }
     }
@@ -242,6 +280,7 @@ stage.start(async (s) => {
   aurora.mesh.visible = true;
 }).then((s) => {
   s.onframe = frame;
+  typed.then(() => legs.forEach((b, i) => { b.wait = 0.02 + i * 0.17; })); // 이름을 다 친 다음에 떨어집니다
   document.documentElement.dataset.ready = '';
   window.__ready = true;
 }).catch((e) => { console.error(e); flat(show, 'home', 1100, 770); });

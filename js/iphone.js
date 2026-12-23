@@ -3,18 +3,28 @@
 
      물결 → 음악 앱(한 대가 앞으로) → 색 벽 앞의 두 대 → 렌즈 앞으로 → 둥글게
 
+   색은 스크롤을 따라 물들지 않습니다. 정해 둔 자리를 지나는 순간 벽이 조리개처럼 닫히고, 두 대가 휘돌며 갈아입습니다.
+
    대형 하나는 "i번째 휴대폰의 자리"를 돌려주는 함수입니다. 스크롤이 두 대형 사이에 있으면 자리를 섞습니다.
    ===================================================================== */
-import { Stage, Spring, Watch, RAD, clamp, lerp, smooth, smoother, span, reduced } from './stage.js';
+import { Stage, Spring, Watch, RAD, asset, clamp, lerp, smooth, smoother, span, reduced } from './stage.js';
 import { loadFleet, lockScreen, FINISH, RES, Shadows, PHONE, SCREEN, LENS, STOPS } from './fleet.js';
 import { Lights } from './lights.js';
-import { ink, sound, flat, Voices } from './site.js';
+import { Walls } from './walls.js';
+import { ink, tint, sound, flat, Voices } from './site.js';
 
 const $ = (q, el = document) => el.querySelector(q);
 const N = 12;
 const LIVE = 0;   // 앱이 켜지는 휴대폰
 const BACK = 4;   // 벽 앞에서 뒷면을 보이고, 렌즈 장면으로 이어지는 휴대폰
 const show = $('#main');
+/* 색 벽 네 장. size는 화면 너비에 견준 글자 크기 */
+const SHADES = [
+  { id: 'burgundy', name: '버건디', size: 0.33, wall: '#8d3c4c', ink: '#a5505f', dark: true },
+  { id: 'glacier', name: '글레이셔', size: 0.255, wall: '#a4bbf4', ink: '#bdd0ff' },
+  { id: 'silver', name: '실버', size: 0.46, wall: '#d3d1cc', ink: '#e6e4df' },
+  { id: 'black', name: '블랙', size: 0.46, wall: '#141416', ink: '#26262a', dark: true },
+];
 const stage = new Stage($('#stage'));
 stage.onratio = (w, h) => RES.value.set(w, h);
 
@@ -93,22 +103,23 @@ function join() {
 /* ---------- 치수와 스크롤 자리 ---------- */
 const at = {};            // 스크롤 위치 (px)
 const v = {};             // 무대 치수 (미터)
-const walls = [...document.querySelectorAll('.wall')];
 function layout() {
   const H = innerHeight;
   const zero = show.getBoundingClientRect().top;
   const top = (q) => (typeof q === 'string' ? $(q) : q).getBoundingClientRect().top - zero;
-  const w0 = top(walls[0]);
-  Object.assign(at, { H, music: top('.music'), glass: top('#card-glass'), w0, w3: top(walls[3]), camera: top('.camera'), bloom: top('.bloom') });
-  // 이음매: [스크롤 위치, 위쪽 색, 아래쪽 색]
-  at.seams = [[w0, 'burgundy', 'burgundy'], ...walls.slice(1).map((w, i) => [top(w), walls[i].dataset.wall, w.dataset.wall]), [at.bloom, 'black', 'burgundy']];
+  const w0 = top('.shades');
+  Object.assign(at, { H, music: top('.music'), glass: top('#card-glass'), w0, camera: top('.camera'), bloom: top('.bloom') });
+  // 색이 바뀌는 자리. 마지막은 검은 벽이 열리며 종이로 돌아가는 곳입니다
+  at.step = [w0 - H * 0.32, w0 + H, w0 + H * 2, w0 + H * 3, at.bloom - H * 0.66];
   // 대형이 자리를 지키는 구간
-  at.hold = [[-1, H * 0.22], [at.music - H * 0.08, w0 - H * 0.92], [w0 - H * 0.14, at.w3 + H * 0.12], [at.camera + H * 0.02, at.bloom - H * 1.02], [at.bloom - H * 0.2, Infinity]];
+  at.hold = [[-1, H * 0.22], [at.music - H * 0.08, w0 - H * 0.92], [w0 - H * 0.14, w0 + H * 3.62], [at.camera + H * 0.02, at.bloom - H * 1.02], [at.bloom - H * 0.2, Infinity]];
   v.W = stage.height(1) * (stage.w / stage.h);
   v.H = stage.height(1);
   v.up = (stage.h - H) / 2 / stage.h * v.H; // 주소창이 접히는 만큼 가운데를 올립니다
   v.narrow = stage.w <= 760 || stage.w / stage.h < 0.8;
   at.end = show.offsetHeight - H;
+  walls.layout({ w: stage.w, h: stage.h, x: stage.w / 2, y: H * (v.narrow ? 0.55 : 0.515), type: H * (v.narrow ? 0.215 : 0.5) });
+  walls.pose(reduced());
   // 불빛 글자가 설 자리: 넓은 화면은 왼쪽 위, 좁은 화면은 렌즈 아래 모서리와 글 사이
   const W = stage.w;
   at.sign = [W * 0.075, H * 0.13, W * 0.37];
@@ -121,7 +132,7 @@ function layout() {
   // 글이 휴대폰 위를 지나가지 않도록, 휴대폰이 움직이기 전에 걷고 좁은 화면에서는 자리에 다 왔을 때만 보입니다: [요소, 나타나는 곳, 사라지는 곳]
   for (const [el] of at.words || []) el.style.opacity = '';
   const from = (n) => (v.narrow ? n : -Infinity);
-  at.words = [[$('#card-app'), from(at.music), Infinity], [$('#card-glass'), from(at.glass), w0 - H * 1.02], [$('.camera__text'), -Infinity, v.narrow ? at.bloom - H : Infinity]];
+  at.words = [[$('#card-app'), from(at.music), Infinity], [$('#card-glass'), from(at.glass), w0 - H * 1.02], [$('.camera__text'), -Infinity, at.bloom - H * 0.98]];
 }
 const X = (f) => (f - 0.5) * v.W;
 const Y = (f) => (0.5 - f) * v.H + v.up;
@@ -134,6 +145,27 @@ const wheel = { a: 0, speed: 0, held: false };
 const iris = new Spring(0, 60, 14);                                     // 조리개 칸 0 – 3
 let stopAt = 0;
 let time = 0;
+
+/* ---------- 색 바꾸기 ----------
+   phase: 0 음악 장면, 1–4 색 벽, 5 마지막 장면. 바뀔 때마다 앞에 선 두 대가 한 바퀴 휘돕니다.
+   색은 옆모습이 되어 앞뒤가 다 안 보이는 순간에 갈아입힙니다. 그래서 바퀴마다 무슨 색인지만 적어 둡니다 */
+const whirl = new Spring(0, 40, 9);
+const skin = { 0: 0 };                   // 바퀴 번호 → phase
+const laps = { [LIVE]: 0, [BACK]: 0 };   // 휴대폰마다 지금 보이는 바퀴
+let spin = 1;
+let phase = 0;
+const coat = (n) => (n >= 1 && n <= 4 ? SHADES[n - 1].id : 'burgundy');
+function lapOf(yaw) {
+  const edge = ((270 - yaw) % 180 + 180) % 180 + (spin > 0 ? 180 : 0); // 도는 쪽으로 봐서 두 번째 옆모습
+  return Math.floor((whirl.v - edge) / 360) + 1;
+}
+function change(to) {
+  spin = Math.sign(to - phase);
+  phase = to;
+  const now = spin > 0 ? Math.max(laps[LIVE], laps[BACK]) : Math.min(laps[LIVE], laps[BACK]);
+  skin[now + spin] = to;
+  whirl.to = (now + spin) * 360;
+}
 
 const FORM = [
   /* 물결: 비늘처럼 겹쳐 서서 위아래로 넘실거립니다 */
@@ -158,7 +190,7 @@ const FORM = [
       return { x: cx, y: cy, z: 0, yaw: (awake ? 352 : 341) - 17 * l + turn.v, pitch: (awake ? 1.5 : 4) + 3 * l, roll: 0, scale: sc };
     }
     if (i < 4) {
-      const beat = voices.at(i - 1, 0);
+      const beat = voices.at([0, 0, 2, 3][i], 0); // 저음, 목소리, 고음
       const k = v.narrow ? 0.72 : 1;
       return {
         x: cx + [0, -0.082, 0.098, 0.182][i] * k * sc / 2.1, y: cy + ([0, 0.012, 0.02, -0.006][i] + 0.034 * beat) * sc / 2.1, z: [0, -0.13, -0.17, -0.27][i],
@@ -171,7 +203,7 @@ const FORM = [
   },
   /* 색 벽: 앞면과 뒷면이 나란히 */
   (i, k) => {
-    const sc = (v.narrow ? 0.5 : 0.72) * v.H / PHONE.h;
+    const sc = v.narrow ? Math.min(0.5 * v.H / PHONE.h, v.W / 0.165) : 0.72 * v.H / PHONE.h; // 두 대가 나란히 화면 너비에 들어옵니다
     const cy = v.narrow ? Y(0.55) : Y(0.515);
     const sway = (k - 0.5) * 26;
     if (i === LIVE) return { x: X(0.5) + 0.037 * sc, y: cy - 0.006 * sc, z: -0.03, yaw: 338 + sway * 0.8 + turn.v, pitch: 3, roll: 5, scale: sc };
@@ -212,6 +244,7 @@ const near = (from, to) => to + 360 * Math.round((from - to) / 360);
 let fleet;
 let shadows;
 let lights;
+let walls;
 const lock = {};
 const scroll = new Spring(scrollY, 260, 32);
 const watch = new Watch();
@@ -238,24 +271,29 @@ function frame(dt, t) {
   for (const s of [...flip, ...hop, turn, iris]) s.step(dt);
   if (!wheel.held) { wheel.speed += ((calm ? 0 : 5) - wheel.speed) * Math.min(1, dt * 1.3); wheel.a += wheel.speed * dt; }
   lift.to = scene === 1 && !awake && !app.now && raw > at.glass - at.H * 0.42 && raw < at.w0 - at.H * 1.06 ? 1 : 0;
-  if (raw > at.w0 - at.H) lift.jump(0); // 벽이 화면에 닿기 전에는 반드시 붙어 있습니다
+  if (phase > 0) lift.jump(0); // 휘돌기 전에는 반드시 붙어 있습니다
   lift.step(dt);
 
   stage.view.sy = -Math.max(0, raw - at.end); // 바닥글이 올라오면 무대도 함께 밀려납니다
   for (const [el, come, go] of at.words) el.style.opacity = Math.min(1 - smooth(span(come - raw, at.H * 0.05, at.H * 0.24)), 1 - smooth(span(raw - go, 0, at.H * 0.2)));
 
-  // 색과 이음매
-  let [above, below, edge, seam] = ['burgundy', 'burgundy', -1, -1];
-  at.seams.forEach(([top, a, b], n) => {
-    const s = top - raw;
-    if (s <= 0) { above = below = b; seam = n; } else if (s < stage.h) { above = a; below = b; edge = 1 - s / stage.h; seam = n - 0.5; }
-  });
-  ink(raw + 26 >= at.w3 && raw + 26 < at.bloom || (raw + 26 >= at.w0 && raw + 26 < at.seams[1][0]));
+  // 색 벽. 검은 벽은 조리개 장면까지 이어지고, 마지막에 열리며 종이가 드러납니다
+  const next = at.step.filter((s) => raw >= s).length;
+  if (next !== phase) change(next);
+  if (calm) whirl.jump(whirl.to); else whirl.step(dt);
+  walls.push = j > 3 ? 1 : j === 3 ? smooth(t01 * 1.6) : 0;
+  walls.drift = phase >= 1 && phase <= 4 ? -(clamp((y - at.step[phase - 1]) / at.H) - 0.5) * stage.w * 0.07 : 0;
+  const turning = walls.step(dt, phase === 5 ? 0 : phase, calm);
+  const cover = walls.at(stage.w - 60, 26);
+  ink(!!cover && !!SHADES[cover - 1].dark);
+  tint(walls.base ? SHADES[walls.base - 1].wall : '', stage.host);
+  if (phase === 5) finale.style.opacity = walls.at(stage.w / 2, at.H * 0.92) ? 0 : 1;
+  tell(raw < at.hold[2][1] ? phase : 0);
+  const rush = clamp(Math.abs(whirl.s) / 1000) * Math.sign(whirl.s);
 
-  const live = seam > -0.5 ? 0 : smooth(span(y, at.music - at.H * 0.42, at.music - at.H * 0.12));
-  const wallLive = seam === -0.5 ? 1 : 0;
+  const live = skin[laps[LIVE]] === 0 ? smooth(span(y, at.music - at.H * 0.42, at.music - at.H * 0.12)) : 0;
   plane.on = live > 0;
-  device.classList.toggle('is-live', live === 1 && t01 >= 1);
+  device.classList.toggle('is-live', live === 1 && t01 >= 1 && phase === 0 && !rush);
   if (awake && (live < 1 || t01 < 1)) setAwake(false);
 
   for (let i = 0; i < N; i++) {
@@ -268,11 +306,20 @@ function frame(dt, t) {
       p.roll = near(from.roll, p.roll);
       p = mix(from, p, k);
     } else p.show = 1;
+    let color = FINISH[i % 4];
+    if (i === LIVE || i === BACK) {
+      laps[i] = lapOf(p.yaw);
+      color = coat(skin[laps[i]]);
+      // 빨리 돌수록 서로 벌어지고, 앞으로 나오고, 도는 쪽으로 기웁니다. 좁은 화면에서는 가장자리를 넘지 않게 덜 벌립니다
+      const hard = Math.abs(rush) * (v.narrow ? 0.3 : 1);
+      p.yaw += whirl.v % 360;
+      p.roll += 9 * rush;
+      p.x += (i === LIVE ? 1 : -1) * 0.016 * hard * Math.min(p.scale, 3);
+      p.scale *= 1 + 0.1 * hard;
+    }
     fleet.set(i, p);
-    const own = i === LIVE || i === BACK;
-    const [a, b] = own ? [above, below] : [FINISH[i % 4], FINISH[i % 4]];
-    fleet.paint(i, a, b, own ? edge : -1);
-    fleet.screen(i, lock[a], lock[b], i === LIVE ? live : 0, i === LIVE && !wallLive ? live : 0);
+    fleet.paint(i, color);
+    fleet.screen(i, lock[color], i === LIVE ? live : 0);
     const shade = t01 < 1 ? lerp(SHADE[j - 1], SHADE[j], smooth(t01)) : SHADE[j];
     shadows.set(i, fleet.matrices[i], PHONE.w / 2, PHONE.h / 2, PHONE.d / 2, shade * (p.shade ?? 1));
   }
@@ -281,7 +328,7 @@ function frame(dt, t) {
   // 조리개와 불빛
   const f = Math.exp(lerp(Math.log(STOPS[Math.floor(clamp(iris.v, 0, 2.999))]), Math.log(STOPS[Math.floor(clamp(iris.v, 0, 2.999)) + 1]), clamp(iris.v, 0, 3) - Math.floor(clamp(iris.v, 0, 2.999))));
   fleet.iris(BACK, f);
-  const on = smooth(span(raw, at.camera - at.H * 0.75, at.camera - at.H * 0.05)) * (1 - span(raw, at.bloom - at.H, at.bloom - at.H * 0.55));
+  const on = smooth(span(raw, at.camera - at.H * 0.75, at.camera - at.H * 0.05)) * (1 - span(raw, at.bloom - at.H, at.bloom - at.H * 0.7));
   lights.mesh.visible = on > 0;
   if (on > 0) {
     const u = lights.u;
@@ -305,7 +352,7 @@ function frame(dt, t) {
   if (float) { float.depth = APART * lift.v; float.on = plane.on; casts.style.opacity = clamp(lift.v); casts.style.setProperty('--drop', `${(26 * lift.v).toFixed(1)}px`); }
 
   // 달라진 것이 없으면 그리지 않습니다
-  const moving = watch.moved(fleet.iMat.array, fleet.iFin.array, [lift.v, live, on > 0 ? time : 0, f, stage.view.sy]);
+  const moving = watch.moved(fleet.iMat.array, fleet.iFin.array, [lift.v, live, on > 0 ? time : 0, f, stage.view.sy]) || turning;
   still = moving ? 0 : still + dt;
   stage.host.classList.toggle('is-moving', window.LiquidGlass.supported && still < 0.14 && !(scene === 1 && voices.level && t01 >= 1));
   if (!moving) return false;
@@ -313,6 +360,25 @@ function frame(dt, t) {
   shadows.commit();
   return true;
 }
+
+/* ---------- 색 벽의 글과 단추 ---------- */
+const finale = $('.bloom__text');
+const shades = $('.shades__ui');
+const lines = [...shades.querySelectorAll('.shade')];
+const tints = [...shades.querySelectorAll('.tints button')];
+let told = 0;
+function tell(n) {
+  if (n === told) return;
+  told = n;
+  shades.classList.toggle('is-on', n >= 1 && n <= 4);
+  shades.classList.toggle('is-light', !!SHADES[n - 1]?.dark);
+  lines.forEach((l, i) => l.classList.toggle('is-on', i + 1 === n));
+  tints.forEach((b, i) => b.setAttribute('aria-pressed', i + 1 === n));
+}
+tints.forEach((b, i) => b.addEventListener('click', () => {
+  const zero = show.getBoundingClientRect().top + scrollY;
+  scrollTo({ top: zero + at.step[i] + at.H * (i ? 0.42 : 0.7), behavior: 'instant' });
+}));
 
 /* ---------- 장면이 바뀔 때 ---------- */
 let scene = 0;
@@ -389,18 +455,20 @@ addEventListener('pointerup', release);
 addEventListener('pointercancel', release);
 
 /* ---------- 단추 ---------- */
+const SONG = 'show';
 const perform = $('#perform');
 perform.addEventListener('click', () => {
-  if (app.playing && app.track === 'american') { app.pause(); return; }
-  if (app.track !== 'american') app.play('american'); else app.start();
+  if (app.playing && app.track === SONG) { app.pause(); return; }
+  if (app.track !== SONG) app.play(SONG); else app.start();
   ripple(flip[0].to > 0.5 ? 0 : 1, 85);
 });
 const picks = [...document.querySelectorAll('.pick')];
+for (const b of picks) $('img', b).src = window.Kit.cover(window.Kit.data.TRACKS[b.dataset.track].album, true);
 for (const b of picks) b.addEventListener('click', () => { if (app.playing && app.track === b.dataset.track) app.pause(); else if (app.track === b.dataset.track) app.start(); else app.play(b.dataset.track); });
 app.el.addEventListener('app-play', (e) => {
   const { playing, track } = e.detail;
-  $('span', perform).textContent = playing && track === 'american' ? '멈추기' : '연주 시작';
-  $('path', perform).setAttribute('d', playing && track === 'american' ? 'M3 1h2.6v12H3zM8.4 1H11v12H8.4z' : 'M2.5 1.2v11.6a.8.8 0 0 0 1.2.7l9-5.8a.8.8 0 0 0 0-1.4l-9-5.8a.8.8 0 0 0-1.2.7z');
+  $('span', perform).textContent = playing && track === SONG ? '멈추기' : '노래 틀기';
+  $('path', perform).setAttribute('d', playing && track === SONG ? 'M3 1h2.6v12H3zM8.4 1H11v12H8.4z' : 'M2.5 1.2v11.6a.8.8 0 0 0 1.2.7l9-5.8a.8.8 0 0 0 0-1.4l-9-5.8a.8.8 0 0 0-1.2.7z');
   for (const b of picks) { b.classList.toggle('is-on', playing && b.dataset.track === track); b.setAttribute('aria-pressed', playing && b.dataset.track === track); }
 });
 
@@ -423,19 +491,24 @@ slider.addEventListener('keydown', (e) => {
 marks.forEach((m, i) => m.addEventListener('click', () => setStop(i, true)));
 
 /* ---------- 시작 ---------- */
-stage.onresize = () => { if (fleet) layout(); };
-addEventListener('resize', () => { if (fleet) layout(); });
-document.fonts.ready.then(() => { if (fleet) layout(); });
+stage.onresize = () => { if (walls) layout(); };
+addEventListener('resize', () => { if (walls) layout(); });
+document.fonts.ready.then(() => { if (walls) layout(); });
 stage.start(async (s) => {
-  fleet = await loadFleet(N);
+  let names;
+  [fleet, names] = await Promise.all([loadFleet(N), fetch(asset('assets/iphone/names.json')).then((r) => r.json())]);
   await Promise.all(FINISH.map(async (f) => { lock[f] = await lockScreen(f); }));
   shadows = new Shadows(N);
   lights = new Lights();
-  s.scene.add(fleet.root, shadows.mesh, lights.mesh);
+  walls = new Walls(SHADES, names);
+  s.scene.add(walls.root, fleet.root, shadows.mesh, lights.mesh);
   plane.matrix = fleet.matrices[LIVE];
   layout();
   lights.mesh.visible = true;
   scroll.jump(scrollY);
+  // 중간에서 다시 열었으면 그 자리의 색으로 시작합니다
+  phase = skin[0] = at.step.filter((s) => scrollY >= s).length;
+  walls.jump(phase === 5 ? 0 : phase);
   frame(0.001, 0);
 }).then((s) => {
   s.onframe = frame;
@@ -443,4 +516,4 @@ stage.start(async (s) => {
   document.documentElement.dataset.ready = '';
   window.__ready = true;
 }).catch((e) => { console.error(e); flat(show, 'iphone', 940, 960); });
-Object.assign(window, { __page: { stage, app, flip, turn, lift, wheel, iris, setStop, at, v, voices, get fleet() { return fleet; }, get scene() { return scene; } } });
+Object.assign(window, { __page: { stage, app, flip, turn, lift, wheel, iris, setStop, at, v, voices, whirl, get walls() { return walls; }, get phase() { return phase; }, get fleet() { return fleet; }, get scene() { return scene; }, tick(n = 1) { for (let i = 0; i < n; i++) frame(1 / 60, 0); stage.draw(); } } });

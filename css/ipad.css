@@ -16,7 +16,7 @@
 
 .s-line { height: 170vh; }
 .line__words { padding: calc(var(--nav) + 5.5vh) var(--gutter) 0; pointer-events: none; }
-.line__lead { position: absolute; left: var(--gutter); top: calc(100vh - 13vh - 34px); color: var(--ink-2); }
+.line__lead { position: absolute; left: var(--gutter); right: var(--gutter); top: calc(100vh - 13vh - 34px); color: var(--ink-2); text-wrap: pretty; }
 .s-lamp { height: 330vh; }
 .s-dock { height: 260vh; }
 .s-dock .pin { align-items: flex-start; justify-content: flex-end; padding-top: calc(var(--nav) + 7vh); }

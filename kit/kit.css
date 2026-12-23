@@ -304,6 +304,9 @@ music-top-pick img { position: absolute; inset: 0; width: 100%; height: 100%; ob
 music-top-pick .txt { position: absolute; left: 16px; right: 16px; bottom: 14px; display: grid; font-size: 13px; line-height: 18px; }
 music-top-pick .txt b { font-size: 15px; line-height: 19px; font-weight: 600; }
 music-top-pick .txt i { font-style: normal; }
+/* 네모난 표지는 위에 두고, 아래로 갈수록 그 표지의 색에 스며들게 합니다 */
+[data-kit] music-top-pick > .is-cover { background: var(--tint); }
+music-top-pick > .is-cover img { inset: 0 0 auto; height: 75%; -webkit-mask-image: linear-gradient(#000 74%, transparent); mask-image: linear-gradient(#000 74%, transparent); }
 
 music-cell { display: block; width: 147.6px; }
 music-cell > button { display: block; width: 100%; }
@@ -317,7 +320,8 @@ music-feature .top { display: grid; padding-bottom: 8px; font-size: 20px; line-h
 music-feature .top i { font-style: normal; color: var(--k-label-2); }
 music-feature .pic { position: relative; display: block; height: 204.6px; border-radius: 13px; overflow: hidden; box-shadow: 0 6px 22px rgb(0 0 0 / .13); }
 music-feature .pic img { width: 100%; height: 100%; object-fit: cover; }
-music-feature .pic span { position: absolute; left: 10px; right: 14px; bottom: 9px; color: #fff; font-size: 13px; line-height: 18px; }
+music-feature .pic::after { content: ""; position: absolute; inset: 50% 0 0; background: linear-gradient(transparent, rgb(0 0 0 / .62)); }
+music-feature .pic span { position: absolute; z-index: 1; left: 10px; right: 14px; bottom: 9px; color: #fff; font-size: 13px; line-height: 18px; }
 
 music-live { display: block; width: 147.6px; font-size: 13px; line-height: 17px; }
 music-live > button { display: block; width: 100%; }
@@ -366,8 +370,8 @@ music-song[playing="on"] .eq i { animation: eq 1s ease-in-out infinite alternate
 
 music-tile { position: relative; display: block; height: 91px; border-radius: 11px; }
 [data-kit] music-tile > button { position: absolute; inset: 0; width: 100%; border-radius: inherit; overflow: hidden; background: var(--tile); }
-music-tile img { width: 100%; height: 100%; object-fit: cover; }
-music-tile span { position: absolute; left: 12.6px; right: 40%; bottom: 11px; color: #fff; font-size: 17px; line-height: 20px; font-weight: 600; }
+music-tile img { position: absolute; right: 0; top: 0; width: 56%; height: 100%; object-fit: cover; -webkit-mask-image: linear-gradient(90deg, transparent, #000 62%); mask-image: linear-gradient(90deg, transparent, #000 62%); }
+music-tile span { position: absolute; left: 12.6px; right: 34%; bottom: 11px; color: #fff; font-size: 17px; line-height: 20px; font-weight: 600; }
 
 /* 섞기 · 재생 · 담기 */
 music-actions { display: flex; justify-content: center; align-items: center; gap: 14.5px; }

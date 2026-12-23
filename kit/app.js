@@ -2,8 +2,8 @@
    음악 앱. kit.js의 컴포넌트로만 화면을 짭니다.
 
      const app = MusicApp.mount(el, { full: false, start: 'home' });
-     app.go('list:quiet');   화면 옮기기
-     app.play('raindrop');   재생
+     app.go('list:roar');   화면 옮기기
+     app.play('usseewa');   재생
 
    화면은 두 층입니다.
      .mapp__fit     내용 층 (탭마다 화면이 하나씩, 그 위로 밀어 넣은 화면들)
@@ -71,52 +71,57 @@
     return tag('music-cell', { 'data-open': ref, art: c.art, name: c.title, sub: c.artist });
   };
   const episode = (e) => tag('music-episode', { 'data-track': e.track, art: e.art, kicker: e.eyebrow, name: e.title, text: e.text });
-  const stations = () => hs([
-    tag('music-live', { 'data-station': 'dawn', img: 'live-dawn', name: 'Listen Now' }),
-    tag('music-live', { 'data-station': 'storm', img: 'live-storm', name: 'Listen Now' }),
-    tag('music-live', { 'data-station': 'dance', img: 'live-dance', name: 'Listen Now' }),
-  ]);
+  const stations = () => hs(['all', 'roar', 'stage', 'dance', 'night', 'borrow'].map((id) => tag('music-live', { 'data-station': id, img: id, name: 'Listen Now' })));
   const STATIONS = {
-    you: ['Your Station', ALL],
-    dawn: ['Morning Hits', ['morning', 'wtc-prelude-c', 'goldberg-aria', 'vltava']],
-    storm: ['Storm & Sea', ['hebrides', 'raindrop', 'mountain-king', 'vltava']],
-    dance: ['Dance Hall', ['valse', 'impromptu', 'figaro', 'mountain-king']],
-    a440: ['A 440 Radio', ALL],
-    moulin: ['Moulin Rouge', ['valse', 'figaro', 'impromptu', 'mountain-king']],
+    all: ['Ado All Day', ALL],
+    roar: ['Loud, Loud, Loud', LISTS.roar.tracks],
+    stage: ['Uta Live', LISTS.stage.tracks],
+    dance: ['One-Letter Club', ['odo', 'show', 'kura', 'rule', 'ashura']],
+    night: ['2 a.m. Radio', LISTS.night.tracks],
+    borrow: ['Covers Only', LISTS.borrow.tracks],
+  };
+  const pick = (ref, kicker, sub) => {
+    const c = collection(ref);
+    return tag('music-top-pick', { 'data-open': ref, img: c.art, kicker, name: c.title, sub: sub || c.artist, tint: c.tint });
+  };
+  const feature = (ref, kicker, caption) => {
+    const c = collection(ref);
+    return tag('music-feature', { 'data-open': ref, kicker, name: c.title, sub: c.artist, img: c.art, caption });
   };
 
   const PAGES = {
     home: () => head('Home') +
       sec('Top Picks for You', hs([
-        tag('music-top-pick', { 'data-station': 'you', img: 'station', kicker: 'Made for You', name: 'Your Station' }),
-        tag('music-top-pick', { 'data-open': 'list:cabaret', img: 'cabaret', kicker: 'New Playlist', name: LISTS.cabaret.title, sub: 'Liquid Glass Lab' }),
-        tag('music-top-pick', { 'data-open': 'list:quiet', img: 'quiet', kicker: 'Because You Like Chopin', name: LISTS.quiet.title, sub: 'Liquid Glass Lab' }),
-        tag('music-top-pick', { 'data-open': 'album:preludes', img: 'preludes', kicker: 'Album', name: ALBUMS.preludes.title, sub: ALBUMS.preludes.artist }),
+        tag('music-top-pick', { 'data-station': 'all', img: 'station', kicker: 'Made for You', name: 'Your Station', sub: 'Every Ado song in this app' }),
+        pick('album:utattemita2', 'New Release'),
+        pick('album:uta', 'Because You Like One Piece'),
+        pick('album:kira', 'For the Stands'),
+        pick('album:vivarium', 'Words and Music by Ado'),
       ], 'hs--shadow'), { first: true }) +
-      sec('Recently Played', hs(['list:quiet', 'album:hebrides', 'album:peergynt', 'album:goldberg', 'list:strings', 'album:valses'].map(cell)), { open: 'page:albums' }) +
-      sec('Chamber Music Favourites', hs(['album:american', 'album:mavlast', 'album:wtc', 'album:figaro', 'album:nocturnes', 'album:impromptu'].map(cell))) +
-      sec('Playlists for the Evening', hs(['list:cabaret', 'list:ballet', 'list:quiet', 'list:strings'].map(cell)), { open: 'page:playlists' }),
+      sec('Recently Played', hs(['album:kyougen', 'list:roar', 'album:show', 'album:odo', 'list:stage', 'album:kura'].map(cell)), { open: 'page:albums' }) +
+      sec('Singles', hs(['album:rule', 'album:magic', 'album:ashura', 'album:elf', 'album:mirror', 'album:value', 'album:shoka'].map(cell))) +
+      sec('Playlists for Tonight', hs(['list:night', 'list:borrow', 'list:roar', 'list:stage'].map(cell)), { open: 'page:playlists' }),
 
     new: () => head('New') +
       '<section class="sec sec--first">' + hs([
-        tag('music-feature', { 'data-open': 'list:quiet', kicker: 'Updated Playlist', name: LISTS.quiet.title, sub: 'Liquid Glass Lab', img: 'quiet', caption: 'Solo piano for late hours.' }),
-        tag('music-feature', { 'data-open': 'album:goldberg', kicker: 'Free Recording', name: ALBUMS.goldberg.title, sub: ALBUMS.goldberg.artist, img: 'goldberg', caption: 'Funded by listeners, given to everyone.' }),
-        tag('music-feature', { 'data-open': 'album:hebrides', kicker: 'Concert Overture', name: ALBUMS.hebrides.title, sub: ALBUMS.hebrides.artist, img: 'hebrides', caption: 'Waves, wind and one short tune.' }),
-        tag('music-feature', { 'data-open': 'list:ballet', kicker: 'New Playlist', name: LISTS.ballet.title, sub: 'Liquid Glass Lab', img: 'ballet', caption: 'Music that starts in the feet.' }),
+        feature('album:utattemita2', 'New Album', 'From Metallica to vocaloid, all in one throat.'),
+        feature('album:vivarium', 'Words and Music by Ado', 'A self-portrait, released beside the novel of her life.'),
+        feature('album:kira', 'Stadium Rock', 'Written for the shirt Japan wore in 2026.'),
+        feature('list:stage', 'Updated Playlist', 'Four songs, one stage, one red and white voice.'),
       ], 'hs--shadow') + '</section>' +
-      sec('Non-Stop Classics', stations()) +
-      sec('Best New Songs', cols(['morning', 'figaro', 'raindrop', 'hebrides', 'wtc-prelude-c', 'valse', 'vltava', 'mountain-king', 'american', 'nocturne', 'goldberg-aria', 'impromptu'].map((id, i) => song(id, { first: i % 4 === 0 })), 4), { open: 'page:songs' }) +
-      sec('Fresh Albums', hs(['album:wtc', 'album:figaro', 'album:mavlast', 'album:valses', 'album:american'].map(cell)), { open: 'page:albums' }),
+      sec('Non-Stop Ado', stations()) +
+      sec('Best New Songs', cols(['kira', 'vivarium', 'aiaia', 'sandman', 'mothergoose', 'magic', 'elf', 'shoka', 'rule', 'mirror', 'value', 'zero'].map((id, i) => song(id, { first: i % 4 === 0 })), 4), { open: 'page:songs' }) +
+      sec('Fresh Albums', hs(['album:aiaia', 'album:magic', 'album:elf', 'album:shoka', 'album:zanmu', 'album:utattemita'].map(cell)), { open: 'page:albums' }),
 
     radio: () => head('Radio') +
       '<section class="sec sec--first">' + hs([
-        tag('music-hero', { 'data-station': 'a440', img: 'a440', time: 'A 440 · All Day', name: 'A 440 Radio', text: 'Every recording in this app, in shuffled order.', panel: '#8d7a7c' }),
-        tag('music-hero', { 'data-station': 'storm', img: 'storm', time: 'On Air · Weather', name: 'Storm & Sea', text: 'Waves, thunder and a raindrop.', panel: '#4e6f8d' }),
-        tag('music-hero', { 'data-station': 'moulin', img: 'moulin', time: 'On Air · Paris', name: 'Moulin Rouge', text: 'Waltzes and overtures until the lights go out.', panel: '#7d5a3c' }),
+        tag('music-hero', { 'data-station': 'all', img: 'kyougen', time: 'All Day', name: 'Ado All Day', text: 'Every song in this app, in shuffled order.', panel: '#3b4766' }),
+        tag('music-hero', { 'data-station': 'dance', img: 'show', time: 'On Air', name: 'One-Letter Club', text: '踊 and 唱, back to back until the floor gives in.', panel: '#6b4522' }),
+        tag('music-hero', { 'data-station': 'night', img: 'vivarium', time: 'After Midnight', name: '2 a.m. Radio', text: 'The songs she sings with the lights off.', panel: '#2b3150' }),
       ], 'hs--shadow') + '</section>' +
       sec('Latest Radio Episodes', cols(EPISODES.map(episode), 3), { open: 'page:episodes' }) +
       sec('Stations', stations()) +
-      sec('Composers', hs(['album:nocturnes', 'album:american', 'album:figaro', 'album:hebrides'].map(cell)), { open: 'page:artists' }),
+      sec('Albums', hs(['album:zanmu', 'album:utattemita', 'album:uta', 'album:kyougen'].map(cell)), { open: 'page:albums' }),
 
     library: () => head('Library') +
       `<ul class="lib">${[['playlist', 'Playlists', 'page:playlists'], ['mic', 'Artists', 'page:artists'], ['album', 'Albums', 'page:albums'], ['song', 'Songs', 'page:songs']]
@@ -125,7 +130,7 @@
 
     search: () => head('Search') +
       '<music-search-field placeholder="Artists, Songs &amp; More"></music-search-field>' +
-      `<div class="genres">${GENRES.map((g) => tag('music-tile', { 'data-open': 'genre:' + g.id, genre: g.id, name: g.title, color: g.tint })).join('')}</div>` +
+      `<div class="genres">${GENRES.map((g) => tag('music-tile', { 'data-open': 'genre:' + g.id, art: g.art, name: g.title, color: g.tint })).join('')}</div>` +
       '<div class="results" data-queue hidden></div>',
   };
 
@@ -142,27 +147,28 @@
     artists: () => small('Artists', `<ul class="lib">${artists().map((n) => `<li data-open="artist:${esc(n)}"><button type="button">${icon('person')}<span>${esc(n)}</span>${icon('chevron')}</button></li>`).join('')}</ul>`),
     about: () => small('About', `<div class="about">
       <p>An unofficial study of Apple Music’s Liquid Glass interface. It is not made by, endorsed by or connected to Apple.</p>
-      <p><b>Recordings</b>Chopin, Dvořák, Grieg, Mendelssohn, Mozart and Smetana from Musopen. Bach by Kimiko Ishizaka. All of them are free of copyright, cut to 40 seconds.</p>
-      <p><b>Covers</b>Paintings, prints and posters released as CC0 by the Art Institute of Chicago, public-domain photographs, and type set for this app.</p></div>`),
+      <p><b>Music</b>Thirty-second previews, provided courtesy of iTunes and streamed from Apple. The full songs are on Apple Music.</p>
+      <p><b>Artwork</b>Album covers load from Apple and belong to Ado and the label. The playlist and radio covers were drawn for this app.</p></div>`),
   };
 
   function collectionPage(c) {
     const genre = !!c.tile;
     const by = genre ? '' : `<p class="pl__by">${esc(c.artist)}</p>`;
-    const players = Array.from(new Set(c.tracks.map((t) => TRACKS[t].by))).join(', ');
+    const writers = Array.from(new Set(c.tracks.flatMap((t) => TRACKS[t].by.split(', ')))).join(', ');
     return `<div class="pl${genre ? ' pl--genre' : ''}">
-      <img class="pl__art" src="${genre ? Kit.img(`tiles/${c.tile}.jpg`) : Kit.cover(c.art)}" alt="" decoding="async" draggable="false">
+      <img class="pl__art" src="${Kit.cover(c.art)}" alt="" decoding="async" draggable="false">
       <h1 tabindex="-1">${esc(c.title)}</h1>${by}
       <p class="pl__note">${esc(c.note)}</p>
       <music-actions data-ref="${esc(c.ref)}"></music-actions>
       <div class="pl__rows" data-queue data-ref="${esc(c.ref)}">${c.tracks.map((id, i) => song(id, { first: !i })).join('')}</div>
-      <p class="pl__foot">${c.tracks.length} song${c.tracks.length > 1 ? 's' : ''}, 40-second excerpts<br>Recorded by ${esc(players)}</p>
+      <p class="pl__foot">${c.tracks.length} song${c.tracks.length > 1 ? 's' : ''}, 30-second previews<br>Written by ${esc(writers)}<br>Provided courtesy of iTunes</p>
+      ${c.ref.startsWith('album') ? `<a class="pl__link" href="${Kit.link(c.art)}" target="_blank" rel="noopener">Listen on Apple Music</a>` : ''}
     </div>`;
   }
   function artistPage(name) {
     const tracks = ALL.filter((t) => TRACKS[t].artist === name);
     const albums = Object.keys(ALBUMS).filter((a) => ALBUMS[a].artist === name);
-    return small(name, `<div class="rows" data-queue>${tracks.map((id, i) => song(id, { first: !i })).join('')}</div>` + sec('Albums', hs(albums.map((a) => cell('album:' + a)))));
+    return small(name, `<div class="rows" data-queue>${tracks.slice(0, 8).map((id, i) => song(id, { first: !i })).join('')}</div>` + sec('Albums', hs(albums.reverse().map((a) => cell('album:' + a))), { open: 'page:albums' }) + sec('Playlists', hs(Object.keys(LISTS).map((l) => cell('list:' + l)))));
   }
 
   const STATUS = `<time></time><svg viewBox="0 0 70 14" aria-hidden="true"><g fill="currentColor"><rect x="0" y="8.6" width="3.1" height="4.4" rx="1"/><rect x="4.8" y="6.4" width="3.1" height="6.6" rx="1"/><rect x="9.6" y="3.7" width="3.1" height="9.3" rx="1"/><rect x="14.4" y="1" width="3.1" height="12" rx="1"/><path d="M31.4 3.6c2.4 0 4.5.9 6.1 2.5.2.2.5.2.7 0l1-1.1c.2-.2.2-.5 0-.7A11.2 11.2 0 0 0 31.4 1c-3 0-5.8 1.2-7.8 3.3-.2.2-.2.5 0 .7l1 1.1c.2.2.5.2.7 0a8.6 8.6 0 0 1 6.1-2.5zm0 3.7c1.3 0 2.5.5 3.4 1.4.2.2.5.2.7 0l1.1-1.1c.2-.2.2-.5 0-.7a7.5 7.5 0 0 0-10.4 0c-.2.2-.2.5 0 .7l1.1 1.1c.2.2.5.2.7 0 .9-.9 2.1-1.4 3.4-1.4zm2.4 3.3c.2-.2.2-.5 0-.7a3.8 3.8 0 0 0-4.8 0c-.2.2-.2.5 0 .7l2 2.1c.2.2.5.2.7 0z"/><rect x="47.1" y="3" width="17.8" height="8" rx="2.3"/><path d="M68 5.2c.9.3 1.5 1 1.5 1.8S68.9 8.5 68 8.8z" opacity=".45"/></g><rect x="45.6" y="1.5" width="20.8" height="11" rx="3.7" fill="none" stroke="currentColor" stroke-opacity=".4"/></svg><span class="mapp__island"></span>`;
@@ -172,7 +178,7 @@
     <div class="nowp__body">
       <div class="nowp__art"><img alt="" draggable="false"></div>
       <div class="nowp__meta"><div><b class="clamp1"></b><span class="clamp1"></span></div><button type="button" data-act="fav" aria-label="Favorite">${icon('star')}</button><button type="button" data-act="menu" aria-label="More">${icon('more')}</button></div>
-      <div class="nowp__time"><div class="bar" data-bar="time" role="slider" tabindex="0" aria-label="Playback position" aria-valuemin="0" aria-valuemax="40"><i></i></div><div><span>0:00</span><span>-0:40</span></div></div>
+      <div class="nowp__time"><div class="bar" data-bar="time" role="slider" tabindex="0" aria-label="Playback position" aria-valuemin="0" aria-valuemax="30"><i></i></div><div><span>0:00</span><span>-0:30</span></div></div>
       <div class="nowp__ctl"><button class="press" type="button" data-act="prev" aria-label="Previous">${icon('prev')}</button><button class="big press" type="button" data-act="toggle" aria-label="Play">${icon('play')}</button><button class="press" type="button" data-act="next" aria-label="Next">${icon('next')}</button></div>
       <div class="nowp__vol">${icon('volume')}<div class="bar" data-bar="volume" role="slider" tabindex="0" aria-label="Volume" aria-valuemin="0" aria-valuemax="100"><i></i></div>${icon('volume-high')}</div>
       <div class="nowp__foot"><button type="button" data-act="shuffle" aria-label="Shuffle" aria-pressed="false">${icon('shuffle')}</button><button type="button" data-act="airplay" aria-label="AirPlay">${icon('airplay')}</button><button type="button" data-act="queue" aria-label="Queue" aria-pressed="false">${icon('queue')}</button></div>
@@ -187,13 +193,12 @@
       this.tab = '';
       this.stacks = {};
       this.screen = null;
-      this.saved = new Set(['list:quiet', 'album:hebrides', 'album:peergynt', 'album:goldberg', 'list:strings', 'album:american']);
+      this.saved = new Set(['album:utattemita2', 'album:kyougen', 'list:roar', 'album:kira', 'album:uta', 'album:vivarium']);
       this.favs = new Set();
-      this.loaded = new Set();
-      this.queue = LISTS.quiet.tracks.slice();
+      this.queue = LISTS.roar.tracks.slice();
       this.order = null; // 섞기 전 순서
       this.at = 0;
-      this.from = 'list:quiet';
+      this.from = 'list:roar';
       this.playing = false;
       this.repeat = false;
       this.now = false;
@@ -447,14 +452,7 @@
       if (sounding && sounding !== this) sounding.pause();
       sounding = this;
       this.setPlaying(true);
-      const p = a.play();
-      if (p) {
-        p.catch((e) => {
-          if (e && e.name === 'AbortError') return; // 다른 곡으로 넘어가며 끊긴 것
-          this.setPlaying(false);
-          this.toast('play', e && e.name === 'NotAllowedError' ? 'Tap Play to Start' : 'Couldn’t Play This Song');
-        });
-      }
+      Kit.roll(a, () => this.toast('volume', 'Playing Without Sound')).catch(() => { this.setPlaying(false); this.toast('play', 'Tap Play to Start'); });
     }
     pause() {
       this.audio.pause();
@@ -473,7 +471,7 @@
     }
 
     station(id) {
-      const [name, list] = STATIONS[id] || STATIONS.you;
+      const [name, list] = STATIONS[id] || STATIONS.all;
       const q = shuffled(list);
       this.play(q[0], q, 'station:' + id);
       this.toast('radio', name);
@@ -538,7 +536,6 @@
         const v = on ? (this.playing ? 'on' : 'paused') : null;
         if (v === null) n.removeAttribute('playing');
         else if (n.getAttribute('playing') !== v) n.setAttribute('playing', v);
-        n.toggleAttribute('mark', this.loaded.has(n.dataset.track));
       });
       this.fit.querySelectorAll('music-actions[data-ref]').forEach((n) => {
         n.toggleAttribute('playing', this.playing && this.from === n.dataset.ref);
@@ -549,7 +546,7 @@
 
     paintTime(cur) {
       const a = this.audio;
-      const dur = a.duration > 0 && isFinite(a.duration) ? a.duration : 40;
+      const dur = a.duration > 0 && isFinite(a.duration) ? a.duration : 30;
       const bar = this.np.querySelector('[data-bar="time"]');
       const [l, r] = this.np.querySelectorAll('.nowp__time div:last-child span');
       bar.style.setProperty('--p', clamp(cur / dur, 0, 1).toFixed(4));
@@ -626,6 +623,7 @@
         { rule: true },
         { id: 'album', icon: 'album', label: 'Go to Album' },
         { id: 'artist', icon: 'person', label: 'Go to Artist' },
+        { id: 'full', icon: 'song', label: 'Listen on Apple Music' },
       ];
     }
     songMenu(anchor, id, queue) {
@@ -647,6 +645,7 @@
         if (pick === 'share') this.share(TRACKS[id].title);
         if (pick === 'album') this.open(album);
         if (pick === 'artist') this.open('artist:' + ALBUMS[TRACKS[id].album].artist);
+        if (pick === 'full') global.open(Kit.link(id), '_blank', 'noopener');
       });
     }
     listMenu(anchor, ref) {
@@ -782,12 +781,12 @@
       const hit = (...v) => { const hay = plain(v.join(' ')); return words.every((w) => hay.includes(w)); };
       const refs = Object.keys(LISTS).map((k) => 'list:' + k).concat(Object.keys(ALBUMS).map((k) => 'album:' + k));
       const found = refs.filter((r) => { const c = collection(r); return hit(c.title, c.artist); });
-      const songs = ALL.filter((t) => hit(TRACKS[t].title, TRACKS[t].artist, ALBUMS[TRACKS[t].album].title));
+      const songs = ALL.filter((t) => hit(TRACKS[t].title, TRACKS[t].artist, TRACKS[t].by, TRACKS[t].also, ALBUMS[TRACKS[t].album].title));
       const rows = songs.map((id) => song(id)).concat(found.map((r) => {
         const c = collection(r);
         return tag('music-song', { 'data-open': r, art: c.art, name: c.title, artist: (r.startsWith('list') ? 'Playlist' : 'Album') + ' · ' + c.artist });
       }));
-      box.innerHTML = rows.length ? rows.join('') : `<p><b>No Results</b>Nothing matches “${esc(q.trim())}”.<br>Try Chopin, Bach or waltz.</p>`;
+      box.innerHTML = rows.length ? rows.join('') : `<p><b>No Results</b>Nothing matches “${esc(q.trim())}”.<br>Try Uta, syudou or 踊.</p>`;
       this.markPlaying();
     }
     dictate(field) {
@@ -856,8 +855,6 @@
 
       audio.addEventListener('timeupdate', () => { if (!this._scrub) this.paintTime(audio.currentTime); });
       audio.addEventListener('ended', () => this.step(1, true));
-      audio.addEventListener('canplaythrough', () => { if (!this.loaded.has(this.track)) { this.loaded.add(this.track); this.markPlaying(); } });
-      audio.addEventListener('error', () => { if (this._src && this.playing) { this.setPlaying(false); this.toast('close', 'Couldn’t Play This Song'); } });
       // 이어폰을 빼거나 다른 앱이 소리를 가져가면 브라우저가 스스로 멈춥니다
       audio.addEventListener('pause', () => { if (this.playing && !audio.ended && audio.readyState > 2) this.setPlaying(false); });
 
@@ -937,7 +934,7 @@
       if (!canVolume) vol.hidden = true;
       this.np.querySelectorAll('.bar').forEach((bar) => {
         const time = bar.dataset.bar === 'time';
-        const dur = () => (a.duration > 0 && isFinite(a.duration) ? a.duration : 40);
+        const dur = () => (a.duration > 0 && isFinite(a.duration) ? a.duration : 30);
         const set = (p, done) => {
           p = clamp(p, 0, 1);
           bar.style.setProperty('--p', p.toFixed(4));
