@@ -1,7 +1,7 @@
 /* =====================================================================
    AirPods 페이지. 소리가 눈에 보이는 바닥 위에서 케이스 하나가 열리고 닫힙니다.
 
-     닫힌 케이스 → 탁, 열리고 → 불이 꺼진 방에서 가까이, 더 가까이 → …
+     닫힌 케이스 → 탁, 열리고 → 불이 꺼진 방에서 가까이, 더 가까이 → 그물 너머 밤의 도시 → 고요 → …
 
    스크롤은 카메라와 빛을 정하고, 순간은 시간이 정합니다. 뚜껑은 문턱을 넘는 순간 제 힘으로 튀고,
    그 소리와 물결, 유리 고리와 글자의 흔들림이 모두 같은 때에서 나옵니다. 길이는 cm입니다.
@@ -88,29 +88,52 @@ const LIGHTS = {
     follow: 1, air: 0.7, sky: [0.016, 0.016, 0.019], even: [0.012, 0.012, 0.015], earth: [0.004, 0.004, 0.005],
     panels: [{ az: 160, el: 58, w: 0.7, h: 0.3, soft: 0.1, light: 2.6 }, { az: -68, el: 30, w: 0.44, h: 0.9, soft: 0.09, light: 2.5 }, { az: 78, el: 8, w: 0.1, h: 1.6, soft: 0.03, light: 5.5 }, { az: 10, el: -52, w: 0.4, h: 0.3, soft: 0.2, light: 0.28 }],
   },
+  // 고요. 흰 방의 흰 물건이라, 양옆을 어둡게 두어 윤곽을 세웁니다
+  still: {
+    sky: [0.25, 0.25, 0.26], even: [0.015, 0.015, 0.018], earth: [0.28, 0.28, 0.29],
+    panels: [{ az: -40, el: 56, w: 1.2, h: 0.9, soft: 0.4, light: 2.3 }, { az: -100, el: 4, w: 0.3, h: 1.6, soft: 0.06, light: 1.2 }, { az: 100, el: 4, w: 0.16, h: 1.5, soft: 0.05, light: 1.6 }, { az: 20, el: 0, w: 1.2, h: 0.7, soft: 0.5, light: 0.24 }],
+  },
+  off: { sky: [0, 0, 0], even: [0, 0, 0], earth: [0, 0, 0], panels: [] },
+  // 도시의 밤. 길에서 올라오는 주황빛, 양쪽의 간판, 멀리 하늘가의 불빛
+  night: {
+    air: 0.9, sky: [0.02, 0.024, 0.04], even: [0.055, 0.042, 0.04], earth: [0.15, 0.085, 0.04],
+    panels: [{ az: -34, el: 40, w: 0.66, h: 0.56, soft: 0.3, light: 1.9, color: [0.88, 0.94, 1] }, { az: -124, el: 12, w: 0.14, h: 1.3, soft: 0.05, light: 5, color: [0.42, 0.68, 1], wash: 0.6 }, { az: 122, el: 10, w: 0.14, h: 1.3, soft: 0.05, light: 5.4, color: [1, 0.5, 0.26], wash: 0.6 }, { az: 0, el: -58, w: 0.5, h: 0.3, soft: 0.24, light: 0.9, color: [1, 0.55, 0.24] }],
+  },
 };
-const NONE = { az: 0, el: 0, w: 0.1, h: 0.1, soft: 0.1, round: 0.2, turn: 0, light: 0, wash: 1 };
-function mixLights(list, s, cam) {
+const NONE = { az: 0, el: 0, w: 0.1, h: 0.1, soft: 0.1, round: 0.2, turn: 0, light: 0, wash: 1, color: [1, 1, 1] };
+const mix = (a, b, t) => (Array.isArray(a) ? a.map((v, i) => lerp(v, b[i], t)) : lerp(a, b, t));
+/** 조명 하나의 상태. cam은 카메라의 방위각 */
+function lit(name, cam) {
+  const { follow, panels, air = 1, sky, even, earth } = LIGHTS[name];
+  return { air, sky, even, earth, panels: Array.from({ length: PANELS }, (_, i) => { const p = { ...NONE, ...panels[i] }; if (follow) p.az += cam; return p; }) };
+}
+/** 두 상태의 사이. 한쪽에만 있는 조명은 그 자리에서 밝아지거나 어두워집니다 */
+function blend(a, b, t) {
+  if (t <= 0) return a;
+  if (t >= 1) return b;
+  const panels = a.panels.map((x, i) => {
+    let y = b.panels[i];
+    if (!x.light) x = { ...y, light: 0 }; else if (!y.light) y = { ...x, light: 0 };
+    const to = y.az + 360 * Math.round((x.az - y.az) / 360); // 가까운 쪽으로 돕니다
+    return Object.fromEntries(Object.keys(NONE).map((k) => [k, mix(x[k], k === 'az' ? to : y[k], t)]));
+  });
+  return { air: lerp(a.air, b.air, t), sky: mix(a.sky, b.sky, t), even: mix(a.even, b.even, t), earth: mix(a.earth, b.earth, t), panels };
+}
+/** [자리, 조명 이름]의 줄에서 s의 상태 */
+function lightAt(list, s, cam) {
   let i = 1;
   while (i < list.length - 1 && s >= list[i][0]) i++;
   const [a, b] = [list[i - 1], list[i]];
   const t = smooth(span(s, a[0], b[0]));
-  const [A, B] = [LIGHTS[a[1]], LIGHTS[b[1]]];
+  return a[1] === b[1] ? lit(a[1], cam) : blend(lit(a[1], cam), lit(b[1], cam), t);
+}
+function shine({ air, sky, even, earth, panels }) {
   const u = pods.rig.uniforms;
-  for (const [k, n] of [['sky', 'uSky'], ['even', 'uEven'], ['earth', 'uEarth']]) u[n].value.setRGB(...A[k].map((v, c) => lerp(v, B[k][c], t)));
-  u.uAir.value = lerp(A.air ?? 1, B.air ?? 1, t);
-  const out = [];
-  for (let p = 0; p < PANELS; p++) {
-    let [x, y] = [A.panels[p], B.panels[p]];
-    x = { ...NONE, ...(x || (y && { ...y, light: 0 })) };
-    y = { ...NONE, ...(y || { ...x, light: 0 }) };
-    if (A.follow) x.az += cam;
-    if (B.follow) y.az += cam;
-    while (y.az - x.az > 180) y.az -= 360;
-    while (y.az - x.az < -180) y.az += 360;
-    out.push(Object.fromEntries(Object.keys(NONE).map((k) => [k, lerp(x[k], y[k], t)])));
-  }
-  return out;
+  u.uSky.value.setRGB(...sky);
+  u.uEven.value.setRGB(...even);
+  u.uEarth.value.setRGB(...earth);
+  u.uAir.value = air;
+  panels.forEach((p, i) => pods.rig.panel(i, { ...p, color: { r: p.color[0], g: p.color[1], b: p.color[2] } }));
 }
 
 /* ---------- 이어버드의 자리 ---------- */
@@ -119,6 +142,7 @@ const HOVER = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().set(0.746
 const VENT = { at: [-0.982, 0.157, -0.787], az: -126, el: 12 };   // 바깥 그물
 const TIP = { at: [0.978, 0.386, -0.149], az: 75, el: 14 };       // 이어팁
 const C = [0, 15, 0];                                              // 가까이 볼 때 이어버드가 떠 있는 곳
+const EARS = 8.6;                                                  // 도시 위에서 귀에 꽂은 듯 마주 보는 높이. 그 사이가 듣는 사람의 자리입니다
 
 /* ---------- 카메라 ---------- */
 const FIRST = { az: 0, el: 8, d: 3, x: 0, y: 2.6, z: 0, fov: 22, cx: 0.5, cy: 0.6 };
@@ -130,12 +154,14 @@ let rightTurn;
 let lampAt;
 let spotAt;
 let lights;
+let city;
 
 function layout() {
   const H = innerHeight;
   const zero = show.getBoundingClientRect().top;
   const top = (q) => { const n = $(q); return n ? n.getBoundingClientRect().top - zero : 1e7; };
-  Object.assign(at, { H, near: top('.s-near'), end: show.offsetHeight - H });
+  Object.assign(at, { H, near: top('.s-near'), city: top('.s-city'), hush: top('.s-hush'), end: show.offsetHeight - H });
+  at.quiet = at.hush + 0.12 * H;   // 이 문턱을 넘으면 고요가 번집니다
   for (const t of steps) t.style.opacity = '';
   at.open = 0.5 * H;
   at.shut = 1e7;
@@ -147,7 +173,9 @@ function layout() {
   // 너비 w cm가 화면의 너비에, 높이 h cm가 화면의 높이에 다 들어오는 거리. 자릿수가 크게 달라져도 고르게 다가가도록 로그로 잇습니다
   const see = (o) => { const k = 2 * Math.tan((o.fov * RAD) / 2); return Math.log(Math.max(o.w / (k * asp), o.h / (k * vh))); };
   const shots = (list) => { let last = { ...FIRST, w: 14, h: 10 }; return list.map(([s, o]) => { last = { ...last, ...o }; return [s, { ...last, d: see(last) }]; }); };
-  const { open: O, near: N } = at;
+  const { open: O, near: N, city: T0, quiet: K } = at;
+  const cutTo = T0 - 0.05 * H;     // 그물 속의 어둠에서 도시의 어둠으로 넘어가는 자리
+  const ear = n ? 2.4 : 3.6;
   const V = VENT.at;
   const P = TIP.at;
   eyeAt = path(shots([
@@ -163,7 +191,15 @@ function layout() {
     [N + 2.3 * H, { az: 170, el: 22, w: n ? 5 : 6.8, h: 4.6, x: C[0] - 0.3, y: C[1] - 0.1, z: C[2] - 0.3, cx: n ? 0.5 : 0.62 }],
     [N + 2.8 * H, { az: 250, el: 15, w: n ? 1.9 : 2.5, h: 1.6, x: C[0] + V[0], y: C[1] + V[1], z: C[2] + V[2], cx: n ? 0.5 : 0.7, cy: n ? 0.34 : 0.5 }],
     [N + 3.3 * H, { az: 246, el: 13, w: n ? 1.5 : 1.9, h: 1.2 }],
-    [N + 3.92 * H, { az: 234, el: 12, w: 0.16, h: 0.12, cx: 0.5, cy: 0.5 }],
+    [cutTo, { az: 234, el: 12, w: 0.16, h: 0.12, cx: 0.5, cy: 0.5 }],
+    // 밤의 도시. 그물눈 같은 길을 곧장 내려다보다가 큰길로 내려앉아 두 쪽 사이로 날아듭니다
+    [cutTo + 0.5, { az: -28, el: 86, w: n ? 9 : 50, h: 40, x: 0, y: 0, z: 0, fov: 46, cx: 0.5, cy: 0.5 }],
+    [T0 + 0.55 * H, { az: -7, el: 62, w: n ? 9 : 38, h: 30, y: 1 }],
+    [T0 + 1.15 * H, { az: 0, el: 9, w: n ? 9 : 34, h: 25, y: 3.4 }],
+    [T0 + 1.75 * H, { az: 0, el: -3, w: n ? 8 : 24, h: 17, y: 5.6 }],
+    [K - 0.1 * H, { az: 0, el: n ? 7 : 3, w: n ? 7.4 : 17, h: 12, y: EARS - 0.35 }],
+    [K + 0.15 * H, {}],
+    [K + 1.1 * H, { el: 13, w: n ? 7.2 : 16, h: 11.4, y: 4.4 }],
   ]), FIRST);
 
   // 이어버드: 케이스에서 곧게 올라온 다음에야 몸을 돌립니다
@@ -172,19 +208,24 @@ function layout() {
   leftAt = path([
     [up, seat], [up + 0.3 * H, { y: seat.y + 2.1 }], [up + 0.72 * H, { x: -1.667, y: 6.75, z: 0.89 }], [off - 0.35 * H, { y: 7.4 }],
     [N - 0.05 * H, { x: C[0], y: C[1], z: C[2] }],
+    [cutTo, {}], [cutTo + 0.5, { x: -ear, y: 25, z: 0 }], [T0 + 0.95 * H, {}], [T0 + 2 * H, { y: EARS }], [K + 0.12 * H, {}], [K + 1.1 * H, { y: 5 }],
   ], seat);
   rightAt = path([
     [up + 0.07 * H, { ...seat, x: HEART[0] }], [up + 0.37 * H, { y: seat.y + 2.1 }], [up + 0.79 * H, { x: 1.667, y: 6.75, z: 0.89 }], [off - 0.35 * H, { y: 7.4 }],
     [N - 0.05 * H, { x: C[0] + 0.95, y: C[1] - 0.45, z: C[2] + 2.05 }], [N + 0.45 * H, {}], [N + 1.3 * H, { x: C[0] + 1.2, y: C[1] - 5.5, z: C[2] + 4 }],
+    [cutTo, {}], [cutTo + 0.5, { x: ear, y: 25, z: 0 }], [T0 + 0.95 * H, {}], [T0 + 2 * H, { y: EARS }], [K + 0.12 * H, {}], [K + 1.1 * H, { y: 5 }],
   ], { ...seat, x: HEART[0] });
   const I = spin();
   leftTurn = turns([[up + 0.24 * H, I], [up + 0.75 * H, HOVER], [off - 0.3 * H, HOVER], [N - 0.05 * H, I]]);
-  rightTurn = turns([[up + 0.31 * H, I], [up + 0.82 * H, mirror(HOVER)], [off - 0.3 * H, mirror(HOVER)], [N - 0.05 * H, spin(-120, 0, 0).multiply(spin(0, 0, 180))]]);
+  rightTurn = turns([[up + 0.31 * H, I], [up + 0.82 * H, mirror(HOVER)], [off - 0.3 * H, mirror(HOVER)], [N - 0.05 * H, spin(-120, 0, 0).multiply(spin(0, 0, 180))], [cutTo, spin(-120, 0, 0).multiply(spin(0, 0, 180))], [cutTo + 0.5, I]]);
 
   // 방의 불: 이어버드 뒤의 둥근 빛이 줄어들며 꺼집니다 (화면 높이를 1로 본 반지름)
   spotAt = (s) => (s < N - 0.56 * H ? 0 : at.corner * 2.76 * (1 - smooth(span(s, N - 0.56 * H, N - 0.05 * H))) ** 1.25);
-  lampAt = curve([[N - 0.06 * H, 1], [N - 0.05 * H, 0]]);
-  lights = [[0, 'day'], [N - 0.62 * H, 'day'], [N - 0.12 * H, 'rim'], [N + 0.14 * H, 'rim'], [N + 0.75 * H, 'near'], [1e7, 'near']];
+  lampAt = curve([[N - 0.06 * H, 1], [N - 0.05 * H, 0], [cutTo, 0], [cutTo + 0.5, 1]]);
+  lights = [[0, 'day'], [N - 0.62 * H, 'day'], [N - 0.12 * H, 'rim'], [N + 0.14 * H, 'rim'], [N + 0.75 * H, 'near'], [T0 - 0.42 * H, 'near'], [T0 - 0.08 * H, 'off'], [T0 + 0.9 * H, 'off'], [T0 + 1.5 * H, 'night'], [K, 'night'], [K + 1, 'still'], [1e7, 'still']];
+  city = path([
+    [cutTo, { night: 0 }], [cutTo + 0.5, { night: 1 }], [T0 + 0.05 * H, { rise: 0 }], [T0 + 0.5 * H, { glint: 1 }], [T0 + 0.95 * H, { rise: 1 }],
+  ], { night: 0, rise: 0, glint: 0 });
 }
 
 /* ---------- 탁 ----------
@@ -252,6 +293,41 @@ function nudge(power) {
   }
 }
 
+/* ---------- 도시 ----------
+   소리의 시계가 스무 초를 돌 때마다 같은 자리에서 경적이 울리고 사이렌이 지나갑니다. 소리가 난 자리에서 빛의 고리가 번집니다 */
+const loudness = new Float32Array(4);
+const HUES = [[1, 0.5, 0.16], [1, 0.72, 0.4], [1, 0.34, 0.12]];
+let siren = null;
+function streets(level) {
+  const { events } = score.note.city;
+  const { uHorn, uHue, uDin } = pins.u;
+  const now = score.city.t;
+  score.city.bands.read(now, loudness);
+  uDin.value = level * (0.25 + 0.9 * loudness[0]);
+  siren = null;
+  let k = 0;
+  for (const [i, e] of events.entries()) {
+    const age = (now - e.t + 20) % 20;
+    if (e.n === 'horn' && age < 1.9 && k < 3) {
+      uHue.value[k].set(...HUES[i % 3]);
+      uHorn.value[k++].set(e.at[0], e.at[1], age, 1.5 * e.g * level);
+    } else if (e.n === 'siren' && age < e.s) {
+      const x = age / e.s;
+      const red = Math.sin(age * 11) > 0;
+      siren = { x: lerp(e.at[0], e.to[0], x), hue: red ? [1, 0.06, 0.05] : [0.08, 0.2, 1], power: level * Math.sin(Math.PI * x) ** 0.5 * (0.55 + 0.45 * Math.abs(Math.sin(age * 11))) };
+    }
+  }
+  for (; k < 3; k++) uHorn.value[k].w = 0;
+  uHorn.value[3].set(siren ? siren.x : 0, 0.4, 0, siren ? siren.power * 1.7 : 0);
+  if (siren) uHue.value[3].set(...siren.hue);
+}
+
+/* ---------- 고요 ----------
+   문턱을 넘으면 두 쪽 사이에 방울이 맺혔다가, 숨을 한 번 고르고, 도시 끝까지 번집니다. 되돌아가면 거꾸로 걷힙니다 */
+const HUSHED = 1.3;
+const quiet = { on: false, t: 0 };
+const reach = (t) => (t <= 0 ? 0 : 4.4 * (1 - (1 - Math.min(1, t / 0.36)) ** 3) + 128 * Math.max(0, (t - 0.34) / 0.92) ** 2.5);
+
 /* ---------- 매 프레임 ---------- */
 const scroll = new Spring(scrollY, 260, 32);
 const watch = new Watch();
@@ -260,6 +336,7 @@ const PAPER = new T.Color('#f5f5f7');
 const byte = (v) => Math.round(255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055));
 let stir = 1;                  // 바닥이 아직 움직이는 시간
 let shade = '';
+let was = false;
 
 function frame(dt) {
   const calm = reduced();
@@ -302,7 +379,7 @@ function frame(dt) {
   // 케이스
   const { box, left, right, shared, rig } = pods;
   pods.open(deg);
-  box.visible = v.ty < 13;
+  box.visible = s < at.near;
   box.rotation.x = rock.v * RAD;
   box.position.set(0, BASE + Math.abs(Math.sin(rock.v * RAD)) * 0.7, Math.sin(rock.v * RAD) * BASE);
   box.updateMatrixWorld(true);
@@ -317,11 +394,34 @@ function frame(dt) {
     turn(s, b.quaternion).premultiply(Q.copy(box.quaternion));
   }
 
+  // 도시와 고요
+  const still = s > at.quiet - (quiet.on ? 0.06 * H : 0);
+  if (still !== quiet.on) { quiet.on = still; if (leap) quiet.t = still ? HUSHED : 0; }
+  quiet.t = clamp(quiet.t + (quiet.on ? dt : -1.4 * dt), 0, HUSHED);
+  const c = city(s);
+  const night = c.night > 0.5 && quiet.t < HUSHED;
+  const near1 = at.city - 0.6 * H;
+  const here = s > near1 && s < at.quiet + 1.2 * H;
+  if (here !== score.city.live) { if (here) score.city.play(s > at.quiet ? 11 : 0.1); else score.city.stop(0.4); }
+  const din = here ? smooth(span(s, near1, at.city + 0.9 * H)) * (1 - smooth(span(quiet.t, 0.1, 0.62))) : 0;
+  const open = Math.min(span(s, at.city - 0.4 * H, at.city + 0.5 * H), 1 - span(quiet.t, 0.02, 0.5));   // 그물 너머에서는 먹먹하고, 고요가 지나가면 높은 소리부터 사라집니다
+  score.city.set(din, 320 * 62.5 ** open);
+  Object.assign(pins.u.uNight, { value: night ? 1 : 0 });
+  pins.u.uRise.value = night ? c.rise : 0;
+  pins.u.uGlint.value = c.glint;
+  pins.u.uHush.value = night ? reach(quiet.t) : 0;
+  pins.u.uHeart.value.set(0, (left.position.y + right.position.y) / 2, 0);
+  const alive = night && !calm;
+  if (night) streets(calm ? 0 : 1);
+  left.visible = right.visible = !night || s > at.city + 0.8 * H;
+
   // 빛과 방
   const lamp = lampAt(s);
-  const panels = mixLights(lights, s, eye.az);
+  const light = quiet.t > 0 && quiet.t < HUSHED ? blend(lit('night', eye.az), lit('still', eye.az), smooth(span(quiet.t, 0.06, 0.45))) : lightAt(lights, s, eye.az);
+  const panels = [...light.panels];
   if (glint < 0.6 && !calm) { const x = glint / 0.6; panels[5] = { ...NONE, az: eye.az + lerp(-84, 100, smooth(x)), el: 26, w: 0.09, h: 1.3, soft: 0.05, round: 0.08, wash: 0.1, light: 5 * Math.sin(Math.PI * x) }; }
-  panels.forEach((p, i) => rig.panel(i, p));
+  if (night && siren) panels[4] = { ...NONE, az: siren.x > 0 ? 84 : -84, el: -14, w: 0.3, h: 0.2, soft: 0.3, color: siren.hue, light: 9 * siren.power * Math.exp(-((siren.x / 13) ** 2)) * (1 - span(quiet.t, 0.02, 0.2)) };
+  shine({ ...light, panels });
   pins.u.uLamp.value = lamp;
   const wide = spotAt(s);
   shared.uFloorIs.value.y = smooth(span(v.y, 24, 12)) * (wide > 0 ? smooth(span(wide, 0.35, 1.7)) : lamp); // 불이 꺼지면 바닥도 비치지 않습니다
@@ -329,27 +429,30 @@ function frame(dt) {
     const [x, y] = stage.project((left.position.x + right.position.x) / 2, (left.position.y + right.position.y) / 2, 0);
     pins.u.uSpot.value.set(x * stage._ratio, (stage.h - y) * stage._ratio, wide * stage.h * stage._ratio, 1);
   } else pins.u.uSpot.value.w = 0;
-  const paint = `rgb(${[PAPER.r, PAPER.g, PAPER.b].map((c) => byte(c * lamp)).join()})`;
-  if (paint !== shade) { room.style.backgroundColor = shade = paint; tint(lamp > 0.995 ? '' : paint); }
-  const dark = lamp < 0.32 || (wide > 0 && wide < at.corner * 1.32);
+  const paint = `rgb(${[PAPER.r, PAPER.g, PAPER.b].map((q) => byte(q * lamp)).join()})`;
+  if (paint !== shade) room.style.backgroundColor = shade = paint;
+  const dark = lamp < 0.32 || (wide > 0 && wide < at.corner * 1.32) || (night && quiet.t < 0.68);
+  tint(night && dark ? '#05060d' : lamp < 0.995 ? paint : '');
   ink(dark);
   show.classList.toggle('is-night', dark);
+  show.classList.toggle('is-hushed', quiet.t > 0.6);
 
   // 좁은 화면에서는 글이 위로 지나가다 3D에 닿기 전에 물러납니다
   if (narrow) for (const n of steps) { const y = n.offsetTop + n.parentNode.offsetTop - s; n.style.opacity = smooth(span(y / H, -0.36, -0.2)).toFixed(3); }
 
   // 바닥
+  const moved = watch.moved([v.x, v.y, v.z, v.tx, v.ty, v.tz, v.sx, v.sy, v.fov, deg, rock.v, led, lamp, wide, quiet.t, c.rise, c.glint]);
   pods.update(free);
   pins.u.uCase.value.set(0, 0, 0, box.visible ? 1 : 0);
-  pins.mesh.visible = lamp > 0 && v.y - d < 30;
+  pins.mesh.visible = lamp > 0;
   const flying = rings.step(dt);
   const waves = pins.u.uRipple.value.some((r) => r.w > 0);
   stir = waves ? 0.6 : stir - dt;
-  if (stir > 0) pins.step(dt);
-  pins.sky.visible = pins.u.uSpot.value.w > 0;
+  if (night !== was) { was = night; stir = Math.max(stir, 0.6); if (!night) pins.clear(); }
+  if (stir > 0 || alive || (night && moved)) pins.step(dt);
+  pins.sky.visible = night || pins.u.uSpot.value.w > 0;
 
-  const moved = watch.moved([v.x, v.y, v.z, v.tx, v.ty, v.tz, v.sx, v.sy, v.fov, deg, rock.v, led, lamp, wide]);
-  return moved || flying || stir > 0 || glint < 0.6 ? true : false;
+  return moved || flying || alive || stir > 0 || glint < 0.6;
 }
 
 /* ---------- 소리 켜기 ---------- */
@@ -393,4 +496,4 @@ stage.start(async (s) => {
 }).catch((e) => { console.error(e); flat(show, 'airpods', 1400, 1050); });
 /** 살펴볼 때: 그리지 않고 시간을 앞으로 돌립니다 */
 const tick = (n = 60, h = 1 / 60) => { for (let i = 0; i < n; i++) frame(h); stage.draw(); };
-Object.assign(window, { __page: { tick, frame, stage, score, at, flip, layout, scroll, LIGHTS, T, voice, snap, get pods() { return pods; }, get pins() { return pins; }, get rings() { return rings; }, get eye() { return eyeAt(at.s); } } });
+Object.assign(window, { __page: { tick, frame, stage, score, at, flip, layout, scroll, LIGHTS, T, voice, snap, quiet, streets, get pods() { return pods; }, get pins() { return pins; }, get rings() { return rings; }, get eye() { return eyeAt(at.s); } } });

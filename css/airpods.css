@@ -28,6 +28,17 @@
 .nav::before { content: ""; position: absolute; z-index: -1; inset: 0 0 -46px; background: linear-gradient(rgb(0 0 0 / .72), rgb(0 0 0 / .45) 45%, transparent); opacity: 0; transition: opacity .3s; pointer-events: none; } /* 어두운 방에서 흰 몸체가 글자 뒤로 지나갈 때 */
 .nav.is-light::before { opacity: 1; }
 
+/* ---------- 도시와 고요 ---------- */
+.s-city { height: 270vh; }
+.s-city .step { margin-top: 0; }
+.s-city .text { text-shadow: 0 0 22px rgb(0 0 0 / .8), 0 0 4px rgb(0 0 0 / .5); }
+.s-hush { height: 190vh; }
+.s-hush .pin { display: grid; place-items: center; padding: 0 var(--gutter); }
+.hush { text-align: center; opacity: 0; transition: opacity .12s; }
+.is-hushed .hush { opacity: 1; transition: opacity .5s .25s; } /* 흰빛이 다 지나간 뒤에 남는 말 */
+.hush .headline { font-size: clamp(40px, 8.4vw, 132px); line-height: 1; }
+.hush .lead { position: absolute; left: 0; right: 0; bottom: max(9vh, 48px); }
+
 /* 소리: 꺼져 있으면 막대에 줄이 그어지고, 켜면 들리는 만큼 섭니다 */
 .nav__sound i { position: relative; }
 .nav__sound[aria-pressed="false"] b { opacity: .5; }

@@ -25,11 +25,13 @@ export function town(n, seed = 11) {
   const [across, along] = [roads(), roads()]; // across: x를 가르는 길(z로 뻗음), along: z를 가르는 길(x로 뻗음)
   const on = (list, i) => list.find((r) => i >= r.from && i < r.to);
   const put = (x, y, h, id, kind, late) => { if (x >= 0 && y >= 0 && x < n && y < n) map.set([h, id, kind, late], (y * n + x) * 4); };
+  // 길 위의 칸에는 네거리까지 몇 칸인지도 적습니다. 바로 앞 칸에 횡단보도를 그립니다
+  const off = (list, i) => Math.min(...list.map((r) => (i < r.from ? r.from - i : i >= r.to ? i - r.to + 1 : 0))) / 1000;
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
     const [a, b] = [on(across, x), on(along, y)];
     if (a && b) put(x, y, 0, 0, 3, 0);
-    else if (a) put(x, y, 0, (x + 0.5 - (a.from + a.to) / 2) / 8, a.big ? 2.5 : 2, 0);
-    else if (b) put(x, y, 0, (y + 0.5 - (b.from + b.to) / 2) / 8, b.big ? 1.5 : 1, 0);
+    else if (a) put(x, y, 0, (x + 0.5 - (a.from + a.to) / 2) / 8, a.big ? 2.5 : 2, off(along, y));
+    else if (b) put(x, y, 0, (y + 0.5 - (b.from + b.to) / 2) / 8, b.big ? 1.5 : 1, off(across, x));
   }
 
   // 건물: 구획을 필지로 쪼개고, 필지마다 한 채씩
