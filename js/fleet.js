@@ -198,8 +198,9 @@ const SPIN = `vec3 spun(sampler2D t, vec2 uv, float k) {
   vec2 in01 = step(vec2(0.), q) * step(q, vec2(1.));
   return texture2D(t, q).rgb * in01.x * in01.y;
 }`;
-export function screenMaterial(gain = 1) {
-  const u = { uA: { value: null }, uB: { value: null }, uEdge: { value: -1 }, uOn: { value: 1 }, uHole: { value: new T.Vector2() }, uShow: { value: 1 }, uGain: { value: gain }, uMix: { value: -1 }, uSpin: { value: 0 }, uRes: RES };
+/** gain: 유리에 비치는 빛의 세기, clear: 진짜 앱이 보이는 자리에 남길 반사의 비율 */
+export function screenMaterial(gain = 1, clear = 1) {
+  const u = { uA: { value: null }, uB: { value: null }, uEdge: { value: -1 }, uOn: { value: 1 }, uHole: { value: new T.Vector2() }, uShow: { value: 1 }, uGain: { value: gain }, uClear: { value: clear }, uMix: { value: -1 }, uSpin: { value: 0 }, uRes: RES };
   const blank = new T.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
   blank.needsUpdate = true;
   u.uA.value = u.uB.value = blank;
@@ -210,11 +211,11 @@ export function screenMaterial(gain = 1) {
     Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vS;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvS = uv;');
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec2 vS; uniform sampler2D uA, uB; uniform float uEdge, uOn, uShow, uGain, uMix, uSpin; uniform vec2 uRes, uHole;\n' + SPIN)
+      .replace('#include <common>', '#include <common>\nvarying vec2 vS; uniform sampler2D uA, uB; uniform float uEdge, uOn, uShow, uGain, uClear, uMix, uSpin; uniform vec2 uRes, uHole;\n' + SPIN)
       .replace('#include <opaque_fragment>', `
         bool above = gl_FragCoord.y / uRes.y > uEdge;
         float hole = above ? uHole.x : uHole.y;
-        vec3 glare = outgoingLight * uGain;
+        vec3 glare = outgoingLight * uGain * mix(1., uClear, hole);
         glare /= 1. + 2.2 * max(glare.r, max(glare.g, glare.b)); // 비스듬히 볼 때 화면이 하얗게 날아가지 않게
         vec3 pic = (uMix < 0. ? (above ? texture2D(uA, vS).rgb : texture2D(uB, vS).rgb) : mix(spun(uA, vS, uSpin), spun(uB, vS, uSpin - 1.), uMix)) * uOn * (1. - hole);
         gl_FragColor = vec4(glare + pic * (1. - dot(glare, vec3(.333))), 1.);`)
@@ -290,7 +291,7 @@ class Fleet {
     key.position.copy(this.uSun.value);
     this.root.add(key, key.target);
     for (let i = 0; i < count; i++) {
-      const m = new T.Mesh(this.screenGeo, screenMaterial());
+      const m = new T.Mesh(this.screenGeo, screenMaterial(1, 0.22));
       m.matrixAutoUpdate = false;
       m.frustumCulled = false;
       m.matrix = m.matrixWorld = this.matrices[i];

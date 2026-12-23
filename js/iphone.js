@@ -5,7 +5,7 @@
 
    대형 하나는 "i번째 휴대폰의 자리"를 돌려주는 함수입니다. 스크롤이 두 대형 사이에 있으면 자리를 섞습니다.
    ===================================================================== */
-import { Stage, Spring, RAD, clamp, lerp, smooth, smoother, span, reduced, picture, texture } from './stage.js';
+import { Stage, Spring, Watch, RAD, clamp, lerp, smooth, smoother, span, reduced, picture, texture } from './stage.js';
 import { loadFleet, FINISH, RES, Shadows, PHONE, SCREEN, LENS, STOPS } from './fleet.js';
 import { Lights } from './lights.js';
 import { ink, sound, Voices } from './site.js';
@@ -40,10 +40,16 @@ function setAwake(on, x, y) {
     // 켜는 데 쓴 첫 누름도 그 자리의 단추에 전합니다
     const b = document.elementFromPoint(x, y)?.closest('button, input');
     if (b && app.el.contains(b)) b.click();
-  }
+  } else if (on) app.el.querySelector('button, input')?.focus({ preventScroll: true }); // 자판으로 켰으면 초점도 앱 안으로
 }
 wake.addEventListener('click', (e) => { if (!moved) setAwake(true, e.detail ? e.clientX : null, e.clientY); });
-device.addEventListener('keydown', (e) => { if (e.key === 'Escape' && awake) { setAwake(false); wake.focus(); } });
+addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || !awake) return;
+  // 초점이 앱 밖에 있어도 앱이 먼저 받습니다. 열린 화면을 하나씩 닫고, 더 닫을 것이 없으면 여기까지 올라옵니다
+  if (!app.el.contains(e.target)) { app.el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); return; }
+  setAwake(false);
+  wake.focus({ preventScroll: true });
+});
 
 /* ---------- 유리 층 떼기 ---------- */
 const lift = new Spring(0, 60, 15);
@@ -102,6 +108,11 @@ function layout() {
   v.H = stage.height(1);
   v.up = (stage.h - H) / 2 / stage.h * v.H; // 주소창이 접히는 만큼 가운데를 올립니다
   v.narrow = stage.w <= 760 || stage.w / stage.h < 0.8;
+  at.end = show.offsetHeight - H;
+  // 글이 휴대폰 위를 지나가지 않도록, 휴대폰이 움직이기 전에 걷고 좁은 화면에서는 자리에 다 왔을 때만 보입니다: [요소, 나타나는 곳, 사라지는 곳]
+  for (const [el] of at.words || []) el.style.opacity = '';
+  const from = (n) => (v.narrow ? n : -Infinity);
+  at.words = [[$('#card-app'), from(at.music), Infinity], [$('#card-glass'), from(at.glass), w0 - H * 1.02], [$('.camera__text'), -Infinity, v.narrow ? at.bloom - H : Infinity]];
 }
 const X = (f) => (f - 0.5) * v.W;
 const Y = (f) => (0.5 - f) * v.H + v.up;
@@ -163,7 +174,7 @@ const FORM = [
   (i, k) => {
     // 좁은 화면에서는 가로로 뉘어 위쪽만 차지하게 합니다
     const sc = v.narrow ? 4.6 * (v.W / 0.18) : 22.8 * v.H;
-    if (i === BACK) return { ax: LENS.x, ay: LENS.y, az: LENS.z, x: v.narrow ? X(0.56) : X(0.765), y: v.narrow ? Y(0.215) : Y(0.5), z: 0.1, yaw: 190 - 14 * k + turn.v * 0.3, pitch: -5 + 6 * k, roll: v.narrow ? 90 : 0, scale: sc };
+    if (i === BACK) return { ax: LENS.x, ay: LENS.y, az: LENS.z, x: v.narrow ? X(0.56) : X(0.765), y: v.narrow ? Y(0.215) : Y(0.5), z: 0.1, yaw: 190 - 14 * k + turn.v * 0.3, pitch: -5 + 6 * k, roll: v.narrow ? -90 : 0, scale: sc };
     return { x: (i % 2 ? -1 : 1) * (v.W / 2 + 0.3), y: Y(0.5), z: -0.1, yaw: 200, pitch: 0, roll: 0, scale: 1 };
   },
   /* 둥글게 */
@@ -214,7 +225,7 @@ let shadows;
 let lights;
 const lock = {};
 const scroll = new Spring(scrollY, 260, 32);
-let last = '';
+const watch = new Watch();
 let still = 0;
 
 function frame(dt, t) {
@@ -237,8 +248,12 @@ function frame(dt, t) {
   bars((i) => voices.at(i));
   for (const s of [...flip, ...hop, turn, iris]) s.step(dt);
   if (!wheel.held) { wheel.speed += ((calm ? 0 : 5) - wheel.speed) * Math.min(1, dt * 1.3); wheel.a += wheel.speed * dt; }
-  lift.to = scene === 1 && !awake && !app.now && raw > at.glass - at.H * 0.42 && raw < at.w0 - at.H * 0.86 ? 1 : 0;
+  lift.to = scene === 1 && !awake && !app.now && raw > at.glass - at.H * 0.42 && raw < at.w0 - at.H * 1.06 ? 1 : 0;
+  if (raw > at.w0 - at.H) lift.jump(0); // 벽이 화면에 닿기 전에는 반드시 붙어 있습니다
   lift.step(dt);
+
+  stage.view.sy = -Math.max(0, raw - at.end); // 바닥글이 올라오면 무대도 함께 밀려납니다
+  for (const [el, come, go] of at.words) el.style.opacity = Math.min(1 - smooth(span(come - raw, at.H * 0.05, at.H * 0.24)), 1 - smooth(span(raw - go, 0, at.H * 0.2)));
 
   // 색과 이음매
   let [above, below, edge, seam] = ['burgundy', 'burgundy', -1, -1];
@@ -301,9 +316,7 @@ function frame(dt, t) {
   if (float) { float.depth = APART * lift.v; float.on = plane.on; casts.style.opacity = clamp(lift.v); casts.style.setProperty('--drop', `${(26 * lift.v).toFixed(1)}px`); }
 
   // 달라진 것이 없으면 그리지 않습니다
-  const sum = [...fleet.iMat.array, ...fleet.iFin.array, lift.v, live, on > 0 ? time : 0, f].map((n) => n.toFixed(5)).join();
-  const moving = sum !== last;
-  last = sum;
+  const moving = watch.moved(fleet.iMat.array, fleet.iFin.array, [lift.v, live, on > 0 ? time : 0, f, stage.view.sy]);
   still = moving ? 0 : still + dt;
   stage.host.classList.toggle('is-moving', window.LiquidGlass.supported && still < 0.14 && !(scene === 1 && voices.level && t01 >= 1));
   if (!moving) return false;
@@ -326,13 +339,14 @@ function ripple(to, gap = 70) { flip.forEach((f, i) => setTimeout(() => { f.to =
 let hand = null;
 let moved = false;
 const pickAt = (x, y) => { const r = stage.host.getBoundingClientRect(); return fleet ? fleet.pick(stage, x - r.left, y - r.top) : -1; };
-function turnOver(i) { flip[i].to = flip[i].to > 0.5 ? 0 : 1; hop[i].s += 2; }
+function face(i, to) { if (flip[i].to !== to) { flip[i].to = to; hop[i].s += 2; } }
+const other = (i) => (flip[i].to > 0.5 ? 0 : 1);
 show.addEventListener('pointerdown', (e) => {
   moved = false;
   if (e.button || !fleet || e.target.closest('a, button:not(.device__wake), input') || (awake && device.contains(e.target))) return;
   const i = pickAt(e.clientX, e.clientY);
   if (i < 0 && scene !== 4) return;
-  hand = { id: e.pointerId, x: e.clientX, y: e.clientY, i, last: -1, turn: turn.v, px: e.clientX, py: e.clientY, t: e.timeStamp };
+  hand = { id: e.pointerId, x: e.clientX, y: e.clientY, i, turn: turn.v, px: e.clientX, py: e.clientY, t: e.timeStamp };
 });
 addEventListener('pointermove', (e) => {
   if (!hand || e.pointerId !== hand.id) return;
@@ -342,12 +356,19 @@ addEventListener('pointermove', (e) => {
     if (e.pointerType !== 'mouse' && Math.abs(e.clientY - hand.y) > Math.abs(dx) && scene !== 4) { hand = null; return; }
     moved = true;
     show.classList.add('is-turning');
-    if (scene === 0) { turnOver(hand.i); hand.last = hand.i; }
+    if (scene === 0) { hand.to = other(hand.i); hand.dir = Math.sign(dx) || 1; hand.far = e.clientX; }
     if (scene === 4) wheel.held = true;
   }
   if (scene === 0) {
-    const i = pickAt(e.clientX, e.clientY);
-    if (i >= 0 && i !== hand.last) { turnOver(i); hand.last = i; }
+    // 스팽글처럼 한 방향으로 쓸면 모두 같은 면으로, 되돌아 쓸면 반대 면으로 넘어갑니다
+    if ((e.clientX - hand.far) * hand.dir > 0) hand.far = e.clientX;
+    else if (Math.abs(e.clientX - hand.far) > 26) { hand.dir *= -1; hand.far = e.clientX; hand.to = 1 - hand.to; }
+    // 빠르게 쓸면 두 점 사이가 벌어집니다. 그 사이에 선 휴대폰도 빠짐없이 넘깁니다
+    const n = Math.max(1, Math.ceil(Math.hypot(e.clientX - hand.px, e.clientY - hand.py) / 18));
+    for (let k = 1; k <= n; k++) {
+      const i = pickAt(lerp(hand.px, e.clientX, k / n), lerp(hand.py, e.clientY, k / n));
+      if (i >= 0) face(i, hand.to);
+    }
   } else if (scene === 4) {
     const c = stage.project(0, Y(0.5), 0);
     const r = stage.host.getBoundingClientRect();
@@ -370,7 +391,7 @@ function release(e) {
     if (scene === 2) turn.to = 180 * Math.round(turn.v / 180); else if (scene !== 0) turn.to = 0;
     addEventListener('click', (c) => { if (show.contains(c.target)) { c.stopPropagation(); c.preventDefault(); } }, { capture: true, once: true });
     setTimeout(() => { moved = false; }, 60);
-  } else if (scene === 0 && e.type === 'pointerup') turnOver(hand.i);
+  } else if (scene === 0 && e.type === 'pointerup') face(hand.i, other(hand.i));
   wheel.held = false;
   hand = null;
   show.classList.remove('is-turning');

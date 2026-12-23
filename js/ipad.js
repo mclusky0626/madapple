@@ -5,7 +5,7 @@
 
    움직이는 값마다 [스크롤 위치, 값] 표가 하나씩 있고, 프레임마다 그 사이를 읽습니다.
    ===================================================================== */
-import { T, Stage, Spring, RAD, clamp, lerp, smooth, smoother, span, reduced, wait } from './stage.js';
+import { T, Stage, Spring, Watch, RAD, clamp, lerp, smooth, smoother, span, reduced, wait } from './stage.js';
 import { RES } from './fleet.js';
 import { loadTablet, PAD, PT, BODY, KEYS } from './tablet.js';
 import { Aurora } from './aurora.js';
@@ -49,7 +49,7 @@ const tr = {};
 let narrow = false;
 const FOV = 22;
 const tan = Math.tan((FOV * RAD) / 2);
-const ZOOM = { music: PAD.w / 2, num: 0.17 };           // 좁은 화면에서 앱을 가까이 볼 때 화면 너비에 담을 길이
+const ZOOM = { music: PAD.w / 2, num: 0.17 };           // 좁은 화면에서 앱을 가까이 볼 때 화면 너비에 담을 길이. 세로로 세운 태블릿에는 거의 다 담습니다
 const P0 = 0.12;                                       // 떠 있을 때 iPad 한가운데의 높이
 const read = (k, s) => {
   const t = tr[k];
@@ -64,7 +64,7 @@ function layout() {
   const H = innerHeight;
   const zero = show.getBoundingClientRect().top;
   const [L, D, M, N, E] = ['.s-lamp', '.s-dock', '.s-music', '.s-num', '.s-end'].map((q) => $(q).getBoundingClientRect().top - zero);
-  Object.assign(at, { H, L, D, M, N, E });
+  Object.assign(at, { H, L, D, M, N, E, end: show.offsetHeight - H });
   narrow = stage.w <= 760 || stage.w / stage.h < 0.8;
   const asp = stage.w / stage.h;
   const vh = H / stage.h;
@@ -72,6 +72,10 @@ function layout() {
   const fit = (w, fw, h = 0, fh = 1) => Math.max(w / (fw * 2 * tan * asp), h / (fh * vh * 2 * tan));
   at.fit = fit;
   const n = narrow;
+  const t = n ? span(asp, 0.52, 0.74) : 0;          // 0 휴대폰 – 1 세로로 세운 태블릿
+  const m = (a, b) => lerp(a, b, t);
+  ZOOM.music = m(PAD.w / 2, PAD.w * 1.03);
+  ZOOM.num = m(0.17, BODY.w * 1.04);
   // 좁은 화면에서는 글이 기기 위를 지나가지 않도록, 장면이 끝나면 글을 먼저 거둡니다
   for (const p of at.pins || []) p.el.style.opacity = '';
   at.pins = n ? [...document.querySelectorAll('.part:not(.s-end)')].filter((p) => $('.pin.over', p)).map((p) => ({ el: $('.pin.over', p), end: p.getBoundingClientRect().bottom - zero - H, v: 1 })) : [];
@@ -80,11 +84,11 @@ function layout() {
     az: [[0, 0], [L + 0.75 * H, 0], [L + 1.3 * H, -28, smoother], [D - 0.95 * H, 30], [D, 218, smoother], [D + 0.6 * H, 292], [D + 1.45 * H, 345], [M, 360], [N - 0.9 * H, 360], [N - 0.1 * H, n ? 344 : 333, smoother], [E - 0.9 * H, n ? 344 : 333], [E, 360, smoother]],
     el: [[0.05 * H, 0], [L, 0], [L + 0.75 * H, 0], [L + 1.3 * H, 15], [D - 0.9 * H, 17], [D, 15], [D + 1.4 * H, 14], [M, n ? 33 : 27], [N - 0.9 * H, n ? 33 : 27], [N - 0.1 * H, n ? 30 : 25], [E - 0.9 * H, n ? 30 : 25], [E - 0.05 * H, 0, smoother]],
     d: [[0, fit(BODY.w, full) + BODY.h / 2], [L * 0.86, n ? fit(BODY.w, 0.92) : fit(BODY.w, 0.54, BODY.h, 0.64)], [L + 0.1 * H, n ? fit(BODY.w, 0.92) : fit(BODY.w, 0.54, BODY.h, 0.64)], [L + 0.45 * H, n ? fit(BODY.h, 0.66) : fit(BODY.h, 0.4, BODY.w, 0.72)], [L + 0.85 * H, n ? fit(0.36, 0.96) : fit(0.35, 0.6, 0.35, 0.92)], [L + 1.25 * H, n ? fit(0.34, 0.94) : fit(0.34, 0.6, 0.2, 0.7)], [D - H, n ? fit(0.34, 0.94) : fit(0.34, 0.6, 0.2, 0.7)],
-      [D, n ? fit(0.42, 0.94) : fit(0.38, 0.56, 0.4, 0.8)], [D + 0.7 * H, n ? fit(0.42, 0.94) : fit(0.38, 0.58, 0.38, 0.8)], [D + 1.45 * H, n ? fit(0.37, 0.96) : fit(0.36, 0.6, 0.28, 0.68)], [M, n ? fit(0.3, 0.98) : fit(0.36, 0.76, 0.31, 0.72)], [N - 0.9 * H, n ? fit(0.3, 0.98) : fit(0.36, 0.76, 0.31, 0.72)], [N - 0.1 * H, n ? fit(0.38, 0.98) : fit(0.37, 0.64, 0.33, 0.75)], [E - 0.9 * H, n ? fit(0.38, 0.98) : fit(0.37, 0.64, 0.33, 0.75)], [E, fit(BODY.w, full) + 0.1085, smoother]],
+      [D, n ? fit(0.42, 0.94) : fit(0.38, 0.56, 0.4, 0.8)], [D + 0.7 * H, n ? fit(0.42, 0.94) : fit(0.38, 0.58, 0.38, 0.8)], [D + 1.45 * H, n ? fit(0.37, 0.96) : fit(0.36, 0.6, 0.28, 0.68)], [M, n ? fit(0.3, m(0.98, 0.79)) : fit(0.36, 0.76, 0.31, 0.72)], [N - 0.9 * H, n ? fit(0.3, m(0.98, 0.79)) : fit(0.36, 0.76, 0.31, 0.72)], [N - 0.1 * H, n ? fit(0.38, m(0.98, 0.8)) : fit(0.37, 0.64, 0.33, 0.75)], [E - 0.9 * H, n ? fit(0.38, m(0.98, 0.8)) : fit(0.37, 0.64, 0.33, 0.75)], [E, fit(BODY.w, full) + 0.1085, smoother]],
     ty: [[0, P0 - 0.0026], [L * 0.8, P0], [D - H, P0], [D, 0.12], [D + 0.6 * H, 0.115], [D + 1.2 * H, 0.075], [M - 0.2 * H, 0.066], [E - 0.9 * H, 0.066], [E, 0]],
     tz: [[D - H, 0], [D, -0.075], [D + 1.4 * H, -0.06], [M, -0.045], [E - 0.9 * H, -0.05], [E, 0]],
     cx: [[0, 0.5], [L, n ? 0.5 : 0.655], [L + 1.2 * H, n ? 0.5 : 0.63], [D - H, n ? 0.5 : 0.63], [D, n ? 0.5 : 0.36], [D + 0.6 * H, n ? 0.5 : 0.37], [D + 1.4 * H, n ? 0.5 : 0.4], [M, 0.5], [N - 0.9 * H, 0.5], [N - 0.1 * H, n ? 0.5 : 0.655], [E - 0.9 * H, n ? 0.5 : 0.655], [E, 0.5]],
-    cy: [[0, 0.615], [L, n ? 0.36 : 0.52], [L + 0.8 * H, n ? 0.36 : 0.52], [L + 1.3 * H, n ? 0.4 : 0.64], [D - H, n ? 0.4 : 0.63], [D, n ? 0.4 : 0.55], [D + 1.4 * H, n ? 0.4 : 0.58], [M, n ? 0.48 : 0.63], [N - 0.9 * H, n ? 0.48 : 0.63], [N - 0.1 * H, n ? 0.36 : 0.62], [E - 0.9 * H, n ? 0.36 : 0.62], [E, 0.4]],
+    cy: [[0, 0.615], [L, n ? 0.36 : 0.52], [L + 0.8 * H, n ? 0.36 : 0.52], [L + 1.3 * H, n ? 0.4 : 0.64], [D - H, n ? 0.4 : 0.63], [D, n ? 0.4 : 0.55], [D + 1.4 * H, n ? 0.4 : 0.58], [M, n ? 0.48 : 0.63], [N - 0.9 * H, n ? 0.48 : 0.63], [N - 0.1 * H, n ? m(0.36, 0.43) : 0.62], [E - 0.9 * H, n ? m(0.36, 0.43) : 0.62], [E, 0.4]],
     pitch: [[0.04 * H, -90], [L * 0.82, 0, smoother], [L + 0.8 * H, 0], [L + 1.3 * H, -78, smoother], [D - 0.95 * H, -78], [D - 0.35 * H, -24]],
     roll: [[L + 0.02 * H, 0], [L + 0.4 * H, -90, smoother], [L + 0.68 * H, -90], [L + 1.12 * H, 0, smoother]],
     fy: [[0, 0], [L + 0.8 * H, 0], [L + 1.3 * H, -0.03], [D - 0.95 * H, -0.03], [D - 0.35 * H, 0.05]],
@@ -143,7 +147,7 @@ const lamp = [new T.Color('#7fb4ff'), new T.Color('#ffffff')];
 const goal = [new T.Color(), new T.Color()];
 const ripples = [];
 let time = 0;
-let last = '';
+const watch = new Watch();
 let still = 0;
 let scene = 'line';
 let snapped = [0, 0];
@@ -252,7 +256,7 @@ function frame(dt) {
   Object.assign(v, { tx: 0, ty: get('ty'), tz: get('tz') });
   Object.assign(v, { x: v.tx + d * Math.sin(az) * Math.cos(el), y: v.ty + d * Math.sin(el), z: v.tz + d * Math.cos(az) * Math.cos(el) });
   v.sx = (get('cx') - 0.5) * stage.w + pan.v * n;
-  v.sy = (get('cy') - 0.5) * H - (stage.h - H) / 2;
+  v.sy = (get('cy') - 0.5) * H - (stage.h - H) / 2 - Math.max(0, raw - at.end); // 바닥글이 올라오면 무대도 함께 밀려납니다
 
   for (const p of at.pins) {
     const o = 1 - smooth(span(s, p.end, p.end + 0.2 * H));
@@ -289,9 +293,7 @@ function frame(dt) {
   const down = set.step(dt);
 
   // 달라진 것이 없으면 그리지 않습니다
-  const sum = [v.x, v.y, v.z, v.ty, v.tz, v.sx, v.sy, ...set.pad.matrix.elements, pen, fold, kit, dim, glow, turned.v, dark, thud.v].map((x) => x.toFixed(5)).join();
-  const moved3 = sum !== last;
-  last = sum;
+  const moved3 = watch.moved([v.x, v.y, v.z, v.ty, v.tz, v.sx, v.sy, pen, fold, kit, dim, glow, turned.v, dark, thud.v], set.pad.matrix.elements);
   still = moved3 ? 0 : still + dt;
   stage.host.classList.toggle('is-moving', still < 0.12);
   if (!moved3 && !grow && !down && !(aur > 0 && !calm) && !(keys > 0 && !calm)) return false;
@@ -344,7 +346,7 @@ function enter(now) {
 const leave = $('#leave');
 const toGrid = () => $('.tb__grid', numbers.el).focus({ preventScroll: true });
 /** 좁은 화면에서 옆으로 밀 수 있는 거리 */
-const reach = () => (stage.w * ((scene === 'num' ? BODY.w : PAD.w) / ZOOM[scene] - 1)) / 2 + 8;
+const reach = () => Math.max(0, (stage.w * ((scene === 'num' ? BODY.w : PAD.w) / ZOOM[scene] - 1)) / 2 + 8);
 let awake = false;
 let woke = 0;
 function setAwake(on, x, y) {

@@ -66,8 +66,14 @@
   .s-music .pin.under { padding-top: calc(var(--nav) + 1vh); }
   .music__words { font-size: clamp(36px, 11.4vw, 110px); }
   .music__words br { display: inline; }
-  .songs-pick { grid-template-columns: repeat(4, 64px); justify-content: space-between; }
+  .songs-pick { grid-template-columns: repeat(4, minmax(0, 64px)); gap: min(32px, 6vw); }
+  .songs-pick img { width: 100%; height: auto; }
   .s-end .pin.over { padding-top: 40vh; }
   .for-keys { display: none; }
   .for-hand { display: inline; }
+}
+/* 세로로 세운 태블릿: 제목이 기기 뒤로 숨지 않게 한 줄로 폅니다 */
+@media (min-width: 600px) and (max-aspect-ratio: 4/5) {
+  .music__words { font-size: 8.6vw; }
+  .music__words br { display: none; }
 }

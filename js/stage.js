@@ -53,6 +53,17 @@ export class Spring {
   get still() { return Math.abs(this.to - this.v) < 1e-4 && Math.abs(this.s) < 1e-3; }
 }
 
+/** 지난번과 달라진 값이 있는지 봅니다. 아무것도 안 움직이면 그리지 않으려고 씁니다 */
+export class Watch {
+  constructor() { this.a = []; }
+  moved(...lists) {
+    let n = 0;
+    let hit = false;
+    for (const l of lists) for (let i = 0; i < l.length; i++, n++) if (!(Math.abs(this.a[n] - l[i]) < 6e-6)) { this.a[n] = l[i]; hit = true; }
+    return hit;
+  }
+}
+
 /* 스튜디오 조명. 회색 방에 흰 소프트박스 몇 장을 두고 그 반사만 씁니다. 색이 있는 빛은 없습니다 */
 function studio() {
   const s = new T.Scene();

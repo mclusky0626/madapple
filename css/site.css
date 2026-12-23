@@ -61,7 +61,7 @@ button { font: inherit; }
 .headline { font-size: clamp(36px, 1.2rem + 3.7vw, 72px); line-height: 1.08; font-weight: 750; letter-spacing: -.045em; }
 .lead { font-size: clamp(17px, .92rem + .32vw, 21px); line-height: 1.5; font-weight: 500; letter-spacing: -.02em; }
 
-.foot { position: relative; z-index: 3; padding: 34px var(--gutter) 46px; background: var(--paper); color: var(--ink-2); font-size: 13px; line-height: 1.65; }
+.foot { position: relative; z-index: 3; padding: 34px var(--gutter) 46px; color: var(--ink-2); font-size: 13px; line-height: 1.65; }
 .foot p { max-width: 74ch; }
 .foot a { color: inherit; }
 

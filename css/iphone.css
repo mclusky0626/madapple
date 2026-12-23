@@ -7,7 +7,12 @@
 
 /* ---------- 음악 앱 ---------- */
 .music { padding: 0 var(--gutter); }
-.card { display: flex; flex-direction: column; justify-content: center; width: min(520px, 40vw); min-height: 100vh; }
+.card, .camera__pin, .bloom__pin { pointer-events: none; }
+.card__text, .camera__text, .bloom__text { pointer-events: auto; }
+/* 글은 휴대폰 옆에 머물러 있다가, 다음 글이 올라오면 자리를 내줍니다 */
+.card { --rest: max(calc(var(--nav) + 8px), calc(50vh - 200px)); width: min(520px, 40vw); min-height: 130vh; padding-top: var(--rest); }
+.card__text { position: sticky; top: var(--rest); }
+#card-glass { min-height: 150vh; }
 .card .lead { margin-top: 20px; color: var(--ink-2); max-width: 27em; }
 .picks { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
 .pick { display: flex; align-items: center; gap: 12px; padding: 7px 20px 7px 7px; border: 0; border-radius: 999px; background: rgb(0 0 0 / .06); color: var(--ink); font-size: 16px; font-weight: 600; letter-spacing: -.02em; cursor: pointer; transition: background .2s; }
@@ -69,7 +74,7 @@
 @media (max-width: 760px), (max-aspect-ratio: 4/5) {
   .hero__side { position: relative; right: auto; top: auto; width: auto; margin: 16px var(--gutter) 0; display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: center; }
   .hero__side .btn { margin: 0; }
-  .card { width: auto; justify-content: flex-start; padding-top: calc(var(--nav) + 2vh); }
+  .card { --rest: calc(var(--nav) + 2vh); width: auto; }
   .card .lead { margin-top: 10px; }
   .picks { flex-wrap: nowrap; overflow-x: auto; margin: 16px calc(var(--gutter) * -1) 0; padding: 0 var(--gutter); scrollbar-width: none; }
   .pick { flex: none; }
@@ -78,4 +83,19 @@
   .camera__pin { align-items: flex-end; padding-bottom: 6vh; }
   .camera__text { width: 100%; }
   .stops { max-width: none; margin-top: 16px; }
+}
+/* 옆으로 눕힌 휴대폰: 높이가 낮으니 글을 줄이고, 마지막 글은 고리 옆으로 뺍니다 */
+@media (max-height: 480px) and (min-aspect-ratio: 4/5) {
+  .hero__words { padding-top: calc(var(--nav) - 4px); font-size: 38px; }
+  .hero__side { top: var(--nav); }
+  .headline { font-size: 28px; }
+  .card { --rest: calc(var(--nav) + 4px); }
+  .card .lead { margin-top: 12px; font-size: 15px; }
+  .picks { gap: 8px; margin-top: 14px; }
+  .pick { gap: 9px; padding: 5px 15px 5px 5px; font-size: 14px; }
+  .pick img { width: 32px; height: 32px; }
+  .camera__pin { padding-bottom: 14px; }
+  .camera__text .lead { display: none; }
+  .stops { margin-top: 6px; }
+  .bloom__pin { place-items: center start; padding: 0 var(--gutter); text-align: left; }
 }
