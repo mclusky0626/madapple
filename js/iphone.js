@@ -220,7 +220,8 @@ const FORM = [
   },
   /* 둥글게 */
   (i) => {
-    const sc = Math.min(v.H * 0.465, v.W * (v.narrow ? 0.66 : 0.5)) / 0.2;
+    // 세로로 긴 휴대폰에서는 가운데 글이 들어갈 만큼 고리를 키우고, 세운 태블릿에서는 너비 안에 다 담습니다
+    const sc = Math.min(v.H * 0.465, v.W * lerp(0.66, 0.5, span(v.W / v.H, 0.5, 0.68))) / 0.2;
     const a = i * 30 + wheel.a;
     const beat = voices.at(i % 4, 0);
     const r = (0.125 + 0.012 * beat) * sc;

@@ -27,7 +27,7 @@
 .music__words br { display: none; }
 .pin--two { justify-content: space-between; }
 .s-music .text { width: min(21vw, 280px); }
-.s-music .lead { margin-top: 0; font-size: clamp(15px, .8rem + .3vw, 18px); }
+.s-music .lead { margin-top: 0; font-size: clamp(15px, .8rem + .3vw, 18px); text-wrap: pretty; }
 .songs-pick { display: grid; grid-template-columns: repeat(2, 64px); gap: 12px; pointer-events: auto; }
 .songs-pick button { padding: 0; border: 0; border-radius: 12px; background: none; cursor: pointer; transition: transform .35s cubic-bezier(.3, 1.6, .5, 1); }
 .songs-pick img { display: block; width: 64px; height: 64px; border-radius: 12px; }
@@ -72,8 +72,15 @@
   .for-keys { display: none; }
   .for-hand { display: inline; }
 }
+/* 눕힌 휴대폰처럼 낮은 화면: 제목이 기기 뒤로 숨지 않게 왼쪽 글 위로 옮깁니다 */
+@media (max-height: 560px) and (min-width: 761px) and (min-aspect-ratio: 4/5) {
+  .s-music .pin.under { padding-left: var(--gutter); text-align: left; }
+  .music__words { font-size: clamp(30px, 10vh, 44px); }
+  .music__words br { display: inline; }
+}
 /* 세로로 세운 태블릿: 제목이 기기 뒤로 숨지 않게 한 줄로 폅니다 */
 @media (min-width: 600px) and (max-aspect-ratio: 4/5) {
-  .music__words { font-size: 8.6vw; }
+  .s-music .pin.under { padding-top: var(--nav); }
+  .music__words { font-size: 7.4vw; }
   .music__words br { display: none; }
 }
