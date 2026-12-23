@@ -703,6 +703,7 @@ async function voice(on) {
   if (on) await score.enable(); else score.disable();
   bell.setAttribute('aria-pressed', score.on);
   bell.setAttribute('aria-label', score.on ? '소리 끄기' : '소리 켜기');
+  if (score.on && document.activeElement === loud) bell.focus({ preventScroll: true }); // 사라질 단추에 있던 초점은 위쪽 막대의 같은 단추로 옮깁니다
   loud.hidden = score.on;
   bars.forEach((b, i) => b.style.setProperty('--v', score.on ? 0.3 : [0.4, 0.85, 0.6, 0.35][i]));
 }

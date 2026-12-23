@@ -19,6 +19,8 @@
 .hero__words .ch { display: inline-block; will-change: transform; }
 .hero__text { width: 264px; }
 .hero__text .lead { margin-top: 0; text-wrap: balance; }
+#loud { transition: transform .35s cubic-bezier(.3, 1.6, .5, 1), opacity .3s, visibility .3s; }
+#loud[hidden] { visibility: hidden; opacity: 0; } /* 소리가 켜지면 사라지되, 위의 글이 따라 내려오지 않게 자리는 남깁니다 */
 
 /* ---------- 가까이 ---------- */
 .s-near { height: 400vh; }
