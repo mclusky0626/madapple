@@ -82,4 +82,3 @@
   .shut__text { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { .tune, .tune .ch, .tune .tune__text, .hush, .shut__text { transition: none !important; } }
-@media (max-width: 440px) { .nav { gap: 14px; } .nav nav { gap: 13px; font-size: 14px; } }
