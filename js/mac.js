@@ -142,6 +142,11 @@ function layout() {
     cx: [[0, n ? 0.5 : 0.56], [D, n ? 0.5 : 0.65], [D + 0.9 * H, n ? 0.5 : 0.65], [W, n ? 0.5 : 0.655], [O - 0.95 * H, n ? 0.5 : 0.655], [O, 0.5], [P - 0.9 * H, 0.5], [P, n ? 0.5 : asp > 1.75 ? 0.6 : 0.53], [C - 0.95 * H, n ? 0.5 : asp > 1.75 ? 0.6 : 0.53], [C, n ? 0.5 : 0.7], [E - 0.9 * H, n ? 0.5 : 0.7], [end, 0.5]],
     cy: [[0, 0.6], [D, n ? 0.36 : 0.53], [D + 0.9 * H, n ? 0.36 : 0.53], [W, n ? 0.4 : 0.555], [O - 0.95 * H, n ? 0.4 : 0.555], [O, 0.66], [P - 0.9 * H, 0.66], [P, n ? 0.3 : 0.43], [C - 0.95 * H, n ? 0.3 : 0.43], [C, n ? 0.3 : 0.44], [E - 0.9 * H, n ? 0.3 : 0.44], [end, 0.72]],
   });
+  // 좁은 화면에서는 글이 기기 위를 지나가지 않도록 장면마다, 넓은 화면에서는 코드 창 밑으로 들어가는 글만 먼저 거둡니다: 끝나는 자리와 사라지는 길이
+  for (const p of at.pins || []) p.el.style.opacity = '';
+  const leave = (q, stop, fade) => ({ el: $(`${q} .pin.over .text`), end: stop - H, fade, v: -1 });
+  at.pins = [{ el: $('.s-end .text'), end: null, v: -1 }, leave('.s-code', E, 0.06)];
+  if (n) at.pins.push(leave('.s-desk', W, 0.14), leave('.s-type', O, 0.14), leave('.s-out', P, 0.14), leave('.s-phone', C, 0.14));
   if (!panes.list) return;
   // 코드 창은 위쪽 막대와 글 사이에 다 들어오게
   const [bar, room] = [nav.offsetHeight / H, at.codeTop - 0.03];
@@ -163,7 +168,7 @@ function layout() {
   aimAt(eyeAt(P + 0.3 * H));
   stage.aim();
   const roomy = asp > 1.75; // 옆으로 긴 화면에서는 글과 부딪히지 않게 오른쪽으로 물립니다
-  const tall = n ? Math.min(0.62, at.phoneTop - 0.1) : 0.78;
+  const tall = n ? Math.min(0.62, at.phoneTop - 0.15) : 0.78;
   anchor(panes.phone.away, n ? 0.5 : roomy ? 0.78 : 0.71, n ? 0.08 + tall / 2 : 0.5, fit(PHONE.w, 0.9, PHONE.h, tall), -17, 3);
 }
 
@@ -252,6 +257,14 @@ function frame(dt) {
   cut(mode === 'dawn' && PRINT[scene] ? PRINT[scene] : NONE, cx, cy, reach);
   const b = mode === 'dawn' && scene === 'end' && onward.getBoundingClientRect();
   show.classList.toggle('is-night', b ? !lit(b.left + b.width / 2, b.top + b.height / 2) : g < 0.62);
+
+  // 글은 기기와 창에 묻히기 전에 물러나고, 마지막 말은 덮개가 거의 닫혀 밤이 온 뒤에 나옵니다
+  for (const p of at.pins) {
+    const o = p.end === null ? 1 - smooth(span(lid, 15, 34)) : 1 - smooth(span(raw, p.end - 0.04 * H, p.end + p.fade * H));
+    if (o === p.v) continue;
+    p.el.style.opacity = p.v = o;
+    p.el.classList.toggle('is-away', o < 0.4);
+  }
 
   // 빛
   const beat = voices.level * (0.5 * voices.at(0) + 0.3 * voices.at(2));
