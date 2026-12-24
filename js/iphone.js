@@ -531,7 +531,7 @@ function tell(n) {
 }
 tints.forEach((b, i) => b.addEventListener('click', () => {
   const zero = show.getBoundingClientRect().top + scrollY;
-  scrollTo({ top: zero + at.step[i] + at.H * (i ? 0.42 : 0.7), behavior: 'instant' });
+  scrollTo({ top: zero + (i ? at.step[i] + at.H * 0.42 : at.w0 + at.H * 0.38), behavior: 'instant' });
 }));
 
 /* ---------- 장면이 바뀔 때 ---------- */
