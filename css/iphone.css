@@ -12,7 +12,7 @@
 /* 글은 휴대폰 옆에 머물러 있다가, 다음 글이 올라오면 자리를 내줍니다 */
 .card { --rest: max(calc(var(--nav) + 8px), calc(50vh - 200px)); width: min(520px, 40vw); min-height: 130vh; padding-top: var(--rest); }
 .card__text { position: sticky; top: var(--rest); }
-#card-glass { min-height: 470vh; }   /* 유리 속을 지나 벽 앞에 떠오를 때까지 (js/pool.js의 END) */
+#card-glass { min-height: 505vh; }   /* 유리 속을 지나 벽 앞에 떠오를 때까지 (js/pool.js의 END) */
 @media (prefers-reduced-motion: reduce) { #card-glass { min-height: 150vh; } }
 .card .lead { margin-top: 20px; color: var(--ink-2); max-width: 27em; }
 .picks { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }

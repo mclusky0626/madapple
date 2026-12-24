@@ -29,7 +29,8 @@ const ART = { x: 37, y: 682, w: 30 };                  // 재생 막대 속의 �
 const LISTS = Kit.data.LISTS;
 const PAGES = ['home', 'oshi', 'night', 'anime'].map((id) => {
   const l = LISTS[id];
-  return { id, name: `feed-${id}`, paper: l ? l.tint : '#ffffff', ink: l && l.tone === 'dark' ? '#ffffff' : '#000000', accent: l ? l.accent : '#0a84ff', dark: !!l && l.tone === 'dark' };
+  const tile = l ? [0, 96, WIDE, 0] : [14, 485, 319, 1045.4];              // 유리 속에서 이어 붙일 조각 (왼쪽, 위, 너비, 높이)
+  return { id, name: `feed-${id}`, tile, paper: l ? l.tint : '#ffffff', ink: l && l.tone === 'dark' ? '#ffffff' : '#000000', accent: l ? l.accent : '#0a84ff', dark: !!l && l.tone === 'dark' };
 });
 /** 표지의 주인에게서 틀 노래를 고릅니다: 앨범이면 그 앨범의 첫 곡, 재생 목록이면 맨 위의 곡, 아티스트면 그 사람의 곡 */
 const songOf = (id) => {
@@ -46,7 +47,12 @@ const FONT = '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Kit Inter", Int
 
 /** 화면의 자리 p (pt)에 보이는 앱의 빛. gx와 gy는 이웃한 화소까지의 거리 (pt) */
 export const FEED = `
-  uniform sampler2D uFeed, uBars; uniform vec4 uPage, uPress; uniform vec3 uPaper, uInk;   // uPage: 그림의 길이, 넘긴 만큼 (pt), 위쪽이 스며드는 정도. uPress: 누른 칸 (왼쪽, 위, 너비, 짙기)
+  uniform sampler2D uFeed, uBars; uniform vec4 uPage, uPress, uTile; uniform vec3 uPaper, uInk;   // uPage: 그림의 길이, 넘긴 만큼 (pt), 위쪽이 스며드는 정도. uPress: 누른 칸 (왼쪽, 위, 너비, 짙기)
+  /* 같은 화면을 끝없이 이어 붙인 바닥. 이음매는 표지와 표지 사이의 빈 곳에 오고, 옆 칸은 반만큼 어긋나게 놓습니다 */
+  vec3 tile(vec2 p, vec2 gx, vec2 gy) {
+    vec2 s = 1. / vec2(${WIDE}., uPage.x), q = p + vec2(0., uPage.y) - uTile.xy; q.y += floor(q.x / uTile.z) * uTile.w * .5;
+    return textureGrad(uFeed, (uTile.xy + mod(q, uTile.zw)) * s, gx * s, gy * s).rgb;
+  }
   vec3 feed(vec2 p, vec2 gx, vec2 gy) {
     vec2 s = 1. / vec2(${WIDE}., uPage.x), b = 1. / vec2(${WIDE}., ${STRIP.h}.);
     vec3 c = textureGrad(uFeed, vec2(p.x, p.y + uPage.y) * s, gx * s, gy * s).rgb;
@@ -71,7 +77,7 @@ export class Feed {
     this.strip = canvas(WIDE * K, STRIP.h * K);
     this.bars = plain(this.strip);
     this.u = {
-      uFeed: { value: blank }, uBars: { value: this.bars }, uThumb: { value: blank }, uPage: { value: new T.Vector4(TALL, 0, 0, 0) }, uPress: { value: new T.Vector4() },
+      uFeed: { value: blank }, uBars: { value: this.bars }, uThumb: { value: blank }, uPage: { value: new T.Vector4(TALL, 0, 0, 0) }, uPress: { value: new T.Vector4() }, uTile: { value: new T.Vector4(0, 0, WIDE, TALL) },
       uPaper: { value: new T.Color(1, 1, 1) }, uInk: { value: new T.Color(0, 0, 0) }, uAccent: { value: new T.Color() },
     };
     this.part = {
@@ -120,6 +126,8 @@ export class Feed {
     this.now = p;
     u.uFeed.value = this.maps[i];
     u.uPage.value.x = this.prints.page(p.name).h;
+    const last = this.prints.page(p.name).slots.at(-1);
+    u.uTile.value.set(p.tile[0], p.tile[1], p.tile[2], p.tile[3] || last[2] + last[4] + 4 - p.tile[1]);
     u.uPaper.value.set(p.paper);
     u.uInk.value.set(p.ink);
     u.uAccent.value.set(p.accent);

@@ -17,7 +17,7 @@ import { Optics } from './optics.js';
 import { Prints, chip } from './print.js';
 import { Song } from './song.js';
 import { Feed, WIDE, TALL } from './feed.js';
-import { Pool, END } from './pool.js';
+import { Pool, END, DEEP } from './pool.js';
 import { Cross } from './cross.js';
 import { ink, tint, sound, flat, Voices } from './site.js';
 
@@ -60,7 +60,7 @@ function layout() {
   const calm = reduced();
   at.lock = calm ? w0 - H * 0.92 : at.glass + H * END;
   // 색이 바뀌는 자리. 버건디는 유리 속에 있는 동안 칠해 둡니다. 마지막은 검은 벽이 열리며 종이로 돌아가는 곳입니다
-  at.step = [calm ? w0 - H * 0.32 : at.glass + H * 2.7, w0 + H, w0 + H * 2, w0 + H * 3, at.bloom - H * 0.66];
+  at.step = [calm ? w0 - H * 0.32 : at.glass + H * (DEEP[0] + 0.2), w0 + H, w0 + H * 2, w0 + H * 3, at.bloom - H * 0.66];
   // 대형이 자리를 지키는 구간
   at.hold = [[-1, H * 0.22], [at.music - H * 0.08, at.lock], [w0 - H * 0.14, w0 + H * 3.62], [at.dive - H * 0.06, at.camera - H * 0.84], [at.camera + H * 0.02, at.bloom - H * 1.02], [at.bloom - H * 0.2, Infinity]];
   v.W = stage.height(1) * (stage.w / stage.h);
@@ -418,8 +418,8 @@ function frame(dt, t) {
   const rush = clamp(Math.abs(whirl.s) / 1000) * Math.sign(whirl.s);
 
   const live = swim ? 1 : skin[laps[front]] === 0 ? smooth(span(y, at.music - at.H * 0.42, at.music - at.H * 0.12)) * reveal.v : 0;
-  // 넘기는 만큼 앱의 내용도 넘어갑니다. 유리 속에서는 거꾸로 밀려와, 카메라가 두 배로 빨리 나는 것처럼 보입니다
-  feed.roll(calm ? 0 : 0.6 * smooth(span(y, at.music + at.H * 0.1, at.glass + at.H * 0.9)) * (1 - span(u, 1.5, 3.8) ** 1.2));
+  // 넘기는 만큼 앱의 내용도 넘어갑니다. 유리가 떠 있는 동안에는 표지가 그 밑을 천천히 지나갑니다
+  feed.scroll(calm ? 0 : 385 * smooth(span(y, at.music + at.H * 0.1, at.glass)) + 45 * span(u, 0, 1.2));
 
   const down = cross.out > 0 ? recline(raw) : 0;
   for (let i = 0; i < N; i++) {
