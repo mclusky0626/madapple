@@ -1,8 +1,8 @@
 /* =====================================================================
    밤의 도시를 바꿔 끼웁니다. AirPods 페이지의 도시 자리에 넣어 보는 시안들입니다.
 
+     rain    공중에 멈춘 비 (js/rain.js). 처음에는 이것이 나옵니다
      river   강물에 비친 도시 (js/river.js)
-     rain    공중에 멈춘 비 (js/rain.js)
      city    원래 있던, 핀으로 세운 도시 (js/pins.js). 이때 이 파일은 아무것도 하지 않습니다
 
    장면마다 카메라와 이어버드의 길, 조명을 따로 가지고 있고, 도시가 시작되는 자리(그물 속의 어둠)와
@@ -38,7 +38,7 @@ export class Towns {
     this.old = () => null;    // 원래 도시를 만드는 함수. 바닥이 맡습니다 (js/airpods.js)
     this.names = [...form.querySelectorAll('input')].map((i) => i.value);
     const want = new URLSearchParams(location.search).get('town') || kept();
-    this.name = this.names.includes(want) ? want : 'river';
+    this.name = this.names.includes(want) ? want : this.names[0];      // 처음 온 사람에게는 맨 앞 단추의 도시를 보여 줍니다
     form.querySelector(`[value="${this.name}"]`).checked = true;
     form.addEventListener('change', (e) => this.pick(e.target.value));
     this.veil = Object.assign(document.createElement('div'), { className: 'veil' });
@@ -136,9 +136,9 @@ export class Towns {
     const live = this.name === 'rain' && !!alt && s > at.T0 - 0.6 * at.H && s < at.S0 + 0.6 * at.H && !(this.sung && this.front.t > 1.3);
     if (live !== rain.live) { if (live) rain.play(0); else rain.stop(0.3); }
     if (!live) return;
-    const rate = clamp(alt.rate, 0.02, 1);
+    const rate = clamp(alt.rate < 0.9 ? alt.rate : lerp(0.68, 1, span(alt.rate, 0.9, 2.1)), 0.02, 1);      // 이어버드 곁에서 시간이 느려지면 빗소리도 낮고 무거워집니다
     rain.pace(rate);
-    rain.set(0.95 * smooth(span(s, at.T0 - 0.6 * at.H, at.T0 + 0.5 * at.H)) * rate ** 0.7 * smooth(span(rate, 0.02, 0.15)) * Math.exp(-2.4 * alt.drop), 320 * 62.5 ** Math.min(span(s, at.T0 - 0.4 * at.H, at.T0 + 0.4 * at.H), 0.25 + rate));
+    rain.set(0.95 * smooth(span(s, at.T0 - 0.6 * at.H, at.T0 + 0.5 * at.H)) * rate ** 0.7 * smooth(span(rate, 0.02, 0.15)) * (alt.drop > 0 ? 0 : 1), 320 * 62.5 ** Math.min(span(s, at.T0 - 0.4 * at.H, at.T0 + 0.4 * at.H), 0.12 + rate));
   }
   /** 노래가 시작되거나 되돌아갈 때, 가운데에서 바깥으로 번지며 장면을 여닫습니다 */
   turn(back, leap) { this.front = { t: leap ? 9 : 0, back }; this.sung = !back; }

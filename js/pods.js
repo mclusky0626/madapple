@@ -108,7 +108,9 @@ const vertex = /* glsl */`
   out vec2 vKnit;
   out float vShade;
   flat out int vPart;
+  flat out vec3 vHaze;              // 어디서나 같은 값이라 화소마다 다시 재지 않습니다
   uniform float uOpen;
+  ${LIGHT}
   void main() {
     vec4 w = modelMatrix * vec4(position, 1.);
     vW = w.xyz;
@@ -117,6 +119,7 @@ const vertex = /* glsl */`
     vUv = vKnit = uv;
     vPart = int(_part.x + .5);
     vShade = _part.y;
+    vHaze = haze();
     gl_Position = projectionMatrix * viewMatrix * w;
     if (uOpen <= 0. && (vPart == 1 || vPart == 9 || vPart == 10)) gl_Position = vec4(2., 2., 2., 1.); // 닫혀 있으면 속은 그리지 않습니다
   }`;
@@ -128,6 +131,7 @@ const fragment = /* glsl */`
   in vec2 vKnit;
   in float vShade;
   flat in int vPart;
+  flat in vec3 vHaze;
   out vec4 color;
   uniform sampler2D uShade;      // 구워 둔 그늘
   uniform vec4 uBall[8];         // 서로에게 그늘을 드리우는 둥근 덩어리 (자리, 반지름)
@@ -218,9 +222,9 @@ const fragment = /* glsl */`
     vec3 E = bath(N);
     if (uFloorIs.y > 0.) E += (ground(vW.xz, 4.6, uEarth) - uEarth) * max(0., .5 - .5 * N.y) * .85;
     if (thin > 0.) {                                   // 실리콘은 빛이 반대편까지 배어 나옵니다
-      E = mix(E, haze(), .42) + bath(-N) * .07 + .1 * haze() * pow(1. - nv, 2.);
+      E = mix(E, vHaze, .42) + bath(-N) * .07 + .1 * vHaze * pow(1. - nv, 2.);
       ao = mix(ao, 1., .22);
-    } else if (metal < .5) E = mix(E, haze(), .1);
+    } else if (metal < .5) E = mix(E, vHaze, .1);
     float bleed = 1. - (1. - ao) * .92;                // 흰 물체의 그늘은 서로 되비춰 탁해지지 않습니다
     vec3 c = base * (1. - metal) * E * mix(ao, bleed, .45);
     if (metal > 0.) {
