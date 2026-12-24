@@ -8,7 +8,7 @@
    ===================================================================== */
 import { T, Stage, Spring, Watch, RAD, clamp, lerp, smooth, smoother, span, track, reduced } from './stage.js';
 import { RES } from './fleet.js';
-import { loadTablet, makeFloor, FLOOR, KEY_TOP, PAD, BODY, KEYS } from './tablet.js';
+import { loadTablet, tabletFiles, makeFloor, FLOOR, KEY_TOP, PAD, BODY, KEYS } from './tablet.js';
 import { Mirror } from './mirror.js';
 import { Aurora } from './aurora.js';
 import { Sketch } from './sketch.js';
@@ -492,8 +492,9 @@ stage.onresize = () => { if (set) layout(); };
 addEventListener('resize', () => { if (set) layout(); });
 document.fonts.ready.then(() => { if (set) layout(); });
 stage.start(async (s) => {
+  const [files, digits] = [tabletFiles(), loadDigits()];
   screen = await loadScreen(new Prints(s));
-  set = await loadTablet({ app: screen.part });
+  set = await loadTablet({ app: screen.part, files });
   for (const g of [set.pad, set.pencil]) g.matrixAutoUpdate = false;
   aurora = new Aurora(set.walls.landscape);
   sketch = new Sketch(set);
@@ -502,7 +503,7 @@ stage.start(async (s) => {
   wet = new Mirror({ y: FLOOR });
   gig = new Gig(s, set, screen);
   haze = new Haze(set);
-  cups = new Cups(set, await loadDigits(), screen.u.uSheet.value);
+  cups = new Cups(set, await digits, screen.u.uSheet.value);
   set.pad.add(cups.group);
   // 반사의 세기를 재질마다 달리하려면 환경맵을 재질에 직접 물려야 합니다
   set.root.traverse((o) => { if (o.isMesh && o.material.envMapIntensity !== undefined && o.material.envMapIntensity !== 1) o.material.envMap = s.scene.environment; });

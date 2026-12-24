@@ -106,8 +106,10 @@ export const HUE = `uniform vec3 uKeyA, uKeyB, uKeyC, uKeyD; uniform float uFron
   vec3 hue(vec2 p) { float x = smoothstep(-.115, .115, p.x); return mix(mix(uKeyA, uKeyB, x), mix(uKeyC, uKeyD, x), 1. - smoothstep(uFront - .035, uFront, length(p + vec2(0., .08)))); }`;
 
 /** pond를 켜면 화면에 물결이 지고, 위에 선 것이 비칩니다 (첫 페이지). app은 화면에 앱을 그리는 셰이더 조각입니다 (js/screen.js) */
-export async function loadTablet({ pond = false, app = null } = {}) {
-  const [gltf, portrait, landscape] = await Promise.all([glb('assets/ipad/ipad.glb'), picture('assets/ipad/wall-portrait.webp'), picture('assets/ipad/wall-landscape.webp')]);
+/** 다른 것과 함께 받으려면 먼저 불러 두었다가 loadTablet에 넘깁니다 */
+export const tabletFiles = () => Promise.all([glb('assets/ipad/ipad.glb'), picture('assets/ipad/wall-portrait.webp'), picture('assets/ipad/wall-landscape.webp')]);
+export async function loadTablet({ pond = false, app = null, files = tabletFiles() } = {}) {
+  const [gltf, portrait, landscape] = await files;
   // 세로 배경화면은 누운 화면에 맞춰 미리 돌려 둡니다
   const c = document.createElement('canvas');
   [c.width, c.height] = [portrait.naturalHeight, portrait.naturalWidth];
