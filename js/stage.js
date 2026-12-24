@@ -164,6 +164,10 @@ export class Stage {
   async start(build) {
     const gl = new T.WebGLRenderer({ canvas: this.canvas, antialias: true, alpha: true });
     if (!gl.capabilities.isWebGL2) throw new Error('webgl2');
+    /* 셰이더의 flat 값은 세모의 마지막 꼭짓점에서 읽는 것이 WebGL의 약속인데, Windows와 Apple의 그래픽은 첫 꼭짓점에서 읽습니다. 브라우저는 그 차이를 메우느라
+       세모마다 단계를 하나 더 거치고, 도형이 많은 장면은 그것만으로 네 배까지 느려집니다. 우리가 쓰는 값은 세 꼭짓점에서 모두 같으므로 첫 꼭짓점에서 읽게 합니다 */
+    const first = gl.getContext().getExtension('WEBGL_provoking_vertex');
+    if (first) first.provokingVertexWEBGL(first.FIRST_VERTEX_CONVENTION_WEBGL);
     gl.toneMapping = T.NeutralToneMapping;
     gl.toneMappingExposure = 1.3;
     const pm = new T.PMREMGenerator(gl);
