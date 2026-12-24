@@ -1,8 +1,8 @@
 /* =====================================================================
    밤의 도시를 바꿔 끼웁니다. AirPods 페이지의 도시 자리에 넣어 보는 시안들입니다.
 
+     rain    공중에 멈춘 비 (js/rain.js). 처음에는 이것이 나옵니다
      river   강물에 비친 도시 (js/river.js)
-     rain    공중에 멈춘 비 (js/rain.js)
      city    원래 있던, 핀으로 세운 도시 (js/pins.js). 이때 이 파일은 아무것도 하지 않습니다
 
    장면마다 카메라와 이어버드의 길, 조명을 따로 가지고 있고, 도시가 시작되는 자리(그물 속의 어둠)와
@@ -37,7 +37,7 @@ export class Towns {
     this.loud = new Float32Array(4);
     this.names = [...form.querySelectorAll('input')].map((i) => i.value);
     const want = new URLSearchParams(location.search).get('town') || kept();
-    this.name = this.names.includes(want) ? want : 'river';
+    this.name = this.names.includes(want) ? want : this.names[0];      // 처음 온 사람에게는 맨 앞 단추의 도시를 보여 줍니다
     form.querySelector(`[value="${this.name}"]`).checked = true;
     form.addEventListener('change', (e) => this.pick(e.target.value));
     this.veil = Object.assign(document.createElement('div'), { className: 'veil' });
