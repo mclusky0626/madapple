@@ -81,6 +81,7 @@ export class Rain {
     this.rate = 1;                  // 그 빠르기
     this.wet = 0;
     this.near = 0.2;                // 초점을 얼마나 앞으로 당기는지 (cm)
+    this.words = 0;
     this.drop = 0;                  // 노래가 시작되어 멈춘 비가 떨어지기 시작한 뒤 흐른 시간
     const u = this.u = {
       uLens: { value: null }, uTown: { value: null }, uSmear: { value: null }, uFade: { value: 1 }, uGone: { value: 0 }, uOpen: { value: new T.Vector2() }, uFlash: { value: new T.Vector3() },
@@ -202,6 +203,7 @@ export class Rain {
     this.wet = at ? smooth(span(s, at.T0 + 0.9 * at.H, at.T0 + 1.9 * at.H)) : 1;
     u.uWet.value = this.wet;
     this.near = at ? 0.9 * smooth(span(s, at.T0 + 2 * at.H, at.K - 0.3 * at.H)) : 0.2;      // 두 쪽을 함께 볼 때는 앞쪽 것에 초점을 맞춥니다
+    this.words = at ? 1 - smooth(span(s, at.T0 + 0.3 * at.H, at.T0 + 0.5 * at.H)) : 0;       // 거리의 글이 바닥 위에 떠 있는 동안
     [left, right].forEach((b, i) => u.uPod.value[i].copy(b.children[0].children[0].matrixWorld));
     this.hit();
   }
@@ -258,7 +260,7 @@ export class Rain {
     const [dx, dz] = [v.tx - v.x, v.tz - v.z], k = 16 / (Math.hypot(dx, dz) || 1);
     u.uMid.value.set(v.x + dx * k, BOX[1] / 2, v.z + dz * k);
     u.uAhead.value.set(dx, v.ty - v.y, dz).normalize();
-    this.floor.step(this.clock, v, u.uAhead.value, u.uFocus.value, 1, this.lean);
+    this.floor.step(this.clock, v, u.uAhead.value, u.uFocus.value, 1, this.lean, this.words, (this.at?.n ? 0.35 : -0.25) * cam.aspect * Math.tan((cam.fov * RAD) / 2));
     this.floor.render(gl);
     this.back.uPixel.value = u.uPixel.value * this.sparse;
     gl.setRenderTarget(this.seen);

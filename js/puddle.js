@@ -5,7 +5,7 @@
    자리를 구해 그 기울기만큼 꺾인 쪽의 도시를 읽고, 멀거나 초점에서 벗어나 기울기가 뭉개진 만큼은 비친 불빛을 세로로 늘입니다.
    지도는 사방으로 이어지므로 끝없는 바닥에 되풀이해 깔리고, 왕관은 초점 둘레의 것만 세웁니다.
    ===================================================================== */
-import { T } from './stage.js';
+import { T, smooth, span } from './stage.js';
 import { LIFE, Splash, pace, pick } from './splash.js';
 
 const TILE = 26;                    // 지도 한 장의 너비 (cm)
@@ -83,11 +83,12 @@ export class Puddle {
     this.crowns = new Splash({ ...light, ...u }, CROWNS, false, NEAR);
     this.phase = Array.from({ length: MANY }, (_, i) => pick(i, 41));
   }
-  /** 비의 시계가 clock일 때의 바닥. eye는 카메라, ahead는 보는 쪽, focus는 초점까지의 거리, much는 비가 내리는 정도 */
-  step(clock, eye, ahead, focus, much, lean) {
+  /** 비의 시계가 clock일 때의 바닥. eye는 카메라, ahead는 보는 쪽, focus는 초점까지의 거리, much는 비가 내리는 정도, words는 왼쪽에 글이 떠 있는 정도, edge는 그 글의 오른쪽 끝 (보는 쪽에서 벌어진 각도의 탄젠트) */
+  step(clock, eye, ahead, focus, much, lean, words = 0, edge = 0) {
     const { rings, crowns, phase } = this;
     const live = [];
     const [cx, cz] = [eye.x + ahead.x * focus, eye.z + ahead.z * focus];
+    const flat = Math.hypot(ahead.x, ahead.z) || 1;
     for (let i = 0; i < MANY; i++) {
       const q = clock / ROUND + phase[i];
       const n = Math.floor(q);
@@ -100,7 +101,9 @@ export class Puddle {
       const [wx, wz] = [x * TILE + Math.round((cx - x * TILE) / TILE) * TILE, z * TILE + Math.round((cz - z * TILE) / TILE) * TILE];
       const [dx, dz] = [wx - eye.x, wz - eye.z];
       const far = dx * ahead.x + dz * ahead.z - eye.y * ahead.y;
-      if (far > focus * NEAR && far < focus * 2.3) live.push([far, wx, wz, old, size, k]);
+      // 글 뒤에서는 왕관이 낮게 튀어 글을 가리지 않습니다
+      const side = words > 0 ? (dz * ahead.x - dx * ahead.z) / flat / far : 0;
+      if (far > focus * NEAR && far < focus * 2.3) live.push([far, wx, wz, old, size * (1 - 0.72 * words * smooth(span(side, edge + 0.08, edge - 0.04))), k]);
     }
     rings.needsUpdate = true;
     live.sort((a, b) => b[0] - a[0]);
