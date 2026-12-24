@@ -299,6 +299,7 @@ export class Splash {
     uHitC.value[this.n++].set(seed, bend, lx, lz);
   }
   end() {
+    for (let i = this.n; i < this.many; i++) this.u.uHitA.value[i].w = -9;
     [FINGERS, SPRAY, 1].forEach((k, i) => { this.meshes[i].geometry.instanceCount = this.n * k; this.meshes[i].visible = this.n > 0; });
   }
 }

@@ -11,6 +11,7 @@ import { HOVER, mirror } from './pods.js';
 import { SEOUL, Traffic, town } from './seoul.js';
 import { LENS, STAND, DROP, PREMUL, Splash, pace, pick, quads } from './splash.js';
 import { FILM, Puddle } from './puddle.js';
+import { Wet, bend, dots } from './wet.js';
 
 const MANY = 1500;                  // 비
 const BOX = [34, 17, 34];           // 비가 내리는 네모난 공간 (cm). 카메라 앞을 따라다니고, 한쪽으로 빠져나간 방울은 맞은편에서 다시 들어옵니다
@@ -46,33 +47,6 @@ const VIEW = 'out vec3 vRay; void main() { vec4 v = inverse(projectionMatrix) * 
 
 const spin = (yaw, pitch = 0, roll = 0) => new T.Quaternion().setFromEuler(new T.Euler(pitch * RAD, yaw * RAD, roll * RAD, 'YXZ'));
 
-/** 이어버드의 겉면에서 고르게 뽑은 점들. pose로 놓았을 때 ok(세상에서의 방향)인 면만 */
-function dots(mesh, pose, many, ok, rnd) {
-  const g = mesh.geometry;
-  const [P, N, I] = [g.getAttribute('position'), g.getAttribute('normal'), g.getIndex()];
-  const [a, b, c, n] = [0, 1, 2, 3].map(() => new T.Vector3());
-  const list = [];
-  let all = 0;
-  for (let i = 0; i < I.count; i += 3) {
-    const [x, y, z] = [I.getX(i), I.getX(i + 1), I.getX(i + 2)];
-    n.fromBufferAttribute(N, x).applyQuaternion(pose);
-    if (!ok(n)) continue;
-    a.fromBufferAttribute(P, x); b.fromBufferAttribute(P, y).sub(a); c.fromBufferAttribute(P, z).sub(a);
-    all += b.cross(c).length();
-    list.push([all, x, y, z]);
-  }
-  return Array.from({ length: many }, () => {
-    const at = rnd() * all;
-    let [lo, hi] = [0, list.length - 1];
-    while (lo < hi) { const m = (lo + hi) >> 1; if (list[m][0] < at) lo = m + 1; else hi = m; }
-    const [, x, y, z] = list[lo];
-    let [u, v] = [rnd(), rnd()];
-    if (u + v > 1) [u, v] = [1 - u, 1 - v];
-    const mixed = (A) => { a.fromBufferAttribute(A, x); const [w1, w2] = [new T.Vector3().fromBufferAttribute(A, y).sub(a), new T.Vector3().fromBufferAttribute(A, z).sub(a)]; return a.clone().addScaledVector(w1, u).addScaledVector(w2, v); };
-    return [mixed(P), mixed(N).normalize()];
-  });
-}
-
 /** 비를 맞는 자리. 위에서 내려다보아 가리지 않은 면을 앞뒤로 네 구역으로 나누어, 잇따른 방울이 서로 떨어진 곳에 닿게 합니다 */
 function targets(mesh, pose, rnd) {
   const P = mesh.geometry.getAttribute('position');
@@ -84,11 +58,7 @@ function targets(mesh, pose, rnd) {
   const list = dots(mesh, pose, 260, (n) => n.y > 0.5, rnd).filter(([p]) => { v.copy(p).applyQuaternion(pose); return v.y > 0.1 && v.y > roof.get(cell(v)) - 0.12; });
   const across = ([p]) => v.copy(p).applyQuaternion(pose).x;
   list.sort((a, b) => across(a) - across(b));
-  const spots = list.map(([p, n]) => {                                     // 둘레의 점들이 얼마나 내려앉았는지로 면이 굽은 정도를 잽니다
-    let [sum, many] = [0, 0];
-    for (const [q] of skin) { const d2 = v.copy(q).sub(p).lengthSq(); if (d2 > 0.03 && d2 < 0.2) { sum += (-2 * v.dot(n)) / d2; many++; } }
-    return { p, n, bend: clamp(many ? sum / many : 1, 0, 1.8) };
-  });
+  const spots = list.map(([p, n]) => ({ p, n, bend: bend(p, n, skin) }));
   return Array.from({ length: TURNS }, (_, i) => spots.slice(Math.floor((i * spots.length) / TURNS), Math.floor(((i + 1) * spots.length) / TURNS)));
 }
 const [AT, UP] = [new T.Vector3(), new T.Vector3()];
@@ -133,27 +103,12 @@ export class Rain {
         stand(p, r, uRun * v * uShut, r * (.45 + .9 * sin(uClock * (9. - 40. * r) + aDrop.x * 40.)), show * step(0., p.y), 0.);
       }`, DROP, PREMUL, 6);
 
-    // 이어버드에 맺힌 물방울
-    const [L, Rr] = [pods.left.children[0].children[0], pods.right.children[0].children[0]];
-    const sides = [[L, HOVER], [Rr, new T.Quaternion(HOVER.x, HOVER.y, HOVER.z, HOVER.w)]];
-    const bead = [[], [], []];
-    sides.forEach(([m, pose], side) => {
-      for (const [p, n] of dots(m, pose, 150, (v) => v.y > -0.35, rnd)) { bead[0].push(...p.toArray()); bead[1].push(...n.toArray()); bead[2].push(side, rnd(), rnd()); }
-    });
-    const pod = 'uniform mat4 uPod[2]; uniform float uWet;';
-    mesh(quads(300, { aAt: bead[0], aUp: bead[1], aIs: bead[2] }), /* glsl */`
-      in vec3 aAt, aUp, aIs;
-      ${pod}${STAND}
-      void main() {
-        mat4 m = uPod[int(aIs.x + .5)];
-        vec3 p = (m * vec4(aAt, 1.)).xyz, n = normalize(mat3(m) * aUp);
-        float r = (.018 + .05 * aIs.y * aIs.y * aIs.y) * smoothstep(aIs.z, aIs.z + .12, uWet * 1.12), face = dot(n, normalize(cameraPosition - p));
-        stand(p + n * r * .3, max(r, .0005), vec3(0.), 0., step(.002, r) * smoothstep(.0, .22, face), r * .9);
-      }`, DROP, PREMUL, 4);
     // 부딪혀 터지는 물
-    this.spots = targets(L, HOVER, rnd);
+    const [left, right] = [pods.left, pods.right].map((b) => b.children[0].children[0]);
+    this.spots = targets(left, HOVER, rnd);
     this.burst = new Splash({ ...pods.rig.uniforms, ...u }, TURNS * 2 + 2);
-    this.burst.meshes.forEach((m) => this.group.add(m));
+    this.skin = new Wet(this.burst.u, TURNS * 2 + 2, [[left, HOVER], [right, HOVER]], rnd);
+    [...this.burst.meshes, ...this.skin.meshes].forEach((m) => this.group.add(m));
     this.floor = new Puddle(u, pods.rig.uniforms);
     this.floor.crowns.meshes.forEach((m) => { m.renderOrder -= 4; this.group.add(m); });
     this.group.visible = false;
