@@ -13,7 +13,7 @@
    글과 단추는 tools/screens가 찍은 흰 그림이고, 다섯 장을 그림 두 장의 빨강, 초록, 파랑에 나눠 담아 씁니다.
    ===================================================================== */
 import { T, clamp, picture } from './stage.js';
-import { plain, cover } from './print.js';
+import { FONT, cover, letters, plain } from './print.js';
 
 const Kit = window.Kit;
 /** 무대에 오르는 곡의 차례 */
@@ -55,7 +55,7 @@ function lines(title) {
   x.fillRect(0, 0, W, H);
   x.drawImage(title, 0, 0);
   x.fillStyle = '#fff';
-  x.font = '500 19px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Kit Inter", system-ui, sans-serif';
+  x.font = `500 19px ${FONT}`;
   x.textBaseline = 'middle';
   for (let i = 0; i < 31; i++) {
     const at = `0:${String(i).padStart(2, '0')}`;
@@ -65,7 +65,7 @@ function lines(title) {
     x.fillText(`-${at}`, (i % 16 + 1) * CLOCK.w - 2, CLOCK.y + (2 + Math.floor(i / 16)) * CLOCK.h + CLOCK.h / 2);
   }
   x.textAlign = 'left';
-  x.font = '400 35.6px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Kit Inter", system-ui, sans-serif';
+  x.font = `400 35.6px ${FONT}`;
   const full = CUPS.map((v, i) => (i === FRI.row ? FRI.big : v));
   [...CUPS.map((v, i) => [v, mean(CUPS.slice(0, i + 1))]), [FRI.big, mean(full)]].forEach((two, i) => two.forEach((t, j) => x.fillText(t, i * CELL.w + 2, CELL.y + (j + 0.5) * CELL.h)));
   return c;
@@ -185,8 +185,8 @@ const BODY = `
   }`;
 
 export async function loadScreen(prints) {
-  const [home, sheet, now, title, ...words] = await Promise.all([
-    prints.load('home', { srgb: true }), prints.load('sheet', { srgb: true }), ...['now', 'title', ...SONGS.map((s) => `words-${s}`)].map((n) => picture(`assets/screens/${n}.webp`)),
+  const [, home, sheet, now, title, ...words] = await Promise.all([
+    letters(), prints.load('home', { srgb: true }), prints.load('sheet', { srgb: true }), ...['now', 'title', ...SONGS.map((s) => `words-${s}`)].map((n) => picture(`assets/screens/${n}.webp`)),
   ]);
   const book = prints.page('title').marks;
   return new Screen(prints.stage, { home, sheet, words: plain(pack(words.slice(0, 3))), more: plain(pack([words[3], now, lines(title)])) }, book);

@@ -18,6 +18,14 @@ const canvas = (w, h) => Object.assign(document.createElement('canvas'), { width
 /** 표지의 주인: 앨범, 재생 목록, 아티스트 */
 export const owner = (id) => { const d = Kit.data; return d.ALBUMS[id] || d.LISTS[id] || d.FACES[id] || d.LISTS.oshi; };
 
+/** 찍어 둔 그림에 글을 더 적을 때의 글꼴. 그림 속의 글과 같은 Inter이고, Apple 기기에서는 이미 들어 있는 글꼴이라 받지 않습니다 */
+export const FONT = '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Kit Inter", system-ui, sans-serif';
+let face = null;
+export function letters() {
+  if (!face) face = /Mac|iP(hone|ad|od)/.test(navigator.platform) ? Promise.resolve() : new FontFace('Kit Inter', `url(${asset('kit/fonts/inter-latin.woff2')})`, { weight: '100 900' }).load().then((f) => { document.fonts.add(f); }, () => {});
+  return face;
+}
+
 /** 표지 한 장. 받지 못하면 그 앨범의 색으로 만든 음반을 돌려줍니다 */
 const kept = new Map();
 export function cover(id, small = false) {

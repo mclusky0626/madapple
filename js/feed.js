@@ -14,7 +14,7 @@
    아래 막대는 내용 위에 떠 있는 유리라서 여기에 없습니다. js/pool.js가 만들고, 그 위에 얹힐 글과 아이콘만 여기서 준비합니다.
    ===================================================================== */
 import { T, clamp, picture } from './stage.js';
-import { cover, plain } from './print.js';
+import { FONT, cover, letters, plain } from './print.js';
 
 const Kit = window.Kit;
 const K = 3;                                          // 1pt에 세 칸
@@ -43,7 +43,6 @@ const songOf = (id) => {
 };
 
 const canvas = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
-const FONT = '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Kit Inter", Inter, system-ui, sans-serif';
 
 /** 화면의 자리 p (pt)에 보이는 앱의 빛. gx와 gy는 이웃한 화소까지의 거리 (pt) */
 export const FEED = `
@@ -86,7 +85,7 @@ export class Feed {
     };
   }
   async load() {
-    const [home, icons] = await Promise.all([this.prints.load(PAGES[0].name, { srgb: true }), picture('assets/screens/bars.webp')]);
+    const [home, icons] = await Promise.all([this.prints.load(PAGES[0].name, { srgb: true }), picture('assets/screens/bars.webp'), letters()]);
     this.maps[0] = home;
     // 상태 막대와 탭 막대의 아이콘은 덮인 만큼만 남깁니다. 색은 화면에 맞춰 셰이더가 입힙니다. 빨강은 글과 아이콘 전부, 초록은 고른 탭입니다
     const c = canvas(WIDE * K, STRIP.h * K);
