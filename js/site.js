@@ -27,28 +27,44 @@ export function sound(app) {
   return (env) => { if (used) bars.forEach((b, i) => b.style.setProperty('--v', (0.2 + 0.8 * env(i)).toFixed(2))); };
 }
 
-/* 지나간 글은 위쪽 막대에 닿기 전에 녹아 사라집니다. 멈춰 읽는 글은 건드리지 않고, 제자리를 떠난 만큼만 넓게 흐려집니다 */
-const lines = [...document.querySelectorAll('.show :is(.over, .under):not(.card, .shades__ui), .card__text')].map((el) => ({ el, on: false }));
+/* 지나간 글은 위쪽 막대에 닿기 전에 옅어져 사라집니다. 멈춰 읽는 글은 건드리지 않고, 제자리를 떠난 것만 한 줄씩 물러납니다.
+   가리개(mask)로 녹이면 처음 씌우는 순간 0.1초 넘게 멈추고 지나는 내내 화면만 한 그림을 다시 그리므로, 진하기만 바꿉니다 */
+const lines = [...document.querySelectorAll('.show :is(.over, .under):not(.card, .shades__ui), .card__text')].map((el) => ({ el, on: false, rows: [] }));
+/** 큰 제목은 줄마다, 이미 한 글자씩 나눈 제목은 글자마다, 나머지는 문단과 단추마다 따로 옅어집니다 */
+function rows(n) {
+  if (n.matches('.title')) {
+    const cut = n.querySelectorAll('.ch');
+    if (cut.length) return [...cut];
+    if (n.querySelector('br') && !n.children[1]) return [...n.childNodes].filter((c) => c.nodeType === 3).map((c) => { const row = document.createElement('span'); c.replaceWith(row); row.append(c); return row; });
+    const made = n.querySelectorAll(':scope > span');
+    if (made.length) return [...made];
+  }
+  return n.matches('h1, h2, h3, p, a, button, label') || !n.children.length ? [n] : [...n.children].flatMap(rows);
+}
 function rests() {
   for (const l of lines) {
     const css = getComputedStyle(l.el);
     const top = l.el.getBoundingClientRect().top + scrollY;
-    const pinned = css.position === 'sticky';
-    l.rest = pinned ? parseFloat(css.top) || 0 : top < innerHeight ? top : 0;
-    l.el.classList.toggle('is-first', !pinned && top < innerHeight); // 첫 화면의 큰 글자는 가리개를 미리 씌워 둡니다. 넘기기 시작하는 순간에 씌우면 0.1초 멈춥니다
+    l.rest = css.position === 'sticky' ? parseFloat(css.top) || 0 : top < innerHeight ? top : 0;
+    for (const { n } of l.rows) { n.style.opacity = ''; n.classList.remove('is-passing'); }
+    l.on = false;
   }
 }
 function melt() {
-  const bar = nav.offsetHeight;
+  const bar = nav.offsetHeight - 16;
   for (const l of lines) {
     const box = l.el.getBoundingClientRect();
     const gone = l.rest - box.top;
+    const on = gone > 0.5 && box.bottom > 0;
+    if (!on && !l.on) continue;
+    if (on && !l.on) l.rows = rows(l.el).map((n) => { const r = n.getBoundingClientRect(); return { n, y: r.top - box.top + r.height * 0.12, o: 1 }; });
     const deep = Math.min(84, 18 + gone * 0.6);
-    const on = gone > 0.5 && box.bottom > 0 && box.top < bar + deep;
-    if (on !== l.on) l.el.classList.toggle('is-passing', l.on = on);
-    if (!on) continue;
-    l.el.style.setProperty('--bar', `${(bar - 16 - box.top).toFixed(1)}px`);
-    l.el.style.setProperty('--deep', `${deep.toFixed(1)}px`);
+    for (const r of l.rows) {
+      const o = on ? Math.min(1, Math.max(0, (box.top + r.y - bar) / deep)) : 1;
+      if (on !== l.on) r.n.classList.toggle('is-passing', on);
+      if (o !== r.o) r.n.style.opacity = o < 1 ? (r.o = o).toFixed(3) : (r.o = 1, '');
+    }
+    l.on = on;
   }
 }
 const settle = () => { rests(); melt(); };

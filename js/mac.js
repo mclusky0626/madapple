@@ -363,7 +363,7 @@ function swap(on, eye) {
 }
 /* 새벽의 가장자리가 글 위를 지나면, 글자도 그 선을 따라 검은 쪽과 흰 쪽으로 갈립니다 */
 const NONE = [];
-const PRINT = Object.fromEntries(['shut', 'code', 'apart', 'end'].map((k) => [k, [...document.querySelectorAll(`.s-${k} :is(.title, .headline, .lead), .nav__home, .nav nav a`)]]));
+const PRINT = Object.fromEntries(['shut', 'code', 'apart', 'end'].map((k) => [k, [...document.querySelectorAll(`.s-${k} :is(.title > span, .headline, .lead), .nav__home, .nav nav a`)]]));
 const onward = $('.s-end .btn');
 let split = NONE;
 function cut(list, x, y, r) {
