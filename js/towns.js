@@ -1,0 +1,117 @@
+/* =====================================================================
+   밤의 도시를 바꿔 끼웁니다. AirPods 페이지의 도시 자리에 넣어 보는 시안들입니다.
+
+     river   강물에 비친 도시 (js/river.js)
+     rain    공중에 멈춘 비 (js/rain.js)
+     city    원래 있던, 핀으로 세운 도시 (js/pins.js). 이때 이 파일은 아무것도 하지 않습니다
+
+   장면마다 카메라와 이어버드의 길, 조명을 따로 가지고 있고, 도시가 시작되는 자리(그물 속의 어둠)와
+   끝나는 자리(노래의 첫 박자)는 셋이 같습니다. 고른 것은 이 브라우저에 남습니다. 주소에 ?town=rain처럼 적어도 됩니다.
+   ===================================================================== */
+import { clamp, lerp, smooth, span, wait } from './stage.js';
+
+const MADE = { river: () => import('./river.js').then((m) => m.River), rain: () => import('./rain.js').then((m) => m.Rain) };
+const KEY = 'madapple.town';
+const kept = () => { try { return localStorage.getItem(KEY); } catch (e) { return null; } };
+const keep = (v) => { try { localStorage.setItem(KEY, v); } catch (e) { /* 저장을 막은 브라우저에서는 이번에만 */ } };
+
+export class Towns {
+  /** form: 고르는 단추들(fieldset), relayout: 길을 다시 잡는 함수 */
+  constructor(stage, pods, score, form, relayout) {
+    Object.assign(this, { stage, pods, score, form, relayout });
+    this.made = {};
+    this.lit = 0;             // 그림을 다 받은 뒤 떠오르는 정도
+    this.front = { t: 9, back: false };
+    this.sung = false;        // 노래가 시작되었는지
+    this.loud = new Float32Array(4);
+    this.names = [...form.querySelectorAll('input')].map((i) => i.value);
+    const want = new URLSearchParams(location.search).get('town') || kept();
+    this.name = this.names.includes(want) ? want : 'river';
+    form.querySelector(`[value="${this.name}"]`).checked = true;
+    form.addEventListener('change', (e) => this.pick(e.target.value));
+    this.veil = Object.assign(document.createElement('div'), { className: 'veil' });
+    stage.front.append(this.veil);
+    document.documentElement.dataset.town = this.name;
+  }
+  /** 지금 켜진 시안. 원래 도시면 null */
+  get alt() { return this.name === 'city' ? null : this.made[this.name] || null; }
+  get hushed() { return this.name === 'city' ? 1.3 : 2.4; }        // 고요가 다 번지기까지 (초)
+
+  /** 그림을 받고 셰이더까지 만들어 둡니다 */
+  async make(name) {
+    if (name === 'city' || this.made[name]) return this.made[name];
+    const { stage } = this;
+    const scene = new (await MADE[name]())(stage, this.pods);
+    await scene.load();
+    scene.size(stage.canvas.width, stage.canvas.height);
+    for (const t of scene.textures) stage.gl.initTexture(t);
+    scene.group.visible = true;
+    if (stage.gl.compileAsync) await stage.gl.compileAsync(scene.group, stage.cam);
+    scene.render(stage.gl, stage.cam);
+    scene.group.visible = false;
+    scene.group.renderOrder = 5;
+    stage.scene.add(scene.group);
+    this.made[name] = scene;
+    return scene;
+  }
+  async start() {
+    try { await this.make(this.name); } catch (e) { console.warn('도시를 받지 못했습니다', this.name, e); this.name = 'city'; }
+    document.documentElement.dataset.town = this.name;
+    this.relayout();
+    this.stage.wake();
+  }
+  /** 검은 막을 잠깐 내리고 그 뒤에서 바꿉니다 */
+  async pick(name) {
+    if (name === this.name || this.busy) return;
+    this.busy = true;
+    this.veil.classList.add('is-down');
+    this.form.setAttribute('aria-busy', 'true');
+    await Promise.all([this.make(name).catch(() => null), wait(260)]);
+    if (this.alt) this.alt.group.visible = false;
+    this.name = name === 'city' || this.made[name] ? name : 'city';
+    this.form.querySelector(`[value="${this.name}"]`).checked = true;
+    keep(this.name);
+    document.documentElement.dataset.town = this.name;
+    this.relayout();
+    this.changed = true;
+    this.form.removeAttribute('aria-busy');
+    this.veil.classList.remove('is-down');
+    this.busy = false;
+    const next = this.form.querySelector('input:checked').value;       // 바뀌는 사이에 또 골랐으면 이어서
+    if (next !== this.name) this.pick(next);
+  }
+  keys(at) { this.at = at; return this.alt ? this.alt.keys(at) : null; }
+  size(w, h) { for (const k in this.made) this.made[k].size(w, h); }
+
+  /** 도시의 소리에서 눈에 보일 것을 고릅니다: 크기, 경적이 난 자리와 나이, 구급차의 자리 */
+  hear() {
+    const { city, note } = this.score;
+    city.bands.read(city.t, this.loud);
+    const [rings, siren] = [[], [0, 0, 0]];
+    note.city.events.forEach((e) => {
+      const age = (city.t - e.t + 20) % 20;
+      if (e.n === 'horn' && age < 3 && rings.length < 4) rings.push([e.at[0], e.at[1], age, e.g]);
+      if (e.n === 'siren' && age < e.s) { const x = age / e.s; siren.splice(0, 3, lerp(e.at[0], e.to[0], x), Math.sin(age * 11) > 0 ? 1 : 0, Math.sin(Math.PI * x) ** 0.5 * (0.45 + 0.55 * Math.abs(Math.sin(age * 11)))); }
+    });
+    return { loud: clamp(0.5 * this.loud[0] + 0.3 * this.loud[1] + 0.3 * this.loud[2]), rings, siren };
+  }
+  /** 노래가 시작되거나 되돌아갈 때, 가운데에서 바깥으로 번지며 장면을 여닫습니다 */
+  turn(back, leap) { this.front = { t: leap ? 9 : 0, back }; this.sung = !back; }
+  /** 매 프레임. 시안이 화면에 있으면 true */
+  frame(dt, s, { still, calm }) {
+    const { alt, at, front } = this;
+    front.t += dt;
+    if (!alt || !at) return false;
+    const inside = s > at.cutTo + 0.4 && s < at.S0 + 0.6 * at.H && !(this.sung && front.t >= 1.3);
+    if (alt.group.visible !== inside) { alt.group.visible = inside; this.pods.root.traverse((o) => { if (o.isGroup) o.renderOrder = inside ? 10 : 0; }); }   // 화면을 다 채우는 배경이므로 이어버드는 그 뒤에 그립니다
+    if (!inside) return false;
+    this.lit = calm ? 1 : Math.min(1, this.lit + dt * 2.5);
+    const t = front.t;
+    const passing = t < 1.3;
+    const open = passing ? 48 * ((1.5 * (t * 1.08 + 0.05)) / 1.35 - 0.1) + 900 * span(t, 0.55, 1.3) ** 3 : 0;
+    const gone = passing ? (front.back ? 1 - smooth(span(t, 0.5, 1.25)) : smooth(span(t, 0.3, 1.1))) : 0;
+    alt.step(calm ? 0 : dt, { ...this.hear(), s, still, calm, fade: this.lit * smooth(span(s, at.cutTo, at.T0 + 0.32 * at.H)), open: passing ? Math.max(open, 0.01) : 0, back: front.back, gone });
+    return true;
+  }
+  render(gl, cam) { if (this.alt && this.alt.group.visible) this.alt.render(gl, cam); }
+}

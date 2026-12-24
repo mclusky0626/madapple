@@ -289,7 +289,7 @@ const sparks = new T.BufferGeometry();
 sparks.setAttribute('position', new T.Float32BufferAttribute(spark.p, 3));
 sparks.setAttribute('aCol', new T.Float32BufferAttribute(spark.c, 3));
 sparks.setAttribute('aQ', new T.Float32BufferAttribute(spark.q, 2));
-add(sparks, make(`in vec3 aCol; in vec2 aQ; uniform float uPixel; out vec3 vC; out vec2 vQ;
+const lamps = add(sparks, make(`in vec3 aCol; in vec2 aQ; uniform float uPixel; out vec3 vC; out vec2 vQ;
   void main() {
     vec4 p = equi(position); vec2 span1 = vec2(uWin.y - uWin.x, uWin.w - uWin.z) * .5; float w = max(uPixel * 1.9, .55 / vFar);
     vQ = aQ; vC = aCol / (vFar * vFar) / (w * w); gl_Position = vec4(p.xy + aQ * w / span1, p.z - .002, 1.);
@@ -300,8 +300,9 @@ const canvas = document.createElement('canvas');
 const gl = new T.WebGLRenderer({ canvas, antialias: false });
 gl.toneMapping = T.NoToneMapping;
 gl.setClearColor(0x000000, 0);
-/** 그림의 한 조각을 크게 그려 줄입니다. 돌려주는 값은 빛의 양(rgb)과, 하늘이 아닌 정도(a) */
-window.tile = (width, height, x0, w, many = 4) => {
+/** 그림의 한 조각을 크게 그려 줄입니다. 돌려주는 값은 빛의 양(rgb)과, 하늘이 아닌 정도(a). lit이 0이면 등을 끄고 창문만 그립니다 */
+window.tile = (width, height, x0, w, many = 4, lit = 1) => {
+  lamps.visible = !!lit;
   const deg = (2 * VIEW.az) / width;
   uniforms.uWin.value.set((-VIEW.az + x0 * deg) * RAD, (-VIEW.az + (x0 + w) * deg) * RAD, VIEW.low * RAD, VIEW.high * RAD);
   uniforms.uPixel.value = deg * RAD;

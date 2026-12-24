@@ -15,7 +15,9 @@ page.on('console', (m) => { if (m.type() === 'error') console.log(m.text().slice
 page.on('pageerror', (e) => console.log(String(e).slice(0, 800)));
 await page.goto(`${site}/tools/airpods/seoul.html`);
 await page.waitForFunction(() => document.title === 'ready', null, { timeout: 30000 });
-for (let x = 0; x < +W; x += TILE) fs.writeFileSync(`${out}/${String(x / TILE).padStart(3, '0')}.f32`, Buffer.from(await page.evaluate(([w, h, a, b, n]) => window.tile(w, h, a, b, n), [+W, +H, x, TILE, +many]), 'base64'));
+const draw = async (name, w, h, x, wide, n, lit) => fs.writeFileSync(`${out}/${name}.f32`, Buffer.from(await page.evaluate((a) => window.tile(...a), [w, h, x, wide, n, lit]), 'base64'));
+for (let x = 0; x < +W; x += TILE) await draw(String(x / TILE).padStart(3, '0'), +W, +H, x, TILE, +many, 1);
+for (let i = 0; i < 2; i++) await draw(`dark-${i}`, 2048, 256, i * 1024, 1024, 4, 0);        // 초점이 나간 그림에는 등을 따로 찍으므로, 등을 끈 도시도 받아 둡니다
 fs.writeFileSync(`${out}/lights.json`, JSON.stringify(await page.evaluate(() => window.lights())));
 fs.writeFileSync(`${out}/info.json`, JSON.stringify({ ...(await page.evaluate(() => window.info)), W: +W, H: +H, TILE }));
 await browser.close();
