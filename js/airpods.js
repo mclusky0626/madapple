@@ -6,10 +6,9 @@
    스크롤은 카메라와 빛을 정하고, 순간은 시간이 정합니다. 뚜껑은 문턱을 넘는 순간 제 힘으로 튀고,
    그 소리와 물결, 유리 고리와 글자의 흔들림이 모두 같은 때에서 나옵니다. 길이는 cm입니다.
    ===================================================================== */
-import { T, Stage, Spring, Watch, RAD, asset, glb, clamp, lerp, smooth, smoother, span, reduced } from './stage.js';
+import { T, Stage, Spring, Watch, RAD, asset, clamp, lerp, smooth, smoother, span, reduced } from './stage.js';
 import { loadPods, mirror, BASE, HEART, HOVER, PANELS } from './pods.js';
 import { Pins } from './pins.js';
-import { City, Bloom } from './city.js';
 import { Rings } from './rings.js';
 import { Liquid } from './liquid.js';
 import { Score } from './score.js';
@@ -27,8 +26,6 @@ const at = { H: innerHeight };
 let narrow = false;
 let pods;
 let pins;
-let town;
-let bloom;
 let rings;
 let liquid;
 
@@ -102,10 +99,10 @@ const LIGHTS = {
     panels: [{ az: 172, el: 44, w: 0.9, h: 0.26, soft: 0.1, light: 5 }, { az: -100, el: 14, w: 0.2, h: 1.5, soft: 0.04, light: 7, wash: 0.3 }, { az: 104, el: 10, w: 0.16, h: 1.5, soft: 0.04, light: 8, wash: 0.3 }, { az: -48, el: 40, w: 0.26, h: 0.5, soft: 0.05, light: 2.7, wash: 0.2 }],
   },
   off: { sky: [0, 0, 0], even: [0, 0, 0], earth: [0, 0, 0], panels: [] },
-  // 도시의 밤. 앞에서 차갑게, 왼쪽에서 푸르게, 오른쪽 아래의 빛줄기에서 붉게
+  // 도시의 밤. 길에서 올라오는 주황빛, 양쪽의 간판, 멀리 하늘가의 불빛
   night: {
-    air: 0.9, sky: [0.014, 0.021, 0.042], even: [0.03, 0.041, 0.07], earth: [0.04, 0.065, 0.13],
-    panels: [{ az: -34, el: 40, w: 0.66, h: 0.56, soft: 0.3, light: 1.9, color: [0.84, 0.92, 1] }, { az: -124, el: 12, w: 0.14, h: 1.3, soft: 0.05, light: 5.4, color: [0.26, 0.56, 1], wash: 0.6 }, { az: 122, el: -4, w: 0.14, h: 1.3, soft: 0.05, light: 5.6, color: [1, 0.12, 0.09], wash: 0.6 }, { az: 0, el: -58, w: 0.5, h: 0.3, soft: 0.24, light: 0.9, color: [0.4, 0.64, 1] }],
+    air: 0.9, sky: [0.02, 0.024, 0.04], even: [0.055, 0.042, 0.04], earth: [0.15, 0.085, 0.04],
+    panels: [{ az: -34, el: 40, w: 0.66, h: 0.56, soft: 0.3, light: 1.9, color: [0.88, 0.94, 1] }, { az: -124, el: 12, w: 0.14, h: 1.3, soft: 0.05, light: 5, color: [0.42, 0.68, 1], wash: 0.6 }, { az: 122, el: 10, w: 0.14, h: 1.3, soft: 0.05, light: 5.4, color: [1, 0.5, 0.26], wash: 0.6 }, { az: 0, el: -58, w: 0.5, h: 0.3, soft: 0.24, light: 0.9, color: [1, 0.55, 0.24] }],
   },
 };
 const NONE = { az: 0, el: 0, w: 0.1, h: 0.1, soft: 0.1, round: 0.2, turn: 0, light: 0, wash: 1, color: [1, 1, 1] };
@@ -305,7 +302,7 @@ function layout() {
   lampAt = curve([[N - 0.06 * H, 1], [N - 0.05 * H, 0], [cutTo, 0], [cutTo + 0.5, 1]]);
   lights = [[0, 'day'], [N - 0.62 * H, 'day'], [N - 0.12 * H, 'rim'], [N + 0.14 * H, 'rim'], [N + 0.75 * H, 'near'], [T0 - 0.42 * H, 'near'], [T0 - 0.08 * H, 'off'], [T0 + 0.9 * H, 'off'], [T0 + 1.5 * H, 'night'], [K, 'night'], [K + 1, 'still'], [B, 'still'], [at.cast, 'day'], [1e7, 'day']];
   city = path([
-    [cutTo, { night: 0 }], [cutTo + 0.5, { night: 1 }], [T0 - 0.02 * H, { rise: 0 }], [T0 + 0.36 * H, { glint: 1, rise: 0.66 }], [T0 + 0.7 * H, { rise: 1 }],
+    [cutTo, { night: 0 }], [cutTo + 0.5, { night: 1 }], [T0 + 0.05 * H, { rise: 0 }], [T0 + 0.5 * H, { glint: 1 }], [T0 + 0.95 * H, { rise: 1 }],
   ], { night: 0, rise: 0, glint: 0 });
 }
 
@@ -377,7 +374,7 @@ function nudge(power) {
 /* ---------- 도시 ----------
    소리의 시계가 스무 초를 돌 때마다 같은 자리에서 경적이 울리고 사이렌이 지나갑니다. 소리가 난 자리에서 빛의 고리가 번집니다 */
 const loudness = new Float32Array(4);
-const HUES = [[1, 0.13, 0.08], [0.5, 0.74, 1], [1, 0.3, 0.16]];
+const HUES = [[1, 0.5, 0.16], [1, 0.72, 0.4], [1, 0.34, 0.12]];
 let siren = null;
 const HOME = 6;               // 닫힌 뒤 도시가 이어지는 자리
 let heard = 0;
@@ -624,9 +621,6 @@ function frame(dt) {
   pins.u.uGlint.value = c.glint;
   pins.u.uHush.value = night ? reach(quiet.t) : 0;
   pins.u.uHeart.value.set(0, (left.position.y + right.position.y) / 2, 0);
-  town.root.visible = night;
-  bloom.u.uPower.value = 0.5 * (1 - smooth(span(quiet.t, 0, 0.3)));
-  bloom.mesh.visible = night && bloom.u.uPower.value > 0;
   if (night) streets(calm ? 0 : 1);
   left.visible = right.visible = !night || s > at.city + 0.8 * H;
 
@@ -726,24 +720,22 @@ stage.onresize = () => { if (pods) layout(); };
 addEventListener('resize', () => { if (pods) layout(); });
 document.fonts.ready.then(() => { if (pods) layout(); });
 stage.start(async (s) => {
-  const [p, blocks] = await Promise.all([loadPods(), glb('assets/airpods/city.glb'), score.load()]);
+  const [p] = await Promise.all([loadPods(), score.load()]);
   pods = p;
   pins = new Pins(s.gl, pods.rig);
-  town = new City(pins, blocks);
-  bloom = new Bloom();
   rings = new Rings(pods.shared);
   liquid = new Liquid(s.gl, pods.shared);
   pins.u.uCast.value = pods.cast;
   pods.shared.uFloor.value = pins.patch.texture;
   pods.shared.uFloorIs.value.set(100, 1);
   s.cam.far = 400;
-  s.scene.add(pods.root, town.root, bloom.mesh, pins.mesh, pins.sky, rings.mesh, liquid.mesh);
+  s.scene.add(pods.root, pins.mesh, pins.sky, rings.mesh, liquid.mesh);
   blankPage = pins.u.uCoverA.value;
   layout();
   scroll.jump(scrollY);
   frame(0.001);
   pins.step(0.016);
-  pins.sky.visible = rings.mesh.visible = liquid.mesh.visible = pins.mesh.visible = town.root.visible = bloom.mesh.visible = true; // 셰이더를 미리 만들도록 모두 켭니다
+  pins.sky.visible = rings.mesh.visible = liquid.mesh.visible = pins.mesh.visible = true; // 셰이더를 미리 만들도록 모두 켭니다
 }).then((s) => {
   s.onframe = frame;
   document.documentElement.dataset.ready = '';
@@ -751,4 +743,4 @@ stage.start(async (s) => {
 }).catch((e) => { console.error(e); flat(show, 'airpods', 1400, 1050); });
 /** 살펴볼 때: 그리지 않고 시간을 앞으로 돌립니다 */
 const tick = (n = 60, h = 1 / 60) => { for (let i = 0; i < n; i++) frame(h); stage.draw(); };
-Object.assign(window, { __page: { get town() { return town; }, tick, frame, stage, score, at, flip, layout, scroll, LIGHTS, T, voice, snap, quiet, streets, tune, talk, covers, get pods() { return pods; }, get pins() { return pins; }, get rings() { return rings; }, get liquid() { return liquid; }, get eye() { return eyeAt(at.s); } } });
+Object.assign(window, { __page: { tick, frame, stage, score, at, flip, layout, scroll, LIGHTS, T, voice, snap, quiet, streets, tune, talk, covers, get pods() { return pods; }, get pins() { return pins; }, get rings() { return rings; }, get liquid() { return liquid; }, get eye() { return eyeAt(at.s); } } });

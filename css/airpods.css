@@ -33,9 +33,7 @@
 /* ---------- 도시와 고요 ---------- */
 .s-city { height: 270vh; }
 .s-city .step { margin-top: 0; }
-.s-city .text { position: relative; text-shadow: 0 0 22px rgb(0 0 0 / .85), 0 0 5px rgb(0 0 0 / .7); }
-/* 창과 전조등이 촘촘해서, 글 뒤만 밤을 조금 더 짙게 합니다 */
-.s-city .text::before { content: ''; position: absolute; z-index: -1; inset: -90px -130px -90px -160px; background: radial-gradient(closest-side, rgb(3 6 14 / .74), rgb(3 6 14 / .5) 45%, transparent); }
+.s-city .text { text-shadow: 0 0 22px rgb(0 0 0 / .8), 0 0 4px rgb(0 0 0 / .5); }
 .s-hush { height: 190vh; }
 .s-hush .pin { display: grid; place-items: center; padding: 0 var(--gutter); }
 .hush { text-align: center; opacity: 0; transition: opacity .12s; }
