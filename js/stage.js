@@ -152,6 +152,7 @@ export class Stage {
     this.scene = new T.Scene();
     this.grade = 0;
     this.time = 0;
+    this.linger = 0;
     this._late = 0;
     this.planes = [];
     this.measure();
@@ -162,6 +163,11 @@ export class Stage {
 
   /** WebGL을 켜고 build(this)로 장면을 채웁니다. 셰이더를 다 만든 뒤에 첫 장면을 그립니다 */
   async start(build) {
+    const page = document.documentElement;
+    page.classList.add('is-warming');
+    try { return await this.open(build); } finally { page.classList.remove('is-warming'); }
+  }
+  async open(build) {
     const gl = new T.WebGLRenderer({ canvas: this.canvas, antialias: true, alpha: true });
     if (!gl.capabilities.isWebGL2) throw new Error('webgl2');
     /* 셰이더의 flat 값은 세모의 마지막 꼭짓점에서 읽는 것이 WebGL의 약속인데, Windows와 Apple의 그래픽은 첫 꼭짓점에서 읽습니다. 브라우저는 그 차이를 메우느라
@@ -177,7 +183,6 @@ export class Stage {
     await build(this);
     this.resolve(true);
     this.aim();
-    if (gl.compileAsync) await gl.compileAsync(this.scene, this.cam);
     await this.warm();
     this.canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.gl = null; this.host.classList.remove('is-3d'); this.host.dispatchEvent(new Event('stage-lost')); });
     this.canvas.addEventListener('webglcontextrestored', () => location.reload()); // 오래 덮어 두었다 열면 그림판이 비어 있습니다. 새로 그리는 편이 확실합니다
@@ -187,29 +192,45 @@ export class Stage {
     return this;
   }
 
+  /** 파일을 받는 동안 셰이더부터 맡깁니다. lamps는 다 차려진 장면에 있을 방향광의 수입니다. 셰이더는 그 수에 맞춰 만들어집니다 */
+  ahead(what, lamps = 0) {
+    const lights = Array.from({ length: lamps }, () => new T.DirectionalLight());
+    if (lamps) this.scene.add(...lights);
+    this.gl.compile(what, this.cam, this.scene);
+    if (lamps) this.scene.remove(...lights);
+  }
+
   /* 셰이더는 미리 만들어 두어도, 처음 그리는 순간에야 그래픽카드가 마저 다듬습니다. 그때마다 화면이 0.2초씩 멈춥니다.
      그래서 보이기 전에 화면 한구석의 몇 픽셀에 모든 것을 한 번씩 그려 두고, 다 될 때까지 기다립니다.
      따로 그리는 그림이 있거나 나중에야 나오는 것이 있는 페이지는 onwarm에서 미리 꺼내 둡니다.
      셰이더 하나라도 처음 지나는 갈림길에서는 또 멈추므로, onwarm이 돌려준 함수마다 모습을 바꿔 한 번씩 더 그립니다.
-     글과 단추도 마찬가지라, 나중에야 나오는 것(data-warm)은 그동안 눈에 띄지 않을 만큼 옅게 보여 둡니다 */
+     글과 단추도 마찬가지라, 나중에야 나오는 것(data-warm)은 페이지가 열리는 동안 눈에 띄지 않을 만큼 옅게 보여 둡니다.
+     onwarm에서 바꾼 글이 있으면 linger에 적은 만큼 (ms) 더 보여 둡니다.
+
+     같은 일을 두 번 합니다. 처음에는 그리지 않고 셰이더만 모두 맡깁니다. 셰이더는 여럿을 한꺼번에 만들 수 있는데,
+     그리면서 만들면 하나씩 차례로 기다리게 되어 페이지가 몇 초 늦게 열립니다 */
   async warm() {
     const { gl, scene, cam } = this;
-    const page = document.documentElement;
-    page.classList.add('is-warming');
-    const seen = wait(240);
-    const all = [];
-    scene.traverse((o) => { all.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
-    const looks = (this.onwarm && this.onwarm(gl, cam)) || [];
-    gl.setViewport(0, 0, 4, 4);
-    for (const look of [() => {}, ...looks]) { look(); gl.render(scene, cam); }
-    gl.setViewport(0, 0, this.w, this.h);
-    for (const [o, visible, culled] of all) { o.visible = visible; o.frustumCulled = culled; }
+    const seen = wait(this.linger);
+    const once = () => {
+      const all = [];
+      scene.traverse((o) => { all.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
+      const looks = (this.onwarm && this.onwarm(gl, cam)) || [];
+      gl.setViewport(0, 0, 4, 4);
+      for (const look of [() => {}, ...looks]) { look(); gl.render(scene, cam); }
+      gl.setViewport(0, 0, this.w, this.h);
+      for (const [o, visible, culled] of all) { o.visible = visible; o.frustumCulled = culled; }
+    };
+    const { render } = gl;
+    gl.render = (what, eye) => gl.compile({ traverse: (f) => what.traverseVisible(f), traverseVisible() {} }, eye, what);
+    try { once(); } finally { gl.render = render; }
+    while (!gl.info.programs.every((p) => p.isReady())) await wait(10);
+    once();
     const x = gl.getContext();
     const done = x.fenceSync(x.SYNC_GPU_COMMANDS_COMPLETE, 0);
     x.flush();
     for (let i = 0; done && i < 300 && x.getSyncParameter(done, x.SYNC_STATUS) !== x.SIGNALED; i++) await wait(16);
     await seen;
-    page.classList.remove('is-warming');
   }
 
   measure() {
