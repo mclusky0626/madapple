@@ -53,9 +53,9 @@ const DEW = /* glsl */`
   ${SEOUL}${LENS}${LIGHT}
   vec4 dew(vec3 P, vec3 N, vec3 B, float over, float lamp) {
     vec3 V = normalize(cameraPosition - P), Q = N - B * dot(N, B), M = reflect(-V, N);
-    float nv = clamp(dot(N, V), 0., 1.), F = .02 + .98 * pow(1. - nv, 5.), tilt = length(Q);
+    float nv = max(dot(N, V), mix(.45, 0., lamp)), F = .02 + .98 * pow(1. - min(nv, 1.), 5.), tilt = length(Q);
     vec3 plain = .92 * mix(bath(B), haze(), .1), under = .92 * mix(bath(normalize(B - Q * 1.3)), haze(), .1);
-    under *= 1. - .5 * smoothstep(.55, .95, tilt);
+    under = max(under * (1. - .5 * smoothstep(.55, .95, tilt)), plain * mix(.55, .16, lamp));
     vec3 m = mat3(viewMatrix) * M;
     if (over > 0.) {                                                        // 윤곽에 걸린 방울에는 뒤의 도시가 뒤집혀 비칩니다
       vec3 across = normalize(cross(V, vec3(0., 1., 0.)));
@@ -107,6 +107,43 @@ const WET_F = /* glsl */`
   ${DEW}
   void main() { vec3 B = normalize(vB); color = dew(vP, normalize(vN), B, smoothstep(.42, .08, dot(B, normalize(cameraPosition - vP))), 1.) * vShow; }`;
 
+/* 빗방울이 부딪힌 자리에 번지는 얇은 물막. 이어버드의 도형을 그 자리에 한 번 더 그리되, 물이 있는 곳만 남깁니다 */
+const FILM_V = /* glsl */`
+  uniform float uFade;
+  out vec3 vP, vN;
+  void main() { vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; vN = mat3(modelMatrix) * normal; gl_Position = projectionMatrix * viewMatrix * w; }`;
+const FILM_F = (hits) => /* glsl */`
+  precision highp float;
+  in vec3 vP, vN;
+  out vec4 color;
+  uniform float uFade; uniform vec4 uHitA[${hits}], uHitB[${hits}], uHitC[${hits}]; uniform ivec2 uMine;        // 이쪽 이어버드에 부딪힌 것은 몇째부터 몇째까지인지
+  ${DEW}
+  void main() {
+    vec3 B = normalize(vN), S = vec3(0.), G = vec3(0., -1., 0.); G -= B * dot(G, B);
+    float fill = 0.;
+    for (int i = uMine.x; i < uMine.y; i++) {
+      float x = uHitA[i].w, R = uHitB[i].w, k = uHitC[i].x * 6.283;
+      vec3 o = (vP - uHitA[i].xyz) / R;
+      if (x <= 0. || dot(o, o) > 6.) continue;
+      vec3 U = uHitB[i].xyz, E = normalize(cross(U, abs(U.x) > .8 ? vec3(0., 0., 1.) : vec3(1., 0., 0.)));
+      o -= G * .3 * x * x;                                                 // 비탈에서는 낮은 쪽으로 흘러내리며 길어집니다
+      float down = max(dot(o, G), 0.);
+      o -= G * down * (1. - 1. / (1. + .8 * x));
+      o -= B * dot(o, B);
+      float r = max(length(o), 1e-3), a = atan(dot(o, cross(U, E)), dot(o, E));
+      float front = (.2 + 1.02 * (1. - exp(-2.8 * x))) * (1. + .08 * sin(2. * a + k) + .06 * sin(3. * a + k * 3.) + .03 * sin(5. * a + k * 7.)), q = r - front;
+      if (q > .12) continue;
+      float live = smoothstep(0., .05, x) * (1. - smoothstep(1.1, 2.3, x)), w = .07 + .05 * x;
+      // 앞머리에는 물이 몰려 도드라지고, 그 뒤로 잔물결이 따라갑니다
+      float s = -2. * q / w * exp(-q * q / (w * w)) * .62 + (q < 0. ? sin(q * (34. - 9. * x)) * exp(q * 2.2) * .26 * exp(-x) : 0.);
+      live *= smoothstep(.12, -.04, q);
+      S += o / r * s * live;
+      fill = max(fill, live);
+    }
+    if (fill < .004) discard;
+    color = dew(vP, normalize(B - S), B, 0., .3) * fill * uFade;
+  }`;
+
 /** 둥근 지붕 하나. x는 가운데에서 가장자리까지(0..1), y는 둘레의 각도 */
 function dome(rows, around) {
   const [p, index] = [[0, 0, 0], []];
@@ -127,7 +164,10 @@ export class Wet {
   /** u: 비와 조명의 값들과 부딪힌 자리(uHitA, uHitB), hits: 그 수, sides: [이어버드의 도형, 비를 맞는 자세] 두 쪽 */
   constructor(u, hits, sides, rnd) {
     this.meshes = [];
-    const mesh = (g, vertexShader, fragmentShader, more, order) => { const m = new T.Mesh(g, new T.ShaderMaterial({ glslVersion: '300 es', uniforms: u, vertexShader, fragmentShader, ...PREMUL, ...more })); m.frustumCulled = false; m.renderOrder = order; this.meshes.push(m); return m; };
+    this.sides = sides.map(([m]) => m);
+    const mesh = (g, vertexShader, fragmentShader, more, order) => { const m = new T.Mesh(g, new T.ShaderMaterial({ glslVersion: '300 es', vertexShader, fragmentShader, ...PREMUL, ...more, uniforms: { ...u, ...more.uniforms } })); m.frustumCulled = false; m.renderOrder = order; this.meshes.push(m); return m; };
+    // 번지는 물막
+    this.films = this.sides.map((bud) => { const m = mesh(bud.geometry, FILM_V, FILM_F(hits), { uniforms: { uMine: { value: new T.Vector2() } }, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }, 3); m.matrixAutoUpdate = false; return m; });
     // 맺힌 방울. 굵은 것부터 놓고, 서로 겹치는 자리는 버립니다
     const kinds = [[[0.3, 0.58, 0.8, 0.93, 1], 14, () => 0.045 + 0.075 * rnd() ** 2.2], [[0.45, 0.82, 1], 8, () => 0.012 + 0.03 * rnd() ** 1.6]];
     const lists = kinds.map(() => [[], [], [], []]);
@@ -150,6 +190,16 @@ export class Wet {
       ['aAt', 'aUp', 'aIs', 'aAs'].forEach((name, i) => g.setAttribute(name, new T.InstancedBufferAttribute(new Float32Array(lists[k][i]), i < 2 ? 3 : 4)));
       g.instanceCount = lists[k][2].length / 4;
       mesh(g, BEAD_V(hits), WET_F, {}, 4);
+    });
+  }
+  /** 이어버드가 있는 곳으로 옮깁니다. 부딪히고 있는 빗방울 가운데 앞의 cut개가 왼쪽 것이고, 모두 many개입니다 */
+  step(cut, many) {
+    this.films.forEach((m, i) => {
+      const [from, to] = i ? [cut, many] : [0, cut];
+      m.visible = to > from;
+      m.material.uniforms.uMine.value.set(from, to);
+      m.matrix.copy(this.sides[i].matrixWorld);
+      m.matrixWorldNeedsUpdate = true;
     });
   }
 }

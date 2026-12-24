@@ -207,7 +207,7 @@ export class Rain {
   hit() {
     const { burst, pods, clock, spots, wet } = this;
     burst.begin();
-    [pods.left, pods.right].forEach((b, side) => {
+    const cut = [pods.left, pods.right].map((b, side) => {
       const m = b.children[0].children[0].matrixWorld;
       for (let k = 0; k < TURNS && b.visible; k++) {
         const q = (clock + k * (ROUND / TURNS) + side * 0.2) / ROUND;       // 오른쪽은 조금 먼저 맞습니다
@@ -223,8 +223,10 @@ export class Rain {
         UP.multiplyScalar(0.55).y += 0.45;                                    // 비탈에서도 물은 위로 솟고, 낮은 쪽으로 쏠립니다
         burst.put(AT, UP.normalize(), age < 0 ? age : age / pace(size), size, seed, spot.bend, lx, lz);
       }
+      return burst.n;
     });
     burst.end();
+    this.skin.step(...cut);
   }
   render(gl, cam) {
     const { u, stage: { view: v } } = this;
