@@ -14,7 +14,7 @@ import { FILM, Puddle } from './puddle.js';
 import { Wet, bend, dots } from './wet.js';
 import { Drip } from './drip.js';
 
-const MANY = 1500;                  // 비
+const MANY = 2100;                  // 비
 const BOX = [34, 17, 34];           // 비가 내리는 네모난 공간 (cm). 카메라 앞을 따라다니고, 한쪽으로 빠져나간 방울은 맞은편에서 다시 들어옵니다
 const SPEED = 11;                   // 비의 시계로 1 동안 굵은 빗방울이 떨어지는 길이 (cm)
 /* 이어버드 한 쪽에 빗방울이 떨어지는 차례. 네 차례가 번갈아 돌아, 어느 때에 보아도 막 솟는 왕관과 흩어지는 방울이 함께 있습니다 */
@@ -133,8 +133,8 @@ export class Rain {
     const close = { ...lens, x: -ear + 0.35, y: Y + 0.75, z: n ? 0.6 : 1.5, w: n ? 3.6 : 6.4, h: 4.3 };        // 왼쪽 이어버드 곁
     const fall = [[cutTo + 0.5, { x: -ear, y: Y + 13, z: n ? 0.6 : 1.5 }], [T0 + 0.5 * H, {}], [T0 + 1.3 * H, { y: Y - 0.1 }], [K + 0.1 * H, {}], [S0 - 0.2 * H, { y: Y }]];
     const turn = (side) => { const pose = side < 0 ? HOVER : mirror(HOVER); const from = spin(side * 120, 24, side * -20).multiply(pose); return [[cutTo + 0.5, from], [T0 + 0.5 * H, from.clone()], [T0 + 1.3 * H, pose.clone()], [K + 0.1 * H, pose.clone()], [S0 + 0.04 * H, spin(20 + side * -9, 3).multiply(pose)]]; };
-    // 시간의 빠르기. 거리에서는 쏟아지다가, 이어버드 곁에서는 방울이 터지는 것이 보일 만큼 느려지고, 고요 직전에 다시 쏟아집니다
-    this.tempo = [[T0 + 0.7 * H, 5], [T0 + 1.25 * H, 1], [T0 + 1.95 * H, 1], [K - 0.35 * H, 3.2], [1e7, 3.2]];
+    // 시간의 빠르기. 거리에서도 방울 하나하나를 눈으로 좇을 수 있을 만큼이고, 이어버드 곁에서는 터지는 모양이 보일 만큼 더 느려졌다가, 고요 직전에 다시 쏟아집니다
+    this.tempo = [[T0 + 0.7 * H, 2.1], [T0 + 1.25 * H, 0.9], [T0 + 1.95 * H, 0.9], [K - 0.35 * H, 2.4], [1e7, 2.4]];
     return {
       eye: [
         [cutTo + 0.5, { ...lens, az: -34, el: 6, y: 1.15, w: n ? 5.4 : 10.4, h: 6.6 }], [T0 + 0.7 * H, { az: -40, el: 5, y: 1.3, w: n ? 5 : 9.4, h: 6 }],

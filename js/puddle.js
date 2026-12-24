@@ -10,10 +10,10 @@ import { LIFE, Splash, pace, pick } from './splash.js';
 
 const TILE = 26;                    // 지도 한 장의 너비 (cm)
 const SIZE = 384;
-const MANY = 120;                   // 지도 한 장에 떨어지는 자리
-const ROUND = 4.4;                  // 한 자리에 다시 떨어지기까지 (비의 시계)
+const MANY = 150;                   // 지도 한 장에 떨어지는 자리
+const ROUND = 3.4;                  // 한 자리에 다시 떨어지기까지 (비의 시계)
 const LEAD = 0.35;                  // 그 가운데 떨어지고 있는 동안
-const CROWNS = 30;                  // 한꺼번에 세우는 왕관
+const CROWNS = 34;                  // 한꺼번에 세우는 왕관
 const NEAR = 0.55;                  // 초점까지의 거리에 견주어 이보다 앞에는 세우지 않습니다. 도형은 흐려지지 못합니다
 
 const RING_V = /* glsl */`
@@ -36,7 +36,7 @@ const RING_F = /* glsl */`
     if (x > wide * 2.4) discard;
     // 앞쪽의 물결일수록 촘촘합니다. 떨어진 자리에는 잠깐 우묵한 웅덩이가 남습니다
     float near = exp(-t * 2.4) * exp(-r * r * 9.) * sin(min(r * 9., 3.14159)) * -1.6;
-    float s = sin(x * (13. + 3. * x)) * exp(-x * x / (wide * wide)) * exp(-t * .62) / sqrt(1. + r * 1.6) * smoothstep(0., .12, t) + near;
+    float s = sin(x * (13. + 3. * x)) * exp(-x * x / (wide * wide)) * exp(-t * .62) / sqrt(1. + r * 1.6) * smoothstep(0., .12, t) * smoothstep(${(ROUND - LEAD).toFixed(2)}, 2.1, t) + near;
     vec2 g = vQ / max(r, .02) * s * vIs.y;
     color = vec4(g, g * g);
   }`;
@@ -94,7 +94,7 @@ export class Puddle {
       const n = Math.floor(q);
       const age = (q - n) * ROUND - LEAD;
       const [x, z, k] = [pick(i, n), pick(n + 0.5, i), pick(i + 0.25, n + 0.75)];
-      const size = 0.16 + 0.12 * k + 0.34 * k ** 6;                            // 잔 것이 많고 큰 것은 드뭅니다
+      const size = 0.17 + 0.14 * k + 0.42 * k ** 4;                            // 잔 것이 많고 큰 것은 드뭅니다
       rings.setXYZW(i, x, z, age, much * (0.35 + 1.1 * size));
       const old = age < 0 ? age : age / pace(size);
       if (old > LIFE || much < 0.02) continue;
