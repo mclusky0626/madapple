@@ -55,7 +55,8 @@ const VIEW = 'out vec3 vRay; void main() { vec4 v = inverse(projectionMatrix) * 
 
 const spin = (yaw, pitch = 0, roll = 0) => new T.Quaternion().setFromEuler(new T.Euler(pitch * RAD, yaw * RAD, roll * RAD, 'YXZ'));
 
-/** 비를 맞는 자리. 위에서 내려다보아 가리지 않은 면을 앞뒤로 네 구역으로 나누어, 잇따른 방울이 서로 떨어진 곳에 닿게 합니다 */
+/** 비를 맞는 자리. 위에서 내려다보아 가리지 않은 면 가운데 거의 위를 보는 곳만 골라, 왕관이 이어버드의 얼굴을 가리지 않고 윤곽 위로 섭니다.
+    옆으로 네 구역으로 나누어, 잇따른 방울이 서로 떨어진 곳에 닿게 합니다 */
 function targets(mesh, pose, rnd) {
   const P = mesh.geometry.getAttribute('position');
   const v = new T.Vector3();
@@ -63,7 +64,7 @@ function targets(mesh, pose, rnd) {
   const roof = new Map();
   for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyQuaternion(pose); const k = cell(v); roof.set(k, Math.max(roof.get(k) ?? -9, v.y)); }
   const skin = dots(mesh, pose, 700, () => true, rnd);
-  const list = dots(mesh, pose, 260, (n) => n.y > 0.5, rnd).filter(([p]) => { v.copy(p).applyQuaternion(pose); return v.y > 0.1 && v.y > roof.get(cell(v)) - 0.12; });
+  const list = dots(mesh, pose, 260, (n) => n.y > 0.74, rnd).filter(([p]) => { v.copy(p).applyQuaternion(pose); return v.y > 0.1 && v.y > roof.get(cell(v)) - 0.12; });
   const across = ([p]) => v.copy(p).applyQuaternion(pose).x;
   list.sort((a, b) => across(a) - across(b));
   const spots = list.map(([p, n]) => ({ p, n, bend: bend(p, n, skin) }));
