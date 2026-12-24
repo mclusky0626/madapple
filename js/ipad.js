@@ -7,8 +7,9 @@
    ===================================================================== */
 import { T, Stage, Spring, Watch, RAD, clamp, lerp, smooth, smoother, span, track, reduced, wait } from './stage.js';
 import { RES } from './fleet.js';
-import { loadTablet, makeFloor, PAD, PT, BODY, KEYS } from './tablet.js';
+import { loadTablet, makeFloor, FLOOR, PAD, PT, BODY, KEYS } from './tablet.js';
 import { Aurora } from './aurora.js';
+import { Veil } from './veil.js';
 import { Bars } from './bars.js';
 import { ink, tint, sound, flat, Voices } from './site.js';
 import { Pad } from '../apps/pad.js';
@@ -96,12 +97,14 @@ function layout() {
     glow: [[D, 0], [D + 0.7 * H, 0.4], [M, 0.85], [N - 0.8 * H, 0.85], [N - 0.4 * H, 0]],
     keys: [[D + 0.9 * H, 0], [M - 0.2 * H, 1], [N - 0.85 * H, 1], [N - 0.5 * H, 0]],
     aur: [[L + 1.05 * H, 0], [L + 1.5 * H, 1], [D - 0.95 * H, 1], [D - 0.45 * H, 0]],
+    veil: [[M - 0.85 * H, 0], [M - 0.1 * H, 1], [N - 0.9 * H, 1], [N - 0.55 * H, 0]],
   });
 }
 
 /* ---------- 움직이는 값 ---------- */
 let set;
 let aurora;
+let veil;
 let bars;
 let floor;
 const spin = new Spring(0, 60, 12);     // 손으로 돌린 각도
@@ -113,8 +116,8 @@ const turned = new Spring(0, 90, 17);   // 화면 속 그림이 도는 정도
 const pan = new Spring(0, 90, 18);      // 좁은 화면에서 앱을 옆으로 민 거리 (px)
 const hello = new Spring(1, 9, 6);      // 처음 한 번, 앞을 보이던 iPad가 옆으로 돌아서며 선이 됩니다
 const scroll = new Spring(scrollY, 260, 32);
-const lamp = [new T.Color('#7fb4ff'), new T.Color('#ffffff')];
-const goal = [new T.Color(), new T.Color()];
+const lamp = [new T.Color('#7fb4ff'), new T.Color('#ffffff'), new T.Color('#ffffff')];
+const goal = lamp.map(() => new T.Color());
 const ripples = [];
 let time = 0;
 const watch = new Watch();
@@ -242,7 +245,7 @@ function frame(dt) {
   const dim = read('dim', s);
   const glow = read('glow', s);
   const keys = read('keys', s);
-  Kit.data.ALBUMS[Kit.data.TRACKS[music.track].album].tones.slice(1, 3).forEach((x, i) => { goal[i].set(x); lamp[i].lerp(goal[i], Math.min(1, dt * 4)); });
+  Kit.data.ALBUMS[Kit.data.TRACKS[music.track].album].tones.slice(1).forEach((x, i) => { goal[i].set(x); lamp[i].lerp(goal[i], Math.min(1, dt * 4)); });
   set.room(dim, glow * (0.7 + 0.5 * voices.level * voices.at(1)), scene === 'music' ? lamp[0] : 0x8fb6e8);
   while (ripples.length && time - ripples[0].t > 2.2) ripples.shift();
   set.spark = keys * 1.2;
@@ -257,6 +260,10 @@ function frame(dt) {
   fu.uA.value.set('#ff8a2a').lerp(lamp[0], keys);
   fu.uB.value.set('#38c4ff').lerp(lamp[1], keys);
 
+  const curtain = read('veil', s);
+  veil.step(dt, curtain, voices.level, (i) => voices.at(i), lamp, calm);
+  set.back(curtain * (0.8 + 0.6 * voices.level), lamp[0], lamp[1]);
+
   // 막대
   const deep = scene === 'num' && pad.app === 'numbers' && s > N - H * 0.22;
   if (deep !== at.deep) { at.deep = deep; numbers.el.toggleAttribute('data-deep', deep); }
@@ -265,7 +272,7 @@ function frame(dt) {
   const down = set.step(dt);
 
   // 달라진 것이 없으면 그리지 않습니다
-  const moved3 = watch.moved([v.x, v.y, v.z, v.ty, v.tz, v.sx, v.sy, pen, fold, kit, dim, glow, turned.v, dark, thud.v], set.pad.matrix.elements);
+  const moved3 = watch.moved([v.x, v.y, v.z, v.ty, v.tz, v.sx, v.sy, pen, fold, kit, dim, glow, turned.v, dark, thud.v, curtain], set.pad.matrix.elements);
   still = moved3 ? 0 : still + dt;
   stage.host.classList.toggle('is-moving', CHROMIUM && still < 0.12);
   if (!moved3 && !grow && !down && !(aur > 0 && !calm) && !(keys > 0 && !calm)) return false;
@@ -503,6 +510,7 @@ stage.start(async (s) => {
   set = await loadTablet();
   for (const g of [set.pad, set.pencil]) g.matrixAutoUpdate = false;
   aurora = new Aurora(set.walls.landscape);
+  veil = new Veil(FLOOR);
   bars = new Bars();
   floor = makeFloor();
   set.pad.add(bars.group);
@@ -510,7 +518,7 @@ stage.start(async (s) => {
   set.root.traverse((o) => { if (o.isMesh && o.material.envMapIntensity !== undefined && o.material.envMapIntensity !== 1) o.material.envMap = s.scene.environment; });
   const key = new T.DirectionalLight(0xffffff, 0.8);
   key.position.set(-0.4, 0.85, 0.7);
-  s.scene.add(set.root, aurora.mesh, floor, key);
+  s.scene.add(set.root, aurora.mesh, veil.root, floor, key);
   s.onrender = (gl, cam) => aurora.render(gl, cam, set.pad.matrixWorld);
   plane.matrix = set.pad.matrixWorld;
   set.fold(1);
@@ -521,11 +529,11 @@ stage.start(async (s) => {
   if (scrollY > 40) hello.jump(0);
   frame(0.001);
   set.root.updateMatrixWorld(true);
-  for (const o of [aurora.mesh, bars.group, floor, set.kit, set.pencil]) o.visible = true; // 셰이더를 미리 만들도록 모두 켭니다
+  for (const o of [aurora.mesh, veil.root, bars.group, floor, set.kit, set.pencil]) o.visible = true; // 셰이더를 미리 만들도록 모두 켭니다
 }).then((s) => {
   hello.to = 0;
   s.onframe = frame;
   document.documentElement.dataset.ready = '';
   window.__ready = true;
 }).catch((e) => { console.error(e); flat(show, 'ipad', 940, 970); });
-Object.assign(window, { __page: { KEYS, stage, pad, music, numbers, spin, tip, near, pan, at, tr, voices, setAwake, hello, type, get set() { return set; }, get bars() { return bars; }, get scene() { return scene; }, get aurora() { return aurora; } } });
+Object.assign(window, { __page: { KEYS, stage, pad, music, numbers, spin, tip, near, pan, at, tr, voices, setAwake, hello, type, get set() { return set; }, get bars() { return bars; }, get scene() { return scene; }, get aurora() { return aurora; }, get veil() { return veil; }, frame, tick(n = 1) { let on; for (let i = 0; i < n; i++) on = frame(1 / 60); stage.draw(); return on; } } });

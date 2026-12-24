@@ -19,17 +19,18 @@ export { KEYS };
 export const PAD = { x: -0.13173, y: 0.099035, z: 0.0001, w: 0.26346, h: 0.19807 };
 export const PT = { w: 1376, h: 1032 };
 export const BODY = { w: 0.2808, h: 0.2158, d: 0.0053 };
+export const FLOOR = -0.0081;   // 자판이 놓인 바닥의 높이
 const H1 = [0, -0.00332, -0.113255];
 const KEY_TOP = -0.00342;
 const TRAVEL = 0.0011;
 const RISE = 0.0048;
 const TILT = 30; // 다 펼쳤을 때 화면이 뒤로 기운 각도
 
-const shared = { uFold: { value: 0 }, uKey: { value: Array.from({ length: 80 }, () => new T.Vector2()) }, uKeyA: { value: new T.Color(1, 1, 1) }, uKeyB: { value: new T.Color(1, 1, 1) }, uScreen: { value: new T.Vector4(0, 0, 0, 0) }, uTint: { value: new T.Color(1, 1, 1) }, uDim: { value: 1 } };
+const shared = { uFold: { value: 0 }, uKey: { value: Array.from({ length: 80 }, () => new T.Vector2()) }, uKeyA: { value: new T.Color(1, 1, 1) }, uKeyB: { value: new T.Color(1, 1, 1) }, uScreen: { value: new T.Vector4(0, 0, 0, 0) }, uTint: { value: new T.Color(1, 1, 1) }, uDim: { value: 1 }, uBackA: { value: new T.Color() }, uBackB: { value: new T.Color() }, uBack: { value: 0 } };
 
 /* 화면이 자판에 비추는 빛과 자판 뒷불빛은 재질마다 같은 조각을 끼워 넣어 그립니다 */
 const LIGHT = `
-  uniform vec4 uScreen; uniform vec3 uTint; uniform float uDim;
+  uniform vec4 uScreen; uniform vec3 uTint, uBackA, uBackB; uniform float uDim, uBack;
   varying vec3 vWorld;
 `;
 function patch(mat, { vert = '', head = '', body = '', frag = [], key }) {
@@ -47,6 +48,15 @@ function patch(mat, { vert = '', head = '', body = '', frag = [], key }) {
         vec3 n = inverseTransformDirection(normal, viewMatrix);
         float lit = max(dot(n, normalize(to)) * .8 + .2, 0.) / (d2 * 60. + .35);
         outgoingLight = outgoingLight * uDim + (diffuseColor.rgb * .7 + .018) * uTint * lit * uScreen.w;
+        if (uBack > 0.) { // 뒤에 선 빛의 커튼(js/veil.js)이 모서리에 비칩니다. iPad에 가린 자리는 어둡습니다
+          vec3 v = normalize(vWorld - cameraPosition), r = reflect(v, n);
+          float away = max(-r.z, .02), rise = vWorld.y + r.y / away * (vWorld.z + .16);
+          float clear = vWorld.z < -.1 ? 1. : max(smoothstep(.15, .21, rise), smoothstep(.13, .17, abs(vWorld.x + r.x / away * (vWorld.z + .16))));
+          float high = vWorld.y + r.y / away * (vWorld.z + .45);
+          float shine = smoothstep(.0, .35, -r.z) * smoothstep(-.03, .04, high) * exp(-max(high, 0.) * 3.6) * clear;
+          float edge = 1. - max(dot(n, -v), 0.);
+          outgoingLight += mix(uBackA, uBackB, smoothstep(-.12, .12, vWorld.x)) * shine * (.1 + (vWorld.z < -.1 ? 4. : .4) * edge * edge * edge) * (1.1 - roughnessFactor * .6) * uBack;
+        }
       }
       #include <opaque_fragment>`);
   };
@@ -158,7 +168,7 @@ export function makeFloor() {
       }`,
   }));
   m.rotation.x = -Math.PI / 2;
-  m.position.y = -0.0081;
+  m.position.y = FLOOR;
   m.renderOrder = -2;
   m.userData.u = u;
   return m;
@@ -283,6 +293,8 @@ class Tablet {
   }
   /** 방의 밝기 (1 낮 – 0 밤)와 화면이 뿜는 빛 */
   room(dim, glow, tint) { shared.uDim.value = dim; this.screen.material.envMapIntensity = 0.3 * dim; shared.uScreen.value.w = glow; if (tint) shared.uTint.value.set(tint); }
+  /** 뒤에 선 빛의 커튼이 모서리에 비치는 정도와 빛깔 */
+  back(k, a, b) { shared.uBack.value = k; shared.uBackA.value.copy(a); shared.uBackB.value.copy(b); }
   /** 화면에 띄울 그림: turn 0은 가로 배경화면, 1은 세로. hole이면 화면 자리를 비워 밑에 깔린 앱을 보입니다 */
   show(turn, hole, gain) {
     const u = this.screen.material.userData.u;
