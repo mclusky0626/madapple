@@ -81,7 +81,7 @@ export class Rain {
     this.rate = 1;                  // 그 빠르기
     this.wet = 0;
     this.near = 0.2;                // 초점을 얼마나 앞으로 당기는지 (cm)
-    this.words = 0;
+    this.both = this.words = 0;
     this.drop = 0;                  // 노래가 시작되어 멈춘 비가 떨어지기 시작한 뒤 흐른 시간
     const u = this.u = {
       uLens: { value: null }, uTown: { value: null }, uSmear: { value: null }, uFade: { value: 1 }, uGone: { value: 0 }, uOpen: { value: new T.Vector2() }, uFlash: { value: new T.Vector3() },
@@ -202,7 +202,8 @@ export class Rain {
     u.uFlash.value.set(...(hue > 0.5 ? [1, 0.06, 0.05] : [0.08, 0.22, 1])).multiplyScalar(power * 0.035);
     this.wet = at ? smooth(span(s, at.T0 + 0.9 * at.H, at.T0 + 1.9 * at.H)) : 1;
     u.uWet.value = this.wet;
-    this.near = at ? 0.9 * smooth(span(s, at.T0 + 2 * at.H, at.K - 0.3 * at.H)) : 0.2;      // 두 쪽을 함께 볼 때는 앞쪽 것에 초점을 맞춥니다
+    this.both = at ? smooth(span(s, at.T0 + 2 * at.H, at.K - 0.3 * at.H)) : 0.2;             // 두 쪽을 함께 보는 정도. 물러나서 볼 때는 앞쪽 것에 초점을 맞추고, 왕관도 그만큼 크게 튑니다
+    this.near = 0.9 * this.both;
     this.words = at ? 1 - smooth(span(s, at.T0 + 0.3 * at.H, at.T0 + 0.5 * at.H)) : 0;       // 거리의 글이 바닥 위에 떠 있는 동안
     [left, right].forEach((b, i) => u.uPod.value[i].copy(b.children[0].children[0].matrixWorld));
     this.hit();
@@ -243,7 +244,7 @@ export class Rain {
         UP.copy(spot.n).transformDirection(m);
         if (UP.y < 0.3 || wet < 0.02) continue;
         AT.copy(spot.p).applyMatrix4(m);
-        const size = (0.32 + 0.2 * pick(n + 5, k + side * 9)) * smooth(span(wet, 0, 0.15));
+        const size = (0.32 + 0.2 * pick(n + 5, k + side * 9)) * smooth(span(wet, 0, 0.15)) * (1 + 0.4 * this.both);
         const [lx, lz] = [UP.x * (1.1 - UP.y), UP.z * (1.1 - UP.y)];
         UP.multiplyScalar(0.55).y += 0.45;                                    // 비탈에서도 물은 위로 솟고, 낮은 쪽으로 쏠립니다
         burst.put(AT, UP.normalize(), age < 0 ? age : age / pace(size), size, seed, spot.bend, lx, lz);
