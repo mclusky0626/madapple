@@ -1,14 +1,15 @@
 /* =====================================================================
-   화면을 떠난 창들. 창 하나는 진짜 DOM 한 장이고, 3D 속에서는 무게와 두께를 가진 유리판입니다.
+   화면을 떠난 창들. 창 하나는 그림 한 장이 붙은, 무게와 두께를 가진 유리판입니다(js/print.js).
 
      const panes = new Panes(stage, mac);
-     const p = panes.add({ id: 'music', el, w: 960, h: 720, k: 0.8, home: [480, 380] });
+     const p = panes.add({ id: 'music', map, w: 960, h: 720, home: [480, 380] });
      p.away.pos, p.away.rot        밖으로 나갔을 때의 자리. p.grow는 그때의 크기입니다
      p.out = 0.5;                  0 화면에 붙음 – 1 밖
      p.pin = { pos, rot };         카메라 앞에 붙잡아 둘 자리 (가까이 보기). 카메라가 움직이면 함께 갑니다
      p.held = { pos, rot };        손에 잡힌 자리
      p.show.to = 0;                Dock으로 접힘
      panes.gravity(true);          중력. 모서리마다 부딪힘을 셈해 떨어지고, 튀고, 서로 위에 쌓입니다
+     panes.pick(ray);              광선이 처음 닿는 창과 그 자리(pt): { p, x, y, at }. 없으면 null
      panes.step(dt);
 
    붙어 있는 동안에는 화면과 한 몸으로 움직이고, 떨어지면 저마다의 스프링과 회전으로 납니다.
@@ -28,8 +29,8 @@ const [Q, Q2] = [new T.Quaternion(), new T.Quaternion()];
 const M = new T.Matrix4();
 const SPOTS = [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, -1], [0, 1], [-1, 0], [1, 0]];
 
-/* 모서리가 둥근 네모: 앞면(구멍), 옆면과 뒷면(판) */
-function outline(w, h, r, n = 7) {
+/* 모서리가 둥근 네모: 앞면(그림), 옆면과 뒷면(판) */
+export function outline(w, h, r, n = 14) {
   const p = [];
   for (const [cx, cy, a0] of [[w / 2 - r, h / 2 - r, 0], [-w / 2 + r, h / 2 - r, 1], [-w / 2 + r, -h / 2 + r, 2], [w / 2 - r, -h / 2 + r, 3]]) for (let i = 0; i <= n; i++) { const a = (a0 + i / n) * Math.PI / 2; p.push([cx + r * Math.cos(a), cy + r * Math.sin(a), Math.cos(a), Math.sin(a)]); }
   return p;
@@ -42,8 +43,10 @@ function geometry(position, normal, index) {
   return g;
 }
 function face(w, h, r) {
-  const o = outline(w, h, r);
-  return geometry([0, 0, 0, ...o.flatMap(([x, y]) => [x, y, 0])], new Array(o.length + 1).fill([0, 0, 1]).flat(), o.flatMap((_, i) => [0, i + 1, ((i + 1) % o.length) + 1]));
+  const o = [[0, 0], ...outline(w, h, r)];
+  const g = geometry(o.flatMap(([x, y]) => [x, y, 0]), o.flatMap(() => [0, 0, 1]), o.slice(1).flatMap((_, i) => [0, i + 1, ((i + 1) % (o.length - 1)) + 1]));
+  g.setAttribute('uv', new T.Float32BufferAttribute(o.flatMap(([x, y]) => [x / w + 0.5, 0.5 - y / h]), 2));
+  return g;
 }
 function slab(w, h, r) {
   const o = outline(w, h, r);
@@ -58,11 +61,30 @@ function slab(w, h, r) {
   return geometry(p, n, ix);
 }
 
-/* uFree: 화면에 붙어 있는 동안은 스스로 빛나므로 그늘이 지지 않습니다. 떠난 만큼 방의 그림자를 받습니다 */
-const hole = (self) => new T.ShaderMaterial({
-  uniforms: { ...shared, uFree: { value: 0 } }, blending: T.NoBlending,
-  vertexShader: 'varying vec3 vWorld; void main() { vWorld = (modelMatrix * vec4(position, 1.)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.); }',
-  fragmentShader: `varying vec3 vWorld; uniform float uFree; ${SHADE} void main() { gl_FragColor = vec4(0., 0., 0., uFree > 0. ? .72 * uFree * (1. - shade(vWorld, ${self})) : 0.); }`,
+/** 스튜디오의 흰 조명 판이 유리에 비친 만큼 (0 – 1). r은 되비친 방향 */
+export const BOXES = `
+  float boxes(vec3 r) {
+    float a = atan(r.x, r.z), y = 1. - smoothstep(.62, .84, abs(r.y - .08));
+    return y * (smoothstep(.2, .1, abs(a + 1.2)) + smoothstep(.15, .07, abs(a - 1.31))) + .75 * smoothstep(.84, .95, r.y + .1 * r.z);
+  }`;
+/* 창의 앞면. 찍어 둔 그림을 그대로 내보냅니다. 화면에 붙어 있는 동안은 스스로 빛나므로 그늘이 지지 않고, 떠난 만큼(uFree) 방의 그림자와 조명을 받습니다 */
+const front = (self, o) => new T.ShaderMaterial({
+  uniforms: { ...shared, uFree: { value: 0 }, uMap: { value: o.map }, uHalf: { value: new T.Vector3(o.w / 2, o.h / 2, o.r) }, uRing: { value: o.dark ? new T.Vector4(1, 1, 1, 0.13) : new T.Vector4(0, 0, 0, 0.2) }, ...o.more }, blending: T.NoBlending,
+  vertexShader: 'varying vec3 vWorld, vN; varying vec2 vUv; void main() { vUv = uv; vN = mat3(modelMatrix) * vec3(0., 0., 1.); vWorld = (modelMatrix * vec4(position, 1.)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.); }',
+  fragmentShader: `varying vec3 vWorld, vN; varying vec2 vUv; uniform float uFree; uniform sampler2D uMap; uniform vec3 uHalf; uniform vec4 uRing; ${SHADE} ${BOXES} ${o.head || ''}
+    void main() {
+      vec3 c = texture2D(uMap, vUv, -.5).rgb;
+      vec2 at = vUv * uHalf.xy * 2.;                          // 창의 왼쪽 위에서 잰 자리 (pt)
+      ${o.body || ''}
+      vec2 q = abs(at - uHalf.xy) - uHalf.xy + uHalf.z; float d = length(max(q, 0.)) + min(max(q.x, q.y), 0.) - uHalf.z, px = fwidth(at.x) + fwidth(at.y);
+      c = mix(c, uRing.rgb, uRing.a * smoothstep(-.9 - px * .5, -.4, d));
+      if (uFree > 0.) {
+        vec3 v = normalize(cameraPosition - vWorld), n = normalize(vN);
+        c *= 1. - .72 * uFree * (1. - shade(vWorld, ${self}));
+        c += uFree * uDay * boxes(reflect(-v, n)) * (.05 + .95 * pow(1. - clamp(dot(n, v), 0., 1.), 5.)) * (1. - .7 * c);
+      }
+      gl_FragColor = vec4(c, 1.);
+    }`,
 });
 /* 창 둘레의 옅은 그늘. 화면에 붙어 있을 때 창과 창 사이를 갈라 줍니다 */
 const halo = (w, h, r) => new T.ShaderMaterial({
@@ -72,21 +94,6 @@ const halo = (w, h, r) => new T.ShaderMaterial({
   fragmentShader: `varying vec2 vP; uniform vec4 uBox;
     float edge(vec2 p) { vec2 h = abs(p) - uBox.xy + uBox.z; return length(max(h, 0.)) + min(max(h.x, h.y), 0.) - uBox.z; }
     void main() { float a = uBox.w * (.62 * exp(-max(edge(vP + vec2(0., .006)), 0.) * 105.) + .38 * exp(-max(edge(vP), 0.) * 900.)); vec2 e = smoothstep(vec2(0.), vec2(.012), uBox.xy + ${HALO} - abs(vP)); gl_FragColor = vec4(0., 0., 0., a * e.x * e.y); }`,
-});
-
-/* 메뉴와 제어 센터처럼 창보다 위에 뜨는 것들의 자리. 캔버스를 그만큼 비워, 3D로 그린 iPhone 테두리와 창 그늘이 그 위로 비치지 않게 합니다.
-   자리는 화면 유리에 맞추되 깊이만 6mm 앞으로 당겨 붙어 있는 창들을 이깁니다 */
-const TOPS = 8;
-const clear = () => new T.ShaderMaterial({
-  uniforms: { uBox: { value: Array.from({ length: TOPS }, () => new T.Vector4()) }, uR: { value: new Array(TOPS).fill(0) }, uAll: { value: new T.Vector4() } }, blending: T.NoBlending,
-  vertexShader: `uniform vec4 uAll; varying vec2 vP; void main() {
-    vP = uAll.xy + position.xy * uAll.zw;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(vP, ${SCREEN.z.toFixed(6)}, 1.);
-    vec4 front = projectionMatrix * modelViewMatrix * vec4(vP, ${(SCREEN.z + 0.006).toFixed(6)}, 1.);
-    gl_Position.z = front.z / front.w * gl_Position.w; }`,
-  fragmentShader: `uniform vec4 uBox[${TOPS}]; uniform float uR[${TOPS}]; varying vec2 vP; void main() {
-    for (int i = 0; i < ${TOPS}; i++) if (uBox[i].z > 0. && length(max(abs(vP - uBox[i].xy) - uBox[i].zw + uR[i], 0.)) <= uR[i]) { gl_FragColor = vec4(0.); return; }
-    discard; }`,
 });
 
 /** 회전 rot에 각속도 w를 h초 동안 더합니다 */
@@ -238,29 +245,6 @@ export class Panes {
     Object.assign(this, { stage, mac, list: [], group: new T.Group(), heavy: false, layer: 0, on: true, dim: 1 });
     this.lid = { inv: new T.Matrix4(), n: new T.Vector3(), at: 0 };
     this.eye = new T.Matrix4();
-    this.top = null;     // 화면에 붙은 창들보다 위에 놓일 DOM (메뉴 막대와 Dock)
-    this.clear = new T.Mesh(new T.PlaneGeometry(1, 1), clear());
-    this.clear.matrixAutoUpdate = this.clear.frustumCulled = false;
-    this.clear.matrix = mac.face;
-    this.group.add(this.clear);
-  }
-  /** 캔버스를 비울 자리들 [x, y, 너비, 높이, 둥글기] (pt). 지난번과 달라졌으면 true */
-  open(list) {
-    const key = list.join();
-    if (key === this._open) return false;
-    this._open = key;
-    const { uBox, uR, uAll } = this.clear.material.uniforms;
-    let [x0, y0, x1, y1] = [1e9, 1e9, -1e9, -1e9];
-    uBox.value.forEach((v, i) => {
-      if (!list[i]) { v.z = 0; return; }
-      const [x, y, w, h, r] = list[i];
-      v.set(SCREEN.x + (x + w / 2) * U, SCREEN.y - (y + h / 2) * U, (w / 2) * U, (h / 2) * U);
-      uR.value[i] = r * U;
-      [x0, y0, x1, y1] = [Math.min(x0, x), Math.min(y0, y), Math.max(x1, x + w), Math.max(y1, y + h)];
-    });
-    this.clear.visible = list.length > 0;
-    if (list.length) uAll.value.set(SCREEN.x + ((x0 + x1) / 2) * U, SCREEN.y - ((y0 + y1) / 2) * U, (x1 - x0) * U, (y1 - y0) * U);
-    return true;
   }
   add(o) {
     const p = new Pane(this, o);
@@ -271,9 +255,9 @@ export class Panes {
     g.matrix = p.matrix;
     if (!p.phone) {
       p.tone = new T.Color(p.dark ? 0x2b2b30 : 0xdfe0e4);
-      p.hole = new T.Mesh(face(p.W, p.H, p.R), hole(n));
+      p.front = new T.Mesh(face(p.W, p.H, p.R), front(n, p));
       p.slab = new T.Mesh(slab(p.W, p.H, p.R), new T.MeshStandardMaterial({ color: p.tone, roughness: 0.32, metalness: 0.1 }));
-      g.add(p.hole, p.slab);
+      g.add(p.front, p.slab);
     }
     p.halo = new T.Mesh(new T.PlaneGeometry(p.W + HALO * 2, p.H + HALO * 2), halo(p.W, p.H, p.R));
     p.halo.position.z = -0.0002;
@@ -282,10 +266,24 @@ export class Panes {
     for (const c of g.children) c.frustumCulled = false;
     this.group.add(g);
     p.lift = this.list.length;
-    p.plane = this.stage.plane({ el: p.el, w: p.w, h: p.h, matrix: p.matrix, rect: p.rect || { x: -p.W / 2, y: p.H / 2, z: 0, w: p.W, h: p.H } });
     this[o.id] = p;
     return p;
   }
+  /** 광선이 처음 닿는 창. x와 y는 그 창의 왼쪽 위에서 잰 자리 (pt) */
+  pick(ray) {
+    let hit = null;
+    for (const p of this.list) {
+      if (!p.group.visible || p.show.to === 0) continue;
+      p.facing(N);
+      const k = A.copy(p.pos).sub(ray.origin).dot(N) / ray.direction.dot(N);
+      if (!(k > 0) || (hit && hit.k < k)) continue;
+      A.copy(ray.origin).addScaledVector(ray.direction, k).applyMatrix4(M.copy(p.matrix).invert());
+      if (Math.abs(A.x) < p.W / 2 && Math.abs(A.y) < p.H / 2) hit = { p, k, x: (A.x / p.W + 0.5) * p.w, y: (0.5 - A.y / p.H) * p.h, at: ray.origin.clone().addScaledVector(ray.direction, k) };
+    }
+    return hit;
+  }
+  /** 창 속의 한 점 (pt)이 3D의 어디인지 */
+  spot(p, x, y, out, up = 0) { return out.set((x / p.w - 0.5) * p.W, (0.5 - y / p.h) * p.H, up).applyMatrix4(p.matrix); }
   /** 화면 위에서 맨 앞으로 */
   raise(p) {
     const order = this.list.filter((q) => q !== p).sort((a, b) => a.lift - b.lift);
@@ -325,7 +323,6 @@ export class Panes {
     const swing = new T.Quaternion().setFromRotationMatrix(eye);
     for (const p of this.list) if (p.pin && !p.held) { p.pos.applyMatrix4(eye); p.rot.premultiply(swing); p.vel.applyQuaternion(swing); }
     this.eye.copy(cam.matrixWorld);
-    this.clear.matrixWorldNeedsUpdate = true;
 
     const n = Math.max(1, Math.ceil(dt * 240));
     const h = dt / n;
@@ -359,7 +356,7 @@ export class Panes {
       let s = Math.max(0.0001, p.from ? 0.05 + 0.95 * clamp(v, 0, 1.06) : clamp(v, 0, 1.06));
       let z = s;
       p.free = p.falling || p.pin ? 1 : p.stuck ? 0 : clamp((A.copy(p.pos).applyMatrix4(this.lid.inv).z - SCREEN.z - 0.004) / 0.03); // 화면에서 얼마나 떠났는지
-      if (p.hole) p.hole.material.uniforms.uFree.value = p.free;
+      if (p.front) p.front.material.uniforms.uFree.value = p.free;
       if (p.phone) { // 화면에서 멀어질수록 제 크기와 두께를 얻습니다
         p.real = p.free;
         s *= lerp(p.small, 1, p.real);
@@ -370,7 +367,6 @@ export class Panes {
       p.matrix.compose(p.pos, p.rot, A.set(s, s, z));
       p.group.matrixWorldNeedsUpdate = true;
       p.group.visible = on;
-      p.plane.on = on;
       p.halo.material.uniforms.uBox.value.w = (p.stuck ? 0.42 : 0.13) * clamp(v * 3);
       if (p.slab) { p.slab.visible = !p.stuck; p.slab.material.color.copy(p.tone).multiplyScalar(this.dim); }
       shared.uPlate.value[p.plate].copy(M.compose(p.pos, p.rot, A.setScalar(1))).invert();
@@ -378,17 +374,5 @@ export class Panes {
       if (!p.show.still) busy = true;
     }
     return busy;
-  }
-  /** 붙은 창은 쌓인 차례로, 떠난 창은 카메라에서 먼 것부터 겹칩니다. 누운 창은 위에 놓인 것이 앞입니다 */
-  sort() {
-    const cam = this.stage.cam;
-    cam.getWorldDirection(N);
-    const score = (p) => (p.stuck ? -1000 + p.lift : (p.pin || p.held ? 100 : 0) - A.copy(p.pos).sub(cam.position).dot(N) + (p.falling && Math.abs(p.facing(B).y) > 0.7 ? p.pos.y * 200 : 0));
-    const list = this.list.map((p) => [p, score(p)]).sort((a, b) => a[1] - b[1]);
-    const key = list.map(([p, v]) => p.id + (v < -500 ? '' : '^')).join();
-    if (key === this._key) return;
-    this._key = key;
-    list.forEach(([p, v], i) => { p.el.style.zIndex = i + (v < -500 ? 2 : 40); });
-    if (this.top) this.top.style.zIndex = 30;
   }
 }

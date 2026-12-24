@@ -33,7 +33,9 @@ function rests() {
   for (const l of lines) {
     const css = getComputedStyle(l.el);
     const top = l.el.getBoundingClientRect().top + scrollY;
-    l.rest = css.position === 'sticky' ? parseFloat(css.top) || 0 : top < innerHeight ? top : 0;
+    const pinned = css.position === 'sticky';
+    l.rest = pinned ? parseFloat(css.top) || 0 : top < innerHeight ? top : 0;
+    l.el.classList.toggle('is-first', !pinned && top < innerHeight); // 첫 화면의 큰 글자는 가리개를 미리 씌워 둡니다. 넘기기 시작하는 순간에 씌우면 0.1초 멈춥니다
   }
 }
 function melt() {

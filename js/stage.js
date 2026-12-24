@@ -125,7 +125,8 @@ export class Stage {
     host.append(this.back, this.canvas, this.front);
     this.cam = new T.PerspectiveCamera(fov, 1, 0.02, 12);
     /* 카메라: 자리(x y z), 보는 곳(tx ty tz), 화각, 그림 전체를 미는 픽셀(sx sy).
-       픽셀로 밀면 원근은 그대로라 화면 어디에 두어도 같은 모양입니다 */
+       픽셀로 밀면 원근은 그대로라 화면 어디에 두어도 같은 모양입니다.
+       q를 주면 보는 곳 대신 그 회전을 씁니다. near는 이보다 가까운 것을 그리지 않는 거리입니다 */
     this.view = { x: 0, y: 0, z: 1, tx: 0, ty: 0, tz: 0, fov, sx: 0, sy: 0 };
     this.scene = new T.Scene();
     this.grade = 0;
@@ -152,12 +153,31 @@ export class Stage {
     this.resolve(true);
     this.aim();
     if (gl.compileAsync) await gl.compileAsync(this.scene, this.cam);
+    await this.warm();
     this.canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.gl = null; this.host.classList.remove('is-3d'); this.host.dispatchEvent(new Event('stage-lost')); });
     this.canvas.addEventListener('webglcontextrestored', () => location.reload()); // 오래 덮어 두었다 열면 그림판이 비어 있습니다. 새로 그리는 편이 확실합니다
     this.host.classList.add('is-3d');
     this.ready = true;
     this.wake();
     return this;
+  }
+
+  /* 셰이더는 미리 만들어 두어도, 처음 그리는 순간에야 그래픽카드가 마저 다듬습니다. 그때마다 화면이 0.2초씩 멈춥니다.
+     그래서 보이기 전에 화면 한구석의 몇 픽셀에 모든 것을 한 번씩 그려 두고, 다 될 때까지 기다립니다.
+     따로 그리는 그림이 있는 페이지는 onwarm에서 함께 그려 둡니다 */
+  async warm() {
+    const { gl, scene, cam } = this;
+    const all = [];
+    scene.traverse((o) => { all.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
+    gl.setViewport(0, 0, 4, 4);
+    gl.render(scene, cam);
+    gl.setViewport(0, 0, this.w, this.h);
+    if (this.onwarm) this.onwarm(gl, cam);
+    for (const [o, visible, culled] of all) { o.visible = visible; o.frustumCulled = culled; }
+    const x = gl.getContext();
+    const done = x.fenceSync(x.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    x.flush();
+    for (let i = 0; done && i < 300 && x.getSyncParameter(done, x.SYNC_STATUS) !== x.SIGNALED; i++) await wait(16);
   }
 
   measure() {
@@ -209,9 +229,10 @@ export class Stage {
   aim() {
     const { cam, view: v, w, h } = this;
     cam.fov = v.fov;
+    cam.near = v.near || 0.02;
     cam.aspect = w / h;
     cam.position.set(v.x, v.y, v.z);
-    cam.lookAt(v.tx, v.ty, v.tz);
+    if (v.q) cam.quaternion.copy(v.q); else cam.lookAt(v.tx, v.ty, v.tz);
     if (v.sx || v.sy) cam.setViewOffset(w, h, -v.sx, -v.sy, w, h); else cam.clearViewOffset();
     cam.updateProjectionMatrix();
     cam.updateMatrixWorld();

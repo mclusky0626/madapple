@@ -1,8 +1,6 @@
 /* Mac 페이지. 방은 검은 데서 시작합니다. 덮개가 열리면 화면에서 새벽이 번져 나와 종이가 됩니다 */
 .show { background: #000; }
-.room { position: fixed; z-index: -1; inset: 0; background: #000; overflow: hidden; }
-.dawn { position: absolute; left: 0; top: 0; width: 900px; height: 900px; border-radius: 50%; background: radial-gradient(closest-side, #f5f5f7 58%, #fff3e6 64%, #ffd2a1 70%, #ff9a6b 76%, #f2608f 83%, rgb(142 82 255 / .72) 90%, rgb(60 90 255 / .28) 95.5%, transparent); transform: scale(0); transform-origin: 50% 50%; will-change: transform; }
-.flood { position: fixed; z-index: 1; left: 0; right: 0; height: 100px; margin-top: -50px; background: linear-gradient(transparent, rgb(60 90 255 / .28) 4%, rgb(142 82 255 / .72) 9%, #f2608f 15%, #ff9a6b 21%, #ffd2a1 26%, #fff3e6 30%, #f5f5f7 34% 66%, #fff3e6 70%, #ffd2a1 74%, #ff9a6b 79%, #f2608f 85%, rgb(142 82 255 / .72) 91%, rgb(60 90 255 / .28) 96%, transparent); transform: scaleY(0); will-change: transform; pointer-events: none; } /* 떠날 때 틈에서 쏟아지는 빛 */
+.room { position: fixed; z-index: -1; inset: 0; background: #000; } /* 새벽 빛은 3D가 그립니다(js/dawn.js) */
 .part { position: relative; transition: color .35s; }
 .show.is-night .part { color: #fff; }
 .is-split { color: transparent !important; background: radial-gradient(circle var(--edge), var(--ink) calc(100% - 3px), var(--pale, #fff)); -webkit-background-clip: text; background-clip: text; }
@@ -38,28 +36,10 @@
 .s-end .text { width: auto; }
 .show ~ .foot { color: rgb(255 255 255 / .55); }
 
-/* 창들의 겹침 차례(z-index)가 3D 캔버스 위로 새지 않게 가둡니다 */
-.stage__dom { isolation: isolate; }
-
-.tile { position: absolute; left: 0; top: 0; width: 120px; height: 120px; border-radius: 17px; object-fit: cover; box-shadow: 0 12px 34px rgb(0 0 0 / .34); pointer-events: none; }
-/* 자판을 떠나 종이로 가는 글자 */
-.letter { position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 100px; height: 100px; font: 750 88px/1 "Noto Sans KR", "Apple SD Gothic Neo", sans-serif; letter-spacing: -.04em; white-space: pre; pointer-events: none; }
-
-/* ---------- 화면 속 iPhone ---------- */
-.device { position: absolute; left: 0; top: 0; width: 375px; height: 812px; transform-origin: 0 0; pointer-events: auto; }
-.device__app { position: absolute; inset: 0; border-radius: 58px; opacity: .999; }
-.device .scroller { overscroll-behavior: auto; }
-.device .win__wake { border-radius: 58px; }
-.device .win__wake:focus-visible { outline: 5px solid var(--blue); outline-offset: -9px; }
-
-/* 가까이 보기: 글은 비켜 주고, 위쪽 막대에 물러나는 단추가 나옵니다 */
+/* 가까이 보기: 글은 비켜 줍니다 */
 .over, .under { transition: opacity .35s; }
 .show.is-near :is(.over, .under) { opacity: 0 !important; visibility: hidden; transition: opacity .25s, visibility 0s .25s; }
 .show.is-near .text > * { pointer-events: none; }
-.leave { display: flex; align-items: center; gap: 6px; height: 40px; margin-left: auto; padding: 0 16px 0 11px; border: 0; border-radius: 20px; background: rgb(120 120 128 / .34); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); color: inherit; font-size: 15px; font-weight: 600; letter-spacing: -.02em; cursor: pointer; pointer-events: auto; }
-.leave[hidden], .nav:has(.leave:not([hidden])) nav { display: none; }
-.leave svg { width: 20px; height: 20px; stroke: currentColor; stroke-width: 2; stroke-linecap: round; fill: none; }
-
 /* ---------- 좁은 화면 ---------- */
 @media (max-width: 760px), (max-aspect-ratio: 4/5) {
   .pin .text { width: 100%; }

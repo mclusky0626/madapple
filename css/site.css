@@ -60,6 +60,7 @@ button { font: inherit; }
 .over { position: relative; z-index: 2; }
 .under { position: relative; z-index: 0; }
 /* 위쪽 막대로 올라가는 글(js/site.js). 옆으로 넘친 단추는 잘리지 않습니다 */
+.is-first { -webkit-mask-image: linear-gradient(#000, #000); mask-image: linear-gradient(#000, #000); -webkit-mask-clip: no-clip; mask-clip: no-clip; }
 .is-passing { -webkit-mask-image: linear-gradient(transparent var(--bar), #000 calc(var(--bar) + var(--deep))); mask-image: linear-gradient(transparent var(--bar), #000 calc(var(--bar) + var(--deep))); -webkit-mask-clip: no-clip; mask-clip: no-clip; }
 .show.is-turning, .show.is-turning * { cursor: grabbing !important; user-select: none; -webkit-user-select: none; }
 

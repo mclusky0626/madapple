@@ -1,0 +1,102 @@
+/* =====================================================================
+   화면 속 앱의 그림.
+
+   앱을 웹 요소로 띄워 3D에 겹치면, 카메라가 조금만 움직여도 브라우저가 그 앱을 통째로 다시 칠합니다. 그래서 앱은 미리 찍어 둔 그림으로 두고
+   (tools/screens) 3D 면에 바로 붙입니다. 화면은 한 장이라 창이 몇 개여도 무겁지 않습니다.
+
+     const prints = new Prints(stage);
+     const map = await prints.load('music');            T.Texture. { srgb: true }면 조명을 받는 재질에 쓸 색으로 읽습니다
+     prints.step();                                     프레임마다. 새로 채운 것이 있으면 true
+
+   앨범 표지는 저장소에 담지 않습니다. 그림에는 표지 자리가 뚫려 있고, 표지는 Apple 서버에서 받는 대로 한 프레임에 한 칸씩 끼웁니다.
+   ===================================================================== */
+import { T, asset, picture } from './stage.js';
+
+const Kit = window.Kit;
+const canvas = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
+/** 표지의 주인: 앨범, 재생 목록, 아티스트 */
+export const owner = (id) => { const d = Kit.data; return d.ALBUMS[id] || d.LISTS[id] || d.FACES[id] || d.LISTS.oshi; };
+
+/** 표지 한 장. 받지 못하면 그 앨범의 색으로 만든 음반을 돌려줍니다 */
+const kept = new Map();
+export function cover(id, small = false) {
+  const key = id + small;
+  if (!kept.has(key)) {
+    kept.set(key, new Promise((ok) => {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';                    // 3D에 붙이려면 필요합니다
+      img.onload = () => img.decode().catch(() => {}).then(() => ok(img));
+      img.onerror = () => ok(record(id, small ? 120 : 600));
+      img.src = Kit.cover(id, small);
+    }));
+  }
+  return kept.get(key);
+}
+export function record(id, n) {
+  const c = canvas(n, n);
+  const x = c.getContext('2d');
+  const { tint, accent } = owner(id);
+  x.fillStyle = tint;
+  x.fillRect(0, 0, n, n);
+  for (const [r, k] of [[0.31, accent], [0.04, tint]]) { x.fillStyle = k; x.beginPath(); x.arc(n / 2, n / 2, n * r, 0, 7); x.fill(); }
+  return c;
+}
+/** 네모 (x, y, w, h)에 그림을 넘치지 않게 채웁니다 */
+export function fill(c, img, x, y, w, h) {
+  const [iw, ih] = [img.naturalWidth || img.width, img.naturalHeight || img.height];
+  const k = Math.max(w / iw, h / ih);
+  c.drawImage(img, (iw - w / k) / 2, (ih - h / k) / 2, w / k, h / k, x, y, w, h);
+}
+/** 색을 다듬지 않고 찍힌 그대로 내보낼 그림 */
+export function plain(img, srgb = false) {
+  const t = new T.Texture(img);
+  if (srgb) t.colorSpace = T.SRGBColorSpace;
+  t.flipY = false;
+  t.anisotropy = 8;
+  t.needsUpdate = true;
+  return t;
+}
+
+let slots = null;
+const O = new T.Vector2();
+
+export class Prints {
+  constructor(stage) { this.stage = stage; this.todo = []; }
+  /** 그림 속 표지와 값의 자리 (tools/screens가 적은 slots.json). load가 끝난 뒤에 읽습니다 */
+  page(name) { return this.book[name]; }
+  async load(name, { srgb = false } = {}) {
+    slots = slots || fetch(asset('assets/screens/slots.json')).then((r) => r.json());
+    const [img, book] = await Promise.all([picture(`assets/screens/${name}.webp`), slots]);
+    this.book = book;
+    const page = book[name];
+    if (!page || !page.slots.length) { const t = plain(img, srgb); this.stage.gl.initTexture(t); return t; }
+    // 표지가 오기 전에는 그 앨범의 색을 깔아 둡니다
+    const [W, H] = [img.naturalWidth, img.naturalHeight];
+    const c = canvas(W, H);
+    const x = c.getContext('2d');
+    const k = W / page.w;
+    const box = page.slots.map(([id, l, t, w, h]) => {
+      const [x0, y0] = [Math.max(0, Math.floor(l * k)), Math.max(0, Math.floor(t * k))];
+      const [x1, y1] = [Math.min(W, Math.ceil((l + w) * k)), Math.min(H, Math.ceil((t + h) * k))];
+      x.fillStyle = owner(id).tint;
+      x.fillRect(x0, y0, x1 - x0, y1 - y0);
+      return { id, small: w * k < 130, at: [x0, y0, x1 - x0, y1 - y0], put: [l * k - x0, t * k - y0, w * k, h * k] };
+    });
+    x.drawImage(img, 0, 0);
+    const map = plain(c, srgb);
+    this.stage.gl.initTexture(map);
+    for (const b of box) if (b.at[2] > 0 && b.at[3] > 0) cover(b.id, b.small).then((art) => this.todo.push(() => {
+      const [sx, sy, w, h] = b.at;
+      const p = canvas(w, h);
+      const y = p.getContext('2d');
+      fill(y, art, ...b.put);
+      y.drawImage(img, sx, sy, w, h, 0, 0, w, h);
+      const patch = plain(p, srgb);
+      this.stage.gl.copyTextureToTexture(patch, map, null, O.set(sx, sy));
+      patch.dispose();
+    }));
+    return map;
+  }
+  /** 받아 둔 것을 하나 끼웁니다 */
+  step() { const f = this.todo.shift(); if (f) f(); return !!f; }
+}

@@ -1,14 +1,14 @@
 # madapple
 Yee
 
-웹에서 3D로 만든 iPhone과 iPad, Mac, AirPods입니다. 기기마다 페이지가 하나씩 있고, 페이지는 모두 가로선 하나에서 열려 그 선으로 다음 기기에 이어집니다. 화면 속 앱은 그림이 아니라 진짜 HTML이라 누르고 치고 들을 수 있고, 화면이 없는 AirPods에서는 소리가 눈에 보입니다.
+웹에서 3D로 만든 iPhone과 iPad, Mac, AirPods입니다. 기기마다 페이지가 하나씩 있고, 페이지는 모두 가로선 하나에서 열려 그 선으로 다음 기기에 이어집니다. iPhone과 iPad 화면 속 앱은 진짜 HTML이라 누르고 치고 들을 수 있고, 맥의 창은 잡아 던질 수 있고, 화면이 없는 AirPods에서는 소리가 눈에 보입니다.
 
 | 페이지 | 볼 것 |
 | --- | --- |
 | `index.html` | madapple이 타자로 찍히고, iPhone 네 대가 누운 iPad 위로 떨어질 때마다 두 글자씩 큰 글자로 조판됩니다. iPad 밑에는 덮인 맥이 깔려 있고, 휴대폰 사이로 AirPods가 보입니다. 세게 돌리면 휴대폰이 꽃잎처럼 벌어지고 방의 불이 꺼지면서, 꽃술 자리의 AirPods가 열리고, iPad에서는 배경화면의 빛이 솟고, 맥의 덮개 틈에서는 노을빛이 새어 바닥을 훑습니다. |
 | `iphone.html` | 네 가지 색 iPhone 18 Pro 열두 대입니다. 노래를 틀면 화면 열두 장이 앨범의 빛깔로 한 폭처럼 이어집니다. 음악 앱을 든 iPhone 뒤의 다른 iPhone을 누르면 앞으로 걸어 나와 앱을 넘겨받고, 조리개처럼 닫히는 색 벽을 지나면 카메라가 덮개 유리, 경통, 조리개 날, 렌즈로 한 줄로 벌어집니다. 그 사이를 뚫고 나가면 밤이 펼쳐지고, 조리개를 조이는 만큼 또렷해집니다. |
 | `ipad.html` | iPad Pro의 옆모습인 5.1mm 수평선에서 시작해 배경화면의 빛이 솟고, Apple Pencil이 그 빛을 찍어 허공에 나선을 긋습니다. 끌면 그 자리에 직접 그릴 수 있습니다. 불 꺼진 바닥은 물에 젖은 듯 그 모습을 비추고, 수면 위로 솟은 Magic Keyboard에 iPad와 Pencil이 자석처럼 붙습니다. 음악 앱에서는 키보드가 춤추고 그 뒤로 빛의 커튼이 노래를 따라 숨 쉬며, Numbers에서는 숫자를 치는 대로 3D 막대가 화면 밖으로 자랍니다. |
-| `mac.html` | 덮인 MacBook Pro의 틈으로 샌 빛이 젖은 바닥에 번지고, 덮개가 열리는 만큼 방이 밝아집니다. 맥에서는 macOS가 돌아갑니다. Finder, 음악, Pages, 사진, Xcode의 창을 겹치고, 테두리 밖으로 끌어내 던지고, 중력을 켜 책상에 쏟을 수 있습니다. 자판을 치면 글자가 종이로 날아가고, 화면에 비친 iPhone은 테두리를 넘으며 두께를 얻고, 코드 속 숫자를 밀면 맥이 따라 움직입니다. 그다음 맥은 유리부터 밑판까지 여덟 겹으로 벌어지고, 키캡 80개가 빛기둥 위에서 물결칩니다. |
+| `mac.html` | 덮인 MacBook Pro의 틈으로 샌 빛이 젖은 바닥에 번지고, 덮개가 열리는 만큼 방이 밝아집니다. Finder, 음악, Pages, 사진, Xcode의 창을 테두리 밖으로 끌어내 던지고, 중력을 켜 책상에 쏟을 수 있습니다. 화면에 비친 iPhone은 테두리를 넘으며 두께를 얻고, 코드 속 숫자를 밀면 맥이 따라 움직입니다. 그다음 맥은 유리부터 밑판까지 여덟 겹으로 벌어지고, 키캡 80개가 빛기둥 위에서 물결칩니다. |
 | `airpods.html` | AirPods Pro의 뚜껑이 '탁' 열리면 케이스 둘레로 액체 유리가 물결치고 글자가 들썩입니다. 마이크를 덮은 그물코 사이로 들어가면 밤의 도시가 경적과 사이렌으로 빛나고, 문턱을 넘는 순간 고요가 번져 흰 방만 남습니다. 노래는 앨범 표지가 되어 바닥에서 솟고, 누가 부르면 노래가 비켜서며 그 말이 활자로 솟습니다. 뚜껑이 닫히면 노래가 그치고 도시가 돌아옵니다. 누를 것 없이 굴리기만 하면 됩니다. |
 
 ## 켜기
@@ -39,24 +39,25 @@ npx serve .
 - **Numbers.** 두벌식 한글 조합(`apps/hangul.js`)과 수식 계산(`apps/formula.js`)을 직접 만들었습니다. 진짜 키보드를 쳐도, 3D 키를 눌러도 같은 표에 글자가 들어갑니다.
 - **방의 조명 스위치가 된 덮개.** 방의 밝기를 스크롤이 아니라 덮개의 각도에서 구합니다. 그래서 코드로 덮개를 닫아도 밤이 옵니다. 화면은 여덟 칸으로 나눈 넓은 빛이 되어 자판과 책상을 물들이고, 창과 덮개의 그림자는 해를 향해 쏜 선이 둥근 판의 가장자리에서 얼마나 떨어져 지나는지로 셈해 멀리 뜬 창일수록 번집니다. (`js/laptop.js`)
 - **여덟 겹으로 벌어지는 맥.** 유리, 화면, 테두리, 덮개, 키캡, 트랙패드, 몸통, 밑판은 모델에 처음부터 따로 들어 있던 껍데기입니다. 층마다 떨어지는 때를 조금씩 어긋나게 해, 벌릴 때는 유리부터 풀리고 합칠 때는 거꾸로 맞물립니다. 키캡 80개는 한 덩어리로 그리되 꼭짓점마다 제 키캡의 한가운데를 적어 두어 GPU에서 저마다 떠오르고 기웁니다. 손끝으로 훑으면 그 밑의 키캡이 더 솟습니다. 층 사이의 빛은 배경화면 가장자리의 빛깔에서 가져왔습니다. (`js/laptop.js`)
-- **창틀을 넘는 창.** macOS의 창은 저마다 따로 선 DOM 한 장이고, 3D 속에서는 무게와 두께를 가진 유리판입니다. 화면에 붙어 있을 때는 맥과 한 몸이다가 테두리를 넘으면 공중에 걸립니다. 중력을 켜면 모서리마다 부딪힘을 셈해 떨어지고, 튀고, 서로 위에 쌓입니다. (`js/panes.js`)
-- **macOS.** 실제 화면 사진에서 치수를 재어 메뉴 막대, Dock, 제어 센터, 창과 앱을 다시 짰습니다. Pages에는 빈 종이 말고도 템플릿이 서른여섯 장 있고, 진짜 키보드로도 3D 자판으로도 씁니다. (`apps/mac.js`, `apps/mac-music.js`, `apps/pages.js`)
-- **기기를 건너는 노래.** 맥에서 iPhone으로 넘기면 앨범 표지가 창에서 떨어져 나와 날아가고, 노래는 듣던 마디부터 이어집니다. (`js/mac.js`)
+- **창틀을 넘는 창.** macOS의 창은 저마다 그림 한 장이 붙은, 무게와 두께를 가진 유리판입니다. 화면에 붙어 있을 때는 맥과 한 몸이다가 테두리를 넘으면 공중에 걸립니다. 중력을 켜면 모서리마다 부딪힘을 셈해 떨어지고, 튀고, 서로 위에 쌓입니다. (`js/panes.js`)
+- **그림이 된 macOS.** 실제 화면 사진에서 치수를 재어 다시 짠 메뉴 막대, Dock, 창과 앱을 반듯하게 펴 놓고 미리 찍어 둔 그림입니다. 웹 요소를 3D에 겹치면 창 다섯 개만 떠도 화면이 1초에 일곱 장까지 느려져, 앱을 3D 안에서 바로 그립니다. 앨범 표지 자리는 뚫어 두었다가 페이지가 열릴 때 Apple 서버에서 받아 끼웁니다. 앱을 하나하나 눌러 볼 수 있던 판은 `backup/2026-12-24-hands-on` 브랜치에 있습니다. (`tools/screens/shoot.mjs`, `js/print.js`)
+- **구르는 숫자.** 코드 창에서 바뀌는 것은 숫자뿐이라, 0부터 9까지 적은 띠 하나를 계기판처럼 굴려 칸마다 비춥니다. (`js/editor.js`)
+- **기기를 건너는 노래.** 맥에서 iPhone으로 넘기면 노래가 듣던 마디부터 이어집니다. (`js/song.js`)
 - **소리가 보이는 바닥.** 네모 기둥 4만 개가 깔린 바닥 하나가 도시도, 앨범 표지도, 활자도, 케이스를 빚는 틀도 됩니다. 기둥마다의 높이와 빠르기를 작은 그림 한 장에 담아 GPU에서 용수철처럼 움직이고, 그늘과 그림자도 같은 크기의 그림에서 한 번에 구합니다. (`js/pins.js`, `js/town.js`)
 - **식으로 둔 조명.** 흰 유광 플라스틱은 무엇이 비치느냐가 전부입니다. 조명을 그림으로 굽지 않고 소프트박스마다 방향과 크기, 번짐을 식으로 두어, 반사의 가장자리가 코앞에서도 또렷하고 조명을 움직이면 빛이 표면을 훑습니다. 금속 그물도 실 두 방향이 엇갈리는 모양을 식으로 세워, 그물코 속으로 들어갈 때까지 뭉개지지 않습니다. (`js/pods.js`)
 - **'탁'.** 뚜껑은 문턱까지 스크롤을 따라 들리다가, 넘는 순간 자석처럼 스스로 움직입니다. 걸쇠에 부딪히는 때에 맞춰 녹음한 소리가 나고, 그 힘이 케이스를 기울이고 둘레의 액체 유리와 글자로 번집니다. (`js/airpods.js`)
 - **액체 유리.** 물결은 그려 둔 모양이 아니라 물낯의 높이를 파동 방정식으로 GPU에서 푼 것입니다. 케이스가 밀어낸 자리에서 일어나 부딪히고 겹치다 잦아듭니다. 물낯은 뒤의 화면을 빛깔마다 조금씩 다르게 꺾고, 조명과 케이스를 비춥니다. 노래의 박자마다 이어버드에서 나오는 유리 고리도 빛이 들고 날 때 두 번 꺾이는 것을 셈합니다. (`js/liquid.js`, `js/rings.js`)
 - **소리와 화면의 한 시계.** 브라우저는 한 번 누르기 전에는 소리를 내지 못합니다. 그래서 경적이 울린 자리와 때, 말의 음절, 노래의 세기를 미리 재 두고 화면은 그 값으로 움직입니다. 소리를 켜지 않아도 같은 장면이 같은 때에 지나가고, 켜면 화면이 와 있는 그 자리부터 들립니다. (`js/score.js`)
 - **막힌 네트워크.** 노래와 표지는 Apple 서버에서 바로 받습니다. 받지 못하면 같은 길이의 침묵과 앨범 색 음반으로 바꿔 끼워, 소리만 빠지고 장면은 이어집니다. (`kit/data.js`)
-- **느린 기기.** 달라진 것이 없으면 그리지 않습니다. 프레임이 계속 늦으면 3D의 해상도만 한 단계씩 낮추고, 앱은 DOM이라 언제나 선명합니다. 움직임 줄이기 설정을 따릅니다.
+- **느린 기기.** 달라진 것이 없으면 그리지 않습니다. 셰이더는 처음 그리는 순간에 화면을 멈추므로, 보이기 전에 모든 것을 한구석에 한 번씩 그려 둡니다. 프레임이 계속 늦으면 3D의 해상도만 한 단계씩 낮추고, 앱은 DOM이라 언제나 선명합니다. 움직임 줄이기 설정을 따릅니다.
 
 ```
 js/       3D 무대와 페이지 스크립트
-apps/     iPad 화면 속 앱 (홈 화면, 음악, Numbers)과 맥 화면 속 앱 (바탕 화면, Finder, 음악, Pages, 사진, Xcode)
+apps/     iPad 화면 속 앱 (홈 화면, 음악, Numbers)과 맥 화면 속 앱 (바탕 화면, Finder, 음악, Pages, 사진, Xcode. 지금 맥 페이지에서는 부르지 않습니다)
 kit/      iPhone 화면 속 음악 앱과 유리 부품 (Liquid Glass Lab에서 가져옴)
 vendor/   three.js에서 쓰는 부분만 묶은 파일
-assets/   3D 모델, 배경화면, macOS의 앱 아이콘, 조리개별 밤 사진, 케이스와 도시의 소리, 곡마다 잰 소리의 세기, 3D를 못 켤 때 보일 그림
-tools/    모델과 소리를 만든 스크립트. 페이지에서는 부르지 않습니다
+assets/   3D 모델, 배경화면, macOS의 앱 아이콘과 찍어 둔 창, 조리개별 밤 사진, 케이스와 도시의 소리, 곡마다 잰 소리의 세기, 3D를 못 켤 때 보일 그림
+tools/    모델과 소리, 창의 그림을 만든 스크립트. 페이지에서는 부르지 않습니다
 ```
 
 ## 출처
@@ -83,6 +84,6 @@ tools/    모델과 소리를 만든 스크립트. 페이지에서는 부르지 
 - 옛 노래: Mayonaka no Door [THE FIRST TIMES](https://www.thefirsttimes.jp/?p=849606), [現代ビジネス](https://gendai.media/articles/-/81352), [Wikipedia](https://en.wikipedia.org/wiki/Mayonaka_no_Door), Plastic Love [Wikipedia](https://en.wikipedia.org/wiki/Plastic_Love), Robinson [J-Lyric.net](https://j-lyric.net/artist/a000603/l006df0.html)과 [ORICON](https://www.oricon.co.jp/prof/96133/rank/single/), First Love [ORICON NEWS](https://www.oricon.co.jp/news/2034862/full/), [ORICON NEWS](https://www.oricon.co.jp/news/2133352/full/)
 - Ado: Usseewa와 Odo [Wikipedia 「Kyōgen」](https://en.wikipedia.org/wiki/Ky%C5%8Dgen_(album)), New Genesis [iPhone Mania](https://iphone-mania.jp/news-477398/), Show [TOWER RECORDS ONLINE](https://tower.jp/article/news/2023/08/30/tg003), Kura Kura [AV Watch](https://av.watch.impress.co.jp/docs/news/1534119.html), Value [iPhone Mania](https://iphone-mania.jp/news-576335/)와 [THE FIRST TIMES](https://www.thefirsttimes.jp/?p=389314), RuLe [Wikipedia 「Zanmu」](https://en.wikipedia.org/wiki/Zanmu), Elf [音楽ナタリー](https://natalie.mu/music/news/608082), KIRA [Real Sound](https://realsound.jp/2026/04/post-2361510.html), Unravel [KAI-YOU](https://kai-you.net/article/96735), 옷장 녹음 이야기 [ORICON NEWS](https://www.oricon.co.jp/special/56000/2/)
 
-**코드와 글꼴.** [three.js](https://threejs.org)(MIT)를 씁니다. Apple 기기에서는 시스템 글꼴을, 그 밖에서는 [Inter](https://github.com/rsms/inter)와 [Noto Sans KR](https://fonts.google.com/noto/specimen/Noto+Sans+KR)(SIL Open Font License 1.1)을 씁니다. 색 벽에 놓인 색 이름의 윤곽(`assets/iphone/names.json`)은 Noto Sans KR에서 뽑았습니다.
+**코드와 글꼴.** [three.js](https://threejs.org)(MIT)를 씁니다. Apple 기기에서는 시스템 글꼴을, 그 밖에서는 [Inter](https://github.com/rsms/inter)와 [Noto Sans KR](https://fonts.google.com/noto/specimen/Noto+Sans+KR)(SIL Open Font License 1.1)을 씁니다. 맥 화면을 찍은 그림(`assets/screens`)의 글자도 이 두 글꼴이고, 코드 창에는 [Cascadia Code](https://github.com/microsoft/cascadia-code)(SIL Open Font License 1.1)를 썼습니다. 색 벽에 놓인 색 이름의 윤곽(`assets/iphone/names.json`)은 Noto Sans KR에서 뽑았습니다.
 
 Apple, iPhone, iPad, Mac, MacBook Pro, AirPods, AirPods Pro, macOS, Finder, Magic Keyboard, Apple Pencil, Apple Music, Numbers, Pages, Xcode는 Apple Inc.의 상표입니다. 이 저장소는 Apple과 관련이 없는 개인 작업입니다.
