@@ -188,8 +188,8 @@ const FORM = [
       const to = role === 0
         ? { x: cx, y: cy, z: 0, yaw: 341 - 15 * l + turn.v, pitch: 4 + 3 * l, roll: 0, scale: sc }
         : {
-          x: cx + ([0, -0.082, 0.098, 0.182][role] + 0.016 * n) * k + (role === 1 ? -0.5 : 0.4) * v.W * away, y: cy + ([0, 0.012, 0.02, -0.006][role] + 0.004 * Math.sin(a)) * k, z: [0, -0.13, -0.17, -0.27][role] + 0.016 * Math.abs(n),
-          yaw: [0, 206, 158, 160][role] + 13 * n, pitch: 0, roll: [0, 5, -5, -8][role] + 0.7 * Math.cos(a) + 1.5 * n, scale: sc * 0.94, shade: 1 - away,
+          x: cx + ([0, -0.082, 0.098, 0.182][role] + 0.016 * n) * k + (role === 1 ? -0.95 : 0.5 + 0.1 * role) * v.W * away, y: cy + ([0, 0.012, 0.02, -0.006][role] + 0.004 * Math.sin(a)) * k, z: [0, -0.13, -0.17, -0.27][role] + 0.016 * Math.abs(n),
+          yaw: [0, 206, 158, 160][role] + 13 * n + (role === 1 ? -30 : 24) * away, pitch: 0, roll: [0, 5, -5, -8][role] + 0.7 * Math.cos(a) + 1.5 * n, scale: sc * 0.94, shade: 1 - away,
         };
       if (!from) return to;
       // 회전문처럼 모두 한 방향으로 돕니다. 앞의 것과 나오는 것이 같은 때에 옆모습이 되어, 앱이 옮겨 가는 것이 보이지 않습니다
@@ -438,7 +438,7 @@ function frame(dt, t) {
       p.roll = near(from.roll, p.roll);
       p = mix(from, p, k);
     } else p.show = 1;
-    if (j === MUSIC && i !== front && away > 0) p.show = 1 - away;
+    if (j === MUSIC && i !== front && away >= 1) p.show = 0;
     let color = FINISH[i % 4];
     if (i === front || i === BACK) {
       laps[i] = lapOf(p.yaw);
