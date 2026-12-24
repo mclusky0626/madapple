@@ -137,7 +137,8 @@ const FILM_F = (hits) => /* glsl */`
     for (int i = uMine.x; i < uMine.y; i++) {
       vec4 a = uRingA[i], b = uRingB[i], t = uRingC[i];
       vec3 o = (vP - uHitA[i].xyz) / uHitB[i].w, U = uHitB[i].xyz, E = vec3(U.y, -U.x, 0.);
-      if (dot(o, o) > a.y) continue;
+      float far = dot(o, o) / a.y;
+      if (!(far < 1.)) continue;
       o -= G * b.z;                                                        // 비탈에서는 낮은 쪽으로 흘러내리며 길어집니다
       o -= G * max(dot(o, G), 0.) * b.w;
       o -= B * dot(o, B);
@@ -146,10 +147,11 @@ const FILM_F = (hits) => /* glsl */`
       float q = r - a.x * (1. + .08 * dot(e2, t.xy) + .06 * dot(e3, t.zw)), z = q / a.w;
       if (q > .12) continue;
       // 앞머리에는 물이 몰려 도드라지고, 그 뒤로 잔물결이 따라갑니다
-      float s = -1.24 * z * exp(-z * z) + (q < 0. ? sin(q * b.y) * exp(q * 2.2) * b.x : 0.), live = a.z * smoothstep(.12, -.04, q) * smoothstep(-.15, .3, dot(B, U));
+      float s = -1.24 * z * exp(-z * z) + (q < 0. ? sin(q * b.y) * exp(q * 2.2) * b.x : 0.), live = a.z * smoothstep(.12, -.04, q) * smoothstep(-.15, .3, dot(B, U)) * smoothstep(1., .7, far);
       S += o * s * live;
       fill = max(fill, live);
     }
+    fill *= smoothstep(.012, .07, length(S));                               // 물결 없이 고르게 덮인 곳은 젖기 전과 다르지 않습니다
     if (fill < .004) return;
     vec3 V = normalize(cameraPosition - vP), N = normalize(B - S);
     float f = 1. - clamp(dot(N, V), .45, 1.), F = .02 + .98 * f * f * f * f * f;
