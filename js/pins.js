@@ -49,7 +49,7 @@ const MOVE = (n) => /* glsl */`
   out vec4 color;
   ${GRID(n)}
   uniform sampler2D uPast, uTown, uHistory, uWords, uCoverA, uCoverB;
-  uniform float uDt, uTime, uRise, uHush, uDin, uSong, uRelief, uCoverSize, uTurn, uMould;
+  uniform float uDt, uTime, uRise, uHush, uSong, uRelief, uCoverSize, uTurn, uMould;
   uniform vec3 uHeart;
   uniform vec4 uRipple[${WAVES}];
   uniform vec4 uHorn[${HORNS}];
@@ -68,7 +68,6 @@ const MOVE = (n) => /* glsl */`
     float up = smoothstep(0., 1., uRise * 1.75 - t.a * .75) * (1. - gone);
     if (uRise > 0.) {
       want += t.r * up;
-      if (t.b < .5) want += up * uDin * t.r * .012 * sin(uTime * (31. + t.g * 37.) + t.g * 90.);
       k = mix(58., 230., gone);
       d = mix(12., 19., gone);
       float e = length(vec3(p.x, 0., p.y) - uHeart) - uHush;       // 고요가 지나가는 앞자락이 바닥을 살짝 밀어 올립니다
@@ -152,7 +151,7 @@ const LITE = (n) => /* glsl */`
 
 /* ---------- 기둥 ---------- */
 /* 고요는 이어버드에서 번지는 흰 방울입니다. 시선이 그 속을 길게 지날수록 바깥이 흐려집니다 */
-const HUSH = /* glsl */`
+export const HUSH = /* glsl */`
   float through(vec3 o, vec3 d, float far) {
     if (uHush <= 0.) return 0.;
     vec3 c = o - uHeart;
@@ -168,64 +167,40 @@ const SPOT = /* glsl */`
   uniform vec4 uSpot;
   float spotted() { return uSpot.w > 0. ? 1. - smoothstep(uSpot.z * .4, uSpot.z, distance(gl_FragCoord.xy, uSpot.xy)) : 1.; }`;
 
+export const RND = /* glsl */`
+  float rnd(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }`;
+
+/* 도시의 안개. 골목 바닥에 짙게 깔리고 위로 갈수록 걷힙니다. 아래의 불빛을 머금어 낮은 곳이 더 밝습니다 */
+export const MIST = /* glsl */`
+  uniform float uClearTo;
+  float cloud(vec2 p) { vec2 i = floor(p), f = fract(p); f *= f * (3. - 2. * f); return mix(mix(rnd(i), rnd(i + vec2(1., 0.)), f.x), mix(rnd(i + vec2(0., 1.)), rnd(i + 1.), f.x), f.y); }
+  vec3 mist(vec3 c, vec3 o, vec3 p, float far, float time) {
+    float a = max(min(o.y, p.y), 0.), b = max(o.y, p.y), up = max(b - a, .05);
+    float run = (exp(-a * .34) - exp(-b * .34)) / (.34 * up);                             // 시선이 지나온 안개의 평균
+    float swirl = cloud(p.xz * .13 + vec2(time * .06, p.y * .1)) * .65 + cloud(p.xz * .31 - time * .05) * .35;
+    float thick = far * run * .042 * (.3 + 1.3 * swirl) + max(far - uClearTo, 0.) * .013;
+    vec3 air = uDusk * vec3(1.3, 1.5, 1.6) + vec3(.012, .032, .075) * exp(-max(p.y, 0.) * .2) * (.4 + swirl);
+    return mix(c, air * uGlint, 1. - exp(-thick));
+  }`;
+
 const NIGHT = /* glsl */`
-  float rnd(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-  /* 창 너머의 방. 시선이 네모난 방의 어느 면에 가 닿는지 셈하므로, 곁을 지나가면 방 안이 따라 기웁니다.
-     f는 창 안의 자리, r은 안쪽을 z로 둔 시선, a는 방마다 다른 수 */
-  vec3 inside(vec2 f, vec3 r, float a) {
-    vec3 k = vec3(r.x > 0. ? 1. - f.x : f.x, r.y > 0. ? 1. - f.y : f.y, 1.) / max(abs(r), vec3(1e-3));
-    float t = min(k.x, min(k.y, k.z)), b = fract(a * 91.7), q = fract(a * 37.3);
-    vec3 h = vec3(f, 0.) + r * t, to = h - vec3(.5, .96, .55);
-    vec3 wall = mix(vec3(1., .94, .86), mix(vec3(.5, .66, .78), vec3(.9, .5, .34), step(.5, q)), step(.66, b));
-    vec3 c = t == k.y ? (r.y > 0. ? vec3(1.1) : vec3(.4, .27, .18)) : wall * (t == k.z ? .9 : .62);
-    if (t == k.z) {                                                                  // 안쪽 벽의 그림과 그 아래 가구
-      vec2 g = abs(h.xy - vec2(.32 + .36 * q, .58)) - vec2(.08 + .12 * b, .11);
-      c *= mix(1., .32, step(max(g.x, g.y), 0.));
-      c *= mix(1., .4, step(h.y, .28 + .12 * q) * step(abs(h.x - b), .28));
-    }
-    c *= .3 + 1. / (1. + 7. * dot(to, to));
-    if (t == k.y && r.y > 0.) c += 1.6 * smoothstep(.2, .13, max(abs(h.x - .5), abs(h.z - .5)));   // 천장의 등
-    if (fract(a * 53.9) < .15) {                                                     // 창가에 선 사람
-      vec2 m = f + r.xy * (.26 / max(r.z, 1e-3)) - vec2(.3 + .4 * q, 0.);
-      float man = min(length((m - vec2(0., .6)) * vec2(1., .84)) - .066, max(abs(m.x) - .11 + .05 * smoothstep(.36, .52, m.y), m.y - .51));
-      c *= .12 + .88 * smoothstep(0., .02, man);
-    }
-    float drop = fract(a * 71.3) * 1.5 - .8;                                         // 반쯤 내린 블라인드
-    return mix(c, vec3(.98, .9, .78) * (.42 + .16 * step(.5, fract(f.y * 13.))), .86 * step(1. - drop, f.y));
-  }
-  /* 불 켜진 창. q의 x는 벽을 따라, y는 위로 (창 하나가 1). a는 불 꺼진 유리가 차지하는 몫 */
-  vec4 windows(vec2 q, float id, vec3 r) {
-    vec2 px = fwidth(q), i = floor(q), f = fract(q);
-    float big = max(px.x, px.y), far = smoothstep(.35, 1., big), near = smoothstep(.1, .045, big);
-    float style = fract(id * 17.3), busy = mix(.2, .62, fract(id * 7.7));
-    float row = rnd(vec2(i.y, id * 91.)), lit = min(1.2, step(1. - busy, rnd(i + id * 57.)) * .85 + step(.93, row) * .5);
-    vec2 e = style > .6 ? vec2(.035, .22) : vec2(.17, .22);        // 통유리 건물과 창이 난 건물
-    vec2 g = smoothstep(e - px, e + px, f) * smoothstep(e - px, e + px, 1. - f);
-    if (style < .3) g.x *= mix(1., smoothstep(.012, .02 + px.x, abs(f.x - .5)), near);          // 창살
-    float glass = g.x * g.y, level = .35 + .9 * rnd(i.yx + id * 13.);
-    float tone = fract(id * 29.7);
-    vec3 warm = tone < .55 ? vec3(1., .66, .34) : tone < .85 ? vec3(1., .87, .7) : vec3(.6, .8, 1.);
-    vec3 c = warm * mix(glass * lit * level, busy * .32, far);
-    if (near > 0. && lit > 0.) c = mix(c, warm * inside(f, r, rnd(i + id * 23.)) * glass * lit * (.55 + .75 * level), near);
-    return vec4(c, glass * (1. - min(lit, 1.)) * (1. - far) * (style > .6 ? 1. : .6));
-  }
   /* 길 위의 차. x는 길을 따라, y는 길을 가로질러 (칸 단위). 멀리서는 빛줄기, 가까이서는 등이 둘씩 켜진 차입니다. a는 차체 */
   vec4 cars(float x, float y, float id, float time, float px, bool big) {
     float way = y > 0. ? 1. : -1., fine = smoothstep(.15, .06, px);
     vec4 c = vec4(0.);
     for (int k = 0; k < 2; k++) {
       if (k > 0 && !big) break;
-      float gap = k == 0 ? 6.5 : 8.7, v = k == 0 ? 5.2 : 3.4;
+      float gap = k == 0 ? 5.2 : 7.1, v = k == 0 ? 5.2 : 3.4;
       float a = x * way / gap - time * v / gap + float(k) * .37 + id, i = floor(a), f = (fract(a) - .5) * gap;
       float who = rnd(vec2(i, id * 31. + float(k)));
       if (who < .3) continue;
       float s = abs(y) - (big ? (k == 0 ? .52 : 1.44) : .46);
       float side = exp(-s * s * 14.), go = max(f, 0.), back = max(-f, 0.);
       vec3 streak = side * (vec3(1., .93, .8) * exp(-go * go * .6) * step(0., f) * .9 + vec3(1., .07, .03) * exp(-back * back * 2.4) * step(f, 0.) * 1.1);
-      float len = who > .92 ? .95 : .47, w = who > .92 ? .27 : .22, ahead = f - len, on1 = max(ahead, 0.);                                             // 가끔은 버스
+      float len = who > .92 ? .72 : .36, w = who > .92 ? .21 : .17, ahead = f - len, on1 = max(ahead, 0.);                                             // 가끔은 버스
       vec2 lamp = vec2(abs(s) - w + .07, ahead), tail = vec2(abs(s) - w + .06, f + len);
       float body = smoothstep(px, -px, max(abs(f) - len, abs(s) - w));
-      vec3 near = vec3(1., .95, .86) * (exp(-dot(lamp, lamp) * 260.) * 5. + (1. - exp(-on1 * 7.)) * exp(-on1 * .9) * exp(-s * s * 11. / (1. + on1)) * .5)
+      vec3 near = vec3(1., .95, .86) * (exp(-dot(lamp, lamp) * 260.) * 5. + (1. - exp(-on1 * 7.)) * exp(-on1 * 1.1) * smoothstep(gap * .5, gap * .5 - 1.2, f) * exp(-s * s * 15. / (1. + on1 * .8)) * smoothstep(.02, .2, abs(y)) * .42)
                 + vec3(1., .05, .025) * (exp(-dot(tail, tail) * 300.) * 4. + exp(-dot(tail, tail) * 9.) * .22 * step(f, -len + .05));
       near += body * vec3(.055, .06, .075) * (.35 + smoothstep(.02, 0., abs(abs(f + .05) - len * .52) - .05)) * step(abs(s), w - .03);     // 차창에 비친 하늘
       c.rgb += mix(streak, near, fine);
@@ -254,26 +229,30 @@ export const SKY = /* glsl */`
   uniform vec3 uDusk, uDeep;
   uniform float uGlint;
   float grain(vec2 p) { p = fract(p * vec2(233.34, 851.73)); p += dot(p, p + 23.45); return fract(p.x * p.y); }
+  /* 흐린 표면에 비친 밤. 윤곽 없이 하늘빛과 지평선의 빛띠만 남습니다 */
+  vec3 dim(vec3 d) { float e = max(d.y, 0.); return (mix(uDusk, uDeep, 1. - exp(-e * 5.5)) + uDusk * vec3(1.1, 1.5, 1.9) * exp(-e * 14.) + vec3(.02, .05, .11) * exp(-d.y * d.y * 60.)) * uGlint; }
   /* 바닥 너머까지 이어지는 밤. 멀리 선 건물의 윤곽과 불빛은 방향만으로 셈합니다 */
   vec3 night(vec3 d, float blur) {
     float e = d.y;
     vec3 c = mix(uDusk, uDeep, 1. - exp(-max(e, 0.) * 5.5));
-    c += uDusk * vec3(2.6, 1.7, 1.1) * exp(-max(e, 0.) * 17.);
+    c += uDusk * vec3(1.1, 1.5, 1.9) * exp(-max(e, 0.) * 14.);
     float a = atan(d.x, -d.z) / 6.28318;
     for (int k = 0; k < 2; k++) {
-      float count = k == 0 ? 170. : 110., x = a * count, i = floor(x), f = fract(x);
+      float count = k == 0 ? 290. : 190., x = a * count, i = floor(x), f = fract(x);
       float t = .012 + (k == 0 ? .05 : .085) * pow(grain(vec2(i, float(k) + 3.)), 2.2);
+      if (grain(vec2(i, 9.)) > .93) t = mix(t, t * 2.4 + .03, smoothstep(.13, .06, abs(f - .5)));       // 첨탑
       float in1 = smoothstep(.02 + blur, -blur, e - t) ;
-      vec3 wall = mix(uDusk * .5, uDeep, .55 + .25 * float(k));
-      vec2 q = vec2(f * 5., e * 360.), w = floor(q), g = fract(q) - .5;
-      float on = step(.62, grain(w + i * 7.1)) * smoothstep(.45, .1, max(abs(g.x), abs(g.y)));
-      c = mix(c, wall + vec3(1., .72, .42) * on * (1. - blur * 6.) * step(0., e), in1 * (k == 0 ? .75 : .95));
+      vec3 wall = mix(uDusk * 1.5, uDeep, .3 + .3 * float(k));
+      vec2 q = vec2(f * 3., e * 520.), w = floor(q), g = fract(q) - .5;
+      float on = step(.7, grain(w + i * 7.1)) * smoothstep(.5, .1, abs(g.y));
+      c = mix(c, wall + mix(vec3(.03, .2, .6), vec3(.6, .75, .95), grain(w.yx + i)) * .55 * on * (1. - blur * 6.) * step(0., e), in1 * (k == 0 ? .7 : .9));
     }
-    if (e < .012) {                                      // 지평선 아래로 이어지는 불빛들. 멀수록 촘촘합니다
-      float y = log(1. + (.012 - e) * 70.) * 11., row = floor(y);
-      vec2 q = vec2(a * 1500. / (1. + row * .12) + grain(vec2(row, 5.)) * 9., y), w = floor(q), g = fract(q) - .5;
-      float on = step(.58, grain(w + 3.7)) * smoothstep(.5, .12, length(g * vec2(1.3, 1.5)));
-      c += mix(vec3(1., .6, .28), vec3(.75, .87, 1.), step(.8, grain(w.yx + 1.3))) * on * .42 * (1. - blur * 6.) * smoothstep(-.34, -.03, e);
+    if (e < .012) {                                      // 지평선 아래로 이어지는 불빛들. 멀수록 촘촘하고, 발밑으로는 안개에 잠깁니다
+      c = mix(c, uDusk * vec3(1.3, 1.5, 1.6) + vec3(.004, .012, .03), smoothstep(.012, -.03, e));
+      float y = log(1. + (.012 - e) * 120.) * 26., row = floor(y);
+      vec2 q = vec2(a * 5200. / (1. + row * .09) + grain(vec2(row, 5.)) * 9., y), w = floor(q), g = fract(q) - .5;
+      float on = step(.66, grain(w + 3.7)) * smoothstep(.45, .1, length(g * vec2(1.1, 1.7)));
+      c += mix(vec3(.1, .34, .85), vec3(.7, .84, 1.), step(.5, grain(w.yx + 1.3))) * on * .34 * (1. - blur * 6.) * smoothstep(-.13, -.015, e);
     }
     return c * uGlint;
   }`;
@@ -314,20 +293,22 @@ const pinFragment = (n) => /* glsl */`
   in vec3 vW;
   in vec2 vIn;
   out vec4 color;
-  uniform sampler2D uLit, uCoverA, uCoverB, uSigns;
+  uniform sampler2D uLit, uCoverA, uCoverB, uMass;
   uniform vec3 uSun, uPaper, uPaperInk, uHeart;
   uniform vec4 uCast[8];         // 떠 있는 덩어리 (자리, 반지름)
   uniform vec4 uCase;            // 케이스의 자리(x, z), 바닥에서 뜬 높이, 있는지
   uniform vec4 uHorn[${HORNS}];
   uniform vec3 uHue[${HORNS}];
-  uniform float uNight, uHush, uTime, uTint, uCoverSize, uTurn, uAmbient, uFar, uGlowUp, uGloss, uClearTo, uLamp;
+  uniform float uNight, uHush, uTime, uTint, uCoverSize, uTurn, uAmbient, uFar, uGlowUp, uGloss, uLamp, uRise;
   uniform vec2 uVivid;
   uniform sampler2D uWords;
   uniform vec4 uWordBox, uInk;   // 활자의 자리와, 솟은 활자에 묻는 먹
   uniform float uSay[${SAY}];
+  ${RND}
   ${LIGHT}
   ${SKY}
   ${HUSH}
+  ${MIST}
   ${SPOT}
   ${MOOD}
   ${NIGHT}
@@ -434,6 +415,9 @@ const pinFragment = (n) => /* glsl */`
     }
     if (dark > 0.) {
       float road = vPlan.b, up = vHigh.y;
+      vec4 mass = texture(uMass, at);                                                     // 둘레의 건물이 하늘을 얼마나 가리는지
+      float open = mix(1., .3, smoothstep(.02, .3, mass.a));
+      vis *= mix(1., .25, smoothstep(.01, .12, mass.g));
       vec3 gl = vec3(0.);
       vec3 base = vec3(.007, .0075, .011) * uGlint;
       if (top && road > .5 && road < 4.) {                                               // 길
@@ -443,55 +427,37 @@ const pinFragment = (n) => /* glsl */`
         bool big = fract(road) > .2;
         float along = road < 2. ? p.x / uPitch : p.y / uPitch, post = .5 + .5 * cos(along * 1.2566);                                // 가로등은 다섯 칸마다
         base = vec3(.009, .0095, .012) * uGlint;
-        gl += night(reflect(-V, vec3(0., 1., 0.)), .12) * .3 * up;                       // 젖은 듯 하늘이 비칩니다
-        gl += vec3(1., .56, .24) * .016;
-        if (road > 2.9) gl += vec3(1., .6, .28) * .008;
+        gl += dim(reflect(-V, vec3(0., 1., 0.))) * .5 * open * up;                // 젖은 듯 하늘이 비칩니다
+        gl += vec3(.3, .52, 1.) * .02;
+        float redden = (abs(p.x) - 2.28);
+        gl += vec3(1., .03, .025) * .05 / (1. + redden * redden * 1.6) * uRise;            // 큰길 양쪽에 걸린 붉은 빛줄기
+        if (road > 2.9) gl += vec3(.5, .7, 1.) * .012;
         else {
           float off = abs(y) - (big ? 1.9 : .95);
-          gl += vec3(1., .62, .3) * (.026 + lines(x, y, vPlan.a * 1000., px, big) * .2) * (.5 + 2.6 * post * post * post * exp(-off * off * .8));
+          gl += vec3(.62, .8, 1.) * (.022 + lines(x, y, vPlan.a * 1000., px, big) * .2) * (.5 + 2.6 * post * post * post * exp(-off * off * .8));
           vec4 car = cars(x, y, floor((road < 2. ? float(vCell.y) - across : float(vCell.x) - across) + .5) * .13, uTime, px, big);
           gl = gl * (1. - car.a) + car.rgb * (big ? 2.1 : 1.3);
           base *= 1. - car.a;
         }
-      } else if (top) {                                                                  // 지붕과 보도
-        vec4 drop = clamp(vHigh.x - vNear, 0., 1.);
-        float edge = max(max(drop.x, drop.y), max(drop.z, drop.w));
-        base *= .7 + .8 * rnd(vec2(vPlan.g, .3));
-        if (road > 3.5) gl += vec3(1., .64, .33) * .05 * (.7 + .5 * rnd(vec2(vCell)));
-        if (vPlan.r > 7.5 && edge < .01) gl += vec3(1., .03, .02) * (.5 + .5 * sin(uTime * 2.6 + vPlan.g * 60.)) * smoothstep(.28, .05, length(in1)) * 1.4 * up * up;
-        vec4 rim = smoothstep(vec4(.13 + px), vec4(.03), vec4(.5 + in1.x, .5 - in1.x, .5 + in1.y, .5 - in1.y)) * clamp(drop * 4., 0., 1.);
-        gl += night(vec3(0., .4, -1.), .2) * (.05 + .5 * max(max(rim.x, rim.y), max(rim.z, rim.w)));                             // 난간 모서리가 하늘빛을 받습니다
-      } else {                                                                           // 벽
-        float u = (abs(vDir.x) > .5 ? p.y : p.x) / .26, v = vW.y / .3;
-        vec3 into = vec3(abs(vDir.x) > .5 ? -V.z / .26 : -V.x / .26, -V.y / .3, max(dot(V, n), .02) / .34);                         // 벽 안쪽으로 이어지는 시선
-        vec4 lit1 = windows(vec2(u, v), vPlan.g + .01, into);
-        gl += lit1.rgb * .95 * up;
-        if (lit1.a > .01) gl += night(reflect(-V, n), .1) * lit1.a * (.16 + .84 * pow(1. - max(dot(n, V), 0.), 4.)) * up;              // 불 꺼진 유리에는 맞은편 도시가 비칩니다
-        float shop = smoothstep(.55, .1, vW.y) * step(.35, rnd(vec2(floor(u * .33), vPlan.g)));    // 1층 가게
-        gl += mix(vec3(1., .78, .5), vec3(.75, .9, 1.), rnd(vec2(vPlan.g, 9.))) * shop * .55;
-        // 세로 간판. 글자는 그림 한 장에 열여섯 개를 그려 두고 건물마다 골라 겁니다
-        float side = (vDir.x > .5 || vDir.z < -.5 ? -1. : 1.) * (vDir.x != 0. ? -in1.y : in1.x);
-        float which = floor(rnd(vec2(vPlan.g, 6.)) * 16.), low = .34 * vPlan.r;
-        vec2 on = vec2(side / .8 + .5, (vW.y - low) / 1.7);
-        if (rnd(vec2(vPlan.g, 4.)) > .74 && mod(float(abs(vDir.x) > .5 ? vCell.y : vCell.x) + floor(vPlan.g * 23.), 4.) < 1. && vPlan.r > 3. && on.x > 0. && on.x < 1. && on.y > 0. && on.y < 1.) {
-          vec4 t = textureGrad(uSigns, vec2((which + on.x) / 16., on.y), dFdx(vec2(on.x / 16., on.y)), dFdy(vec2(on.x / 16., on.y)));
-          float h = fract(which * .381), lit = step(.45, fract(which * .77));
-          vec3 tube = h < .3 ? vec3(1., .1, .13) : h < .55 ? vec3(.1, .62, 1.) : h < .8 ? vec3(1., .56, .14) : vec3(.16, .95, .5);
-          gl = mix(gl, mix(tube * .62, vec3(1., .97, .92), t.r) * lit + (1. - lit) * (tube * 1.15 * t.r + tube * .035), t.g * up);
-        }
-        base *= .5 + .5 * max(dot(n, normalize(vec3(-.4, .5, .6))), 0.);
+      } else {                                                                           // 보도와 건물 사이의 땅
+        base *= .8 + .5 * rnd(vec2(vCell));
+        vec2 slab = abs(fract(p * 9.) - .5);
+        base *= mix(1., .75, smoothstep(.42, .48, max(slab.x, slab.y)) * smoothstep(.12, .04, px));
+        vec2 post = vec2(abs(p.x) - 1.3, (fract(p.y / 1.15) - .5) * 1.15);                 // 큰길 곁에 줄지어 선 등
+        float line = step(abs(p.x), 2.5), q = dot(post, post);
+        gl += vec3(.62, .82, 1.) * line * (exp(-q * 900.) * 1.6 + exp(-q * 14.) * .2) * uRise;
+        gl += vec3(.4, .62, 1.) * (.012 + .08 * mass.b) * vis;
+        gl += dim(reflect(-V, vec3(0., 1., 0.))) * .16 * open * up;
+        float redden = abs(p.x) - 2.28;
+        gl += vec3(1., .03, .025) * .05 / (1. + redden * redden * 1.6) * uRise;
       }
-      float post1 = .5 + .5 * cos((abs(vDir.x) > .5 ? p.y : p.x) / uPitch * 1.2566);
-      gl += vec3(1., .48, .19) * (exp(-max(vW.y, 0.) * 1.15) * (top ? .035 : .1 + .16 * post1 * post1) + exp(-max(vW.y, 0.) * .3) * .014) * up * vis;       // 길에서 올라오는 불빛
       for (int i = 0; i < ${HORNS}; i++) if (uHorn[i].w > 0.) {                          // 소리가 난 자리에서 빛의 고리가 퍼집니다
         vec3 to = vec3(uHorn[i].x, .5, uHorn[i].y) - vW;
         float l = length(to), q = l - uHorn[i].z * 34., face = max(dot(n, to) / l, 0.);
         float spill = uHorn[i].w * exp(-uHorn[i].z * 2.6) * exp(-max(vW.y, 0.) * .32);
         gl += uHue[i] * spill * (exp(-q * q * 1.6) * (top ? .85 : .5 * face + .12) + face * 2.2 / (1. + l * l * .5));
       }
-      vec3 k = base * (.35 + .65 * vis) + gl * uGlint;
-      vec3 haze1 = uDusk * vec3(1.9, 1.35, 1.1) + vec3(.05, .024, .01) * exp(-max(vW.y, 0.) * .5) * up;                   // 멀수록 도시의 불빛이 섞인 공기에 잠깁니다
-      k = mix(k, haze1 * uGlint, 1. - exp(-max(far - uClearTo, 0.) * .018));
+      vec3 k = mist(base * (.35 + .65 * vis) + gl * uGlint, cameraPosition, vW, far, uTime);
       if (edge1 < 9.) k += vec3(.92, .96, 1.) * (exp(-max(edge1, 0.) * .55) * .34 + exp(-edge1 * edge1 * 2.4) * .8);   // 밀려오는 고요의 빛
       c += dark * film(k);
     }
@@ -544,36 +510,11 @@ const PATCH = (n) => /* glsl */`
     float much = uTint * exp(-length(o) * 7.);
     vec3 day = mix(uPaper, hue, much) * (.35 + .65 * l.r) * uLamp + hue * much * uGlowUp * .55;
     float road = t.b;
-    vec3 dark = road > .5 && road < 4. ? vec3(1., .74, .5) * (fract(road) > .2 ? .55 : .22) * (.6 + .6 * rnd(vec2(c) + floor(uTime * 3.))) : vec3(1., .75, .5) * .1 * rnd(vec2(c.x, t.g));
+    vec3 dark = road > .5 && road < 4. ? vec3(.5, .7, 1.) * (fract(road) > .2 ? .5 : .24) * (.6 + .6 * rnd(vec2(c) + floor(uTime * 3.))) : vec3(.3, .52, 1.) * .12 * rnd(vec2(c));
     float quiet = uHush > 0. ? smoothstep(-.6, .6, uHush - length(vec3(p.x, 0., p.y) - uHeart)) : 0.;
     float k = uNight * (1. - quiet);
     color = vec4(mix(day, dark * uGlint * s.a + .004, k), 1.);
   }`;
-
-/* 간판 열여섯 개. r은 글자, g는 판 */
-function signs() {
-  const list = ['노래방', '약국', '치과', '커피', '서점', '호텔', '안경', '미용실', '김밥', '사진관', '꽃집', '냉면', '한의원', '은행', '만화방', '빵집'];
-  const [w, h] = [64, 272];
-  const c = Object.assign(document.createElement('canvas'), { width: w * 16, height: h });
-  const g = c.getContext('2d');
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  g.font = '800 46px "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
-  list.forEach((t, i) => {
-    const long = t.length * 56 + 14;
-    g.fillStyle = '#0f0';
-    g.beginPath();
-    g.roundRect ? g.roundRect(i * w + 5, h - long, w - 10, long - 2, 7) : g.rect(i * w + 5, h - long, w - 10, long - 2);
-    g.fill();
-    g.fillStyle = '#ff0';
-    [...t].forEach((q, k) => g.fillText(q, i * w + w / 2, h - long + 36 + k * 56));
-  });
-  const t = new T.CanvasTexture(c);
-  t.generateMipmaps = true;
-  t.minFilter = T.LinearMipmapLinearFilter;
-  t.anisotropy = 4;
-  return t;
-}
 
 const blank = (r, g, b, srgb) => { const t = new T.DataTexture(new Uint8Array([r, g, b, 255]), 1, 1); if (srgb) t.colorSpace = T.SRGBColorSpace; t.needsUpdate = true; return t; };
 
@@ -587,7 +528,8 @@ export class Pins {
     this.state = [rt(float, T.NearestFilter), rt(float, T.NearestFilter)];
     this.lite = rt(T.HalfFloatType, T.LinearFilter);
     this.patch = rt(T.HalfFloatType, T.LinearFilter, 128, { minFilter: T.LinearMipmapLinearFilter, generateMipmaps: true });
-    const plan = new T.DataTexture(town(n), n, n, T.RGBAFormat, T.FloatType);
+    this.plan = town(n, pitch);
+    const plan = new T.DataTexture(this.plan.map, n, n, T.RGBAFormat, T.FloatType);
     plan.minFilter = plan.magFilter = T.NearestFilter;
     plan.needsUpdate = true;
     /* 노래의 지난 1초 남짓: 네 음역의 세기 */
@@ -603,8 +545,8 @@ export class Pins {
       uSay: { value: list(SAY, () => 0) }, uWords: { value: blank(0, 0, 0) }, uWordBox: { value: new T.Vector4(0, 0, 1, 1) }, uInk: { value: zero() }, uHistory: { value: this.history },
       uCoverA: { value: blank(245, 245, 247, true) }, uCoverB: { value: blank(245, 245, 247, true) }, uCoverSize: { value: 48 }, uTurn: { value: 0 }, uVivid: { value: new T.Vector2(0, 0) }, uTint: { value: 0 }, uGlowUp: { value: 0.3 },
       uSun: { value: new T.Vector3(-0.42, 0.78, 0.36).normalize() }, uPaper: { value: new T.Color('#f5f5f7') }, uAmbient: { value: 0.62 }, uNight: { value: 0 }, uFar: { value: n * pitch * 0.5 }, uGloss: { value: 0 }, uLamp: { value: 1 }, uSpot: { value: zero() }, uMood: { value: zero() }, // 방의 밝기, 둥근 빛, 노래의 공기
-      uCase: { value: zero() }, uCast: { value: list(8, zero) }, uPaperInk: { value: new T.Vector3(245 / 255, 245 / 255, 247 / 255) }, uClearTo: { value: 26 },
-      uDusk: { value: new T.Color(0.034, 0.025, 0.036) }, uDeep: { value: new T.Color(0.0022, 0.0032, 0.0085) }, uSigns: { value: signs() }, uGlint: { value: 1 },
+      uCase: { value: zero() }, uCast: { value: list(8, zero) }, uPaperInk: { value: new T.Vector3(245 / 255, 245 / 255, 247 / 255) }, uClearTo: { value: 28 }, uMass: { value: blank(0, 0, 0) }, uSpan: { value: n * pitch }, // 도시를 위에서 본 그림과 그 너비
+      uDusk: { value: new T.Color(0.0135, 0.022, 0.042) }, uDeep: { value: new T.Color(0.0016, 0.0026, 0.0075) }, uGlint: { value: 1 },
       ...rig.uniforms,
     };
     this.move = new Pass(MOVE(n), u);
