@@ -5,7 +5,8 @@
    빛이 오는 쪽은 어두워지고 맞은편이 밝아집니다. 밑의 면은 이미 그려져 있으므로 달라진 만큼만 덧그립니다.
    방울은 하나하나 진짜 도형이라 이어버드의 윤곽 밖으로도 볼록하게 나옵니다. 길이는 cm입니다.
    ===================================================================== */
-import { T, clamp } from './stage.js';
+import { T, clamp, smooth, span } from './stage.js';
+import { LIGHT } from './pods.js';
 import { PREMUL, WATER } from './splash.js';
 
 const BEADS = [80, 300];            // 이어버드 한 쪽에 맺힌 굵은 방울과 잔 방울
@@ -44,30 +45,29 @@ export function bend(p, n, skin) {
   return clamp(many ? sum / many : 1, 0, 1.8);
 }
 
-/* 면 B 위에 N으로 볼록한 물. 밑에 이미 그려진 색에서 달라진 만큼을 돌려줍니다: 더할 빛과 가릴 정도.
-   over는 이어버드의 윤곽 밖으로 나와 뒤의 도시가 비치는 정도, lamp는 등불이 또렷이 맺히는 정도입니다 */
+/* 흰 면이 받는 빛과 그 빛깔. 면은 매끈하므로 꼭짓점에서만 잽니다 */
+export const LIT = /* glsl */`
+  ${LIGHT}
+  out vec3 vPlain, vBase; flat out vec3 vAround;
+  void lit(vec3 B) { vAround = haze(); vPlain = .92 * mix(bath(B), vAround, .1); vBase = film(vPlain); }`;
+/* 흰 면에 붙은 물의 빛깔. 밑에 이미 그려진 색에서 달라진 만큼만 돌려줍니다: 더할 빛과 가릴 정도 */
 const DEW = /* glsl */`
+  in vec3 vPlain, vBase; flat in vec3 vAround;
   uniform vec3 uFlash;
   ${WATER}
-  vec4 dew(vec3 P, vec3 N, vec3 B, float over, float lamp) {
-    vec3 V = normalize(cameraPosition - P), Q = N - B * dot(N, B), M = reflect(-V, N);
-    float nv = max(dot(N, V), mix(.45, 0., lamp)), F = .02 + .98 * pow(1. - min(nv, 1.), 5.), tilt = length(Q);
-    vec3 plain = .92 * mix(bath(B), haze(), .1), under = .92 * mix(bath(normalize(B - Q * 1.3)), haze(), .1);
-    under = max(under * (1. - .5 * smoothstep(.55, .95, tilt)), plain * mix(.55, .16, lamp));
-    vec3 m = mat3(viewMatrix) * M;
-    if (over > 0.) under = mix(under, bead(N, V, 3.), over * .85);         // 윤곽에 걸린 방울에는 뒤의 도시가 뒤집혀 비칩니다
-    vec3 seen = shine(M, 3., .03) + uFlash * 3.;
-    seen += lamp * vec3(1., .97, .92) * 90. * pow(max(dot(m, vec3(-.46, .64, .615)), 0.), 260.) + lamp * vec3(.8, .88, 1.) * 26. * pow(max(dot(m, vec3(.52, .36, .775)), 0.), 160.);
-    vec3 base = film(plain), all = film(under * (1. - F) + seen * F);
-    vec3 k = all / max(base, vec3(.02));
+  vec4 differ(vec3 all) {
+    vec3 k = all / max(vBase, vec3(.02));
     float hide = clamp(1. - min(k.r, min(k.g, k.b)), 0., 1.);
-    return mix(vec4(max(all - base * (1. - hide), 0.), hide), vec4(all, 1.) * .94, over);
-  }`;
+    return vec4(max(all - vBase * (1. - hide), 0.), hide);
+  }
+  /* 면 B 위의 물이 Q만큼 기울었을 때 밑의 면이 받는 빛 */
+  vec3 under(vec3 B, vec3 Q) { return .92 * mix(bath(normalize(B - Q * 1.3)), vAround, .1); }`;
 
 const BEAD_V = (hits) => /* glsl */`
   in vec3 aAt, aUp; in vec4 aIs, aAs;        // 자리, 면의 방향, (어느 쪽, 크기, 언제 맺히는지, 면이 굽은 정도), 저마다 다른 모양
   uniform mat4 uPod[2]; uniform float uWet, uFade, uFocus; uniform vec4 uHitA[${hits}], uHitB[${hits}];
   out vec3 vP, vN, vB; flat out float vShow;
+  ${LIT}
   void main() {
     mat4 m = uPod[int(aIs.x + .5)];
     vec3 at = (m * vec4(aAt, 1.)).xyz, B = normalize(mat3(m) * aUp);
@@ -91,50 +91,69 @@ const BEAD_V = (hits) => /* glsl */`
     vN = normalize(n - B * dot(n, G) * sag); vB = B; vP = at + p;
     vec4 v = viewMatrix * vec4(vP, 1.);
     vShow = uFade * smoothstep(.2, .42, -v.z / uFocus);
+    lit(B);
     gl_Position = r > .002 ? projectionMatrix * v : vec4(2., 2., 2., 1.);
   }`;
+/* 맺힌 방울과 물줄기. 이어버드의 윤곽 밖으로 나온 것에는 뒤의 도시가 뒤집혀 비칩니다 */
 export const WET_F = /* glsl */`
   precision highp float;
   in vec3 vP, vN, vB; flat in float vShow;
   out vec4 color;
   ${DEW}
-  void main() { vec3 B = normalize(vB); color = dew(vP, normalize(vN), B, smoothstep(.42, .08, dot(B, normalize(cameraPosition - vP))), 1.) * vShow; }`;
+  void main() {
+    vec3 B = normalize(vB), N = normalize(vN), V = normalize(cameraPosition - vP), Q = N - B * dot(N, B), M = reflect(-V, N), m = mat3(viewMatrix) * M;
+    float F = .02 + .98 * pow(1. - clamp(dot(N, V), 0., 1.), 5.), over = smoothstep(.42, .08, dot(B, V));
+    vec3 low = max(under(B, Q) * (1. - .5 * smoothstep(.55, .95, length(Q))), vPlain * .16);
+    if (over > 0.) low = mix(low, bead(N, V, 3.), over * .85);
+    // 가까운 등불 두 개가 또렷이 맺힙니다
+    vec3 seen = shine(M, 3., .03) + uFlash * 3. + vec3(1., .97, .92) * 90. * pow(max(dot(m, vec3(-.46, .64, .615)), 0.), 260.) + vec3(.8, .88, 1.) * 26. * pow(max(dot(m, vec3(.52, .36, .775)), 0.), 160.);
+    vec3 all = film(low * (1. - F) + seen * F);
+    color = mix(differ(all), vec4(all, 1.) * .94, over) * vShow;
+  }`;
 
 /* 빗방울이 부딪힌 자리에 번지는 얇은 물막. 이어버드의 도형을 그 자리에 한 번 더 그리되, 물이 있는 곳만 남깁니다 */
-const FILM_V = /* glsl */`
-  uniform float uFade;
-  out vec3 vP, vN;
-  void main() { vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; vN = mat3(modelMatrix) * normal; gl_Position = projectionMatrix * viewMatrix * w; }`;
+const FILM_V = (hits) => /* glsl */`
+  uniform vec4 uHitA[${hits}], uHitB[${hits}], uRingA[${hits}]; uniform ivec2 uMine;        // 이쪽 이어버드에 부딪힌 것은 몇째부터 몇째까지인지
+  out vec3 vP, vN; out float vNear;                                       // 물막이 닿을 수 있는 거리 안이면 0보다 큽니다
+  ${LIT}
+  void main() {
+    vec4 w = modelMatrix * vec4(position, 1.);
+    vP = w.xyz; vN = mat3(modelMatrix) * normal; vNear = -1.;
+    for (int i = uMine.x; i < uMine.y; i++) vNear = max(vNear, sqrt(uRingA[i].y) * uHitB[i].w - distance(w.xyz, uHitA[i].xyz));
+    lit(normalize(vN));
+    gl_Position = projectionMatrix * viewMatrix * w;
+  }`;
 const FILM_F = (hits) => /* glsl */`
   precision highp float;
-  in vec3 vP, vN;
+  in vec3 vP, vN; in float vNear;
   out vec4 color;
-  uniform float uFade; uniform vec4 uHitA[${hits}], uHitB[${hits}], uHitC[${hits}]; uniform ivec2 uMine;        // 이쪽 이어버드에 부딪힌 것은 몇째부터 몇째까지인지
+  uniform float uFade; uniform vec4 uHitA[${hits}], uHitB[${hits}], uRingA[${hits}], uRingB[${hits}], uRingC[${hits}]; uniform ivec2 uMine;
   ${DEW}
   void main() {
-    vec3 B = normalize(vN), S = vec3(0.), G = vec3(0., -1., 0.); G -= B * dot(G, B);
+    color = vec4(0.);
+    if (vNear < 0.) return;                                                 // 버리기(discard)보다 일찍 끝내는 편이 어느 기기에서나 가볍습니다
+    vec3 B = normalize(vN), S = vec3(0.), G = vec3(0., -1., 0.) + B * B.y;
     float fill = 0.;
     for (int i = uMine.x; i < uMine.y; i++) {
-      float x = uHitA[i].w, R = uHitB[i].w, k = uHitC[i].x * 6.283;
-      vec3 o = (vP - uHitA[i].xyz) / R;
-      if (x <= 0. || dot(o, o) > 26.) continue;
-      vec3 U = uHitB[i].xyz, E = normalize(cross(U, abs(U.x) > .8 ? vec3(0., 0., 1.) : vec3(1., 0., 0.)));
-      o -= G * .3 * x * x;                                                 // 비탈에서는 낮은 쪽으로 흘러내리며 길어집니다
-      float down = max(dot(o, G), 0.);
-      o -= G * down * (1. - 1. / (1. + .8 * x));
+      vec4 a = uRingA[i], b = uRingB[i], t = uRingC[i];
+      vec3 o = (vP - uHitA[i].xyz) / uHitB[i].w, U = uHitB[i].xyz, E = vec3(U.y, -U.x, 0.);
+      if (dot(o, o) > a.y) continue;
+      o -= G * b.z;                                                        // 비탈에서는 낮은 쪽으로 흘러내리며 길어집니다
+      o -= G * max(dot(o, G), 0.) * b.w;
       o -= B * dot(o, B);
-      float r = max(length(o), 1e-3), a = atan(dot(o, cross(U, E)), dot(o, E));
-      float front = (.2 + 1.02 * (1. - exp(-2.8 * x))) * (1. + .08 * sin(2. * a + k) + .06 * sin(3. * a + k * 3.) + .03 * sin(5. * a + k * 7.)), q = r - front;
+      float r = max(length(o), 1e-3); o /= r;
+      vec2 e = normalize(vec2(dot(o, E), dot(o, cross(U, E))) + 1e-4), e2 = vec2(e.x * e.x - e.y * e.y, 2. * e.x * e.y), e3 = vec2(e2.x * e.x - e2.y * e.y, e2.x * e.y + e2.y * e.x);
+      float q = r - a.x * (1. + .08 * dot(e2, t.xy) + .06 * dot(e3, t.zw)), z = q / a.w;
       if (q > .12) continue;
-      float live = smoothstep(0., .05, x) * (1. - smoothstep(1.1, 2.3, x)), w = .07 + .05 * x;
       // 앞머리에는 물이 몰려 도드라지고, 그 뒤로 잔물결이 따라갑니다
-      float s = -2. * q / w * exp(-q * q / (w * w)) * .62 + (q < 0. ? sin(q * (34. - 9. * x)) * exp(q * 2.2) * .26 * exp(-x) : 0.);
-      live *= smoothstep(.12, -.04, q) * smoothstep(-.35, .15, dot(B, U));
-      S += o / r * s * live;
+      float s = -1.24 * z * exp(-z * z) + (q < 0. ? sin(q * b.y) * exp(q * 2.2) * b.x : 0.), live = a.z * smoothstep(.12, -.04, q) * smoothstep(-.15, .3, dot(B, U));
+      S += o * s * live;
       fill = max(fill, live);
     }
-    if (fill < .004) discard;
-    color = dew(vP, normalize(B - S), B, 0., .3) * fill * uFade;
+    if (fill < .004) return;
+    vec3 V = normalize(cameraPosition - vP), N = normalize(B - S);
+    float f = 1. - clamp(dot(N, V), .45, 1.), F = .02 + .98 * f * f * f * f * f;
+    color = differ(film(max(under(B, N - B * dot(N, B)), vPlain * .55) * (1. - F) + (studio(reflect(-V, N), .03) + uFlash * 3.) * F)) * fill * uFade;
   }`;
 
 /** 둥근 지붕 하나. x는 가운데에서 가장자리까지(0..1), y는 둘레의 각도 */
@@ -159,8 +178,11 @@ export class Wet {
     this.meshes = [];
     this.sides = sides.map(([m]) => m);
     const mesh = (g, vertexShader, fragmentShader, more, order) => { const m = new T.Mesh(g, new T.ShaderMaterial({ glslVersion: '300 es', vertexShader, fragmentShader, ...PREMUL, ...more, uniforms: { ...u, ...more.uniforms } })); m.frustumCulled = false; m.renderOrder = order; this.meshes.push(m); return m; };
-    // 번지는 물막
-    this.films = this.sides.map((bud) => { const m = mesh(bud.geometry, FILM_V, FILM_F(hits), { uniforms: { uMine: { value: new T.Vector2() } }, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }, 3); m.matrixAutoUpdate = false; return m; });
+    // 번지는 물막. 앞머리의 자리처럼 화소마다 같은 값은 미리 셈해서 넘깁니다
+    const four = () => ({ value: Array.from({ length: hits }, () => new T.Vector4()) });
+    this.hits = [u.uHitA.value, u.uHitC.value];
+    this.rings = { uRingA: four(), uRingB: four(), uRingC: four() };
+    this.films = this.sides.map((bud) => { const m = mesh(bud.geometry, FILM_V(hits), FILM_F(hits), { uniforms: { ...this.rings, uMine: { value: new T.Vector2() } }, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }, 3); m.matrixAutoUpdate = false; return m; });
     // 맺힌 방울. 굵은 것부터 놓고, 서로 겹치는 자리는 버립니다
     const kinds = [[[0.3, 0.58, 0.8, 0.93, 1], 14, () => 0.045 + 0.075 * rnd() ** 2.2], [[0.45, 0.82, 1], 8, () => 0.012 + 0.03 * rnd() ** 1.6]];
     const lists = kinds.map(() => [[], [], [], []]);
@@ -187,6 +209,14 @@ export class Wet {
   }
   /** 이어버드가 있는 곳으로 옮깁니다. 부딪히고 있는 빗방울 가운데 앞의 cut개가 왼쪽 것이고, 모두 many개입니다 */
   step(cut, many) {
+    const { uRingA: A, uRingB: B, uRingC: C } = this.rings;
+    for (let i = 0; i < many; i++) {
+      const [x, k] = [Math.max(0, this.hits[0][i].w), this.hits[1][i].x * 6.283];
+      const [front, slide, live] = [0.2 + 1.02 * (1 - Math.exp(-2.8 * x)), 0.3 * x * x, smooth(span(x, 0, 0.05)) * (1 - smooth(span(x, 1.1, 2.3)))];
+      A.value[i].set(front, live > 0 ? ((front * 1.14 + 0.12) * (1 + 0.8 * x) + slide) ** 2 : 0, live, 0.07 + 0.05 * x);      // 앞머리까지의 거리, 물막이 닿는 가장 먼 거리의 제곱, 남은 정도, 앞머리의 너비
+      B.value[i].set(0.26 * Math.exp(-x), 34 - 9 * x, slide, 1 - 1 / (1 + 0.8 * x));                                             // 잔물결의 세기와 촘촘함, 흘러내린 거리, 길어진 정도
+      C.value[i].set(Math.sin(k), Math.cos(k), Math.sin(3 * k), Math.cos(3 * k));
+    }
     this.films.forEach((m, i) => {
       const [from, to] = i ? [cut, many] : [0, cut];
       m.visible = to > from;

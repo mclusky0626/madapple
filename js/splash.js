@@ -44,8 +44,9 @@ export const WATER = /* glsl */`
 
 /* 방울 하나를 화면을 보는 네모로 세웁니다. at은 지금 있는 자리, r은 반지름, run은 셔터가 열린 동안 지나온 길, fat은 옆으로 퍼진 정도 */
 export const STAND = /* glsl */`
-  uniform float uPixel, uFocus, uIris, uWobble, uFade, uGone;
-  out vec2 vQ; flat out vec3 vIs; flat out vec4 vAim; flat out float vShow;
+  uniform float uPixel, uFocus, uIris, uWobble, uFade, uGone; uniform vec3 uFlash;
+  out vec2 vQ; flat out vec3 vIs; flat out vec4 vAim; flat out float vShow; flat out vec3 vTint, vDull;
+  ${SEOUL}${LENS}
   void stand(vec3 at, float r, vec3 run, float fat, float show, float lift) {
     vec4 v = viewMatrix * vec4(at, 1.);
     float z = -v.z, blur = uIris * abs(z - uFocus) / uFocus, edge = max(blur, z * uPixel * .75), R = r + edge;
@@ -57,14 +58,18 @@ export const STAND = /* glsl */`
     vIs = vec3(tail / r, edge / r, z * uPixel / r);
     vec3 d = at - cameraPosition;
     vAim = vec4(vec2(atan(d.x, -d.z), asin(clamp(d.y / length(d), -1., 1.))) * 57.29578, up);
-    vShow = show * uFade * smoothstep(.2, .42, z / uFocus);
+    vShow = show * uFade * smoothstep(.28, .5, z / uFocus) * smoothstep(8., 5., edge / r);      // 너무 흐려져 거의 보이지 않는 것은 그리지 않습니다
+    if (vShow <= .003 || z <= 0.) { gl_Position = vec4(2., 2., 2., 1.); return; }
+    // 지나온 자국의 빛과, 초점에서 아주 벗어나 고른 원이 된 방울의 빛은 방울마다 한 번만 읽습니다
+    vTint = tail > r * .3 ? lens(vec2(vAim.x * ZOOM, 1.), 6.) * 1.8 + uFlash * .5 : vec3(0.);
+    vDull = develop(lens(vec2(vAim.x * ZOOM, 1.), 5.) * 2.08 + vec3(.16, .144, .131) + uFlash * .54);
     v.xy += vec2(up.y, -up.x) * q.x * (1. + fat) + up * q.y * (1. - fat);
     v.z += lift;
-    gl_Position = vShow > .003 && z > 0. ? projectionMatrix * v : vec4(2., 2., 2., 1.);
+    gl_Position = projectionMatrix * v;
   }`;
 export const DROP = /* glsl */`
   precision highp float;
-  in vec2 vQ; flat in vec3 vIs; flat in vec4 vAim; flat in float vShow;
+  in vec2 vQ; flat in vec3 vIs; flat in vec4 vAim; flat in float vShow; flat in vec3 vTint, vDull;
   out vec4 color;
   uniform vec3 uFlash;
   ${SEOUL}${LENS}
@@ -78,13 +83,15 @@ export const DROP = /* glsl */`
     // 셔터가 닫히는 순간의 방울은 또렷하고, 그때까지 지나온 길은 옅은 자국으로 남습니다. 멀리 온 것일수록 가늘고 흐립니다
     float k = clamp(vQ.y / max(tail, .01), 0., 1.), x = vQ.x / (R * mix(.92, .4, k)), trail = 0.;
     if (tail > .3) trail = max(1. - x * x, 0.) * smoothstep(-.2 * R, .9 * R, vQ.y) * pow(1. - k, 1.4) * min(1., 1.5 / R) * 3.4 / (5. + tail) * smoothstep(.3, 1.5, tail);
-    if (cover + trail < .004) discard;
+    color = vec4(0.);
+    if (cover + trail < .004) return;
     vec4 sum = vec4(0.);
     if (trail > .002) {
-      vec3 c = lens(vec2(vAim.x * ZOOM - x * 14., 1.), 6.) * 1.8 + (x < 0. ? LEFT : RIGHT) * x * x * .35 + vec3(.9, .92, 1.) * exp(-x * x * 7.) * .2 + uFlash * .5;
+      vec3 c = vTint + (x < 0. ? LEFT : RIGHT) * x * x * .35 + vec3(.9, .92, 1.) * exp(-x * x * 7.) * .2;
       sum = vec4(develop(c), .6) * trail;
     }
-    if (cover > .002) {
+    if (soft > 1.3) { cover *= .95; sum = vec4(vDull, 1.) * cover + sum * (1. - cover); }
+    else if (cover > .002) {
       float e = min(d / (1. + soft * .6), .995), up = sqrt(1. - e * e), dull = smoothstep(.3, 1.3, soft);      // 초점에서 멀면 속은 사라지고 고른 원만 남습니다
       vec2 n = d > 1e-3 ? q / d * e * (1. - dull) : vec2(0.);
       n = vec2(vAim.w, -vAim.z) * n.x + vAim.zw * n.y;                     // 비스듬히 날아도 도시는 바로 봅니다
@@ -218,11 +225,11 @@ const CROWN_F = /* glsl */`
     if (vIs.y < 1.) {                                                       // 찢어진 구멍과, 그 둘레에 말려 두꺼워진 물
       vec2 t = vIs.z < 0. ? vTear.xz : vTear.yw;
       float far = length(vec2((1. - abs(vIs.z)) * .9, (vIs.y - t.y) * mix(1.25, .9, step(vIs.y, t.y)))) - t.x;
-      if (far < 0.) discard;
+      if (far < 0.) { color = vec4(0.); return; }
       thick = max(thick, smoothstep(.09, .02, far) * step(0., t.x));
     }
     float nv = clamp(dot(N, V), 0., 1.), F = .02 + .98 * pow(1. - nv, 5.);
-    vec3 seen = shine(reflect(-V, N), 2.5, .05), body = bead(N, V, 2.5);
+    vec3 seen = shine(reflect(-V, N), 2.5, .05), body = thick > .01 ? bead(N, V, 2.5) : vec3(0.);
     // 얇은 막은 비쳐 보이고, 비스듬한 곳만 빛을 되비춥니다
     vec3 film1 = seen * min(F * 2.4 + .03, 1.);
     vec3 c = mix(film1, body + seen * (F + .03), thick) + uFlash * (F + .1) * 2.;

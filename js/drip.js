@@ -7,7 +7,7 @@
    ===================================================================== */
 import { T, clamp } from './stage.js';
 import { PREMUL, WATER } from './splash.js';
-import { WET_F, dots } from './wet.js';
+import { LIT, WET_F, dots } from './wet.js';
 
 const STEP = 0.05;                  // 길을 적은 간격
 const MOST = 80;                    // 길 하나를 적은 점의 수
@@ -80,7 +80,7 @@ const ROAD = (rows) => /* glsl */`
 const RUN_V = (rows) => /* glsl */`
   in vec4 aRun;                              // 어느 쪽, 몇째 길, 굵기
   out vec3 vP, vN, vB; flat out float vShow;
-  ${ROAD(rows)}
+  ${LIT}${ROAD(rows)}
   float body(float u, float s) {
     float q = 1. - min(u, 1.), tail = .32 + .1 * sin(s * 27. + aRun.y) + .07 * sin(s * 61. + aRun.y * 3.);
     return sqrt(max(1. - q * q, 0.)) * mix(1., tail, smoothstep(1., 4., u)) * (1. - smoothstep(8., 26., u)) * smoothstep(-.01, .07, s);
@@ -101,6 +101,7 @@ const RUN_V = (rows) => /* glsl */`
     vN = normalize(n + side * 2. * a * high + go * clamp(rise, -2.5, 2.5) * (1. - a * a)); vB = n;
     vec4 v = viewMatrix * vec4(vP, 1.);
     vShow = uFade * smoothstep(.2, .42, -v.z / uFocus);
+    lit(n);
     gl_Position = W > .002 ? projectionMatrix * v : vec4(2., 2., 2., 1.);
   }`;
 
