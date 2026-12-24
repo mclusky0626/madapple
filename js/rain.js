@@ -12,6 +12,7 @@ import { SEOUL, Traffic, town } from './seoul.js';
 import { LENS, STAND, DROP, PREMUL, Splash, pace, pick, quads } from './splash.js';
 import { FILM, Puddle } from './puddle.js';
 import { Wet, bend, dots } from './wet.js';
+import { Drip } from './drip.js';
 
 const MANY = 1500;                  // 비
 const BOX = [34, 17, 34];           // 비가 내리는 네모난 공간 (cm). 카메라 앞을 따라다니고, 한쪽으로 빠져나간 방울은 맞은편에서 다시 들어옵니다
@@ -107,8 +108,9 @@ export class Rain {
     const [left, right] = [pods.left, pods.right].map((b) => b.children[0].children[0]);
     this.spots = targets(left, HOVER, rnd);
     this.burst = new Splash({ ...pods.rig.uniforms, ...u }, TURNS * 2 + 2);
-    this.skin = new Wet(this.burst.u, TURNS * 2 + 2, [[left, HOVER], [right, HOVER]], rnd);
-    [...this.burst.meshes, ...this.skin.meshes].forEach((m) => this.group.add(m));
+    this.drip = new Drip(this.burst.u, left, HOVER, rnd);
+    this.skin = new Wet(this.burst.u, TURNS * 2 + 2, [[left, HOVER], [right, HOVER]], rnd, (p, room) => this.drip.near(p, room));
+    [...this.burst.meshes, ...this.skin.meshes, ...this.drip.meshes].forEach((m) => this.group.add(m));
     this.floor = new Puddle(u, pods.rig.uniforms);
     this.floor.crowns.meshes.forEach((m) => { m.renderOrder -= 4; this.group.add(m); });
     this.group.visible = false;

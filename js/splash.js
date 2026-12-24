@@ -28,6 +28,20 @@ export const LENS = /* glsl */`
   vec3 lens(vec2 a, float lod) { vec3 c = textureLod(uLens, vec2(side(a.x), clamp((18. - a.y) / 36., .001, .999)), lod).rgb; return c * c * 2.; }
   const float ZOOM = .62;           // 도시를 조금 당겨 봅니다`;
 
+/* 도형으로 된 물의 빛깔 */
+export const WATER = /* glsl */`
+  ${SEOUL}${LENS}${LIGHT}
+  /* 겉면에 되비친 도시와 조명. M은 되비치는 쪽 */
+  vec3 shine(vec3 M, float lod, float rough) { return lens(where(M) * ZOOM, lod) * mix(.5, 1.6, smoothstep(.2, -.5, M.z)) + studio(M, rough); }
+  /* 두꺼운 물은 렌즈입니다. 뒤의 도시를 뒤집어 머금고, 가장자리는 어둡습니다 */
+  vec3 bead(vec3 N, vec3 V, float lod) {
+    vec3 across = normalize(cross(V, vec3(0., 1., 0.)));
+    vec2 n = vec2(-dot(N, across), dot(N, cross(across, V)));
+    float e = min(length(n), .995);
+    return lens(vec2(where(-V).x * ZOOM, 0.) - n * (13. + 19. * e * e) * .8 + vec2(0., 1.), lod) * 2.4 * smoothstep(1.05, .6, e)
+      + (vec3(1., .56, .24) * smoothstep(.2, .95, -n.x + n.y * .2) + vec3(.34, .56, 1.) * smoothstep(.2, .95, n.x + n.y * .2)) * pow(e, 4.) * .8;
+  }`;
+
 /* 방울 하나를 화면을 보는 네모로 세웁니다. at은 지금 있는 자리, r은 반지름, run은 셔터가 열린 동안 지나온 길, fat은 옆으로 퍼진 정도 */
 export const STAND = /* glsl */`
   uniform float uPixel, uFocus, uIris, uWobble, uFade, uGone;
@@ -197,7 +211,7 @@ const CROWN_F = /* glsl */`
   in vec3 vP, vN; in vec4 vIs; flat in vec4 vTear;
   out vec4 color;
   uniform vec3 uFlash;
-  ${SEOUL}${LENS}${LIGHT}
+  ${WATER}
   void main() {
     vec3 N = normalize(vN), V = normalize(cameraPosition - vP);
     float thick = vIs.x;
@@ -207,20 +221,13 @@ const CROWN_F = /* glsl */`
       if (far < 0.) discard;
       thick = max(thick, smoothstep(.09, .02, far) * step(0., t.x));
     }
-    vec3 across = normalize(cross(V, vec3(0., 1., 0.))), up = cross(across, V);
     float nv = clamp(dot(N, V), 0., 1.), F = .02 + .98 * pow(1. - nv, 5.);
-    vec3 M = reflect(-V, N);
-    vec2 a = where(-V) * ZOOM, n = vec2(-dot(N, across), dot(N, up)), b = where(M);
-    float e = clamp(length(n), 0., .995), back = smoothstep(.2, -.5, M.z);
-    vec3 seen = lens(b * ZOOM, 2.5) * mix(.5, 1.6, back) + studio(M, .05);
-    // 두꺼운 곳은 렌즈입니다. 뒤의 도시를 뒤집어 머금고, 가장자리는 어둡습니다
-    float bend = 13. + 19. * e * e;
-    vec3 body = lens(vec2(a.x, 0.) - n * bend * .8 + vec2(0., 1.), 2.5) * 2.4 * smoothstep(1.05, .6, e) + (vec3(1., .56, .24) * smoothstep(.2, .95, -n.x + n.y * .2) + vec3(.34, .56, 1.) * smoothstep(.2, .95, n.x + n.y * .2)) * pow(e, 4.) * .8;
+    vec3 seen = shine(reflect(-V, N), 2.5, .05), body = bead(N, V, 2.5);
     // 얇은 막은 비쳐 보이고, 비스듬한 곳만 빛을 되비춥니다
     vec3 film1 = seen * min(F * 2.4 + .03, 1.);
     vec3 c = mix(film1, body + seen * (F + .03), thick) + uFlash * (F + .1) * 2.;
     float alpha = mix(min(F * 1.6 + .05, .9), .92, thick) * vIs.w;
-    color = vec4(develop(c) * vIs.w * mix(1., 1., thick), alpha);
+    color = vec4(develop(c) * vIs.w, alpha);
   }`;
 
 /* 따로 튀는 잔방울. 앞의 것들은 닿는 순간 옆으로, 뒤의 것들은 솟는 테두리에서 떨어져 나옵니다 */

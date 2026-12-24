@@ -6,9 +6,7 @@
    방울은 하나하나 진짜 도형이라 이어버드의 윤곽 밖으로도 볼록하게 나옵니다. 길이는 cm입니다.
    ===================================================================== */
 import { T, clamp } from './stage.js';
-import { LIGHT } from './pods.js';
-import { SEOUL } from './seoul.js';
-import { LENS, PREMUL } from './splash.js';
+import { PREMUL, WATER } from './splash.js';
 
 const BEADS = [80, 300];            // 이어버드 한 쪽에 맺힌 굵은 방울과 잔 방울
 
@@ -50,20 +48,15 @@ export function bend(p, n, skin) {
    over는 이어버드의 윤곽 밖으로 나와 뒤의 도시가 비치는 정도, lamp는 등불이 또렷이 맺히는 정도입니다 */
 const DEW = /* glsl */`
   uniform vec3 uFlash;
-  ${SEOUL}${LENS}${LIGHT}
+  ${WATER}
   vec4 dew(vec3 P, vec3 N, vec3 B, float over, float lamp) {
     vec3 V = normalize(cameraPosition - P), Q = N - B * dot(N, B), M = reflect(-V, N);
     float nv = max(dot(N, V), mix(.45, 0., lamp)), F = .02 + .98 * pow(1. - min(nv, 1.), 5.), tilt = length(Q);
     vec3 plain = .92 * mix(bath(B), haze(), .1), under = .92 * mix(bath(normalize(B - Q * 1.3)), haze(), .1);
     under = max(under * (1. - .5 * smoothstep(.55, .95, tilt)), plain * mix(.55, .16, lamp));
     vec3 m = mat3(viewMatrix) * M;
-    if (over > 0.) {                                                        // 윤곽에 걸린 방울에는 뒤의 도시가 뒤집혀 비칩니다
-      vec3 across = normalize(cross(V, vec3(0., 1., 0.)));
-      vec2 n = vec2(-dot(N, across), dot(N, cross(across, V)));
-      float e = dot(n, n);
-      under = mix(under, lens(vec2(where(-V).x * ZOOM, 0.) - n * (13. + 19. * e) * .8 + vec2(0., 1.), 3.) * 2.2 * smoothstep(1.04, .5, e), over * .85);
-    }
-    vec3 seen = lens(where(M) * ZOOM, 3.) * mix(.5, 1.6, smoothstep(.2, -.5, M.z)) + studio(M, .03) + uFlash * 3.;
+    if (over > 0.) under = mix(under, bead(N, V, 3.), over * .85);         // 윤곽에 걸린 방울에는 뒤의 도시가 뒤집혀 비칩니다
+    vec3 seen = shine(M, 3., .03) + uFlash * 3.;
     seen += lamp * vec3(1., .97, .92) * 90. * pow(max(dot(m, vec3(-.46, .64, .615)), 0.), 260.) + lamp * vec3(.8, .88, 1.) * 26. * pow(max(dot(m, vec3(.52, .36, .775)), 0.), 160.);
     vec3 base = film(plain), all = film(under * (1. - F) + seen * F);
     vec3 k = all / max(base, vec3(.02));
@@ -100,7 +93,7 @@ const BEAD_V = (hits) => /* glsl */`
     vShow = uFade * smoothstep(.2, .42, -v.z / uFocus);
     gl_Position = r > .002 ? projectionMatrix * v : vec4(2., 2., 2., 1.);
   }`;
-const WET_F = /* glsl */`
+export const WET_F = /* glsl */`
   precision highp float;
   in vec3 vP, vN, vB; flat in float vShow;
   out vec4 color;
@@ -124,7 +117,7 @@ const FILM_F = (hits) => /* glsl */`
     for (int i = uMine.x; i < uMine.y; i++) {
       float x = uHitA[i].w, R = uHitB[i].w, k = uHitC[i].x * 6.283;
       vec3 o = (vP - uHitA[i].xyz) / R;
-      if (x <= 0. || dot(o, o) > 6.) continue;
+      if (x <= 0. || dot(o, o) > 26.) continue;
       vec3 U = uHitB[i].xyz, E = normalize(cross(U, abs(U.x) > .8 ? vec3(0., 0., 1.) : vec3(1., 0., 0.)));
       o -= G * .3 * x * x;                                                 // 비탈에서는 낮은 쪽으로 흘러내리며 길어집니다
       float down = max(dot(o, G), 0.);
@@ -136,7 +129,7 @@ const FILM_F = (hits) => /* glsl */`
       float live = smoothstep(0., .05, x) * (1. - smoothstep(1.1, 2.3, x)), w = .07 + .05 * x;
       // 앞머리에는 물이 몰려 도드라지고, 그 뒤로 잔물결이 따라갑니다
       float s = -2. * q / w * exp(-q * q / (w * w)) * .62 + (q < 0. ? sin(q * (34. - 9. * x)) * exp(q * 2.2) * .26 * exp(-x) : 0.);
-      live *= smoothstep(.12, -.04, q);
+      live *= smoothstep(.12, -.04, q) * smoothstep(-.35, .15, dot(B, U));
       S += o / r * s * live;
       fill = max(fill, live);
     }
@@ -161,8 +154,8 @@ function dome(rows, around) {
 }
 
 export class Wet {
-  /** u: 비와 조명의 값들과 부딪힌 자리(uHitA, uHitB), hits: 그 수, sides: [이어버드의 도형, 비를 맞는 자세] 두 쪽 */
-  constructor(u, hits, sides, rnd) {
+  /** u: 비와 조명의 값들과 부딪힌 자리(uHitA, uHitB), hits: 그 수, sides: [이어버드의 도형, 비를 맞는 자세] 두 쪽, busy(자리, 거리): 물줄기가 지나는 자리인지 */
+  constructor(u, hits, sides, rnd, busy) {
     this.meshes = [];
     this.sides = sides.map(([m]) => m);
     const mesh = (g, vertexShader, fragmentShader, more, order) => { const m = new T.Mesh(g, new T.ShaderMaterial({ glslVersion: '300 es', vertexShader, fragmentShader, ...PREMUL, ...more, uniforms: { ...u, ...more.uniforms } })); m.frustumCulled = false; m.renderOrder = order; this.meshes.push(m); return m; };
@@ -178,7 +171,7 @@ export class Wet {
         let left = BEADS[k];
         for (const [p, n] of dots(m, pose, BEADS[k] * 4, (v) => v.y > (k ? -0.45 : -0.12), rnd)) {
           const r = size();
-          if (!left || put.some(([q, s]) => q.distanceTo(p) < (r + s) * 1.12)) continue;
+          if (!left || busy(p, r + 0.03) || put.some(([q, s]) => q.distanceTo(p) < (r + s) * 1.12)) continue;
           put.push([p, r]); left--;
           lists[k][0].push(...p.toArray()); lists[k][1].push(...n.toArray());
           lists[k][2].push(side, r, rnd(), bend(p, n, skin)); lists[k][3].push(rnd() * 6.3, rnd() * 6.3, rnd() * 6.3, rnd());
