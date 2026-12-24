@@ -1,7 +1,7 @@
 /* =====================================================================
    젖은 바닥. 불 꺼진 장면에서 기기가 놓인 바닥에 그 모습을 비춥니다.
 
-     const wet = new Mirror({ y: -0.0081 });    y: 바닥의 높이
+     const wet = new Mirror({ y: -0.0081 });    y: 바닥의 높이, gain: 비치는 세기 (1)
      stage.scene.add(wet.mesh);
      wet.size(w, h);                            캔버스의 크기 (픽셀)
      wet.foot(x, z, w, d, hover);               기기가 바닥에 드리운 네모
@@ -23,8 +23,9 @@ const R = new T.Matrix4();
 const [N, O, Q, C] = [new T.Vector3(), new T.Vector3(), new T.Vector4(), new T.Vector4()];
 
 export class Mirror {
-  constructor({ y, size = [2.6, 2.2] }) {
+  constructor({ y, gain = 1, size = [2.6, 2.2] }) {
     this.y = y;
+    this.gain = gain;
     this.eye = new T.PerspectiveCamera();
     this.eye.matrixAutoUpdate = this.eye.matrixWorldAutoUpdate = false;
     this.raw = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType });
@@ -69,7 +70,7 @@ export class Mirror {
             float w = exp(-float(i * i) * .2 - float(j * j) * .11) * (j == 0 ? .5 : 1.);
             glow += textureLod(uSeen, uv + vec2(float(i) + (j % 2 == 0 ? .25 : -.25), .5 - float(j)) * cell, log2(uRes.y / 26.)).rgb * w; all += w;
           }
-          c = (c * mix(.7, 1.15, pool) + glow / all * .42) * mix(.45, 1.9, lean * lean * lean);
+          c = (c * mix(.78, 1.12, pool) + glow / all * .42) * mix(.45, 1.9, lean * lean * lean);
           c += mix(uGlint[0], uGlint[1], smoothstep(-.2, .2, p.x)) * max(slope, 0.) * max(slope, 0.) * swell * (.06 + 1.5 * pool * pool * noise(p * vec2(47., 61.) + uWave.y * 9.));
           c *= exp(-far * 2.6) * (1. - smoothstep(.55, 1.05, length(p))) * uOn;
           c = pow(1. - exp(-c * 1.15), vec3(1. / 2.2));
@@ -99,7 +100,7 @@ export class Mirror {
   draw(gl, cam, scene, on, swap) {
     this.mesh.visible = on > 0.004;
     if (!this.mesh.visible) return;
-    this.u.uOn.value = on;
+    this.u.uOn.value = on * this.gain;
     const { eye } = this;
     // 위아래로 뒤집은 세상을 보되, 도형의 앞뒤가 바뀌지 않게 그림은 좌우로 한 번 더 뒤집어 둡니다
     eye.matrixWorld.copy(R.makeScale(1, -1, 1).setPosition(0, 2 * this.y, 0)).multiply(cam.matrixWorld).multiply(X);

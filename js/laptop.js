@@ -14,6 +14,7 @@
    원점은 책상 위 본체 한가운데, 사람은 +z에 앉습니다. 단위는 미터.
    ===================================================================== */
 import { T, RAD, clamp, smooth, span, glb, unpack } from './stage.js';
+import { MIRRORED, UNDO } from './mirror.js';
 import { PARTS, KEYS } from './mac-parts.js';
 
 export { KEYS };
@@ -360,9 +361,9 @@ function desk() {
 /** 틈에서 뿜어 나와 공기에 걸린 빛 */
 function haze() {
   const m = new T.Mesh(new T.PlaneGeometry(0.9, 0.36), new T.ShaderMaterial({
-    uniforms: { ...seam, uGap: { value: 0 }, uFront: { value: 1 } }, transparent: true, depthWrite: false, depthTest: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor,
+    uniforms: { ...seam, uGap: { value: 0 }, uFront: { value: 1 }, uMirrored: MIRRORED }, transparent: true, depthWrite: false, depthTest: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor,
     vertexShader: 'varying vec2 vP; void main() { vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    fragmentShader: `varying vec2 vP; uniform float uGap, uFront; ${LEAK}
+    fragmentShader: `varying vec2 vP; uniform float uGap, uFront, uMirrored; ${LEAK}
       void main() {
         float y = max(abs(vP.y) - uGap * .5, 0.) * (vP.y > 0. ? 1.9 : 1.), x = .152 - abs(vP.x);   // 덮개가 위를 막아 빛은 아래로 더 흐르고, 틈의 양 끝에서는 멀리 간 빛일수록 천천히 사그라집니다
         vec3 c = seam(vP.x, .035 + y * .4) * (.5 * exp(-y * 150.) * smoothstep(-.008, .035, x) + .16 * exp(-y * 38.) * smoothstep(-.05, .07, x) + .05 * exp(-y * 13.) * smoothstep(-.17, .13, x)) * uLeak * uFront * (1. - smoothstep(.016, .066, uGap));
@@ -370,6 +371,7 @@ function haze() {
         c = pow(max(c, 0.) * .55, vec3(1. / 2.2)) * smoothstep(0., .012, max(c.r, max(c.g, c.b)));
         c += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) / 255. * step(.002, c.r + c.g + c.b);
         gl_FragColor = vec4(max(c, 0.), 0.);
+        ${UNDO}
       }`,
   }));
   m.renderOrder = 6;

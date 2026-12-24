@@ -9,6 +9,7 @@
 import { T, Stage, Spring, Watch, RAD, clamp, lerp, smooth, smoother, span, track, reduced } from './stage.js';
 import { loadMac, shared, seam, sunset, SCREEN, PT, BODY, KEYS } from './laptop.js';
 import { Panes, U } from './panes.js';
+import { Mirror } from './mirror.js';
 import { loadFleet, RES, PHONE, SCREEN as GLASS } from './fleet.js';
 import { ink, tint, sound, flat, Voices } from './site.js';
 import { Desk } from '../apps/mac.js';
@@ -136,7 +137,7 @@ function layout() {
     lid: [[0.1 * H, 3.4], [0.42 * H, 14, (t) => t * t], [D - 0.05 * H, 107, (t) => 1 - (1 - t) ** 2.2], [E - 0.25 * H, 107], [end - 0.1 * H, 0, smoother]],
     az: [[0, -19], [D - 0.1 * H, n ? 0 : 17, smoother], [D + 0.9 * H, n ? 0 : 12], [W, n ? 0 : -15, smoother], [O - 0.95 * H, n ? 0 : -10], [O, 0], [P - 0.9 * H, 0], [P, n ? 0 : -24, smoother], [C - 0.95 * H, n ? 0 : -18], [C, n ? -16 : 20, smoother], [E - 0.9 * H, n ? -16 : 20], [E + 0.1 * H, -14, smoother], [end, -19]],
     el: [[0, 9], [D, 9], [D + 0.9 * H, 9], [W, 31, smoother], [O - 0.95 * H, 31], [O, 11], [P - 0.9 * H, 11], [P, 13], [C, 14], [E - 0.9 * H, 14], [end, 9]],
-    d: [[0, fit(w, n ? 0.78 : 0.6, 0.12, 0.5)], [0.5 * H, fit(w, n ? 0.8 : 0.56, 0.18, 0.5)], [D, fit(w, n ? 0.86 : 0.55, z, 0.62)], [D + 0.9 * H, fit(w, n ? 0.86 : 0.55, z, 0.62)], [W, fit(w, n ? 0.94 : 0.58, 0.33, n ? 0.56 : 0.79)], [O - 0.95 * H, fit(w, n ? 0.94 : 0.58, 0.33, n ? 0.56 : 0.79)], [O, fit(w, n ? 0.62 : 0.36, z, 0.42)], [P - 0.9 * H, fit(w, n ? 0.62 : 0.36, z, 0.42)], [P, fit(w, n ? 0.8 : 0.47, z, 0.54)], [C - 0.95 * H, fit(w, n ? 0.8 : 0.47, z, 0.54)], [C, fit(w, n ? 0.72 : 0.46, z, 0.54)], [E - 0.9 * H, fit(w, n ? 0.72 : 0.46, z, 0.54)], [end, fit(w, n ? 0.86 : 0.54, 0.12, 0.5)]],
+    d: [[0, fit(w, n ? 0.78 : 0.6, 0.12, 0.5)], [0.5 * H, fit(w, n ? 0.8 : 0.56, 0.18, 0.5)], [D, fit(w, n ? 0.86 : 0.55, z, 0.62)], [D + 0.9 * H, fit(w, n ? 0.86 : 0.55, z, 0.62)], [W, fit(w, n ? 0.94 : 0.58, 0.33, n ? 0.56 : 0.79)], [O - 0.95 * H, fit(w, n ? 0.94 : 0.58, 0.33, n ? 0.56 : 0.79)], [O, fit(w, n ? 0.62 : 0.36, z, 0.42)], [P - 0.9 * H, fit(w, n ? 0.62 : 0.36, z, 0.42)], [P, fit(w, n ? 0.8 : 0.47, z, 0.54)], [C - 0.95 * H, fit(w, n ? 0.8 : 0.47, z, 0.54)], [C, fit(w, n ? 0.72 : 0.46, z, 0.54)], [E - 0.9 * H, fit(w, n ? 0.72 : 0.46, z, 0.54)], [end, fit(w, n ? 0.8 : 0.54, 0.12, 0.5)]],
     ty: [[0, 0], [0.4 * H, 0.03], [D, 0.092], [D + 0.9 * H, 0.092], [W, 0.075], [O - 0.95 * H, 0.075], [O, 0.092], [E - 0.2 * H, 0.092], [end, 0]],
     tz: [[0, 0], [D, -0.04], [D + 0.9 * H, -0.04], [W, 0], [O - 0.95 * H, 0], [O, -0.04], [E - 0.2 * H, -0.04], [end, 0]],
     cx: [[0, n ? 0.5 : 0.56], [D, n ? 0.5 : 0.65], [D + 0.9 * H, n ? 0.5 : 0.65], [W, n ? 0.5 : 0.655], [O - 0.95 * H, n ? 0.5 : 0.655], [O, 0.5], [P - 0.9 * H, 0.5], [P, n ? 0.5 : asp > 1.75 ? 0.6 : 0.53], [C - 0.95 * H, n ? 0.5 : asp > 1.75 ? 0.6 : 0.53], [C, n ? 0.5 : 0.7], [E - 0.9 * H, n ? 0.5 : 0.7], [end, 0.5]],
@@ -175,6 +176,7 @@ function layout() {
 /* ---------- 움직이는 값 ---------- */
 let mac;
 let fleet;
+let wet;
 const spin = new Spring(0, 60, 12);        // 손으로 돌린 각도
 const tip = new Spring(0, 60, 12);
 const near = new Spring(0, 52, 15);        // 맥 가까이
@@ -286,6 +288,7 @@ function frame(dt) {
   p.twist = 360 * RAD * p.out;
   if (scene === 'code' && awake !== panes.code) panes.code.pin = narrow ? anchor(panes.code.pin || pose(), 0.5, at.codeTop - 0.19, fit(panes.code.W, 0.92, panes.code.H, 0.32)) : anchor(panes.code.pin || pose(), 0.27, at.codeY, at.codeD, 13);
   if (awake && awake.id && awake.zoom) anchor(awake.pin, 0.5, 0.53, fit(awake.W * awake.size, narrow ? 0.94 : 0.8, awake.H * awake.size, 0.8));
+  at.wet = 1 - smooth(span(lid, 20, 46));   // 방이 밝아지면 바닥은 마릅니다
   mac.update();
   mac.mist(stage.cam);
   const busy = [panes.step(dt, calm), glide(dt), loft(dt), panes.open(tops(dt))].some(Boolean);
@@ -308,6 +311,14 @@ function frame(dt) {
   const moved3 = watch.moved([v.x, v.y, v.z, v.tx, v.ty, v.tz, v.sx, v.sy, lid, near.v, hello.v, desk.light]);
   const flowing = !calm && (seam.uLeak.value > 0.004 || (day < 1 && voices.level > 0));
   return moved3 || busy || down || flowing || touched() ? true : false;
+}
+/** 젖은 바닥에 비칠 모습: 책상과 창은 빼고, 틈에 걸린 빛은 바닥 밑의 눈을 보고 섭니다 */
+let kept;
+function swap(on, eye) {
+  const list = [mac.desk, panes.group, fleet.root];
+  if (on) kept = list.map((o) => o.visible);
+  list.forEach((o, i) => { o.visible = on ? false : kept[i]; });
+  mac.mist(on ? eye : stage.cam);
 }
 /* 새벽의 가장자리가 글 위를 지나면, 글자도 그 선을 따라 검은 쪽과 흰 쪽으로 갈립니다 */
 const NONE = [];
@@ -777,7 +788,7 @@ function loft(dt) {
 }
 
 /* ---------- 시작 ---------- */
-stage.onratio = (w, h) => RES.value.set(w, h);
+stage.onratio = (w, h) => { RES.value.set(w, h); if (wet) wet.size(w, h); };
 stage.onresize = () => { if (mac) layout(); };
 addEventListener('resize', () => { if (mac) layout(); });
 document.fonts.ready.then(() => { if (mac) layout(); });
@@ -796,7 +807,10 @@ stage.start(async (s) => {
   panes.add({ id: 'phone', el: device, w: 375, h: 812, home: [1140, 404], phone: true, small: 0.86, W: PHONE.w, H: PHONE.h, R: 0.0118, base: PHONE.d / 2, rect: GLASS });
   panes.top = desk.over;
   for (const p of panes.list) p.show.jump(0);
-  s.scene.add(mac.root, mac.desk, mac.haze, panes.group, fleet.root, key);
+  wet = new Mirror({ y: BODY.foot, gain: 0.62 });
+  wet.foot(0, 0, BODY.w / 2, BODY.d / 2, 0);
+  s.onrender = (gl, cam) => wet.draw(gl, cam, s.scene, at.wet, swap);
+  s.scene.add(mac.root, mac.desk, mac.haze, wet.mesh, panes.group, fleet.root, key);
   deskPlane.matrix = overPlane.matrix = mac.face;
   layout();
   scroll.jump(scrollY);
@@ -807,7 +821,7 @@ stage.start(async (s) => {
   frame(0.001);
   panes.list.forEach((p) => p.jump());
   mac.root.updateMatrixWorld(true);
-  for (const o of [mac.haze, fleet.root, ...panes.list.map((p) => p.group)]) o.visible = true; // 셰이더를 미리 만들도록 모두 켭니다
+  for (const o of [mac.haze, wet.mesh, fleet.root, ...panes.list.map((p) => p.group)]) o.visible = true; // 셰이더를 미리 만들도록 모두 켭니다
 }).then((s) => {
   hello.to = 1;
   if (scrollY > 40) hello.jump(1);
@@ -820,4 +834,4 @@ stage.start(async (s) => {
 }).catch((e) => { console.error(e); flat(show, 'mac', 1400, 616); });
 /** 살펴볼 때: 그리지 않고 시간을 앞으로 돌립니다 */
 const tick = (n = 60, h = 1 / 60) => { for (let i = 0; i < n; i++) frame(h); stage.draw(); };
-Object.assign(window, { __page: { tick, stage, desk, apps, pocket, at, tr, by, spin, tip, near, peek, look, bend, face, scroll, hello, voices, open, hide, gravity, paint, write, setAwake, act, handoff, layout, T, keys: KEYS, get panes() { return panes; }, get mac() { return mac; }, get fleet() { return fleet; }, get scene() { return scene; }, get awake() { return awake; }, get speaker() { return speaker; } } });
+Object.assign(window, { __page: { tick, stage, desk, apps, pocket, at, tr, by, spin, tip, near, peek, look, bend, face, scroll, hello, voices, open, hide, gravity, paint, write, setAwake, act, handoff, layout, T, keys: KEYS, get panes() { return panes; }, get mac() { return mac; }, get wet() { return wet; }, get fleet() { return fleet; }, get scene() { return scene; }, get awake() { return awake; }, get speaker() { return speaker; } } });
