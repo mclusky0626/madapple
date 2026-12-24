@@ -714,7 +714,7 @@ function frame(dt) {
   ink(dark);
   show.classList.toggle('is-night', dark);
   show.classList.toggle('is-hushed', mute > (alt ? 0.72 : 0.6));
-  show.classList.toggle('is-town', s > at.city - 0.05 * H && s < at.songs[0] - 0.12 * H);
+  show.classList.toggle('is-town', s > at.city - 0.05 * H && s < at.songs[0] - (narrow ? 0.46 : 0.12) * H);      // 좁은 화면에서는 '이제, 노래만'이 올라오기 전에 비켜 줍니다
 
   // 좁은 화면에서는 글이 위로 지나가다 3D에 닿기 전에 물러납니다
   if (narrow) for (const n of steps) { const y = n.offsetTop + n.parentNode.offsetTop - s; n.style.opacity = smooth(span(y / H, -0.36, -0.2)).toFixed(3); }
