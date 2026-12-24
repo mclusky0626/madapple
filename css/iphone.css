@@ -14,7 +14,7 @@
 .card__text { position: sticky; top: var(--rest); }
 #card-glass { min-height: 505vh; }   /* 유리 속을 지나 벽 앞에 떠오를 때까지 (js/pool.js의 END) */
 @media (prefers-reduced-motion: reduce) { #card-glass { min-height: 150vh; } }
-.card .lead { margin-top: 20px; color: var(--ink-2); max-width: 27em; }
+.card .lead { margin-top: 20px; color: var(--ink-2); max-width: min(27em, 35vw); } /* 뒤에 선 휴대폰에 닿지 않게 */
 .picks { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
 .pick { display: flex; align-items: center; gap: 12px; padding: 7px 20px 7px 7px; border: 0; border-radius: 999px; background: rgb(0 0 0 / .06); color: var(--ink); font-size: 16px; font-weight: 600; letter-spacing: -.02em; cursor: pointer; transition: background .2s; }
 .pick:hover { background: rgb(0 0 0 / .1); }
@@ -81,7 +81,7 @@
   .hero__side { position: relative; right: auto; top: auto; width: auto; margin: 16px var(--gutter) 0; display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: center; }
   .hero__side .btn { margin: 0; }
   .card { --rest: calc(var(--nav) + 2vh); width: auto; }
-  .card .lead { margin-top: 10px; }
+  .card .lead { margin-top: 10px; max-width: 27em; }
   .picks { flex-wrap: nowrap; overflow-x: auto; margin: 16px calc(var(--gutter) * -1) 0; padding: 0 var(--gutter); scrollbar-width: none; }
   .pick { flex: none; }
   .shades__ui { padding-bottom: calc(3.4vh + env(safe-area-inset-bottom, 0px)); }
