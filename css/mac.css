@@ -19,7 +19,8 @@
 .shut__words { padding: calc(var(--nav) + 5.5vh) var(--gutter) 0; pointer-events: none; }
 .shut__lead { position: absolute; left: var(--gutter); right: var(--gutter); top: calc(100vh - 13vh - 34px); --pale: rgb(255 255 255 / .62); color: var(--pale); text-wrap: pretty; }
 .s-desk { height: 220vh; }
-.s-type { height: 240vh; }
+.s-type { height: 790vh; }
+@media (prefers-reduced-motion: reduce) { .s-type { height: 240vh; } } /* 카메라가 들어가지 않으니 짧게 지나갑니다 */
 .s-out { height: 250vh; }
 .s-out .pin.under { text-align: center; padding-top: calc(var(--nav) + 2.2vh); }
 .s-out .pin.over { margin-top: -100vh; }
@@ -36,6 +37,9 @@
 .s-end .text { width: auto; }
 .show ~ .foot { color: rgb(255 255 255 / .55); }
 
+/* 종이 속에 있는 동안 위쪽 막대는 물러나 있다가, 손이나 초점이 닿으면 돌아옵니다 */
+.nav { transition: color .25s, opacity .35s; }
+.nav.is-away:not(:hover, :focus-within) { opacity: 0; }
 /* 가까이 보기: 글은 비켜 줍니다 */
 .over, .under { transition: opacity .35s; }
 .show.is-near :is(.over, .under) { opacity: 0 !important; visibility: hidden; transition: opacity .25s, visibility 0s .25s; }
