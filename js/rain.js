@@ -82,7 +82,7 @@ export class Rain {
     this.rate = 1;                  // 그 빠르기
     this.wet = 0;
     this.near = 0.2;                // 초점을 얼마나 앞으로 당기는지 (cm)
-    this.both = this.words = 0;
+    this.both = this.words = this.since = 0;
     this.drop = 0;                  // 노래가 시작되어 멈춘 비가 떨어지기 시작한 뒤 흐른 시간
     const u = this.u = {
       uLens: { value: null }, uTown: { value: null }, uSmear: { value: null }, uFade: { value: 1 }, uGone: { value: 0 }, uOpen: { value: new T.Vector2() }, uFlash: { value: new T.Vector3() },
@@ -94,7 +94,7 @@ export class Rain {
     g.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
     this.sky = new T.Scene();
     this.seen = new T.WebGLRenderTarget(4, 4, { depthBuffer: false });
-    this.back = { ...u, uPixel: { value: 0.001 } };
+    this.back = { ...u, uPixel: { value: 0.001 }, uFade: { value: 1 } };
     this.sky.add(mesh(g, VIEW, BACK, { uniforms: this.back, depthTest: false, depthWrite: false, blending: T.NoBlending }, -3));
     this.cars = new Traffic(34, 0.62);
     this.cars.mesh.renderOrder = -2;
@@ -181,7 +181,9 @@ export class Rain {
     const falling = open > 0 && !back;
     const { at } = this;
     const before = this.clock;
-    this.run(dt, still, falling ? 2 : at ? track(this.tempo, s) : 1, falling);
+    this.drop = falling ? this.drop + dt : 0;
+    if (!falling) this.since = this.clock;
+    this.run(dt, still, falling ? 2.4 : at ? track(this.tempo, s) : 1, falling);
     u.uClock.value = this.clock % 1000;
     // 바람은 천천히 바뀌고, 지나온 길만큼 비를 옮깁니다
     const [t, w] = [(this.air += dt * Math.min(1, Math.max(0, this.rate))), u.uRun.value];
@@ -191,11 +193,11 @@ export class Rain {
     u.uShut.value = Math.max(0, this.rate) * 0.015;
     u.uIris.value = lerp(0.2, 0.07, smooth(span(this.rate, 0.4, 3)));
     u.uWobble.value = still > 0.8 ? 0.17 * Math.exp(-(still - 0.8) * 2.4) * Math.sin((still - 0.8) * 17) : 0;
-    u.uFade.value = fade;
+    this.back.uFade.value = fade;
+    u.uFade.value = fade * (back ? 1 - gone : 1 - smooth(span(this.drop, 0.55, 1.2)));      // 물은 도시보다 먼저 사라지고, 돌아올 때는 도시와 함께 돌아옵니다
     u.uOpen.value.set(open, back ? 1 : 0);
     u.uGone.value = gone;
-    this.drop = falling ? this.drop + dt : 0;
-    u.uFall.value = 30 * this.drop * this.drop;                                // 첫 박자에 멈춰 있던 비가 한꺼번에 떨어집니다
+    u.uFall.value = 30 * this.drop * this.drop;                                // 첫 박자에 시간이 풀려, 멈춰 있던 비가 한꺼번에 떨어지고 터지던 왕관은 마저 터집니다
     const [x, hue, power] = siren;
     this.cars.u.uClock.value += dt;
     this.cars.u.uOn.value = fade * (1 - gone);
@@ -226,7 +228,7 @@ export class Rain {
       this.rate = (1 - x) * tempo + 0.012 * Math.exp(-rest / 4) * x;
       this.clock = b.from + b.way * (1 - (1 - x) ** 2) + 0.048 * (1 - Math.exp(-rest / 4));   // 멎은 뒤에도 숨 쉬듯 아주 조금 흐릅니다
     } else {
-      this.rate = tempo * (1 - smooth(span(still, 0, 1.1)));
+      this.rate = tempo * (falling ? 1 : 1 - smooth(span(still, 0, 1.1)));
       this.clock += dt * this.rate;
     }
   }
@@ -240,6 +242,7 @@ export class Rain {
         const q = (clock + k * (ROUND / TURNS) + side * 0.2) / ROUND;       // 오른쪽은 조금 먼저 맞습니다
         const n = Math.floor(q);
         const age = (q - n) * ROUND - LEAD;
+        if (age + LEAD < clock - this.since) continue;                        // 노래가 시작된 뒤에는 새로 떨어지지 않습니다
         const [seed, zone] = [pick(n + side * 57, k + 3), spots[(k * 2 + (k > 1 ? 1 : 0)) % TURNS]];
         const spot = zone[Math.floor(pick(k + 11, n + side * 31) * zone.length)];
         UP.copy(spot.n).transformDirection(m);
@@ -262,7 +265,7 @@ export class Rain {
     const [dx, dz] = [v.tx - v.x, v.tz - v.z], k = 16 / (Math.hypot(dx, dz) || 1);
     u.uMid.value.set(v.x + dx * k, BOX[1] / 2, v.z + dz * k);
     u.uAhead.value.set(dx, v.ty - v.y, dz).normalize();
-    this.floor.step(this.clock, v, u.uAhead.value, u.uFocus.value, 1, this.lean, this.words, (this.at?.n ? 0.35 : -0.25) * cam.aspect * Math.tan((cam.fov * RAD) / 2));
+    this.floor.step(this.clock, v, u.uAhead.value, u.uFocus.value, { lean: this.lean, words: this.words, edge: (this.at?.n ? 0.35 : -0.25) * cam.aspect * Math.tan((cam.fov * RAD) / 2), open: u.uOpen.value.x, back: u.uOpen.value.y > 0.5 });
     this.floor.render(gl);
     this.back.uPixel.value = u.uPixel.value * this.sparse;
     gl.setRenderTarget(this.seen);

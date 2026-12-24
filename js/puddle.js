@@ -83,8 +83,9 @@ export class Puddle {
     this.crowns = new Splash({ ...light, ...u }, CROWNS, false, NEAR);
     this.phase = Array.from({ length: MANY }, (_, i) => pick(i, 41));
   }
-  /** 비의 시계가 clock일 때의 바닥. eye는 카메라, ahead는 보는 쪽, focus는 초점까지의 거리, much는 비가 내리는 정도, words는 왼쪽에 글이 떠 있는 정도, edge는 그 글의 오른쪽 끝 (보는 쪽에서 벌어진 각도의 탄젠트) */
-  step(clock, eye, ahead, focus, much, lean, words = 0, edge = 0) {
+  /** 비의 시계가 clock일 때의 바닥. eye는 카메라, ahead는 보는 쪽, focus는 초점까지의 거리, lean은 바람에 쏠리는 정도,
+      words는 왼쪽에 글이 떠 있는 정도, edge는 그 글의 오른쪽 끝 (보는 쪽에서 벌어진 각도의 탄젠트), open은 노래의 바닥이 번진 반지름, back은 거꾸로 돌아가는 중인지 */
+  step(clock, eye, ahead, focus, { lean, words = 0, edge = 0, open = 0, back = false }) {
     const { rings, crowns, phase } = this;
     const live = [];
     const [cx, cz] = [eye.x + ahead.x * focus, eye.z + ahead.z * focus];
@@ -95,10 +96,11 @@ export class Puddle {
       const age = (q - n) * ROUND - LEAD;
       const [x, z, k] = [pick(i, n), pick(n + 0.5, i), pick(i + 0.25, n + 0.75)];
       const size = 0.17 + 0.14 * k + 0.42 * k ** 4;                            // 잔 것이 많고 큰 것은 드뭅니다
-      rings.setXYZW(i, x, z, age, much * (0.35 + 1.1 * size));
+      rings.setXYZW(i, x, z, age, 0.35 + 1.1 * size);
       const old = age < 0 ? age : age / pace(size);
-      if (old > LIFE || much < 0.02) continue;
+      if (old > LIFE) continue;
       const [wx, wz] = [x * TILE + Math.round((cx - x * TILE) / TILE) * TILE, z * TILE + Math.round((cz - z * TILE) / TILE) * TILE];
+      if (open > 0 && (Math.hypot(wx, wz) < open) !== back) continue;           // 노래의 바닥으로 바뀐 자리에는 튀지 않습니다
       const [dx, dz] = [wx - eye.x, wz - eye.z];
       const far = dx * ahead.x + dz * ahead.z - eye.y * ahead.y;
       // 글 뒤에서는 왕관이 낮게 튀어 글을 가리지 않습니다
