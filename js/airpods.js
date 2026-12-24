@@ -442,6 +442,18 @@ const linear = (hex) => new T.Color(hex).toArray();
 const picture = (source) => { const t = new T.CanvasTexture(source); Object.assign(t, { colorSpace: T.SRGBColorSpace, flipY: false, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter }); return t; };
 const PALE = [[0.6, 0.6, 0.62], [1, 1, 1], [1, 1, 1], [1, 1, 1]];
 const tones = (k) => (k < 0 ? PALE : covers[k].tones);
+/** 앨범 표지. 가장자리의 흰 테두리는 조금 잘라 냅니다. 그림을 풀고 줄이는 일은 브라우저가 뒤에서 하도록 맡깁니다.
+    캔버스에 그려 줄이면 받는 순간마다 화면이 멈춥니다 */
+async function sleeve(album) {
+  const file = await (await fetch(Kit.cover(album))).blob();
+  const whole = await createImageBitmap(file);
+  const part = [whole.width * 0.034, whole.height * 0.034, whole.width * 0.932, whole.height * 0.932].map(Math.round);
+  try { return await createImageBitmap(file, ...part, { resizeWidth: 512, resizeHeight: 512, resizeQuality: 'high' }); } catch (e) { // 풀면서 줄이지 못하는 브라우저
+    const c = Object.assign(document.createElement('canvas'), { width: 512, height: 512 });
+    c.getContext('2d', { willReadFrequently: true }).drawImage(whole, ...part, 0, 0, 512, 512);
+    return c;
+  }
+}
 /** 노래의 표지와 세기를 받습니다. 표지가 오기 전에는 그 노래의 빛깔을 번져 둡니다 */
 function prepare() {
   asked = true;
@@ -449,22 +461,17 @@ function prepare() {
     const album = Kit.data.TRACKS[name].album;
     const hex = Kit.data.ALBUMS[album].tones;
     const c = Object.assign(document.createElement('canvas'), { width: 256, height: 256 });
-    const g = c.getContext('2d');
+    const g = c.getContext('2d', { willReadFrequently: true });
     g.fillStyle = hex[0];
     g.fillRect(0, 0, 256, 256);
     [[70, 90, 150, hex[1]], [200, 150, 130, hex[2]], [120, 220, 90, hex[3]]].forEach(([x, y, r, q]) => { const l = g.createRadialGradient(x, y, 0, x, y, r); l.addColorStop(0, q); l.addColorStop(1, `${q}00`); g.fillStyle = l; g.fillRect(0, 0, 256, 256); });
     covers[k] = { tones: hex.map(linear), map: picture(c) };
-    const i = new Image();
-    i.crossOrigin = 'anonymous';
-    i.onload = () => { // 가장자리의 흰 테두리는 조금 잘라 냅니다
-      const d = Object.assign(document.createElement('canvas'), { width: 512, height: 512 });
-      d.getContext('2d').drawImage(i, i.width * 0.034, i.height * 0.034, i.width * 0.932, i.height * 0.932, 0, 0, 512, 512);
+    sleeve(album).then((art) => {
       covers[k].map.dispose();
-      covers[k].map = picture(d);
+      covers[k].map = picture(art);
       covers[k].real = true;
       stir = Math.max(stir, 0.3);
-    };
-    i.src = Kit.cover(album);
+    }).catch(() => {});
   });
   fetch(asset('assets/music/bands.json')).then((r) => r.json()).then((b) => SONGS.forEach((k) => score.bands(k, b[k]))).catch(() => {});
 }
