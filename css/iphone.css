@@ -7,7 +7,7 @@
 
 /* ---------- 음악 앱 ---------- */
 .music { padding: 0 var(--gutter); }
-.card, .camera__pin, .bloom__pin { pointer-events: none; }
+.card, .dive__pin, .camera__pin, .bloom__pin { pointer-events: none; }
 .card__text, .camera__text, .bloom__text { pointer-events: auto; }
 /* 글은 휴대폰 옆에 머물러 있다가, 다음 글이 올라오면 자리를 내줍니다 */
 .card { --rest: max(calc(var(--nav) + 8px), calc(50vh - 200px)); width: min(520px, 40vw); min-height: 130vh; padding-top: var(--rest); }
@@ -60,6 +60,12 @@
 .tints button[aria-pressed="true"]::after { opacity: 1; transform: none; }
 .tints button:focus-visible { outline-offset: -2px; border-radius: 50%; }
 
+/* ---------- 카메라 속으로 ---------- */
+.dive { height: 420vh; color: #f5f5f7; }
+.dive__pin { position: sticky; top: 0; height: 100vh; display: flex; align-items: flex-end; padding: 0 var(--gutter) 7.5vh; }
+.dive__text { width: min(430px, 38vw); margin-left: auto; }
+.dive__text .lead { margin-top: 16px; color: #b4b4ba; }
+
 /* ---------- 조리개 ---------- */
 .camera { height: 300vh; color: #f5f5f7; }
 .camera__pin { position: sticky; top: 0; height: 100vh; display: flex; align-items: flex-end; padding: 0 var(--gutter) 7.5vh; }
@@ -97,8 +103,10 @@
   .shade { left: 0; right: 0; bottom: calc(3.4vh + 62px + env(safe-area-inset-bottom, 0px)); text-align: center; }
   .shade h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* 큰 글자로 이미 보입니다. 읽어 주는 용도로만 남깁니다 */
   .tints { margin: 0 auto; }
-  .camera__pin { align-items: flex-end; padding-bottom: 6vh; }
-  .camera__text { width: 100%; }
+  .dive__pin, .camera__pin { align-items: flex-end; padding-bottom: 6vh; }
+  .dive__text, .camera__text { width: 100%; }
+  .dive__text .headline { font-size: min(9.2vw, 48px); }
+  .dive__text .lead { margin-top: 12px; }
   .camera__text .headline { font-size: min(9.2vw, 48px); }
   .stops { max-width: none; margin-top: 16px; }
 }
@@ -114,8 +122,8 @@
   .picks { gap: 8px; margin-top: 14px; }
   .pick { gap: 9px; padding: 5px 15px 5px 5px; font-size: 14px; }
   .pick img { width: 32px; height: 32px; }
-  .camera__pin { padding-bottom: 14px; }
-  .camera__text .lead { display: none; }
+  .dive__pin, .camera__pin { padding-bottom: 14px; }
+  .dive__text .lead, .camera__text .lead { display: none; }
   .camera__text .headline { font-size: 28px; }
   .stops { margin-top: 6px; }
   .bloom__pin { place-items: center start; padding: 0 var(--gutter); text-align: left; }

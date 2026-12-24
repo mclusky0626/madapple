@@ -1,7 +1,7 @@
 /* =====================================================================
-   iPhone 페이지. 휴대폰 열두 대가 스크롤을 따라 다섯 가지 대형으로 모입니다.
+   iPhone 페이지. 휴대폰 열두 대가 스크롤을 따라 여섯 가지 대형으로 모입니다.
 
-     물결 → 음악 앱(한 대가 앞으로) → 색 벽 앞의 두 대 → 렌즈 앞으로 → 둥글게
+     물결 → 음악 앱(한 대가 앞으로) → 색 벽 앞의 두 대 → 카메라 속으로 → 렌즈 앞으로 → 둥글게
 
    색은 스크롤을 따라 물들지 않습니다. 정해 둔 자리를 지나는 순간 벽이 조리개처럼 닫히고, 두 대가 휘돌며 갈아입습니다.
    노래가 나와도 휴대폰은 뛰지 않습니다. 화면 열두 개가 그림 한 폭으로 이어져 흐르고, 그 빛이 벽에 번집니다(js/flow.js).
@@ -9,15 +9,17 @@
    대형 하나는 "i번째 휴대폰의 자리"를 돌려주는 함수입니다. 스크롤이 두 대형 사이에 있으면 자리를 섞습니다.
    ===================================================================== */
 import { Stage, Spring, Watch, RAD, asset, clamp, lerp, smooth, smoother, span, reduced } from './stage.js';
-import { loadFleet, lockScreen, FINISH, RES, Shadows, PHONE, SCREEN, LENS, STOPS } from './fleet.js';
+import { loadFleet, lockScreen, FINISH, RES, Shadows, PHONE, SCREEN, LENS, STOPS, holeOf } from './fleet.js';
 import { Flow, Glow } from './flow.js';
 import { Night, RATIO } from './night.js';
 import { Walls } from './walls.js';
+import { Optics } from './optics.js';
 import { ink, tint, sound, flat, Voices } from './site.js';
 
 const $ = (q, el = document) => el.querySelector(q);
 const N = 12;
-const BACK = 4;   // 벽 앞에서 뒷면을 보이고, 렌즈 장면으로 이어지는 휴대폰
+const [WAVE, MUSIC, WALL, DIVE, LENSES, RING] = [0, 1, 2, 3, 4, 5]; // 대형의 차례
+const BACK = 4;   // 벽 앞에서 뒷면을 보이고, 카메라가 벌어지고, 렌즈 장면으로 이어지는 휴대폰
 let front = 0;    // 음악 장면에서 앞에 나선 휴대폰 (0 – 3). 뒤에 선 것을 누르면 바뀝니다
 let carrier = 0;  // 진짜 앱이 붙어 있는 휴대폰. 자리를 바꾸는 동안 앞의 것이 등을 돌리는 순간 옮겨 갑니다
 /* 네 대가 저마다 듣던 노래. 앞으로 나오면 이 화면부터 열리고, 그 뒤로는 저마다 보던 자리를 기억합니다 */
@@ -114,11 +116,11 @@ function layout() {
   const zero = show.getBoundingClientRect().top;
   const top = (q) => (typeof q === 'string' ? $(q) : q).getBoundingClientRect().top - zero;
   const w0 = top('.shades');
-  Object.assign(at, { H, music: top('.music'), glass: top('#card-glass'), w0, camera: top('.camera'), bloom: top('.bloom') });
+  Object.assign(at, { H, music: top('.music'), glass: top('#card-glass'), w0, dive: top('.dive'), camera: top('.camera'), bloom: top('.bloom') });
   // 색이 바뀌는 자리. 마지막은 검은 벽이 열리며 종이로 돌아가는 곳입니다
   at.step = [w0 - H * 0.32, w0 + H, w0 + H * 2, w0 + H * 3, at.bloom - H * 0.66];
   // 대형이 자리를 지키는 구간
-  at.hold = [[-1, H * 0.22], [at.music - H * 0.08, w0 - H * 0.92], [w0 - H * 0.14, w0 + H * 3.62], [at.camera + H * 0.02, at.bloom - H * 1.02], [at.bloom - H * 0.2, Infinity]];
+  at.hold = [[-1, H * 0.22], [at.music - H * 0.08, w0 - H * 0.92], [w0 - H * 0.14, w0 + H * 3.62], [at.dive - H * 0.06, at.camera - H * 0.84], [at.camera + H * 0.02, at.bloom - H * 1.02], [at.bloom - H * 0.2, Infinity]];
   v.W = stage.height(1) * (stage.w / stage.h);
   v.H = stage.height(1);
   v.up = (stage.h - H) / 2 / stage.h * v.H; // 주소창이 접히는 만큼 가운데를 올립니다
@@ -132,18 +134,21 @@ function layout() {
     const lo = H * 0.215 + W * 0.2;
     const hi = H * 0.94 - $('.camera__text').offsetHeight;
     const h = Math.max((hi - lo) * 1.36, W * 0.92);            // 왼쪽 끝까지 사진이 닿습니다
-    walls.hang(W * 0.5 + h * RATIO * 0.13, (lo + hi) / 2 + h * 0.02, h * RATIO, h, [1e-4, 0.24, 0.24, 1], 0);
+    at.hang = [W * 0.5 + h * RATIO * 0.13, (lo + hi) / 2 + h * 0.02, h * RATIO, h, 1e-4, 0.24, 0.24, 1, 0];
   } else {
     v.lens = Math.min(W * 0.845, W - stage.h * 0.2);          // 렌즈의 한가운데 (px)
     const w = (v.lens - stage.h * 0.33) / 0.68;               // 휴대폰에 가리지 않는 너비에 사진의 68%를 담습니다
     const h = w / RATIO;
     const low = Math.min(1, stage.h / h);
-    walls.hang(w * 0.42, h / 2, w, h, [0.08, 1e-4, low * 0.46, low], 0.6);
+    at.hang = [w * 0.42, h / 2, w, h, 0.08, 1e-4, low * 0.46, low, 0.6];
   }
+  // 카메라를 막 뚫고 나왔을 때는 사진이 화면을 가득 채웁니다
+  const full = Math.max(W, stage.h * RATIO) * 1.01;
+  at.wide = [W / 2, stage.h / 2, full, full / RATIO, 1e-4, 1e-4, 1e-4, 1, 0];
   // 글이 휴대폰 위를 지나가지 않도록, 휴대폰이 움직이기 전에 걷고 좁은 화면에서는 자리에 다 왔을 때만 보입니다: [요소, 나타나는 곳, 사라지는 곳]
   for (const [el] of at.words || []) el.style.opacity = '';
   const from = (n) => (v.narrow ? n : -Infinity);
-  at.words = [[$('#card-app'), from(at.music), Infinity], [$('#card-glass'), from(at.glass), w0 - H * 1.02], [$('.camera__text'), -Infinity, at.bloom - H * 0.98]];
+  at.words = [[$('#card-app'), from(at.music), Infinity], [$('#card-glass'), from(at.glass), w0 - H * 1.02], [$('.dive__text'), from(at.dive), at.dive + H * 1.2], [$('.camera__text'), -Infinity, at.bloom - H * 0.98]];
 }
 const X = (f) => (f - 0.5) * v.W;
 const Y = (f) => (0.5 - f) * v.H + v.up;
@@ -172,7 +177,7 @@ let seated = false;                                                     // 음�
 let rouse = false;                                                      // 다 나오면 바로 만질 수 있게 켤지
 /** i번 휴대폰을 앞으로 부릅니다 */
 function call(i, byHand = true) {
-  if (i === front || scene !== 1 || !seated || !fleet || (swapping && seat[i].t.v < 0.75)) return;
+  if (i === front || scene !== MUSIC || !seated || !fleet || (swapping && seat[i].t.v < 0.75)) return;
   const way = ROUTE[seat[i].role];
   const was = seat[i].role;
   const move = (n, role, arc) => { Object.assign(seat[n], { role, arc, from: { ...pose[n] } }); seat[n].t.jump(0); seat[n].t.to = 1; };
@@ -272,12 +277,23 @@ const FORM = [
     const side = i % 2 ? -1 : 1;
     return { x: side * (v.W / 2 + 0.2), y: cy, z: -0.1, yaw: 180 + side * 40, pitch: 0, roll: side * 20, scale: sc * 0.7, shade: 0 };
   },
+  /* 카메라 속으로: 부품이 한 줄로 벌어지고, 그 줄이 눈과 나란해지면 뚫고 들어갑니다 */
+  (i) => {
+    if (i !== BACK) return aside(i);
+    const { apart, face, go, sway } = dive;
+    const hand = 38 * Math.tanh(turn.v / 120) * (1 - face);
+    const from = v.narrow ? { yaw: 208, pitch: 54.6, roll: 23.8, x: X(0.47), y: Y(0.37) } : { yaw: 244, pitch: -8.1, roll: -16.1, x: X(0.5), y: Y(0.38) };
+    return {
+      ax: LENS.x, ay: LENS.y, az: LENS.z - 0.029 * apart, x: lerp(from.x, 0, face), y: lerp(from.y, 0, face), z: 1.25 * (1 - (1 - go) ** 1.9),
+      yaw: lerp(from.yaw + sway + hand, 180, face), pitch: lerp(from.pitch, 0, face), roll: lerp(from.roll, 0, face), scale: (v.narrow ? 13.4 : 20) * v.H,
+    };
+  },
   /* 렌즈 앞으로 */
   (i, k) => {
+    if (i !== BACK) return aside(i);
     // 좁은 화면에서는 가로로 뉘어 위쪽만 차지하게 합니다
     const sc = v.narrow ? 4.6 * (v.W / 0.18) : 20 * v.H;
-    if (i === BACK) return { ax: LENS.x, ay: LENS.y, az: LENS.z, x: v.narrow ? X(0.56) : X(0.5 + (v.lens / stage.w - 0.5) * 0.9), y: v.narrow ? Y(0.215) : Y(0.5), z: 0.1, yaw: 190 - 14 * k + turn.v * 0.3, pitch: -5 + 6 * k, roll: v.narrow ? -90 : 0, scale: sc };
-    return { x: (i % 2 ? -1 : 1) * (v.W / 2 + 0.3), y: Y(0.5), z: -0.1, yaw: 200, pitch: 0, roll: 0, scale: 1 };
+    return { ax: LENS.x, ay: LENS.y, az: LENS.z, x: v.narrow ? X(0.56) : X(0.5 + (v.lens / stage.w - 0.5) * 0.9), y: v.narrow ? Y(0.215) : Y(0.5), z: 0.1, yaw: 190 - 14 * k + turn.v * 0.3, pitch: -5 + 6 * k, roll: v.narrow ? -90 : 0, scale: sc };
   },
   /* 둥글게 */
   (i) => {
@@ -288,9 +304,11 @@ const FORM = [
     return { x: r * Math.sin(a * RAD), y: Y(0.5) + r * Math.cos(a * RAD), z: 0, yaw: 209, pitch: 0, roll: -a, scale: sc * 0.86 };
   },
 ];
-const WALL_Z = [-0.055, -0.36, -0.13, -0.3, -0.05];
-const SHADE = [0.34, 0.3, 0.42, 0, 0.3];
-const GLOW = [0.75, 1, 0, 0, 1];       // 대형마다 화면의 빛이 벽에 번지는 정도
+/** 화면 밖에 비켜선 휴대폰 */
+function aside(i) { return { x: (i % 2 ? -1 : 1) * (v.W / 2 + 0.3), y: Y(0.5), z: -0.1, yaw: 200, pitch: 0, roll: 0, scale: 1 }; }
+const WALL_Z = [-0.055, -0.36, -0.13, -0.3, -0.3, -0.05];
+const SHADE = [0.34, 0.3, 0.42, 0, 0, 0.3];
+const GLOW = [0.75, 1, 0, 0, 0, 1];    // 대형마다 화면의 빛이 벽에 번지는 정도
 const ORDER = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((i) => ((i * 5) % 12) / 11);
 const KEYS = ['x', 'y', 'z', 'yaw', 'pitch', 'roll', 'ax', 'ay', 'az'];
 
@@ -335,11 +353,29 @@ function part(i, t) {
   return p;
 }
 
+/* ---------- 카메라 속으로 ----------
+   apart 부품이 벌어진 정도, face 부품의 줄이 눈과 나란해진 정도, go 뚫고 들어간 정도, stop 조리개 (f값),
+   light 부품을 꿰뚫는 빛줄기, night 창 너머의 밝기 */
+const dive = {};
+function plunge(y, calm) {
+  const s = (a, b) => span(y, at.dive + at.H * a, at.dive + at.H * b);
+  const go = calm ? 0 : s(1.4, 3.3);
+  dive.apart = smoother(s(-0.42, 0.72));
+  dive.face = calm ? 0 : smoother(s(1.05, 2.05));
+  dive.go = go;
+  dive.cut = calm && y > at.dive + at.H * 1.6;   // 움직임을 줄였으면 뚫고 들어가지 않고 곧바로 밤으로 바뀝니다
+  dive.sway = 10 - 18 * s(-0.6, 1.5);
+  dive.stop = lerp(lerp(STOPS[0], STOPS[3], smooth(dive.apart)), 1.15, smooth(span(go, 0.1, 0.55)));
+  dive.light = 0.42 * smooth(s(0.05, 0.8)) * (1 - smooth(s(1.15, 1.75)));
+  dive.night = calm ? smooth(s(1.6, 1.95)) : 0.1 * smooth(s(0, 0.8)) + 0.9 * smooth(s(1.4, 2.5));
+}
+
 /* ---------- 매 프레임 ---------- */
 let fleet;
 let shadows;
 let glow;
 let walls;
+let optics;
 const night = new Night();
 const pose = [];                       // 휴대폰마다 이번 프레임의 자세
 const lock = {};
@@ -368,7 +404,8 @@ function frame(dt, t) {
   const [start] = at.hold[j];
   const t01 = y < start ? 1 - (start - y) / (start - at.hold[j - 1][1]) : 1;
   if (t01 >= 1 && scene !== j) enter(j);
-  seated = j === 1 && t01 >= 1;
+  seated = j === MUSIC && t01 >= 1;
+  plunge(y, calm);
   const local = (n) => { const [a, b] = at.hold[n]; return clamp((y - a) / ((b === Infinity ? a + at.H : b) - a)); };
 
   // 손과 음악
@@ -378,7 +415,7 @@ function frame(dt, t) {
   for (const s of [...flip, ...lean, turn, iris, reveal]) s.step(dt);
   for (const s of seat) if (s.from) { s.t.step(dt); if (s.t.still) s.from = null; }
   if (!wheel.held) { wheel.speed += ((calm ? 0 : 5) - wheel.speed) * Math.min(1, dt * 1.3); wheel.a += wheel.speed * dt; }
-  lift.to = scene === 1 && !awake && !swapping && !app.now && raw > at.glass - at.H * 0.42 && raw < at.w0 - at.H * 1.06 ? 1 : 0;
+  lift.to = scene === MUSIC && !awake && !swapping && !app.now && raw > at.glass - at.H * 0.42 && raw < at.w0 - at.H * 1.06 ? 1 : 0;
   if (phase > 0) lift.jump(0); // 휘돌기 전에는 반드시 붙어 있습니다
   lift.step(dt);
 
@@ -389,14 +426,14 @@ function frame(dt, t) {
   const next = at.step.filter((s) => raw >= s).length;
   if (next !== phase) change(next);
   if (calm) whirl.jump(whirl.to); else whirl.step(dt);
-  walls.push = j > 3 ? 1 : j === 3 ? smooth(t01 * 1.6) : 0;
+  walls.push = j > DIVE ? 1 : j === DIVE ? smooth(t01 * 1.6) : 0;
   walls.drift = phase >= 1 && phase <= 4 ? -(clamp((y - at.step[phase - 1]) / at.H) - 0.5) * stage.w * 0.07 : 0;
   const turning = walls.step(dt, phase === 5 ? 0 : phase, calm);
   const cover = walls.at(stage.w - 60, 26);
   ink(!!cover && !!SHADES[cover - 1].dark);
   tint(walls.base ? SHADES[walls.base - 1].wall : '', stage.host);
   if (phase === 5) finale.style.opacity = walls.at(stage.w / 2, at.H * 0.92) ? 0 : 1;
-  tell(raw < at.hold[2][1] ? phase : 0);
+  tell(raw < at.hold[WALL][1] ? phase : 0);
   const rush = clamp(Math.abs(whirl.s) / 1000) * Math.sign(whirl.s);
 
   const live = skin[laps[front]] === 0 ? smooth(span(y, at.music - at.H * 0.42, at.music - at.H * 0.12)) * reveal.v : 0;
@@ -406,8 +443,12 @@ function frame(dt, t) {
 
   for (let i = 0; i < N; i++) {
     let p = FORM[j](i, local(j));
-    if (t01 < 1 && j === 1) p = part(i, t01);
-    else if (t01 < 1) {
+    if (t01 < 1 && j === MUSIC) p = part(i, t01);
+    else if (j === LENSES) { // 뚫고 지나온 휴대폰은 이미 등 뒤에 있습니다. 화면 밖에서 돌아 들어옵니다
+      const far = 1 - smoother(t01 / 0.86);
+      p.show = 1;
+      if (i === BACK) { p.x += v.narrow ? 0 : v.W * 0.72 * far; p.y += v.narrow ? v.H * 0.5 * far : 0; p.yaw += 46 * far; }
+    } else if (t01 < 1) {
       const d = i === front || i === BACK ? 0 : ORDER[i] * 0.26;
       const k = smoother((t01 - d) / 0.74);
       const from = FORM[j - 1](i, 1);
@@ -441,8 +482,16 @@ function frame(dt, t) {
   for (let i = 0; i < N; i++) fleet.screen(i, lock[fleet.finish(i)], i === carrier ? live : 0);
   if (swapping && carrier === front && seat[front].t.v > 0.985) {
     swapping = false;
-    if (rouse && scene === 1) setAwake(true);
+    if (rouse && scene === MUSIC) setAwake(true);
   }
+  // 벌어진 카메라와 그 사이의 유리알. 맨 안쪽의 창이 화면을 다 덮으면 휴대폰은 등 뒤로 지나간 셈입니다
+  const apart = j === DIVE ? dive.apart : 0;
+  fleet.apart(BACK, apart);
+  optics.set(fleet.matrices[BACK], apart);
+  optics.beam(dive.light, holeOf(dive.stop));
+  const gone = j === DIVE && t01 >= 1 && (dive.cut || optics.through(stage));
+  optics.root.visible = !gone;
+  if (gone) fleet.set(BACK, { ...pose[BACK], show: 0 });
   shadows.z = glow.z = t01 < 1 ? lerp(WALL_Z[j - 1], WALL_Z[j], smooth(t01)) : WALL_Z[j];
   glow.mesh.visible = flow.on.v > 0.001;
 
@@ -451,13 +500,18 @@ function frame(dt, t) {
   if (tight !== closed) { if (!sliding) setStop(clamp(stopAt + tight - closed, 0, 3), true); closed = tight; }
   const u = clamp(iris.v, 0, 3);
   const i0 = Math.min(2, Math.floor(u));
-  const f = STOPS[i0] * Math.pow(STOPS[i0 + 1] / STOPS[i0], u - i0);
-  fleet.iris(BACK, f);
+  fleet.iris(BACK, j === DIVE ? dive.stop : STOPS[i0] * Math.pow(STOPS[i0 + 1] / STOPS[i0], u - i0));
   if (raw > at.w0) night.load(stage.gl);
-  const shown = night.ready ? smooth(span(raw, at.camera - at.H * 0.75, at.camera - at.H * 0.1)) : 0;
+  const shown = !night.ready || j < DIVE ? 0 : j === DIVE ? dive.night : 1;
   expose += (shown - expose) * (calm || Math.abs(shown - expose) < 0.002 ? 1 : Math.min(1, dt * 5));
-  night.uniforms.uExpose.value = expose;
+  // 사진은 먼저 카메라 속의 창으로 보이다가, 창을 빠져나오면 벽을 가득 채우고, 렌즈가 들어오면서 제자리로 물러납니다
+  night.uniforms.uExpose.value = j > DIVE || gone ? expose : 0;
+  optics.night(expose, 1 - smooth(span(dive.go, 0.2, 0.8)));
   if (expose > 0) night.set(u);
+  const settle = j < LENSES ? 0 : j === LENSES ? smoother(span(t01, 0.2, 1)) : 1;
+  const [px, py, pw, ph, ...edge] = at.wide.map((a, n) => lerp(a, at.hang[n], n < 4 ? settle : smooth(settle * 6)));
+  const grow = calm ? 1 : 1 + 0.5 * (1 - smooth(dive.go));
+  walls.hang(px, py, pw * grow, ph * grow, edge.slice(0, 4), edge[4]);
 
   // 떠오른 유리
   const up = lift.v > 0.003 && plane.front && !app.now;
@@ -466,9 +520,9 @@ function frame(dt, t) {
   if (float) { float.depth = APART * lift.v; float.on = plane.on; casts.style.opacity = clamp(lift.v); casts.style.setProperty('--drop', `${(26 * lift.v).toFixed(1)}px`); }
 
   // 달라진 것이 없으면 그리지 않습니다
-  const moving = watch.moved(fleet.iMat.array, fleet.iFin.array, [lift.v, live, u, expose, flow.on.v, flow.on.v > 0.001 ? flow.uniforms.uFlowTime.value : 0, stage.view.sy]) || turning;
+  const moving = watch.moved(fleet.iMat.array, fleet.iFin.array, [lift.v, live, u, expose, apart, dive.go, dive.light, dive.night, settle, flow.on.v, flow.on.v > 0.001 ? flow.uniforms.uFlowTime.value : 0, stage.view.sy]) || turning;
   still = moving ? 0 : still + dt;
-  stage.host.classList.toggle('is-moving', window.LiquidGlass.supported && still < 0.14 && !(scene === 1 && voices.level && t01 >= 1));
+  stage.host.classList.toggle('is-moving', window.LiquidGlass.supported && still < 0.14 && !(scene === MUSIC && voices.level && t01 >= 1));
   if (!moving) return false;
   fleet.commit();
   shadows.commit();
@@ -496,7 +550,7 @@ tints.forEach((b, i) => b.addEventListener('click', () => {
 }));
 
 /* ---------- 장면이 바뀔 때 ---------- */
-let scene = 0;
+let scene = WAVE;
 function enter(n) {
   scene = n;
   turn.to = 0;
@@ -515,7 +569,7 @@ show.addEventListener('pointerdown', (e) => {
   moved = false;
   if (e.button || !fleet || e.target.closest('a, button:not(.device__wake), input') || (awake && device.contains(e.target))) return;
   const i = pickAt(e.clientX, e.clientY);
-  if ((i < 0 && scene !== 4) || swapping) return;
+  if ((i < 0 && scene !== RING && scene !== DIVE) || swapping) return;
   hand = { id: e.pointerId, x: e.clientX, y: e.clientY, i, turn: turn.v, px: e.clientX, py: e.clientY, t: e.timeStamp };
 });
 addEventListener('pointermove', (e) => {
@@ -523,13 +577,13 @@ addEventListener('pointermove', (e) => {
   const dx = e.clientX - hand.x;
   if (!moved) {
     if (Math.hypot(dx, e.clientY - hand.y) < 7) return;
-    if (e.pointerType !== 'mouse' && Math.abs(e.clientY - hand.y) > Math.abs(dx) && scene !== 4) { hand = null; return; }
+    if (e.pointerType !== 'mouse' && Math.abs(e.clientY - hand.y) > Math.abs(dx) && scene !== RING) { hand = null; return; }
     moved = true;
     show.classList.add('is-turning');
-    if (scene === 0) { hand.to = other(hand.i); hand.dir = Math.sign(dx) || 1; hand.far = e.clientX; }
-    if (scene === 4) wheel.held = true;
+    if (scene === WAVE) { hand.to = other(hand.i); hand.dir = Math.sign(dx) || 1; hand.far = e.clientX; }
+    if (scene === RING) wheel.held = true;
   }
-  if (scene === 0) {
+  if (scene === WAVE) {
     // 스팽글처럼 한 방향으로 쓸면 모두 같은 면으로, 되돌아 쓸면 반대 면으로 넘어갑니다
     if ((e.clientX - hand.far) * hand.dir > 0) hand.far = e.clientX;
     else if (Math.abs(e.clientX - hand.far) > 26) { hand.dir *= -1; hand.far = e.clientX; hand.to = 1 - hand.to; }
@@ -539,7 +593,7 @@ addEventListener('pointermove', (e) => {
       const i = pickAt(lerp(hand.px, e.clientX, k / n), lerp(hand.py, e.clientY, k / n));
       if (i >= 0) face(i, hand.to);
     }
-  } else if (scene === 4) {
+  } else if (scene === RING) {
     const c = stage.project(0, Y(0.5), 0);
     const r = stage.host.getBoundingClientRect();
     const ang = (x, y) => Math.atan2(y - r.top - c[1], x - r.left - c[0]) / RAD;
@@ -549,7 +603,7 @@ addEventListener('pointermove', (e) => {
     const dt = Math.max(4, e.timeStamp - hand.t) / 1000;
     wheel.speed = lerp(wheel.speed, clamp(d / dt, -900, 900), 0.5);
   } else {
-    turn.v = turn.to = hand.turn + dx * (scene === 3 ? 0.08 : 0.55);
+    turn.v = turn.to = hand.turn + dx * (scene === LENSES ? 0.08 : scene === DIVE ? 0.3 : 0.55);
     turn.s = 0;
   }
   [hand.px, hand.py, hand.t] = [e.clientX, e.clientY, e.timeStamp];
@@ -557,12 +611,12 @@ addEventListener('pointermove', (e) => {
 function release(e) {
   if (!hand || e.pointerId !== hand.id) return;
   if (moved) {
-    if (scene === 4 && e.timeStamp - hand.t > 90) wheel.speed = 0;
-    if (scene === 2) turn.to = 180 * Math.round(turn.v / 180); else if (scene !== 0) turn.to = 0;
+    if (scene === RING && e.timeStamp - hand.t > 90) wheel.speed = 0;
+    if (scene === WALL) turn.to = 180 * Math.round(turn.v / 180); else if (scene !== WAVE) turn.to = 0;
     addEventListener('click', (c) => { if (show.contains(c.target)) { c.stopPropagation(); c.preventDefault(); } }, { capture: true, once: true });
     setTimeout(() => { moved = false; }, 60);
-  } else if (scene === 0 && e.type === 'pointerup') face(hand.i, other(hand.i));
-  else if (scene === 1 && e.type === 'pointerup' && hand.i < 4) call(hand.i);
+  } else if (scene === WAVE && e.type === 'pointerup') face(hand.i, other(hand.i));
+  else if (scene === MUSIC && e.type === 'pointerup' && hand.i < 4) call(hand.i);
   wheel.held = false;
   hand = null;
   show.classList.remove('is-turning');
@@ -579,7 +633,7 @@ function hint(i) {
 }
 addEventListener('pointermove', (e) => {
   if (e.pointerType !== 'mouse' || hand) return;
-  const i = scene === 1 && !swapping && !e.target.closest?.('a, button:not(.device__wake), input') && !(awake && device.contains(e.target)) ? pickAt(e.clientX, e.clientY) : -1;
+  const i = scene === MUSIC && !swapping && !e.target.closest?.('a, button:not(.device__wake), input') && !(awake && device.contains(e.target)) ? pickAt(e.clientX, e.clientY) : -1;
   hint(i >= 0 && i < 4 && i !== front ? i : -1);
 }, { passive: true });
 
@@ -646,7 +700,8 @@ stage.start(async (s) => {
   shadows = new Shadows(N);
   glow = new Glow(N, flow);
   walls = new Walls(SHADES, names, night);
-  s.scene.add(walls.root, fleet.root, shadows.mesh, glow.mesh);
+  optics = new Optics(walls);
+  s.scene.add(walls.root, fleet.root, shadows.mesh, glow.mesh, optics.root);
   plane.matrix = fleet.matrices[carrier];
   layout();
   scroll.jump(scrollY);
@@ -661,4 +716,4 @@ stage.start(async (s) => {
   document.documentElement.dataset.ready = '';
   window.__ready = true;
 }).catch((e) => { console.error(e); flat(show, 'iphone', 940, 960); });
-Object.assign(window, { __page: { stage, app, flip, turn, lift, wheel, iris, setStop, at, v, voices, whirl, flow, night, seat, call, pose, get front() { return front; }, get carrier() { return carrier; }, get swapping() { return swapping; }, get walls() { return walls; }, get phase() { return phase; }, get fleet() { return fleet; }, get scene() { return scene; }, tick(n = 1) { for (let i = 0; i < n; i++) frame(1 / 60, 0); stage.draw(); } } });
+Object.assign(window, { __page: { stage, app, flip, turn, lift, wheel, iris, setStop, at, v, voices, whirl, flow, night, seat, call, pose, get front() { return front; }, get carrier() { return carrier; }, get swapping() { return swapping; }, dive, get walls() { return walls; }, get optics() { return optics; }, get phase() { return phase; }, get fleet() { return fleet; }, get scene() { return scene; }, tick(n = 1) { for (let i = 0; i < n; i++) frame(1 / 60, 0); stage.draw(); } } });

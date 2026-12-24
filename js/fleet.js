@@ -9,6 +9,7 @@
      fleet.screen(0, texture, 1);         그림을 걷어 구멍을 내면 밑에 깔린 진짜 앱이 보입니다
      fleet.lit(0, 0.5);                   잠금 화면 위로 흐르는 빛 (js/flow.js)
      fleet.iris(0, 2.8);                  메인 카메라 조리개 (f/1.48 – f/4)
+     fleet.apart(0, 1);                   메인 카메라의 부품이 축을 따라 벌어진 정도 (0 – 1)
      fleet.commit();
 
    원점은 몸체 한가운데, 화면은 +z를 봅니다. 단위는 미터.
@@ -28,14 +29,55 @@ export const LENS = { x: 0.021593, y: 0.041327, z: -0.00834 };
 const OPEN = 3.739;
 const SLOPE = 0.1917;
 export const STOPS = [1.48, 1.8, 2.8, 4];
+/** 조리개 구멍의 반지름 (mm) */
+export const holeOf = (f) => (OPEN * STOPS[0]) / f / 2;
 const bladeAngle = (f) => -(OPEN - (OPEN * STOPS[0]) / f) / SLOPE;
+
+/* ---------- 카메라 벌리기 ----------
+   메인 카메라의 부품마다 축을 따라 앞으로 나오는 거리(mm)와 벌어졌을 때 드러나는 금속의 거칠기.
+   z0·z1은 부품의 앞과 뒤, r은 축에서 가장 먼 곳, n은 같은 도형 안에서의 차례입니다.
+   작은 렌즈와 고리는 가까이서 보면 각이 져 있어, 안으로 조금 물러나 숨고 그 자리에 새로 깎은 것이 섭니다(js/optics.js) */
+const HIDE = [-60, 0];
+const TAKE = {
+  clear: () => HIDE,
+  lens: () => HIDE,
+  iris: () => HIDE,
+  bits: (z0, z1, r) => (r > 7 ? [44, 0.2] : z0 < -8.5 ? [44, 0.5] : z1 > -6 ? [0, 0] : HIDE),
+  blades: (z0, z1, r, n) => [30 + n * 1.25, 0.34],
+};
+/** 카메라 둘레에서 이어진 덩어리를 찾아 꼭짓점마다 [나오는 거리(m), 거칠기]를 새깁니다 */
+function take(g, far) {
+  const p = g.attributes.position;
+  const ix = g.index.array;
+  const out = new Float32Array(p.count * 2);
+  const off = (i) => Math.hypot(p.getX(i) - LENS.x, p.getY(i) - LENS.y) * 1000;
+  const up = new Map();
+  const id = (i) => [p.getX(i), p.getY(i), p.getZ(i)].map((v) => Math.round(v * 2e5)).join();
+  const top = (k) => { while (up.get(k) !== k) k = up.get(k); return k; };
+  const mine = [];
+  for (let t = 0; t < ix.length; t += 3) {
+    if (off(ix[t]) > 7.6 || p.getZ(ix[t]) > -0.004) continue;
+    const k = [0, 1, 2].map((n) => { const v = id(ix[t + n]); if (!up.has(v)) up.set(v, v); return v; });
+    up.set(top(k[1]), top(k[0]));
+    up.set(top(k[2]), top(k[0]));
+    mine.push(ix[t], ix[t + 1], ix[t + 2]);
+  }
+  const lumps = new Map();
+  for (const i of mine) { const k = top(id(i)); if (!lumps.has(k)) lumps.set(k, new Set()); lumps.get(k).add(i); }
+  [...lumps.values()].forEach((l, n) => {
+    const z = [...l].map((i) => p.getZ(i) * 1000);
+    const [d, rough] = far(Math.min(...z), Math.max(...z), Math.max(...[...l].map(off)), n);
+    for (const i of l) out.set([d / 1000, rough], i * 2);
+  });
+  g.setAttribute('_out', new T.BufferAttribute(out, 2));
+}
 
 const num = (v) => v.toFixed(5);
 const vec = (a, n) => `vec${n}(${a.slice(0, n).map(num).join(',')})`;
 
 /* ---------- 셰이더 덧대기 ----------
    iFin  = (색 번호, –, –, 조리개 각도)
-   iMore = (보이는 정도, –, –, –)  1보다 작으면 종이 바탕으로 스며듭니다 */
+   iMore = (보이는 정도, 카메라가 벌어진 정도, –, –)  보이는 정도가 1보다 작으면 종이 바탕으로 스며듭니다 */
 const VERT_HEAD = `
 attribute vec4 iFin; attribute vec4 iMore;
 varying float vShow; varying vec3 vWorld; flat varying int vF; flat varying int vId;
@@ -48,6 +90,9 @@ varying float vShow; varying vec3 vWorld; flat varying int vF; flat varying int 
 #endif
 #ifdef F_BLADE
   attribute vec2 _pivot;
+#endif
+#ifdef F_APART
+  attribute vec2 _out; varying vec2 vOut;
 #endif
 `;
 const VERT = `
@@ -64,6 +109,13 @@ vShow = iMore.x; vF = int(iFin.x + .5);
 #endif
 #ifdef F_BLADE
   { vec2 q = _pivot / 20.; float a = iFin.w, c = cos(a), s = sin(a); transformed.xy = mat2(c, s, -s, c) * (transformed.xy - q) + q; }
+#endif
+#ifdef F_APART
+  transformed.z -= max(_out.x * iMore.y, -.003);
+  vOut = vec2(step(.0001, abs(_out.x)) * smoothstep(0., .2, iMore.y), _out.y);
+  #ifdef F_PART
+    vAo = mix(vAo, 1., vOut.x);
+  #endif
 #endif
 vWorld = (instanceMatrix * vec4(transformed, 1.)).xyz; vId = gl_InstanceID;
 `;
@@ -97,6 +149,9 @@ float others() {
 #ifdef F_PART
   flat varying vec4 vC; flat varying vec2 vMR; varying float vAo;
 #endif
+#ifdef F_APART
+  varying vec2 vOut;
+#endif
 `;
 /* 색마다 밝기를 조금씩 맞춥니다. 밝은 종이 위에서 실버와 글레이셔는 하얗게 날아가고 블랙과 버건디는 가라앉습니다 */
 const EVEN = [1.12, 0.82, 0.74, 1.3];
@@ -127,13 +182,24 @@ function dress(mat, name, uniforms, defines, count) {
         .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vMR.y;')
         .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= vAo; reflectedLight.indirectSpecular *= mix(.12, 1., vAo) * vAo;');
     }
+    // 몸체 속에서는 검게 묻혀 있던 경통과 날이, 벌어지면 깎은 금속으로 드러납니다
+    if (name === 'blades') {
+      f = f.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(.5, .5, .54), vOut.x);')
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, vOut.y, vOut.x);')
+        .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, 1., vOut.x);');
+    }
+    if (defines.F_PART && defines.F_APART) {
+      f = f.replace('diffuseColor = vC;', 'float bare = vOut.y > 0. ? vOut.x : 0.; diffuseColor = vC; diffuseColor.rgb = mix(vC.rgb, vec3(.085, .085, .092), bare);')
+        .replace('float roughnessFactor = vMR.x;', 'float roughnessFactor = mix(vMR.x, vOut.y, bare);')
+        .replace('float metalnessFactor = vMR.y;', 'float metalnessFactor = mix(vMR.y, 1., bare);');
+    }
     // 다른 휴대폰이 드리운 그림자를 주변 반사에도 조금 남겨, 겹친 자리가 떠 보이지 않게 합니다
     f = f.replace('#include <lights_fragment_begin>', 'gShade = others();\n' + T_LIGHTS)
       .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n{ float o = mix(.34, 1., gShade); reflectedLight.indirectSpecular *= o; reflectedLight.indirectDiffuse *= o; }');
     if (defines.F_PART) f = f.replace('reflectedLight.indirectDiffuse *= vAo;', '{ float o = mix(.34, 1., gShade); reflectedLight.indirectSpecular *= o; reflectedLight.indirectDiffuse *= o; } reflectedLight.indirectDiffuse *= vAo;');
     if (solo[name] || defines.F_PART) f = f.replace('#include <opaque_fragment>', 'outgoingLight *= uGain[vF];\n#include <opaque_fragment>');
     // 덜 보이는 휴대폰은 투명해지지 않고 종이 바탕으로 스며듭니다 (앞뒤로 겹친 것이 비치지 않습니다)
-    s.fragmentShader = f.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n' + (mat.transparent ? 'gl_FragColor.a *= vShow;' : 'gl_FragColor *= vShow;'));
+    s.fragmentShader = f.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n' + (mat.transparent ? `gl_FragColor.a *= vShow${defines.F_APART ? ' * (1. - vOut.x)' : ''};` : 'gl_FragColor *= vShow;'));
   };
   mat.customProgramCacheKey = () => `fleet-${name}-${count}`;
   return mat;
@@ -303,6 +369,7 @@ class Fleet {
       }
       if (g.attributes._part) { defines.F_PART = 1; uniforms.uTable = uTable; if (name === 'clear') mat.transparent = true; }
       if (name === 'blades') defines.F_BLADE = 1;
+      if (TAKE[name]) { defines.F_APART = 1; take(g, TAKE[name]); }
       if (name === 'bezel') { mat.color.set(0); mat.roughness = 0.6; mat.clearcoat = 0.06; mat.specularIntensity = 0.35; }
       if (name === 'blades') mat.color.setScalar(2.6);
       if (name.startsWith('iris')) mat.color.setScalar(1.7);
@@ -355,6 +422,8 @@ class Fleet {
   paint(i, name) { this.iFin.setX(i, FINISH.indexOf(name)); }
   finish(i) { return FINISH[this.iFin.getX(i)]; }
   iris(i, f) { this.iFin.setW(i, bladeAngle(f) * RAD * -1); }
+  /** 메인 카메라가 벌어진 정도 (0 – 1). 1보다 크면 그만큼 더 벌어집니다 */
+  apart(i, k) { this.iMore.setY(i, k); }
   /** hole은 그림을 걷어 밑의 DOM을 보이는 정도 (0 – 1) */
   screen(i, picture, hole = 0) {
     const { u, blank } = this.screens[i].material.userData;

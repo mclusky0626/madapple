@@ -7,6 +7,7 @@
      walls.step(dt, 2);                   두 번째 색까지 닫기. 0이면 모두 열어 종이가 보입니다
      walls.at(x, y);                      그 점을 덮은 색의 번호
      walls.hang(x, y, w, h, edge, dim);   마지막 벽에 인화한 밤 사진의 자리 (js/night.js)
+     walls.porthole(geometry);            그 사진이 내다보이는 창. 카메라 맨 안쪽에 냅니다 (js/optics.js)
 
    층마다 진행도 t(0 열림 – 1 닫힘)를 따로 가집니다. 빠르게 넘기면 여러 층이 한꺼번에 돌며 겹치고,
    되돌아가면 같은 길을 거꾸로 밟아 열립니다.
@@ -28,6 +29,20 @@ const rgb = (hex) => new T.Vector3(...[1, 3, 5].map((i) => parseInt(hex.slice(i,
 const shut = (t) => smooth(t / SHUT);
 const swing = (t) => { const u = clamp(t) - 1; return 1 + 1.9 * u * u * u + 0.9 * u * u; };
 
+/* 벽의 한 점 q에 인화된 사진 */
+const PRINT = `
+  ${NIGHT}
+  uniform vec4 uHang, uEdge; uniform float uDim;
+  vec3 print(vec2 q, vec2 e) {
+    if (uExpose <= 0.) return uWall;
+    vec2 at = vec2(q.x - uHang.x, uHang.y - q.y) / uHang.zw + .5;
+    // 가장자리는 벽에 스며듭니다
+    float ink = smoothstep(0., uEdge.x, min(at.x, 1. - at.x)) * smoothstep(0., uEdge.y, at.y) * smoothstep(0., uEdge.z, uEdge.w - at.y);
+    ink *= 1. - uDim * smoothstep(.56, .3, e.y) * smoothstep(.62, .3, e.x);      // 글이 놓이는 왼쪽 아래는 한 번 더 눌러 둡니다
+    return uWall + night(clamp(at, 0., 1.)) * ink * (1. - uWall.r);
+  }
+  vec3 grain() { return vec3((fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) * (1.6 / 255.)); } // 어두운 하늘에 층이 지지 않게`;
+
 const PLACE = 'uniform vec2 uView, uMid; vec4 place(vec2 p) { return vec4((p + uMid) / uView * 2., 0., 1.); }';
 
 function blades(shared, wall, photo) {
@@ -39,19 +54,13 @@ function blades(shared, wall, photo) {
     fragmentShader: `
       varying vec2 vP; uniform vec3 uWall; uniform vec2 uView, uRes; uniform float uOpen, uTurn, uRelief, uFade;
       #ifdef PHOTO
-        ${NIGHT}
-        uniform vec4 uHang, uEdge; uniform float uSlide, uDim; uniform vec2 uMid;
+        ${PRINT}
+        uniform float uSlide; uniform vec2 uMid;
         // 날과 함께 밀려나고 돌아간 만큼을 되돌려, 이 점에 인화된 사진의 자리를 찾습니다
         vec3 paper(int blade) {
-          if (uExpose <= 0.) return uWall;
           float c = cos(uTurn), s = sin(uTurn), a = float(blade) * 1.0471976 - .5235988;
           vec2 q = vec2(vP.x * c + vP.y * s, vP.y * c - vP.x * s) - uSlide * vec2(cos(a), sin(a));
-          vec2 at = vec2(q.x - uHang.x, uHang.y - q.y) / uHang.zw + .5;
-          // 가장자리는 벽에 스며듭니다
-          float ink = smoothstep(0., uEdge.x, min(at.x, 1. - at.x)) * smoothstep(0., uEdge.y, at.y) * smoothstep(0., uEdge.z, uEdge.w - at.y);
-          vec2 e = (q + uMid) / uView + .5;                             // 글이 놓이는 왼쪽 아래는 한 번 더 눌러 둡니다
-          ink *= 1. - uDim * smoothstep(.56, .3, e.y) * smoothstep(.62, .3, e.x);
-          return uWall + night(clamp(at, 0., 1.)) * ink * (1. - uWall.r);
+          return print(q, (q + uMid) / uView + .5);
         }
       #endif
       float tone(int k) { return 1. + uRelief * .1 * cos(uTurn + float(k) * 1.0471976 - 2.1); } // 빛은 왼쪽 위에서 옵니다
@@ -66,8 +75,7 @@ function blades(shared, wall, photo) {
         float cover = clamp(far * px + .5, 0., 1.);
         float shade = uRelief * .42 * exp(min(far, 0.) / (unit * .06)); // 구멍 속에 지는 그림자
         #ifdef PHOTO
-          vec3 wall = paper(hit);
-          wall += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) * (1.6 / 255.); // 어두운 하늘에 층이 지지 않게
+          vec3 wall = paper(hit) + grain();
         #else
           vec3 wall = uWall;
         #endif
@@ -143,6 +151,25 @@ export class Walls {
     u.uHang.value.set(x - this.w / 2 - mid.x, this.h / 2 - y - mid.y, w, h);
     u.uEdge.value.set(...edge);
     u.uDim.value = dim;
+  }
+  /** 마지막 벽의 사진이 화면의 같은 자리에 그대로 보이는 창. 창이 화면보다 커지면 벽과 이어진 자국이 없습니다.
+      uExpose는 창에만 따로 있고, uRim은 창틀 둘레가 어두운 정도입니다. 도형의 uv.x는 창의 한가운데가 0, 테두리가 1입니다 */
+  porthole(geometry) {
+    const wall = this.layers[this.layers.length - 1].sheet.material.uniforms;
+    const m = new T.Mesh(geometry, new T.ShaderMaterial({
+      uniforms: { ...wall, uExpose: { value: 0 }, uRim: { value: 1 } },
+      vertexShader: 'varying float vR; void main() { vR = uv.x; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+      fragmentShader: `
+        varying float vR; uniform vec3 uWall; uniform vec2 uView, uRes, uMid; uniform float uRim;
+        ${PRINT}
+        void main() {
+          vec2 e = gl_FragCoord.xy / uRes;
+          vec3 c = print((e - .5) * uView - uMid, e) + grain();
+          gl_FragColor = vec4(c * mix(1., smoothstep(1.02, .62, vR), uRim), 1.);
+        }`,
+    }));
+    m.frustumCulled = false;
+    return m;
   }
   /** want번째 색까지 닫습니다. 움직이는 동안 true */
   step(dt, want, calm) {
