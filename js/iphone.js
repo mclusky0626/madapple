@@ -707,16 +707,20 @@ stage.onresize = () => { if (walls) layout(); };
 addEventListener('resize', () => { if (walls) layout(); });
 document.fonts.ready.then(() => { if (walls) layout(); });
 stage.start(async (s) => {
-  let names;
-  [fleet, names] = await Promise.all([loadFleet(N, { flow, app: feed.part }), fetch(asset('assets/iphone/names.json')).then((r) => r.json()), feed.load()]);
+  const files = Promise.all([loadFleet(N, { flow, app: feed.part }), feed.load()]);
+  walls = new Walls(SHADES, await fetch(asset('assets/iphone/names.json')).then((r) => r.json()), night);
+  optics = new Optics(walls);
+  pool = new Pool(feed, walls);
+  // 유리와 렌즈의 셰이더가 가장 오래 걸리므로, 휴대폰을 받는 동안 먼저 맡겨 둡니다
+  for (const part of [2, 1, 0]) { pool.wear(part); s.ahead(pool.mesh, 1); }
+  s.ahead(optics.root, 1);
+  [fleet] = await files;
   feed.mini(song.track, song.playing);
   await Promise.all(FINISH.map(async (f) => { lock[f] = await lockScreen(f); }));
   shadows = new Shadows(N);
   glow = new Glow(N, flow);
-  walls = new Walls(SHADES, names, night);
-  optics = new Optics(walls);
-  pool = new Pool(feed, walls);
   s.scene.add(walls.root, fleet.root, shadows.mesh, glow.mesh, optics.root, pool.mesh);
+  s.onwarm = () => [() => pool.wear(1), () => pool.wear(2)];
   layout();
   scroll.jump(scrollY);
   // 중간에서 다시 열었으면 그 자리의 색으로 시작합니다

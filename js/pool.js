@@ -58,7 +58,7 @@ const VERT = `
 
 const FRAG = `
   varying vec3 vAt;
-  uniform vec3 uEye, uRight, uUp, uAccent, uWallTone; uniform vec2 uRes; uniform float uPix, uTime, uAir, uSea, uDive, uWallPix, uMurk, uSeed;
+  uniform vec3 uEye, uRight, uUp, uAccent, uWallTone; uniform vec2 uRes; uniform float uPix, uTime, uAir, uWallPix, uMurk, uSeed;
   uniform vec4 uLump;     // 유리 덩어리: 한가운데의 높이, 두께의 절반, 서로 들러붙는 폭, 번져 나간 거리
   uniform vec4 uLook;     // 서리, 글과 아이콘, 물결의 높이, 유리 전체가 보이는 정도
   uniform vec4 uRing;     // 고리 물결: 자리, 반지름, 높이
@@ -102,12 +102,14 @@ const FRAG = `
   }
   vec3 fuse(vec3 a, vec3 b, float k) { float h = clamp(.5 + .5 * (b.x - a.x) / k, 0., 1.); return vec3(mix(b.x, a.x, h) - k * h * (1. - h), mix(b.yz, a.yz, h)); }
   vec3 foot(vec2 p) {
-    if (uLump.w > 800.) return pill(p - HALF, HALF + 1., 56.);                          // 다 번지고 나면 화면의 모양 그대로입니다
-    vec3 d = fuse(pill(p - vec2(${MINI.x}, ${MINI.y}.), vec2(${MINI.w}, ${MINI.h}.), ${MINI.h}.), pill(p - vec2(${TABS.x}, ${TABS.y}.), vec2(${TABS.w}, ${TABS.h}.), ${TABS.h}.), uLump.z);
-    if (uLump.w > 0.) {
+    vec3 e = pill(p - HALF, HALF + 1., 56.), d = e;                                     // 다 번지고 나면 화면의 모양 그대로입니다
+    #if PART == 0
+    if (uLump.w < 800.) d = fuse(pill(p - vec2(${MINI.x}, ${MINI.y}.), vec2(${MINI.w}, ${MINI.h}.), ${MINI.h}.), pill(p - vec2(${TABS.x}, ${TABS.y}.), vec2(${TABS.w}, ${TABS.h}.), ${TABS.h}.), uLump.z);
+    if (uLump.w > 0. && uLump.w < 800.) {
       d.x -= uLump.w * (1. + .07 * sin(p.x * .021 + uTime * .5 + 1.) + .05 * sin(p.x * .047 - uTime * .7));
-      vec3 e = pill(p - HALF, HALF + 1., 56.); d = -fuse(-d, -e, 26. * smoothstep(0., 60., uLump.w) + .01);   // 화면 가장자리에서는 표면장력이 붙잡습니다
+      d = -fuse(-d, -e, 26. * smoothstep(0., 60., uLump.w) + .01);   // 화면 가장자리에서는 표면장력이 붙잡습니다
     }
+    #endif
     return d;
   }
 
@@ -203,24 +205,29 @@ const FRAG = `
     float fine = t * uPix / max(-rd.z, .05), bend = in1 > 0. ? t * uPix / r : 0.;   // bend: 둥근 모서리에서 화소 하나 사이에 면이 돌아가는 각도
     vec3 n = face(p, f, fine); float c1 = clamp(-dot(rd, n), 0., 1.), rim = pow(1. - c1, 5.), mirror = .035 + .965 * rim;
     vec3 d = refract(rd, n, 1. / IOR), o = p, m = n; bend = (bend / max(c1, .25) + fray(fine)) * .5;
+    #if PART == 0
     if (uLump.x > .5) { // 떠 있는 유리는 밑면으로 한 번 더 빠져나옵니다
       o += d * .3; float s2, k2; vec3 f2;
       for (int i = 0; i < 10; i++) { f2 = foot(o.xy); s2 = -lump(o, f2, k2); if (s2 < .05 || o.z <= 0.) break; o += d * s2; }
       if (o.z > 0.) { m = face(o, f2, 0.); vec3 out1 = refract(d, -m, IOR); d = dot(out1, out1) < .5 ? reflect(d, m) : out1; if (k2 > 0.) bend *= 2.; }
     }
+    #endif
     vec2 q = o.xy - d.xy * max(o.z, 0.) / min(d.z, -.05), away = q - (ro.xy - rd.xy * ro.z / min(rd.z, -.02));
     float down = max(o.z, 0.) / max(-d.z, .05), len = t + down, fan = down * bend; vec4 g = ground(q, len, d, fan); vec3 col = g.rgb;
     away *= .03 * min(1., 60. / max(length(away), 1.));
     if (dot(away, away) > .003) { col.r = ground(q - away, len, d, fan).r; col.b = ground(q + away, len, d, fan).b; }      // 붉은빛은 덜, 푸른빛은 더 꺾입니다
     col = mix(world(d, bend), col, g.a * fall(-.16, -.02, d.z));
     if (uLook.z > 0.) col *= dapple(q, fine, 0.);
+    #if PART == 0
     if (uLook.x > 0.) { // 한가운데는 뒤가 뿌옇게 비치는 유리입니다. 모서리로 갈수록 맑아집니다
       vec3 mist = textureLod(uFeed, vec2(q.x, q.y + uPage.y) / vec2(${WIDE}., uPage.x), 5.2).rgb;
       col = mix(col, mix(mist, uPaper, .6), uLook.x * smoothstep(.55, .97, n.z));
     }
+    #endif
     col += vec3(.05, .055, .06) * smoothstep(.25, .9, 1. - n.z);                                     // 모서리는 빛을 조금 머금습니다
     vec3 to = reflect(rd, n);
     col = mix(col, vec3(.55) + lamps(to) * 3.5, mirror);
+    #if PART == 0
     if (uLook.y > 0. && n.z > .3) { // 윗면에 얹힌 글과 아이콘
       float bar = step(${(TABS.y - TABS.h - 4).toFixed(1)}, p.y), y0 = mix(${(MINI.y - MINI.h - STRIP.mini[0]).toFixed(1)}, ${(TABS.y - TABS.h - STRIP.tabs[0]).toFixed(1)}, bar);
       vec2 b = vec2(p.x, p.y - y0) / vec2(${WIDE}., ${STRIP.h}.); float px = t * uPix, lod = log2(max(px * 3., .5));
@@ -228,6 +235,7 @@ const FRAG = `
       else { vec2 a = p.xy - vec2(${THUMB.x + THUMB.w / 2}., ${THUMB.y + THUMB.w / 2}.); float art = pill(a, vec2(${THUMB.w / 2}.), 7.).x; col = mix(col, textureLod(uThumb, a / ${THUMB.w}. + .5, log2(max(px * 4., 1.))).rgb, uLook.y * fall(-px, px, art)); }
       vec2 k = textureLod(uBars, b, lod).rg; col = mix(col, mix(uInk, uAccent, k.g / max(k.r, .01)), k.r * uLook.y);
     }
+    #endif
     return mix(low, vec4(srgb(col), 1.), cover);
   }
 
@@ -270,15 +278,24 @@ const FRAG = `
   }
 
   void main() {
-    vec2 at = gl_FragCoord.xy / uRes * 2. - 1.; vec3 rd = normalize(vAt - uEye), ro = uEye; vec4 c;
-    if (uDive > 0.) {
+    vec3 rd = normalize(vAt - uEye), ro = uEye; vec4 c;
+    #if PART == 0
+      c = outside(ro, rd);
+    #else
       // 렌즈에 걸친 수면. 카메라가 오르내리는 동안 화면을 위아래로 훑고 지나갑니다
-      vec3 s = waves(ro.xy + uRight.xy * at.x * 70., 0.); float line = ro.z - D + at.y * 17. - s.x * 1.5, b = line / .55;
+      vec2 at = gl_FragCoord.xy / uRes * 2. - 1.; vec3 s = waves(ro.xy + uRight.xy * at.x * 70., 0.); float line = ro.z - D + at.y * 17. - s.x * 1.5, b = line / .55;
       rd = normalize(rd + uUp * sign(line) * .5 * exp(-b * b * .5));                         // 유리에 달라붙어 말려 올라간 가장자리
       if (line < 0.) { ro.z = min(ro.z, D - 2. + min(s.x, 0.)); c = vec4(srgb(inside(ro, rd)), 1.); }
-      else { ro.z = max(ro.z, D + 2. + max(s.x, 0.)); c = uSea > 0. ? vec4(srgb(sea(ro, rd)), 1.) : outside(ro, rd); }
+      else {
+        ro.z = max(ro.z, D + 2. + max(s.x, 0.));
+        #if PART == 1
+          c = outside(ro, rd);
+        #else
+          c = vec4(srgb(sea(ro, rd)), 1.);
+        #endif
+      }
       c = mix(c, vec4(mix(c.rgb * .45, vec3(1.), .55 * smoothstep(-.1, .5, b) * fall(.5, 1.4, b)), 1.), fall(.9, 1.5, abs(b)) * .8);
-    } else c = outside(ro, rd);
+    #endif
     gl_FragColor = c;
     if (c.a > .99) gl_FragColor.rgb += (hash() - .5) / 255.;
   }`;
@@ -296,16 +313,19 @@ export class Pool {
     this.feed = feed;
     this.walls = walls;
     this.time = 0;
+    this.part = 0;
     this.on = false;
     const four = () => ({ value: new T.Vector4() });
     const three = () => ({ value: new T.Vector3() });
     this.u = {
-      ...feed.u, uRes: RES, uEye: three(), uRight: three(), uUp: three(), uPix: { value: 0.001 }, uTime: { value: 0 }, uTide: four(), uAir: { value: 1 }, uSea: { value: 0 }, uDive: { value: 0 },
+      ...feed.u, uRes: RES, uEye: three(), uRight: three(), uUp: three(), uPix: { value: 0.001 }, uTime: { value: 0 }, uTide: four(), uAir: { value: 1 },
       uLump: four(), uLook: four(), uRing: four(), uWall: { value: null }, uWallAt: four(), uWallPix: { value: 1 }, uMurk: { value: 0 }, uSeed: { value: 0 }, uWallTone: { value: new T.Color(walls.layers[0].wall) }, uFar: { value: new T.Matrix3() }, uBoxA: three(), uBoxB: three(),
     };
     const box = new T.BoxGeometry(1, 1, 1);
     box.attributes.position.array.forEach((v, i, a) => { a[i] = v + 0.5; });
-    this.mesh = new T.Mesh(box, new T.ShaderMaterial({ uniforms: this.u, vertexShader: VERT, fragmentShader: FRAG, side: T.BackSide, depthWrite: false, transparent: true, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor }));
+    /* 셰이더는 셋으로 나눕니다: 떠서 녹는 막대, 수면을 뚫고 들어가 잠수, 바다 위. 하나로 두면 만드는 데에만 세 배가 넘게 걸립니다 */
+    this.looks = [0, 1, 2].map((part) => new T.ShaderMaterial({ defines: { PART: part }, uniforms: this.u, vertexShader: VERT, fragmentShader: FRAG, side: T.BackSide, depthTest: !part, depthWrite: false, transparent: true, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor }));
+    this.mesh = new T.Mesh(box, this.looks[0]);
     Object.assign(this.mesh, { matrixAutoUpdate: false, matrixWorldAutoUpdate: false, frustumCulled: false, renderOrder: 6, visible: false });
     this.mesh.matrix = this.mesh.matrixWorld;
     this.pt = new T.Matrix4().set(PT, 0, 0, SCREEN.x, 0, -PT, 0, SCREEN.y, 0, 0, PT, SCREEN.z, 0, 0, 0, 1);
@@ -313,6 +333,8 @@ export class Pool {
     this.u.uFar.value.set(1, 0, 0, 0, Math.sin(TILT * RAD), Math.cos(TILT * RAD), ...look(TILT * RAD, 0));
   }
   at(matrix) { this.mesh.matrixWorld.multiplyMatrices(matrix, this.pt); }
+  /** 0 유리 밖, 1 수면과 유리 속, 2 유리 속과 바다 위 */
+  wear(part) { this.part = part; this.mesh.material = this.looks[part]; }
   /** 벽을 그림 한 장에 담아 둡니다. 창의 크기가 바뀌면 다시 */
   paint(gl, w, h) {
     const k = Math.min(1.5, 2048 / w);
@@ -339,9 +361,8 @@ export class Pool {
     v.uTide.value.z = smooth(s(2.85, 3.2));
     v.uTide.value.w = lerp(2600, -200, s(2.85, 3.42) ** 0.45);
     v.uAir.value = 1 - smooth(s(3.8, END));
-    v.uSea.value = s(2.55, 2.6);
     v.uMurk.value = lerp(0.004, 0.024, smooth(s(3.6, 3.95)));                                // 떠오를수록 바다가 깊어 보입니다
-    v.uDive.value = s(2.05, 2.06);
+    this.wear(calm || u <= 2.05 ? 0 : u <= 2.55 ? 1 : 2);
     v.uWallAt.value.w = -drift;
     // 카메라가 잠기는 자리와 떠오르는 자리에서 물결이 둥글게 퍼집니다
     v.uRing.value.w = 0;
@@ -350,7 +371,6 @@ export class Pool {
     this.mesh.visible = this.on;
     this.deep = !calm && u > DEEP[0] && u < DEEP[1];
     this.dark = v.uTide.value.w < 260;
-    this.mesh.material.depthTest = v.uDive.value === 0;
   }
   /** 카메라를 지금 보는 자리에서 유리 위로 끌어와, 잠수하고, 벽 앞까지 데려갑니다 */
   view(stage, u) {
@@ -389,6 +409,6 @@ export class Pool {
     v.uUp.value.set(0, 1, 0).applyQuaternion(cam.quaternion).transformDirection(I);
     [v.uTide.value.x, v.uTide.value.y] = [eye.x, eye.y];
     v.uWallAt.value.z = Math.log2(Math.max(1, v.uPix.value * v.uWallPix.value));
-    if (v.uDive.value) { v.uBoxA.value.copy(eye).addScalar(-900); v.uBoxB.value.copy(eye).addScalar(900); } else { v.uBoxA.value.set(-60, -70, 0.6); v.uBoxB.value.set(435, 890, 150); }
+    if (this.part) { v.uBoxA.value.copy(eye).addScalar(-900); v.uBoxB.value.copy(eye).addScalar(900); } else { v.uBoxA.value.set(-60, -70, 0.6); v.uBoxB.value.set(435, 890, 150); }
   }
 }
