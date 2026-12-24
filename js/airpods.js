@@ -597,7 +597,7 @@ function frame(dt) {
   v.z = v.tz + d * Math.cos(az) * Math.cos(el);
   v.sx = (eye.cx - 0.5) * stage.w;
   v.sy = (eye.cy - 0.5) * H - (stage.h - H) / 2 - Math.max(0, scrollY - at.end);
-  stage.cam.near = clamp(d * 0.04, 0.008, 0.5);
+  stage.cam.near = v.near = clamp(d * 0.04, 0.008, 0.5);
   stage.aim();
   swell();
 
