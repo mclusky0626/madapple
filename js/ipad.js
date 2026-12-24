@@ -8,6 +8,7 @@
 import { T, Stage, Spring, Watch, RAD, clamp, lerp, smooth, smoother, span, track, reduced, wait } from './stage.js';
 import { RES } from './fleet.js';
 import { loadTablet, makeFloor, FLOOR, PAD, PT, BODY, KEYS } from './tablet.js';
+import { Mirror } from './mirror.js';
 import { Aurora } from './aurora.js';
 import { Sketch } from './sketch.js';
 import { Veil } from './veil.js';
@@ -52,6 +53,7 @@ const FOV = 22;
 const tan = Math.tan((FOV * RAD) / 2);
 const ZOOM = { music: PAD.w / 2, num: 0.17 };           // 좁은 화면에서 앱을 가까이 볼 때 화면 너비에 담을 길이. 세로로 세운 태블릿에는 거의 다 담습니다
 const AWAY = 146;                                      // 허공에 다 긋고 떠날 때 카메라가 선 방향
+const CORNER = 0.018;                                  // iPad 모서리의 둥근 반지름
 const P0 = 0.12;                                       // 떠 있을 때 iPad 한가운데의 높이
 const read = (k, s) => track(tr[k], s);
 /* 자석: 천천히 다가오다 마지막에 끌려갑니다 */
@@ -80,15 +82,17 @@ function layout() {
   Object.assign(tr, {
     az: [[0, 0], [L + 0.75 * H, 0], [L + 1.3 * H, -28, smoother], [P - 0.5 * H, 22], [P + 1.8 * H, AWAY, (t) => t], [D - 0.95 * H, AWAY + 8, (t) => t], [D, 218, smoother], [D + 0.6 * H, 292], [D + 1.45 * H, 345], [M, 360], [N - 0.9 * H, 360], [N - 0.1 * H, n ? 344 : 333, smoother], [E - 0.9 * H, n ? 344 : 333], [E, 360, smoother]],
     el: [[0.05 * H, 0], [L, 0], [L + 0.75 * H, 0], [L + 1.3 * H, 15], [P - 0.6 * H, 18], [P + 0.2 * H, 26], [P + 1.6 * H, 20], [D - 0.9 * H, 16], [D, 15], [D + 1.4 * H, 14], [M, n ? 33 : 27], [N - 0.9 * H, n ? 33 : 27], [N - 0.1 * H, n ? 30 : 25], [E - 0.9 * H, n ? 30 : 25], [E - 0.05 * H, 0, smoother]],
-    d: [[0, fit(BODY.w, full) + BODY.h / 2], [L * 0.86, n ? fit(BODY.w, 0.92) : fit(BODY.w, 0.54, BODY.h, 0.64)], [L + 0.1 * H, n ? fit(BODY.w, 0.92) : fit(BODY.w, 0.54, BODY.h, 0.64)], [L + 0.45 * H, n ? fit(BODY.h, 0.66) : fit(BODY.h, 0.4, BODY.w, 0.72)], [L + 0.85 * H, n ? fit(0.36, 0.96) : fit(0.35, 0.6, 0.35, 0.92)], [L + 1.25 * H, n ? fit(0.34, 0.94) : fit(0.34, 0.6, 0.2, 0.7)], [P - 0.6 * H, n ? fit(0.34, 0.94) : fit(0.34, 0.6, 0.2, 0.7)], [P + 0.3 * H, n ? fit(0.32, 0.94) : fit(0.32, 0.6, 0.29, 0.86)], [P + 1.5 * H, n ? fit(0.36, 0.94) : fit(0.35, 0.6, 0.38, 0.88)], [D - H, n ? fit(0.36, 0.94) : fit(0.35, 0.6, 0.36, 0.86)],
+    d: [[0, fit(BODY.w, full) + BODY.h / 2], [L * 0.86, n ? fit(BODY.w, 0.92) : fit(BODY.w, 0.52, BODY.h, 0.56)], [L + 0.02 * H, n ? fit(BODY.w, 0.92) : fit(BODY.w, 0.52, BODY.h, 0.56)], [L + 0.21 * H, n ? fit(0.34, 0.98) : fit(0.34, 0.6, 0.34, 0.8)], [L + 0.45 * H, n ? fit(BODY.h, 0.66) : fit(BODY.h, 0.4, BODY.w, 0.66)], [L + 0.85 * H, n ? fit(0.36, 0.96) : fit(0.35, 0.6, 0.35, 0.92)], [L + 1.25 * H, n ? fit(0.34, 0.94) : fit(0.34, 0.6, 0.2, 0.7)], [P - 0.6 * H, n ? fit(0.34, 0.94) : fit(0.34, 0.6, 0.2, 0.7)], [P + 0.3 * H, n ? fit(0.32, 0.94) : fit(0.32, 0.6, 0.29, 0.86)], [P + 1.5 * H, n ? fit(0.36, 0.94) : fit(0.35, 0.6, 0.38, 0.88)], [D - H, n ? fit(0.36, 0.94) : fit(0.35, 0.6, 0.36, 0.86)],
       [D, n ? fit(0.42, 0.94) : fit(0.38, 0.56, 0.4, 0.8)], [D + 0.7 * H, n ? fit(0.42, 0.94) : fit(0.38, 0.58, 0.38, 0.8)], [D + 1.45 * H, n ? fit(0.37, 0.96) : fit(0.36, 0.6, 0.28, 0.68)], [M, n ? fit(0.3, m(0.98, 0.79)) : fit(0.36, 0.76, 0.31, 0.72)], [N - 0.9 * H, n ? fit(0.3, m(0.98, 0.79)) : fit(0.36, 0.76, 0.31, 0.72)], [N - 0.1 * H, n ? fit(0.38, m(0.98, 0.8)) : fit(0.37, 0.64, 0.33, 0.75)], [E - 0.9 * H, n ? fit(0.38, m(0.98, 0.8)) : fit(0.37, 0.64, 0.33, 0.75)], [E, fit(BODY.w, full) + 0.1085, smoother]],
     ty: [[0, P0 - 0.0026], [L * 0.8, P0], [P - 0.6 * H, P0], [P + 0.3 * H, 0.13], [P + 1.5 * H, 0.185], [D - H, 0.18], [D, 0.12], [D + 0.6 * H, 0.115], [D + 1.2 * H, 0.075], [M - 0.2 * H, 0.066], [E - 0.9 * H, 0.066], [E, 0]],
     tz: [[D - H, 0], [D, -0.075], [D + 1.4 * H, -0.06], [M, -0.045], [E - 0.9 * H, -0.05], [E, 0]],
     cx: [[0, 0.5], [L, n ? 0.5 : 0.655], [L + 1.2 * H, n ? 0.5 : 0.63], [D - H, n ? 0.5 : 0.64], [D, n ? 0.5 : 0.36], [D + 0.6 * H, n ? 0.5 : 0.37], [D + 1.4 * H, n ? 0.5 : 0.4], [M, 0.5], [N - 0.9 * H, 0.5], [N - 0.1 * H, n ? 0.5 : 0.655], [E - 0.9 * H, n ? 0.5 : 0.655], [E, 0.5]],
-    cy: [[0, 0.615], [L, n ? 0.36 : 0.52], [L + 0.8 * H, n ? 0.36 : 0.52], [L + 1.3 * H, n ? 0.4 : 0.64], [P - 0.6 * H, n ? 0.4 : 0.63], [P + 0.2 * H, n ? 0.38 : 0.53], [D - H, n ? 0.36 : 0.51], [D, n ? 0.4 : 0.55], [D + 1.4 * H, n ? 0.4 : 0.58], [M, n ? m(0.48, 0.488) : 0.63], [N - 0.9 * H, n ? m(0.48, 0.488) : 0.63], [N - 0.1 * H, n ? m(0.36, 0.43) : 0.62], [E - 0.9 * H, n ? m(0.36, 0.43) : 0.62], [E, 0.4]],
+    cy: [[0, 0.615], [L, n ? 0.36 : 0.41], [L + 0.21 * H, n ? 0.36 : 0.47], [L + 0.45 * H, n ? 0.36 : 0.43], [L + 0.8 * H, n ? 0.36 : 0.43], [L + 1.3 * H, n ? 0.38 : 0.57], [P - 0.6 * H, n ? 0.38 : 0.57], [P + 0.2 * H, n ? 0.38 : 0.51], [D - H, n ? 0.36 : 0.5], [D, n ? 0.4 : 0.51], [D + 1.4 * H, n ? 0.4 : 0.53], [M, n ? m(0.48, 0.488) : 0.63], [N - 0.9 * H, n ? m(0.48, 0.488) : 0.63], [N - 0.1 * H, n ? m(0.36, 0.43) : 0.62], [E - 0.9 * H, n ? m(0.36, 0.43) : 0.62], [E, 0.4]],
     pitch: [[0.04 * H, -90], [L * 0.82, 0, smoother], [L + 0.8 * H, 0], [L + 1.3 * H, -78, smoother], [P - 0.6 * H, -78], [P + 0.1 * H, -90], [D - 0.95 * H, -90], [D - 0.35 * H, -24]],
     roll: [[L + 0.02 * H, 0], [L + 0.4 * H, -90, smoother], [L + 0.68 * H, -90], [L + 1.12 * H, 0, smoother]],
     fy: [[0, 0], [L + 0.8 * H, 0], [L + 1.3 * H, -0.03], [P - 0.5 * H, -0.03], [P + 0.2 * H, -0.05], [D - 0.95 * H, -0.05], [D - 0.35 * H, 0.05]],
+    sit: [[L * 0.3, 0], [L * 0.8, 1], [D - 0.95 * H, 1], [D - 0.4 * H, 0]],
+    over: [[L + 0.8 * H, 0.008], [L + 1.3 * H, 0.02], [P - 0.6 * H, 0.02], [P + 0.2 * H, 0.03]],
     near: [[D - 0.7 * H, 0], [D + 0.12 * H, 1]],
     gap: [[D + 0.18 * H, 1], [D + 0.72 * H, 0, magnet]],
     kit: [[D - 0.85 * H, 0], [D - 0.15 * H, 1]],
@@ -102,6 +106,8 @@ function layout() {
     fly: [[P - 0.75 * H, 0], [P - 0.08 * H, 1, (t) => t]],
     draw: [[P + 0.02 * H, 0], [P + 1.62 * H, 1, (t) => t], [P + 2.2 * H, 2, (t) => t]],
     off: [[P + 1.66 * H, 0], [P + 2.5 * H, 1, (t) => t * t * (1.6 - 0.6 * t)]],
+    wet: [[L * 0.8, 0], [L, 1], [D + 1.45 * H, 1], [M - 0.25 * H, 0]],
+    ring: [[D - 0.31 * H, 0], [D + 0.45 * H, 1, (t) => t]],
     veil: [[M - 0.85 * H, 0], [M - 0.1 * H, 1], [N - 0.9 * H, 1], [N - 0.55 * H, 0]],
   });
   sketch.plan(AWAY, n);
@@ -114,6 +120,7 @@ let sketch;
 let veil;
 let bars;
 let floor;
+let wet;
 const spin = new Spring(0, 60, 12);     // 손으로 돌린 각도
 const tip = new Spring(0, 60, 12);
 const near = new Spring(0, 52, 15);     // 앱 가까이
@@ -126,6 +133,7 @@ const hello = new Spring(1, 9, 6);      // 처음 한 번, 앞을 보이던 iPad
 const scroll = new Spring(scrollY, 260, 32);
 const lamp = [new T.Color('#7fb4ff'), new T.Color('#ffffff'), new T.Color('#ffffff')];
 const goal = lamp.map(() => new T.Color());
+const tone = new T.Color();
 const ripples = [];
 let time = 0;
 const watch = new Watch();
@@ -163,6 +171,9 @@ function level(x, z, i) {
   }
   return Math.min(1.25, v) * read('keys', at.s);
 }
+
+/** 모서리가 둥근 판을 돌렸을 때, 한가운데에서 가장 낮은 점까지의 높이 */
+const under = (e) => (BODY.w / 2 - CORNER) * Math.abs(e[1]) + (BODY.h / 2 - CORNER) * Math.abs(e[5]) + (BODY.d / 2) * Math.abs(e[9]) + CORNER * Math.hypot(e[1], e[5]);
 
 /* ---------- 매 프레임 ---------- */
 function frame(dt) {
@@ -203,10 +214,14 @@ function frame(dt) {
   const join = read('near', s);
   const roll = read('roll', s);
   const free = 1 - join;
+  let lift = 0;
   if (free > 0) {
     const bob = calm ? 0 : Math.sin(time * 0.9) * (1 - span(s, 0, H * 0.4));
-    at3(mB, 0, P0 + read('fy', s) + bob * 0.0016, 0, 0, spin.v, 0);
-    mB.multiply(at3(mC, 0, 0, 0, read('pitch', s) + tip.v + 62 * hello.v, 0, 0)).multiply(at3(mC, 0, 0, 0, 0, 0, roll + bob * 0.25));
+    at3(mB, 0, 0, 0, 0, spin.v, 0).multiply(at3(mC, 0, 0, 0, read('pitch', s) + tip.v + 62 * hello.v, 0, 0)).multiply(at3(mC, 0, 0, 0, 0, 0, roll + bob * 0.25));
+    // 바닥이 젖어 있는 동안에는 가장 낮은 모서리가 바닥에서 일정하게 떠 있습니다. 돌리면 모서리로 딛고 넘어가듯 오르내립니다
+    const y = P0 + read('fy', s);
+    lift = read('sit', s) * (FLOOR + read('over', s) + under(mB.elements) - y);
+    mB.elements[13] = y + lift + bob * 0.0016;
   }
   mC.copy(dock).multiply(at3(set.pad.matrix, 0, 0.05 * gap, 0.2 * gap, -9 * gap, 0, 0));
   if (free > 0) {
@@ -238,7 +253,7 @@ function frame(dt) {
   const el = clamp(get('el') + (docked ? tip.v : 0), -8, 74) * RAD;
   const d = get('d') + back.v * (1 - n) + 0.12 * hello.v;
   const v = stage.view;
-  Object.assign(v, { tx: 0, ty: get('ty'), tz: get('tz') });
+  Object.assign(v, { tx: 0, ty: get('ty') + lift, tz: get('tz') });
   Object.assign(v, { x: v.tx + d * Math.sin(az) * Math.cos(el), y: v.ty + d * Math.sin(el), z: v.tz + d * Math.cos(az) * Math.cos(el) });
   v.sx = (get('cx') - 0.5) * stage.w + pan.v * n;
   v.sy = (get('cy') - 0.5) * H - (stage.h - H) / 2 - Math.max(0, raw - at.end); // 바닥글이 올라오면 무대도 함께 밀려납니다
@@ -252,7 +267,7 @@ function frame(dt) {
   const aur = read('aur', s);
   aurora.u.uOn.value = aur;
   aurora.u.uT.value = calm ? 0 : time;
-  const dim = read('dim', s);
+  const dim = at.dim = read('dim', s);
   const glow = read('glow', s);
   const keys = read('keys', s);
   Kit.data.ALBUMS[Kit.data.TRACKS[music.track].album].tones.slice(1).forEach((x, i) => { goal[i].set(x); lamp[i].lerp(goal[i], Math.min(1, dt * 4)); });
@@ -271,6 +286,13 @@ function frame(dt) {
   fu.uA.value.set('#ff8a2a').lerp(lamp[0], keys);
   fu.uB.value.set('#38c4ff').lerp(lamp[1], keys);
 
+  at.wet = read('wet', s);
+  const ring = read('ring', s);
+  wet.ring(ring > 0 ? (1 - ring) * Math.min(1, ring * 8) : 0, 0.4 * ring, fu.uA.value, fu.uB.value);
+  const e = set.pad.matrix.elements;
+  const half = (i) => (Math.abs(e[i]) * BODY.w + Math.abs(e[4 + i]) * BODY.h + Math.abs(e[8 + i]) * BODY.d) / 2;
+  const j = smooth(join);
+  wet.foot(e[12] * (1 - j), e[14] * (1 - j), lerp(half(0), 0.139, j), lerp(half(2), 0.106, j), (e[13] - under(e) - FLOOR) * (1 - j));
   const curtain = read('veil', s);
   veil.step(dt, curtain, voices.level, (i) => voices.at(i), lamp, calm);
   set.back(curtain * (0.8 + 0.6 * voices.level), lamp[0], lamp[1]);
@@ -283,13 +305,37 @@ function frame(dt) {
   const down = set.step(dt);
 
   // 달라진 것이 없으면 그리지 않습니다
-  const moved3 = watch.moved([v.x, v.y, v.z, v.ty, v.tz, v.sx, v.sy, pen, fold, kit, dim, glow, turned.v, dark, thud.v, curtain], set.pad.matrix.elements, set.pencil.matrix.elements);
+  const moved3 = watch.moved([v.x, v.y, v.z, v.ty, v.tz, v.sx, v.sy, pen, fold, kit, dim, glow, turned.v, dark, thud.v, curtain, at.wet], set.pad.matrix.elements, set.pencil.matrix.elements);
   still = moved3 ? 0 : still + dt;
   stage.host.classList.toggle('is-moving', CHROMIUM && still < 0.12);
   if (!moved3 && !grow && !down && !((aur > 0 || inks) && !calm) && !(keys > 0 && !calm)) return false;
   set.root.updateMatrixWorld(true);
   set.update();
   return true;
+}
+
+/* ---------- 젖은 바닥에 비칠 모습 ----------
+   바닥 자신과, 따로 비춰 둔 커튼과, 유리에 비친 띠는 빼고 그립니다. 화면 속 앱은 DOM이라 비칠 수 없으니 앨범의 빛깔로 대신합니다 */
+const hues = new T.DataTexture(new Uint8Array(12), 3, 1);
+hues.colorSpace = T.SRGBColorSpace;
+hues.minFilter = hues.magFilter = T.LinearFilter;
+let kept;
+function swap(on, eye, gl) {
+  const u = set.screen.material.userData.u;
+  if (on) {
+    kept = [floor.visible, veil.root.visible, u.uHole.value, u.uA.value, u.uMix.value];
+    u.uOn.value = 1.9;                                                  // 화면은 그림의 흰색보다 밝습니다
+    aurora.render(gl, eye, set.pad.matrixWorld, [], aurora.low);
+    if (u.uHole.value) {
+      lamp.forEach((c, i) => { const b = tone.copy(c).convertLinearToSRGB(); hues.image.data.set([b.r * 255, b.g * 255, b.b * 255, 255], i * 4); });
+      hues.needsUpdate = true;
+      [u.uHole.value, u.uA.value, u.uMix.value] = [0, hues, 0];
+    }
+    floor.visible = veil.root.visible = false;
+    set.room(at.dim * 0.25);                                            // 바닥을 보는 쪽에는 방의 불빛이 들지 않습니다
+  } else [floor.visible, veil.root.visible, u.uHole.value, u.uA.value, u.uMix.value] = kept;
+  if (!on) { set.room(at.dim); u.uOn.value = 1; }
+  sketch.mirrored(on);
 }
 
 /* ---------- 막대 위의 숫자 ---------- */
@@ -516,7 +562,7 @@ burst.addEventListener('click', async () => {
 numbers.el.addEventListener('num-change', () => { if (bars) { bars.set(numbers.bars); burst.textContent = Number(numbers.raw(5, 1)) >= 99 ? '금요일을 5잔으로 되돌리기' : '금요일에 99잔 넣기'; } });
 
 /* ---------- 시작 ---------- */
-stage.onratio = (w, h) => { RES.value.set(w, h); if (aurora) aurora.size(w, h); };
+stage.onratio = (w, h) => { RES.value.set(w, h); if (aurora) { aurora.size(w, h); wet.size(w, h); } };
 stage.onresize = () => { if (set) layout(); };
 stage.onaim = tag;
 addEventListener('resize', () => { if (set) layout(); });
@@ -529,13 +575,14 @@ stage.start(async (s) => {
   veil = new Veil(FLOOR);
   bars = new Bars();
   floor = makeFloor();
+  wet = new Mirror({ y: FLOOR });
   set.pad.add(bars.group);
   // 반사의 세기를 재질마다 달리하려면 환경맵을 재질에 직접 물려야 합니다
   set.root.traverse((o) => { if (o.isMesh && o.material.envMapIntensity !== undefined && o.material.envMapIntensity !== 1) o.material.envMap = s.scene.environment; });
   const key = new T.DirectionalLight(0xffffff, 0.8);
   key.position.set(-0.4, 0.85, 0.7);
-  s.scene.add(set.root, aurora.mesh, sketch.root, veil.root, floor, key);
-  s.onrender = (gl, cam) => aurora.render(gl, cam, set.pad.matrixWorld);
+  s.scene.add(set.root, aurora.mesh, sketch.root, veil.root, floor, wet.mesh, key);
+  s.onrender = (gl, cam) => { wet.draw(gl, cam, s.scene, at.wet, (on, eye) => swap(on, eye, gl)); aurora.render(gl, cam, set.pad.matrixWorld); };
   plane.matrix = set.pad.matrixWorld;
   set.fold(1);
   set.dockPad(open1);
@@ -545,11 +592,11 @@ stage.start(async (s) => {
   if (scrollY > 40) hello.jump(0);
   frame(0.001);
   set.root.updateMatrixWorld(true);
-  for (const o of [aurora.mesh, sketch.root, sketch.auto.root, sketch.tip.mesh, veil.root, bars.group, floor, set.kit, set.pencil]) o.visible = true; // 셰이더를 미리 만들도록 모두 켭니다
+  for (const o of [aurora.mesh, sketch.root, sketch.auto.root, sketch.tip.mesh, veil.root, bars.group, floor, wet.mesh, set.kit, set.pencil]) o.visible = true; // 셰이더를 미리 만들도록 모두 켭니다
 }).then((s) => {
   hello.to = 0;
   s.onframe = frame;
   document.documentElement.dataset.ready = '';
   window.__ready = true;
 }).catch((e) => { console.error(e); flat(show, 'ipad', 940, 970); });
-Object.assign(window, { __page: { KEYS, stage, pad, music, numbers, spin, tip, near, pan, at, tr, voices, setAwake, hello, type, get set() { return set; }, get bars() { return bars; }, get scene() { return scene; }, get aurora() { return aurora; }, get sketch() { return sketch; }, get veil() { return veil; }, frame, tick(n = 1) { let on; for (let i = 0; i < n; i++) on = frame(1 / 60); stage.draw(); return on; } } });
+Object.assign(window, { __page: { KEYS, stage, pad, music, numbers, spin, tip, near, pan, at, tr, voices, setAwake, hello, type, get set() { return set; }, get bars() { return bars; }, get scene() { return scene; }, get aurora() { return aurora; }, get sketch() { return sketch; }, get veil() { return veil; }, get wet() { return wet; }, frame, tick(n = 1) { let on; for (let i = 0; i < n; i++) on = frame(1 / 60); stage.draw(); return on; } } });

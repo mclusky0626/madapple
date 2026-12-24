@@ -42,6 +42,8 @@ export class Sketch {
     this.on = false;
   }
   get drawing() { return !!this.line; }
+  /** 바닥에 비칠 모습을 그리는 동안에는 유리에 비친 띠를 뺍니다 */
+  mirrored(on) { for (const l of [this.auto, ...this.mine]) for (const m of l.glass) m.visible = !on; }
   /** 손으로 그은 띠가 하나라도 있는지 */
   get used() { return this.mine.some((l) => l.count > 1); }
 

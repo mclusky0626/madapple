@@ -292,7 +292,7 @@ class Tablet {
     return busy;
   }
   /** 방의 밝기 (1 낮 – 0 밤)와 화면이 뿜는 빛 */
-  room(dim, glow, tint) { shared.uDim.value = dim; this.screen.material.envMapIntensity = 0.3 * dim; shared.uScreen.value.w = glow; if (tint) shared.uTint.value.set(tint); }
+  room(dim, glow = shared.uScreen.value.w, tint) { shared.uDim.value = dim; this.screen.material.envMapIntensity = 0.3 * dim; shared.uScreen.value.w = glow; if (tint) shared.uTint.value.set(tint); }
   /** 뒤에 선 빛의 커튼이 모서리에 비치는 정도와 빛깔 */
   back(k, a, b) { shared.uBack.value = k; shared.uBackA.value.copy(a); shared.uBackB.value.copy(b); }
   /** 화면에 띄울 그림: turn 0은 가로 배경화면, 1은 세로. hole이면 화면 자리를 비워 밑에 깔린 앱을 보입니다 */

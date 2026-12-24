@@ -6,6 +6,7 @@
    ===================================================================== */
 import { T } from './stage.js';
 import { PAD } from './tablet.js';
+import { MIRRORED, UNDO } from './mirror.js';
 
 const H = 0.15;
 const FULL = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
@@ -70,9 +71,10 @@ export class Aurora {
     this.box.matrixAutoUpdate = false;
     this.scene.add(this.box);
     this.rt = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, depthBuffer: false });
+    this.low = this.rt.clone();
     this.mesh = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({
-      uniforms: { uMap: { value: this.rt.texture }, uPx: { value: new T.Vector2() } }, vertexShader: FULL,
-      fragmentShader: `uniform sampler2D uMap; uniform vec2 uPx; varying vec2 vUv;
+      uniforms: { uMap: { value: this.rt.texture }, uPx: { value: new T.Vector2() }, uMirrored: MIRRORED }, vertexShader: FULL,
+      fragmentShader: `uniform sampler2D uMap; uniform vec2 uPx; uniform float uMirrored; varying vec2 vUv;
         void main() {
           // 광선을 흩뜨린 무늬는 가로세로 세 칸을 고르게 섞으면 사라집니다
           vec3 c = vec3(0.);
@@ -82,22 +84,25 @@ export class Aurora {
           c = pow(c, vec3(1. / 2.2));
           c += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) / 255.;
           gl_FragColor = vec4(c, max(c.r, max(c.g, c.b)) * .92);
+          ${UNDO}
         }`,
       transparent: true, depthTest: false, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor,
     }));
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 40;
   }
-  size(w, h) { this.rt.setSize(Math.ceil(w / 2), Math.ceil(h / 2)); this.mesh.material.uniforms.uPx.value.set(2 / w, 2 / h); }
-  /** 본 장면을 그리기 직전에 부릅니다 */
-  render(gl, cam, matrix, stand = []) {
+  size(w, h) { this.rt.setSize(Math.ceil(w / 2), Math.ceil(h / 2)); this.low.setSize(Math.ceil(w / 5), Math.ceil(h / 5)); this.of(this.rt); }
+  of(rt) { const u = this.mesh.material.uniforms; u.uMap.value = rt.texture; u.uPx.value.set(1 / rt.width, 1 / rt.height); }
+  /** 본 장면을 그리기 직전에 부릅니다. rt가 this.low이면 바닥에 비칠 모습입니다 */
+  render(gl, cam, matrix, stand = [], rt = this.rt) {
     this.mesh.visible = this.u.uOn.value > 0.002;
     if (!this.mesh.visible) return;
     this.box.matrix.copy(matrix);
     this.box.matrixWorld.copy(matrix);
     this.u.uCam.value.copy(cam.position).applyMatrix4(new T.Matrix4().copy(matrix).invert());
     for (let i = 0; i < stand.length; i++) this.u.uPost.value[i].copy(stand[i]).invert().multiply(matrix);
-    gl.setRenderTarget(this.rt);
+    this.of(rt);
+    gl.setRenderTarget(rt);
     gl.clear();
     gl.render(this.scene, cam);
     gl.setRenderTarget(null);

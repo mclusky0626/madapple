@@ -12,6 +12,7 @@
    ===================================================================== */
 import { T } from './stage.js';
 import { PAD } from './tablet.js';
+import { MIRRORED, UNDO } from './mirror.js';
 
 const STEP = 3;        // 점 몇 개마다 둥근 빛을 하나씩 놓을지
 const DUST = 60;       // 띠에서 떨어져 나와 떠도는 빛 알갱이
@@ -19,7 +20,7 @@ const NOISE = `
   float hash(float x) { return fract(sin(x * 91.3458) * 47453.5453); }
   float noise(float x) { float i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(hash(i), hash(i + 1.), f); }`;
 const LIGHT = `
-  uniform sampler2D uPic; uniform float uT, uOn;
+  uniform sampler2D uPic; uniform float uT, uOn, uMirrored;
   /* 배경화면의 가운데 빛줄기. x는 그은 길이, y는 띠를 가로지르는 자리 (-1 – 1) */
   vec3 light(float x, float y, float lod) {
     float u = abs(fract(x * .62 + .5) * 2. - 1.);
@@ -53,7 +54,7 @@ export class Ribbon {
     this.max = max;
     this.count = 0;
     this.long = 0;
-    this.u = { uPic: { value: picture }, uSpan: { value: new T.Vector2() }, uT: { value: 0 }, uOn: { value: 1 }, uAt: { value: new T.Matrix4() }, uFlip: { value: new T.Matrix4() }, uPane: { value: new T.Matrix4() }, uLens: { value: new T.Vector3() } };
+    this.u = { uMirrored: MIRRORED, uPic: { value: picture }, uSpan: { value: new T.Vector2() }, uT: { value: 0 }, uOn: { value: 1 }, uAt: { value: new T.Matrix4() }, uFlip: { value: new T.Matrix4() }, uPane: { value: new T.Matrix4() }, uLens: { value: new T.Vector3() } };
     const attribute = (g, name, n) => { const a = new T.BufferAttribute(new Float32Array(n * 3), 3); a.setUsage(T.DynamicDrawUsage); g.setAttribute(name, a); return a; };
     // 띠: 점마다 양옆 두 자리
     const g = this.band = new T.BufferGeometry();
@@ -70,7 +71,8 @@ export class Ribbon {
     h.setIndex(J);
     this.root = new T.Group();
     this.root.visible = false;
-    this.root.add(this.ring(true), this.mesh(true), this.ring(false), this.mesh(false));
+    this.glass = [this.ring(true), this.mesh(true)];
+    this.root.add(...this.glass, this.ring(false), this.mesh(false));
   }
   make(geometry, seen, vertexShader, fragmentShader, order) {
     // 비친 모습은 화면 바로 다음에, 다른 부품보다 먼저 그립니다
@@ -113,6 +115,7 @@ export class Ribbon {
           c *= pane(vW);
         #endif
         gl_FragColor = lit(c);
+        ${UNDO}
       }`, 1);
   }
   ring(seen) {
@@ -141,6 +144,7 @@ export class Ribbon {
           c *= 1.4 * pane(vW);
         #endif
         gl_FragColor = vec4(c, max(c.r, max(c.g, c.b)) * .9);
+        ${UNDO}
       }`, 0);
   }
 
@@ -200,7 +204,7 @@ export class Ribbon {
 /** 붓끝에 맺힌 빛과, 그 둘레를 떠도는 알갱이 */
 export class Tip {
   constructor(picture) {
-    this.u = { uPic: { value: picture }, uT: { value: 0 }, uOn: { value: 0 }, uAt: { value: new T.Vector3() }, uHue: { value: 0 } };
+    this.u = { uMirrored: MIRRORED, uPic: { value: picture }, uT: { value: 0 }, uOn: { value: 0 }, uAt: { value: new T.Vector3() }, uHue: { value: 0 } };
     const [P, I] = [[], []];
     for (let i = 0; i <= DUST; i++) { for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) P.push(x, y, i); I.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3); }
     const g = new T.BufferGeometry();
@@ -231,6 +235,7 @@ export class Tip {
           vec3 c = vK > .5 ? (hue * 3. + .12) * exp(-r * r * 4.) * vF * 1.5
             : (vec3(1., 1.04, 1.1) * exp(-r * r * 160.) * 3. + (hue * 1.6 + .1) * exp(-r * 7.) * .9 + hue * 1.4 * exp(-abs(vP.y) * 60.) * exp(-abs(vP.x) * 5.)) * (1. - r);
           gl_FragColor = lit(c * uOn);
+          ${UNDO}
         }`,
     }));
     this.mesh.frustumCulled = false;
