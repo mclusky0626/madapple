@@ -27,6 +27,34 @@ export function sound(app) {
   return (env) => { if (used) bars.forEach((b, i) => b.style.setProperty('--v', (0.2 + 0.8 * env(i)).toFixed(2))); };
 }
 
+/* 지나간 글은 위쪽 막대에 닿기 전에 녹아 사라집니다. 멈춰 읽는 글은 건드리지 않고, 제자리를 떠난 만큼만 넓게 흐려집니다 */
+const lines = [...document.querySelectorAll('.show :is(.over, .under):not(.card, .shades__ui), .card__text')].map((el) => ({ el, on: false }));
+function rests() {
+  for (const l of lines) {
+    const css = getComputedStyle(l.el);
+    const top = l.el.getBoundingClientRect().top + scrollY;
+    l.rest = css.position === 'sticky' ? parseFloat(css.top) || 0 : top < innerHeight ? top : 0;
+  }
+}
+function melt() {
+  const bar = nav.offsetHeight;
+  for (const l of lines) {
+    const box = l.el.getBoundingClientRect();
+    const gone = l.rest - box.top;
+    const deep = Math.min(84, 18 + gone * 0.6);
+    const on = gone > 0.5 && box.bottom > 0 && box.top < bar + deep;
+    if (on !== l.on) l.el.classList.toggle('is-passing', l.on = on);
+    if (!on) continue;
+    l.el.style.setProperty('--bar', `${(bar - 16 - box.top).toFixed(1)}px`);
+    l.el.style.setProperty('--deep', `${deep.toFixed(1)}px`);
+  }
+}
+const settle = () => { rests(); melt(); };
+addEventListener('scroll', melt, { passive: true });
+addEventListener('resize', settle);
+addEventListener('load', settle);
+settle();
+
 /** 3D를 켤 수 없는 브라우저에서는 정지 그림과 까닭을 대신 보입니다 */
 export function flat(show, name, width, height) {
   const title = [...show.querySelectorAll('h1')].pop(); // 앞의 것들은 화면 속 앱의 제목입니다
