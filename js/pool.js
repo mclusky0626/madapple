@@ -58,7 +58,7 @@ const VERT = `
 
 const FRAG = `
   varying vec3 vAt;
-  uniform vec3 uEye, uRight, uUp, uAccent, uWallTone; uniform vec2 uRes; uniform float uPix, uTime, uAir, uSea, uDive, uWet, uWallPix, uMurk, uSeed;
+  uniform vec3 uEye, uRight, uUp, uAccent, uWallTone; uniform vec2 uRes; uniform float uPix, uTime, uAir, uSea, uDive, uWallPix, uMurk, uSeed;
   uniform vec4 uLump;     // 유리 덩어리: 한가운데의 높이, 두께의 절반, 서로 들러붙는 폭, 번져 나간 거리
   uniform vec4 uLook;     // 서리, 글과 아이콘, 물결의 높이, 유리 전체가 보이는 정도
   uniform vec4 uRing;     // 고리 물결: 자리, 반지름, 높이
@@ -254,15 +254,19 @@ const FRAG = `
 
   /* ---------- 바다 위에서 ---------- */
   vec3 sea(vec3 ro, vec3 rd) {
-    if (rd.z > -.0008) return world(rd, 0.);
-    float t = (ro.z - D) / -rd.z;
-    if (t < 1500.) for (int i = 0; i < 3; i++) t = clamp((ro.z - D - waves(ro.xy + rd.xy * t, 0.).x) / -rd.z, 0., 3e3);
-    vec3 p = ro + rd * t; float f = t * uPix / max(-rd.z, .01), s = fray(f);
-    vec3 n = normalize(vec3(-waves(p.xy, f).yz, 1.)), r = reflect(rd, n), sky = vec3(0.); float k = .035 + .965 * pow(1. - clamp(-dot(rd, n), 0., 1.), 5.), h = hash();
-    for (int i = 0; i < 4; i++) { vec3 e = r; e.z = abs(e.z + s * (float(i) + h - 2.)); sky += world(normalize(e), s * .3); }    // 먼 물결에 비친 것은 위아래로 길게 번집니다
-    vec3 d = refract(rd, n, 1. / IOR); float deep = D / max(-d.z, .1); vec2 q = p.xy + d.xy * deep;
-    vec3 low = mix(water(d, 1.), field(q, t + deep, d, deep * s * .35, 1.) * dapple(q, f, 1.), exp(-deep * uMurk));
-    return mix(world(normalize(vec3(rd.xy, .002)), .004), mix(low, sky * .25 + lamps(r) * uWallTone * .6, k), exp(-t * .0002));
+    vec3 o;
+    if (rd.z > -.0008) o = world(rd, 0.);
+    else {
+      float t = (ro.z - D) / -rd.z;
+      if (t < 1500.) for (int i = 0; i < 3; i++) t = clamp((ro.z - D - waves(ro.xy + rd.xy * t, 0.).x) / -rd.z, 0., 3e3);
+      vec3 p = ro + rd * t; float f = t * uPix / max(-rd.z, .01), s = fray(f);
+      vec3 n = normalize(vec3(-waves(p.xy, f).yz, 1.)), r = reflect(rd, n), sky = vec3(0.); float k = .035 + .965 * pow(1. - clamp(-dot(rd, n), 0., 1.), 5.), h = hash();
+      for (int i = 0; i < 4; i++) { vec3 e = r; e.z = abs(e.z + s * (float(i) + h - 2.)); sky += world(normalize(e), s * .3); }    // 먼 물결에 비친 것은 위아래로 길게 번집니다
+      vec3 d = refract(rd, n, 1. / IOR); float deep = D / max(-d.z, .1); vec2 q = p.xy + d.xy * deep;
+      vec3 low = mix(water(d, 1.), field(q, t + deep, d, deep * s * .35, 1.) * dapple(q, f, 1.), exp(-deep * uMurk));
+      o = mix(world(normalize(vec3(rd.xy, .002)), .004), mix(low, sky * .25 + lamps(r) * uWallTone * .6, k), exp(-t * .0002));
+    }
+    return o;
   }
 
   void main() {
@@ -296,7 +300,7 @@ export class Pool {
     const four = () => ({ value: new T.Vector4() });
     const three = () => ({ value: new T.Vector3() });
     this.u = {
-      ...feed.u, uRes: RES, uEye: three(), uRight: three(), uUp: three(), uPix: { value: 0.001 }, uTime: { value: 0 }, uTide: four(), uAir: { value: 1 }, uSea: { value: 0 }, uDive: { value: 0 }, uWet: { value: 0 },
+      ...feed.u, uRes: RES, uEye: three(), uRight: three(), uUp: three(), uPix: { value: 0.001 }, uTime: { value: 0 }, uTide: four(), uAir: { value: 1 }, uSea: { value: 0 }, uDive: { value: 0 },
       uLump: four(), uLook: four(), uRing: four(), uWall: { value: null }, uWallAt: four(), uWallPix: { value: 1 }, uMurk: { value: 0 }, uSeed: { value: 0 }, uWallTone: { value: new T.Color(walls.layers[0].wall) }, uFar: { value: new T.Matrix3() }, uBoxA: three(), uBoxB: three(),
     };
     const box = new T.BoxGeometry(1, 1, 1);
