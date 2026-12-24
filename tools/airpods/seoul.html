@@ -1,0 +1,322 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>강 건너 서울</title><body>
+<script type="module">
+/* =====================================================================
+   강 한가운데에서 바라본 밤의 서울. 건물 수천 채를 제자리에 세우고 한 번만 그려 그림으로 남깁니다.
+   페이지는 이 그림을 읽기만 하므로, 건물이 아무리 많아도 느려지지 않습니다.
+
+   길이는 미터, 카메라는 물 위 2.5m에서 북쪽(-z)을 봅니다. 가로는 방위각, 세로는 고도인 그림입니다.
+   tools/airpods/seoul.mjs가 이 페이지를 열어 조각조각 그리게 하고, seoul.py가 빛의 번짐을 더해 저장합니다.
+   ===================================================================== */
+import * as T from '../../vendor/three.min.js';
+
+const RAD = Math.PI / 180;
+export const VIEW = { az: 48, low: -0.6, high: 11.4 };   // 그림이 담는 범위 (도)
+let seed = 20261224;
+const rnd = () => { seed = (seed * 48271) % 2147483647; return seed / 2147483647; };
+const from = (a, b) => a + (b - a) * rnd();
+const pick = (l) => l[Math.floor(rnd() * l.length)];
+const bank = (x) => -1080 - 70 * Math.sin(x / 900 + 0.6) - 40 * Math.sin(x / 370);   // 강 건너 물가
+
+/* ---------- 건물 ----------
+   kind: 0 판상형 아파트, 1 탑상형 아파트, 2 사무실, 3 낮은 상가, 4 옥상의 작은 구조물, 5 63빌딩, 6 매끈한 벽 */
+const list = [];
+const put = (x, z, w, d, h, kind, more = {}) => { list.push({ x, z, w, d, h, kind, y: 0, rot: 0, seed: rnd(), tone: rnd(), ...more }); };
+const roof = (x, z, w, d, h, rot) => { if (rnd() < 0.8) put(x + from(-0.2, 0.2) * w * Math.cos(rot), z, from(0.18, 0.4) * w, d * from(0.4, 0.7), from(3, 7), 4, { y: h, rot }); };
+const hill = (x, z) => Math.hypot((x - 1050) / 1150, (z + 4300) / 1000) < 1;   // 남산 자리는 비워 둡니다
+
+for (let x = -2700; x < 2700;) {                       // 물가의 단지들
+  const z = bank(x) - 62;
+  const r = rnd();
+  const rot = from(-28, 28) * RAD;
+  if (r < 0.5) {
+    const [n, rows, w, h, s, tone] = [Math.floor(from(3, 7)), Math.floor(from(2, 4)), from(44, 60), 2.85 * Math.floor(from(13, 27)), rnd(), rnd()];
+    for (let j = 0; j < rows; j++) for (let i = 0; i < n; i++) {
+      const [u, v] = [(i + (j % 2) * 0.5) * (w + from(16, 24)), -j * from(62, 74)];
+      const [px, pz, tall] = [x + u, z + v + u * Math.sin(rot) * 0.25, h + 2.85 * Math.floor(from(-2, 3))];
+      put(px, pz, w, 12.5, tall, 0, { rot, seed: (s + (i * 7 + j * 3) * 0.0137) % 1, tone });
+      roof(px, pz, w, 12.5, tall, rot);
+    }
+    x += n * (w + 20) + from(20, 70);
+  } else if (r < 0.74) {
+    const [n, h, w, tone] = [Math.floor(from(2, 5)), 3.05 * Math.floor(from(28, 46)), from(24, 32), rnd()];
+    for (let i = 0; i < n; i++) { const [px, pz, tall] = [x + i * (w + from(26, 44)), z - from(0, 70), h * from(0.82, 1.06)]; put(px, pz, w, w * from(0.8, 1), tall, 1, { rot: rot + from(-0.3, 0.3), tone }); roof(px, pz, w, w, tall, rot); }
+    x += n * (w + 36) + from(20, 60);
+  } else {
+    const n = Math.floor(from(5, 11));
+    for (let i = 0; i < n; i++) put(x + i * from(24, 34), z - from(-8, 60), from(16, 34), from(14, 26), from(12, 42), 3, { rot: rot * 0.4 });
+    x += n * 29 + from(0, 30);
+  }
+}
+for (let i = 0; i < 5200; i++) {                       // 그 뒤로 이어지는 도시. 멀수록 넓게 폅니다
+  const z = -1330 - 5600 * rnd() ** 1.5;
+  const x = from(-1.95, 1.95) * -z;
+  if (hill(x, z)) continue;
+  const far = -z;
+  const core = Math.exp(-(((x / far + 0.36) / 0.13) ** 2)) + 0.8 * Math.exp(-(((x / far - 0.75) / 0.2) ** 2)) + 0.5 * Math.exp(-(((x / far - 0.03) / 0.07) ** 2));   // 높은 건물이 모인 세 곳
+  const r = rnd();
+  if (r < 0.16 + 0.4 * core) { const h = 42 + 190 * core * rnd() ** 1.6 + 60 * rnd() ** 3; const w = from(26, 58); put(x, z, w, from(24, 44), h, rnd() < 0.72 ? 2 : 1, { rot: from(-35, 35) * RAD }); roof(x, z, w, 30, h, 0); }
+  else if (r < 0.52) put(x, z, from(44, 60), 12.5, 2.85 * Math.floor(from(12, 25)), 0, { rot: from(-40, 40) * RAD });
+  else put(x, z, from(16, 40), from(14, 30), from(9, 34), 3, { rot: from(-40, 40) * RAD });
+}
+// 이름난 건물들
+put(-1010, -1560, 62, 62, 249, 5, { rot: 0.32, seed: 0.31, tone: 0.1 });
+[[-1500, -1900, 58, 46, 333, 0.2], [-1415, -1960, 52, 44, 256, 0.21], [-1610, -2060, 50, 50, 284, 0.6], [-1330, -2090, 48, 40, 203, 0.63], [-1215, -2230, 46, 40, 176, 0.24], [-1730, -2240, 60, 44, 214, 0.9]].forEach(([x, z, w, d, h, s]) => { put(x, z, w, d, h, 2, { rot: 0.12, seed: s }); put(x, z, w * 0.5, d * 0.5, 9, 4, { y: h, rot: 0.12 }); });
+
+/* ---------- 그리는 식 ---------- */
+const PROJECT = /* glsl */`
+  uniform vec4 uWin;
+  out float vFar;
+  vec4 equi(vec3 p) {
+    p.y -= 2.5;
+    float r = length(p.xz);
+    vFar = r;
+    return vec4((atan(p.x, -p.z) - uWin.x) / (uWin.y - uWin.x) * 2. - 1., (atan(p.y, r) - uWin.z) / (uWin.w - uWin.z) * 2. - 1., r / 16000. * 2. - 1., 1.);
+  }`;
+const AIR = /* glsl */`
+  precision highp float;
+  in float vFar;
+  out vec4 color;
+  const vec3 HAZE = vec3(.066, .040, .036);
+  float h1(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+  float h2(vec2 p) { return h1(p.yx * 1.31 + 7.7); }
+  vec3 hazy(vec3 c) { return mix(HAZE, c, exp(-max(vFar - 700., 0.) / 5200.)); }
+  vec3 lamp(float t) { return t < .5 ? mix(vec3(1., .6, .27), vec3(1., .78, .5), t * 2.) : mix(vec3(1., .86, .68), vec3(.82, .92, 1.), t * 2. - 1.); }`;
+const uniforms = { uWin: { value: new T.Vector4() } };
+const make = (vs, fs, more) => new T.ShaderMaterial({ glslVersion: '300 es', uniforms, vertexShader: PROJECT + vs, fragmentShader: AIR + fs, side: T.DoubleSide, ...more });
+
+const facade = make(/* glsl */`
+  in vec4 aPlace, aSize;     // x, z, 바닥의 높이, 돌린 각 / 너비, 깊이, 높이, 종류
+  in vec2 aLook;             // 건물마다 다른 수 둘
+  out vec3 vL; flat out vec3 vN, vS; flat out vec2 vLook; flat out float vKind;
+  void main() {
+    vec3 s = vec3(aSize.x, aSize.z, aSize.y), p = position * s;
+    if (aSize.w > 4.5 && aSize.w < 5.5) p.xz *= mix(1.32, .8, position.y);       // 63빌딩은 위로 갈수록 좁아집니다
+    float c = cos(aPlace.w), n = sin(aPlace.w);
+    vL = p; vN = normal; vS = s; vLook = aLook; vKind = aSize.w;
+    vec3 w = vec3(aPlace.x + p.x * c - p.z * n, aPlace.z + p.y, aPlace.y + p.x * n + p.z * c);
+    gl_Position = equi(w);
+  }`, /* glsl */`
+  in vec3 vL; flat in vec3 vN, vS; flat in vec2 vLook; flat in float vKind;
+  float box(vec2 f, vec2 a, vec2 b) { return step(a.x, f.x) * step(f.x, b.x) * step(a.y, f.y) * step(f.y, b.y); }
+  void main() {
+    bool front = abs(vN.z) > .5, top = vN.y > .5;
+    float wide = front ? vS.x : vS.z, u = (front ? vL.x : vL.z) + wide * .5, v = vL.y, id = vLook.x * 91.7, face = front ? sign(vN.z) : 2. + sign(vN.x);
+    float key = max(dot(vN, normalize(vec3(-.5, .25, .8))), 0.);
+    vec3 wall = mix(vec3(.55, .5, .46), vec3(.42, .46, .52), vLook.y) * (vKind == 2. ? .3 : 1.), glow = vec3(0.);
+    if (top) { color = vec4(hazy(wall * .012), 1.); return; }
+
+    if (vKind < .5) {                                                          // 판상형: 거실 창과 방 창이 집마다 되풀이됩니다
+      float high = 2.85, unit = 8.6 + 2.2 * fract(id * 3.1);
+      if (front) {
+        unit = wide / floor(wide / unit);
+        vec2 q = vec2(u / unit, v / high), i = floor(q), f = fract(q);
+        bool flip = mod(i.x, 2.) > .5; if (flip) f.x = 1. - f.x;
+        float home = h1(i + id), late = step(.33, home);
+        float live = box(f, vec2(.07, .2), vec2(.5, .84)), room = box(f, vec2(.6, .36), vec2(.79, .8)), step1 = box(f, vec2(.93, .5), vec2(1., .78));
+        float a = h1(i * 1.7 + id + 3.), b = h2(i + id * 2.), t = h1(i * 2.3 + id * 5.);
+        vec3 tone = lamp(clamp(.24 + .62 * t * t, 0., 1.));
+        float shade = mix(1., .42, step(.55, h1(i + id * 7.)));                    // 커튼을 친 집은 어둡고 고르게 빛납니다
+        glow += tone * live * late * step(.34, a) * (.16 + 1.15 * b * b) * mix(mix(.5, 1.35, f.y), 1., step(shade, .5)) * shade * (abs(f.x - .285) < .012 ? .35 : 1.);
+        glow += lamp(.15 + .7 * a) * room * step(.6, b) * (.12 + .7 * a * a);
+        glow += vec3(1., .82, .6) * step1 * .07 * (flip ? 1. : 0.) * (.4 + step(.5, h1(vec2(i.y, id))));
+        wall *= 1. - .5 * max(live, room);
+        wall *= .8 + .2 * step(.06, f.y);
+      } else {                                                                 // 옆면: 창이 거의 없고 위에 단지의 이름이 빛납니다
+        vec2 q = vec2(u / wide, v / high), i = floor(q), f = fract(q);
+        glow += lamp(.6) * box(f, vec2(.42, .4), vec2(.58, .8)) * step(.72, h1(i + id)) * .3;
+        vec2 s = vec2((u / wide - .5) * wide, v - vS.y + 9.);
+        glow += mix(vec3(1., .95, .85), vec3(.6, .8, 1.), step(.5, vLook.y)) * step(max(abs(s.x) - 2.6, abs(s.y) - 1.8), 0.) * step(.35, h1(floor(s * 1.6) + id)) * 1.3;
+      }
+    } else if (vKind < 1.5) {                                                   // 탑상형: 모서리까지 유리
+      float high = 3.05, col = wide / floor(wide / 3.5);
+      vec2 q = vec2(u / col, v / high), i = floor(q), f = fract(q), g = vec2(floor(i.x / 3.), i.y);
+      float w = box(f, vec2(.07, .16), vec2(.93, .9)), a = h1(g + id + face * 9.), b = h2(g * 1.3 + id), c = h1(i + id * 3.);
+      glow += lamp(.2 + .6 * b) * w * step(.56, a) * step(.24, c) * (.14 + .95 * b * c) * mix(.6, 1.3, f.y);
+      wall *= mix(.55, .22, w);
+      float crown = smoothstep(vS.y - 1.6, vS.y - 1.4, v);
+      if (vLook.y > .45) glow += mix(vec3(1., .86, .62), vec3(.55, .78, 1.), step(.72, vLook.y)) * crown * 1.5;
+      if (vLook.y > .8) glow += vec3(.6, .8, 1.) * step(abs(abs(u / wide - .5) - .47), .012) * .35;
+    } else if (vKind < 2.5) {                                                   // 사무실: 층마다 켜고 끕니다
+      float high = 3.95, col = wide / floor(wide / 1.55);
+      vec2 q = vec2(u / col, v / high), i = floor(q), f = fract(q);
+      float zone = floor(i.x / (4. + floor(9. * h1(vec2(i.y, id))))), a = h1(vec2(zone, i.y) + id + face * 5.), busy = mix(.14, .5, fract(id * 1.9)), w = box(f, vec2(.06, .24), vec2(.94, .92));
+      float cool = mix(.5, .95, fract(id * 5.3));
+      glow += lamp(cool - .25 * h1(vec2(zone, i.y) * 3.)) * w * step(1. - busy, a) * (.2 + .75 * h2(vec2(zone, i.y) + id)) * mix(.45, 1.35, f.y) * (.75 + .5 * h1(i + id));
+      glow += vec3(.5, .62, .8) * w * .012;
+      wall *= .5;
+      if (fract(id * 2.7) > .8) glow += mix(vec3(1., .16, .1), vec3(.5, .74, 1.), step(.9, fract(id * 2.7))) * step(abs(abs(u / wide - .5) - .485), .012) * .9;   // 모서리를 따라 선 빛
+      vec2 s = vec2(u - wide * .5, v - vS.y + 7.);
+      if (fract(id * 4.1) > .52) { float x = fract(id * 6.7); vec3 hue = x < .3 ? vec3(1., .12, .08) : x < .5 ? vec3(.15, .5, 1.) : x < .62 ? vec3(.2, .95, .5) : vec3(1., .95, .88); glow = mix(glow, hue * 2.2, step(max(abs(s.x) - wide * .24, abs(s.y) - 2.), 0.) * step(.4, h1(floor(vec2(s.x * .9, s.y * .7)) + id))); }
+    } else if (vKind < 3.5) {                                                   // 낮은 상가: 아래쪽은 간판입니다
+      float high = 3.4, col = 2.6 + 1.6 * fract(id * 2.2);
+      vec2 q = vec2(u / col, v / high), i = floor(q), f = fract(q);
+      float a = h1(i + id + face * 3.), b = h2(i + id);
+      glow += lamp(.2 + .7 * b) * box(f, vec2(.14, .28), vec2(.86, .84)) * step(.62, a) * (.12 + .7 * b * b);
+      if (i.y < 4.) { float x = h1(floor(vec2(q.x * .5, i.y)) + id * 2.); vec3 hue = x < .16 ? vec3(1., .14, .1) : x < .26 ? vec3(.12, .5, 1.) : x < .34 ? vec3(.15, .9, .45) : x < .42 ? vec3(1., .5, .1) : vec3(1., .9, .76); glow += hue * box(fract(q * vec2(.5, 1.)), vec2(.06, .02), vec2(.92, .24)) * step(.42, h1(floor(vec2(q.x * .5, i.y)) + id * 3.)) * 1.5; }
+      if (v < 3.6) glow += vec3(1., .86, .66) * step(.3, h1(vec2(floor(u / 5.), id))) * .7;
+    } else if (vKind < 4.5) { wall *= .7; }
+    else {                                                                      // 금빛 유리
+      vec2 q = vec2(u / 1.7, v / 3.9), i = floor(q), f = fract(q);
+      float a = h1(vec2(floor(i.x / 5.), i.y) + id), b = h2(i + id);
+      glow += vec3(1., .62, .24) * box(f, vec2(.08, .24), vec2(.92, .9)) * (.05 + step(.5, a) * (.25 + .8 * b)) + vec3(1., .6, .2) * .02;
+      glow += vec3(1., .72, .36) * step(vS.y - 3., v) * 1.4 + vec3(1., .6, .24) * exp(-(vS.y - v) / 16.) * .12;
+      wall = vec3(.3, .2, .1);
+    }
+    vec3 street = vec3(1., .58, .28) * (.17 * exp(-v / 6.) + .034 * exp(-v / 36.)) + vec3(.12, .092, .105) * (.11 + .2 * key);   // 길과 하늘에서 받는 빛
+    color = vec4(hazy(wall * street + glow), 1.);
+  }`);
+const cube = new T.BoxGeometry(1, 1, 1);
+cube.translate(0, 0.5, 0);
+const towns = new T.InstancedBufferGeometry();
+towns.setAttribute('position', cube.getAttribute('position'));
+towns.setAttribute('normal', cube.getAttribute('normal'));
+towns.setIndex(cube.getIndex());
+towns.setAttribute('aPlace', new T.InstancedBufferAttribute(new Float32Array(list.flatMap((b) => [b.x, b.z, b.y, b.rot])), 4));
+towns.setAttribute('aSize', new T.InstancedBufferAttribute(new Float32Array(list.flatMap((b) => [b.w, b.d, b.h, b.kind])), 4));
+towns.setAttribute('aLook', new T.InstancedBufferAttribute(new Float32Array(list.flatMap((b) => [b.seed, b.tone])), 2));
+towns.instanceCount = list.length;
+const scene = new T.Scene();
+const add = (g, m) => { const o = new T.Mesh(g, m); o.frustumCulled = false; scene.add(o); return o; };
+add(towns, facade);
+
+/* ---------- 잘게 나눈 띠와 네모 ----------
+   넓은 것은 짧게 나누어야 둥근 그림 위에서 휘지 않습니다 */
+const [P, C] = [[], []];
+const quad = (a, b, c, d, col, col2 = col) => { for (const [q, k] of [[a, col], [b, col], [c, col2], [a, col], [c, col2], [d, col2]]) { P.push(...q); C.push(...k); } };
+const solid = (path, y0, y1, col, col2) => { for (let i = 1; i < path.length; i++) { const [a, b] = [path[i - 1], path[i]]; quad([a[0], y0, a[1]], [b[0], y0, b[1]], [b[0], y1, b[1]], [a[0], y1, a[1]], col, col2); } };
+
+// 멀리 선 산줄기: 북한산과 그 앞의 능선
+const ridge = (far, peaks, col, rough) => { for (let a = -64; a < 64; a += 0.12) { const y = (t) => { let h = 0; for (const [m, s, k] of peaks) h = Math.max(h, k * Math.exp(-((Math.abs(t - m) / s) ** 1.6))); h += rough * (Math.sin(t * 2.3) * 0.35 + Math.sin(t * 5.9 + 1) * 0.2 + Math.sin(t * 13.7 + 2) * 0.11 + Math.sin(t * 31.3) * 0.05); return Math.tan(Math.max(0, h) * RAD) * far; }; const p = (t) => [Math.sin(t * RAD) * far, -Math.cos(t * RAD) * far]; const [u, v] = [p(a), p(a + 0.13)]; quad([u[0], 0, u[1]], [v[0], 0, v[1]], [v[0], y(a + 0.13), v[1]], [u[0], y(a), u[1]], col); } };
+ridge(13000, [[-38, 12, 2.3], [-14, 8, 3.1], [-5, 5, 3.7], [7, 9, 2.7], [31, 13, 2.2], [52, 11, 2.8]], [0.040, 0.0270, 0.0290], 1);
+ridge(9000, [[-50, 9, 1.9], [-27, 8, 1.5], [22, 7, 1.7], [41, 9, 1.8]], [0.027, 0.0190, 0.0215], 0.6);
+{ // 남산
+  const [cx, cz, R, H] = [1050, -4300, 1000, 262];
+  for (let i = -50; i < 50; i++) { const y = (k) => H * Math.exp(-((k / 24) ** 2) * 1.05) * (1 + 0.035 * Math.sin(k * 1.9) + 0.02 * Math.sin(k * 5.3)); quad([cx + (i / 50) * R * 1.5, 0, cz], [cx + ((i + 1) / 50) * R * 1.5, 0, cz], [cx + ((i + 1) / 50) * R * 1.5, y(i + 1), cz], [cx + (i / 50) * R * 1.5, y(i), cz], [0.012, 0.0105, 0.0125]); }
+}
+
+/* 63빌딩 곁의 다른 높은 것: 남산의 탑과 잠실의 탑 */
+const bar = (x, z, y0, y1, w0, w1, col, col2) => quad([x - w0, y0, z], [x + w0, y0, z], [x + w1, y1, z], [x - w1, y1, z], col, col2);
+{
+  const [x, z] = [1050, -4295];
+  bar(x, z, 255, 380, 6, 4.6, [0.12, 0.42, 1.0], [0.2, 0.6, 1.3]);
+  bar(x, z + 1, 380, 392, 12, 17, [0.3, 0.7, 1.4], [0.5, 0.95, 1.6]);
+  bar(x, z + 1, 392, 405, 17, 13, [1.2, 1.5, 1.8], [0.4, 0.8, 1.5]);
+  bar(x, z, 405, 494, 2.6, 1.1, [0.16, 0.5, 1.1], [0.5, 0.25, 0.3]);
+}
+
+/* ---------- 물가의 길 ---------- */
+const shore = []; for (let x = -3400; x <= 3400; x += 12) shore.push([x, bank(x)]);
+solid(shore, 0, 4.4, [0.0075, 0.0062, 0.006], [0.017, 0.0115, 0.0085]);                          // 둑
+solid(shore.map(([x, z]) => [x, z - 9]), 4.4, 7.4, [0.05, 0.032, 0.018], [0.03, 0.019, 0.012]);   // 강변북로의 옆면
+for (let x = -3400; x < 3400; x += 3) {                                                           // 강변의 나무
+  const h = 3 + 5.5 * Math.abs(Math.sin(x * 0.043) * Math.sin(x * 0.017 + 1)) + 2.4 * rnd();
+  if (Math.sin(x * 0.0071 + 2) > -0.35) quad([x - 2.6, 0, bank(x) + 5], [x + 2.6, 0, bank(x) + 5], [x + 1.5, h, bank(x) + 5], [x - 1.5, h, bank(x) + 5], [0.0055, 0.0055, 0.004], [0.012, 0.0115, 0.007]);
+}
+
+/* ---------- 다리 ----------
+   비스듬히 놓인 사장교. 주탑 하나에서 줄이 부채처럼 펼쳐져, 잔잔한 물에 비치면 마름모가 됩니다 */
+export const BRIDGE = { x: 0, z: -640, turn: 20 * RAD, deck: 15.5, top: 108, from: -940, to: 700, half: 12 };
+const B = BRIDGE;
+const on = (u, y, side = 0) => [B.x + u * Math.cos(B.turn) + side * Math.sin(B.turn), y, B.z - u * Math.sin(B.turn) + side * Math.cos(B.turn)];
+for (let u = B.from; u < B.to; u += 8) {
+  const [s, c] = [B.half + 1.5, [0.02, 0.017, 0.021]];
+  quad(on(u, B.deck - 3.4, s), on(u + 8, B.deck - 3.4, s), on(u + 8, B.deck, s), on(u, B.deck, s), [0.011, 0.0095, 0.012], c);
+  quad(on(u, B.deck - 3.4, s), on(u + 8, B.deck - 3.4, s), on(u + 8, B.deck - 3.4, -s), on(u, B.deck - 3.4, -s), [0.006, 0.0055, 0.007]);
+  const k = Math.exp(-((u / 230) ** 2));
+  quad(on(u, B.deck - 0.75, s + 0.1), on(u + 8, B.deck - 0.75, s + 0.1), on(u + 8, B.deck - 0.1, s + 0.1), on(u, B.deck - 0.1, s + 0.1), [0.22 + 0.35 * k, 0.32 + 0.5 * k, 0.9 + 0.7 * k]);   // 상판을 따라 이어지는 푸른 선
+}
+for (let u = -900; u < B.to; u += 62) if (Math.abs(u) > 190) for (const s of [-7, 7]) quad(on(u - 1.6, 0, s), on(u + 1.6, 0, s), on(u + 1.6, B.deck - 3, s), on(u - 1.6, B.deck - 3, s), [0.01, 0.009, 0.012], [0.03, 0.036, 0.06]);
+{ // 주탑: 두 다리가 위에서 하나로 모입니다. 면마다 밝기가 다르고, 아래에서 올려 비춘 빛이 위로 갈수록 스러집니다
+  const mix = (x, y, t) => x + (y - x) * t;
+  const leg = (s0, s1, y0, y1, w0, w1, lit) => {
+    const n = Math.round((y1 - y0) / 1.5);
+    for (let i = 0; i < n; i++) {
+      const [p, q] = [i / n, (i + 1) / n];
+      const [ya, yb, sa, sb, wa, wb] = [mix(y0, y1, p), mix(y0, y1, q), mix(s0, s1, p), mix(s0, s1, q), mix(w0, w1, p), mix(w0, w1, q)];
+      const joint = i % 4 === 0 ? 0.82 : 1;
+      for (const [l, r, k] of [[-1, -0.35, 0.34], [-0.35, 0.72, 1], [0.72, 1, 0.55]]) { const [c, d] = [lit(ya).map((v) => v * k * joint), lit(yb).map((v) => v * k * joint)]; quad(on(l * wa, ya, sa + 1.5), on(r * wa, ya, sa + 1.5), on(r * wb, yb, sb + 1.5), on(l * wb, yb, sb + 1.5), c, d); }
+    }
+  };
+  const up = (g) => (y) => { const a = 1.25 * Math.exp(-(y - B.deck) / 30) + 0.13; const t = 0.5 * Math.exp(-((B.top - y) / 13)); return [g * (a + t * 0.8), g * (a * 0.8 + t * 0.95), g * (a * 0.6 + t * 1.3)]; };
+  const low = (g) => (y) => { const a = 0.05 + 0.2 * (y / B.deck) ** 2; return [g * a, g * a * 0.9, g * a * 1.1]; };
+  leg(-17, -13, 0, B.deck, 4.2, 3.4, low(0.8)); leg(17, 13, 0, B.deck, 4.2, 3.4, low(1));
+  leg(-13, -1.6, B.deck, 72, 3, 2.3, up(0.72)); leg(13, 1.6, B.deck, 72, 3, 2.3, up(1));
+  leg(0, 0, 72, B.top, 2.7, 1.6, up(1.05));
+  quad(on(-2.4, 50, -5), on(2.4, 50, 5), on(2.4, 52.6, 5), on(-2.4, 52.6, -5), [0.3, 0.25, 0.22], [0.5, 0.42, 0.34]);
+}
+const strips = new T.BufferGeometry();
+strips.setAttribute('position', new T.Float32BufferAttribute(P, 3));
+strips.setAttribute('aCol', new T.Float32BufferAttribute(C, 3));
+add(strips, make('in vec3 aCol; out vec3 vC; void main() { vC = aCol; gl_Position = equi(position); }', 'in vec3 vC; void main() { color = vec4(hazy(vC), 1.); }'));
+
+/* ---------- 줄과 등 ----------
+   화소보다 가는 것은 두께를 화소에 맞추고 그만큼 어둡게 합니다 */
+const lines = { a: [], b: [], s: [], c: [] };
+const line = (a, b, w, ca, cb) => { const n = 10; for (let i = 0; i < n; i++) { const L = (t) => a.map((v, k) => v + (b[k] - v) * t); const K = (t) => ca.map((v, k) => v + (cb[k] - v) * t); const [p, q] = [L(i / n), L((i + 1) / n)]; const [x, y] = [K(i / n), K((i + 1) / n)]; for (const [e, side] of [[0, -1], [0, 1], [1, 1], [0, -1], [1, 1], [1, -1]]) { lines.a.push(...p, w); lines.b.push(...q); lines.s.push(e, side); lines.c.push(...(e ? y : x)); } } };
+for (let i = 0; i < 17; i++) for (const side of [-1, 1]) for (const s of [-10.5, 10.5]) {
+  const [u, y] = [side * (20 + i * 10.6), 55 + i * 2.95];
+  line(on(u, B.deck, s), on(0, y, 0), 0.15, [0.5, 0.6, 0.86], [0.13, 0.16, 0.27]);
+}
+const ribbons = new T.BufferGeometry();
+ribbons.setAttribute('position', new T.Float32BufferAttribute(lines.a.filter((_, i) => i % 4 < 3), 3));
+ribbons.setAttribute('aWide', new T.Float32BufferAttribute(lines.a.filter((_, i) => i % 4 === 3), 1));
+ribbons.setAttribute('aTo', new T.Float32BufferAttribute(lines.b, 3));
+ribbons.setAttribute('aEnd', new T.Float32BufferAttribute(lines.s, 2));
+ribbons.setAttribute('aCol', new T.Float32BufferAttribute(lines.c, 3));
+uniforms.uPixel = { value: 0.0003 };        // 화소 하나의 각도
+uniforms.uAspect = { value: 1 };
+add(ribbons, make(`in float aWide; in vec3 aTo, aCol; in vec2 aEnd; uniform float uPixel; out vec3 vC;
+  void main() {
+    vec4 a = equi(position), b = equi(aTo); vec2 span1 = vec2(uWin.y - uWin.x, uWin.w - uWin.z) * .5, d = normalize((b.xy - a.xy) * span1), n = vec2(-d.y, d.x);
+    vec4 p = aEnd.x < .5 ? a : b; float real = aWide / vFar, w = max(real, uPixel * .62);
+    vC = aCol * real / w; gl_Position = vec4(p.xy + n * aEnd.y * w / span1, p.z - .0004, 1.);
+  }`, 'in vec3 vC; void main() { color = vec4(hazy(vC), 0.); }', { transparent: true, premultipliedAlpha: true, blending: T.AdditiveBlending, depthWrite: false }));
+
+/* 등. 밝기는 넓이까지 곱한 빛의 양입니다 */
+const lights = [];
+const light = (p, c, power, name = 'lamp') => lights.push({ p, c, power, name });
+const [SODIUM, WHITE, DAY, RED] = [[1, 0.52, 0.18], [1, 0.8, 0.56], [0.86, 0.94, 1], [1, 0.09, 0.05]];
+for (let x = -3000; x < 3000; x += from(30, 74)) light([x, 15 + from(-0.6, 0.6), bank(x) - 10], rnd() < 0.6 ? WHITE : SODIUM, 5 + 30 * rnd() ** 2);
+for (let x = -2200; x < 2200; x += 23) if (rnd() < 0.7) light([x + from(-6, 6), 4.8, bank(x) + 3], rnd() < 0.5 ? WHITE : DAY, from(3, 9), 'park');
+for (let u = B.from + 6; u < B.to; u += 31) for (const s of [-B.half, B.half]) light(on(u, B.deck + 9, s), rnd() < 0.8 ? WHITE : DAY, from(2.6, 5.2), 'bridge');
+light(on(0, B.top + 1.5, 0), RED, 6, 'beacon'); light([1050, 496, -4290], RED, 50, 'beacon');
+for (const b of list) if (b.h > 150 && b.kind !== 4) { light([b.x, b.h + 10, b.z], RED, 14, 'beacon'); }
+for (let i = 0; i < 2400; i++) { const z = -1180 - 4300 * rnd() ** 1.3; const x = from(-1.8, 1.8) * -z; if (!hill(x, z)) light([x, from(5, 13), z], pick([SODIUM, SODIUM, WHITE, WHITE, DAY, RED, [0.2, 0.62, 1], [0.25, 1, 0.55]]), (3 + 30 * rnd() ** 2.4) * (-z / 1500), 'street'); }  // 건물 사이로 비치는 길의 불빛
+for (let i = 0; i < 26; i++) light([1050 + from(-900, 900) * 0.8, from(20, 190), -4270], WHITE, from(16, 40), 'street');
+const spark = { p: [], c: [], q: [] };
+for (const l of lights) for (const q of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) { spark.p.push(...l.p); spark.c.push(...l.c.map((v) => v * l.power)); spark.q.push(...q); }
+const sparks = new T.BufferGeometry();
+sparks.setAttribute('position', new T.Float32BufferAttribute(spark.p, 3));
+sparks.setAttribute('aCol', new T.Float32BufferAttribute(spark.c, 3));
+sparks.setAttribute('aQ', new T.Float32BufferAttribute(spark.q, 2));
+add(sparks, make(`in vec3 aCol; in vec2 aQ; uniform float uPixel; out vec3 vC; out vec2 vQ;
+  void main() {
+    vec4 p = equi(position); vec2 span1 = vec2(uWin.y - uWin.x, uWin.w - uWin.z) * .5; float w = max(uPixel * 1.9, .55 / vFar);
+    vQ = aQ; vC = aCol / (vFar * vFar) / (w * w); gl_Position = vec4(p.xy + aQ * w / span1, p.z - .002, 1.);
+  }`, 'in vec3 vC; in vec2 vQ; void main() { float r = dot(vQ, vQ); if (r > 1.) discard; color = vec4(vC * exp(-r * 3.4) * 1.2 * exp(-vFar / 9000.), 0.); }', { transparent: true, premultipliedAlpha: true, blending: T.AdditiveBlending, depthWrite: false }));
+
+/* ---------- 조각 그리기 ---------- */
+const canvas = document.createElement('canvas');
+const gl = new T.WebGLRenderer({ canvas, antialias: false });
+gl.toneMapping = T.NoToneMapping;
+gl.setClearColor(0x000000, 0);
+/** 그림의 한 조각을 크게 그려 줄입니다. 돌려주는 값은 빛의 양(rgb)과, 하늘이 아닌 정도(a) */
+window.tile = (width, height, x0, w, many = 4) => {
+  const deg = (2 * VIEW.az) / width;
+  uniforms.uWin.value.set((-VIEW.az + x0 * deg) * RAD, (-VIEW.az + (x0 + w) * deg) * RAD, VIEW.low * RAD, VIEW.high * RAD);
+  uniforms.uPixel.value = deg * RAD;
+  const rt = new T.WebGLRenderTarget(w * many, height * many, { type: T.FloatType, minFilter: T.NearestFilter, magFilter: T.NearestFilter });
+  gl.setRenderTarget(rt); gl.clear(); gl.render(scene, new T.PerspectiveCamera());
+  const raw = new Float32Array(w * many * height * many * 4);
+  gl.readRenderTargetPixels(rt, 0, 0, w * many, height * many, raw);
+  rt.dispose();
+  const out = new Float32Array(w * height * 4);
+  for (let y = 0; y < height * many; y++) for (let x = 0; x < w * many; x++) { const [i, o] = [(y * w * many + x) * 4, (((height - 1 - Math.floor(y / many)) * w) + Math.floor(x / many)) * 4]; for (let c = 0; c < 4; c++) out[o + c] += (c === 3 ? Math.min(1, raw[i + 3]) : raw[i + c]) / (many * many); }
+  const bytes = new Uint8Array(out.buffer); let s = ''; for (let i = 0; i < bytes.length; i += 32768) s += String.fromCharCode(...bytes.subarray(i, i + 32768));
+  return btoa(s);
+};
+/** 초점이 나간 배경에 쓸 등의 자리: 방위각, 고도(도), 빛깔, 각도로 잰 밝기 */
+window.lights = () => lights.map(({ p, c, power, name }) => { const r = Math.hypot(p[0], p[2]); return { az: Math.atan2(p[0], -p[2]) / RAD, el: Math.atan2(p[1] - 2.5, r) / RAD, c, e: power / (r * r), name }; }).filter((l) => Math.abs(l.az) < VIEW.az);
+window.info = { VIEW, BRIDGE, count: list.length };
+document.title = 'ready';
+</script></body></html>
