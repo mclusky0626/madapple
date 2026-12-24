@@ -161,15 +161,18 @@ let time = 0;
    seat[i] = i번 휴대폰이 앉은 자리(0 앞, 1–3 뒤)와, 옮겨 앉는 중이면 떠나온 자세.
    지나가는 길은 위에서 내려다본 네 대가 서로 뚫고 지나가지 않게 미리 맞춰 둔 것입니다 */
 const seat = Array.from({ length: 4 }, (_, i) => ({ role: i, from: null, arc: [0, 0], t: new Spring(1, 26, 9.8) }));
+// 물결에서 서는 순서. 앞의 네 자리는 음악 장면에서 앉은 자리를 따릅니다. 보이지 않는 동안 바뀌므로 줄이 흐트러지지 않습니다
+const slot = (i) => (i < 4 ? seat[i].role : i);
 const lean = Array.from({ length: 4 }, () => new Spring(0, 80, 16));    // 손끝이 닿은 뒤쪽 휴대폰은 살짝 몸을 돌립니다
 const reveal = new Spring(1, 60, 15.5);                                 // 앞에 나선 휴대폰의 잠금 화면이 걷히는 정도
 const ROUTE = { 1: { come: [-0.075, 0.07], leave: [0.02, -0.02] }, 2: { come: [-0.053, 0.066], leave: [0.044, 0.004] }, 3: { come: [0.155, 0.14], leave: [0, 0], pass: [-0.122, 0] } };
 const spots = {};                                                       // 휴대폰마다 앱에서 보던 자리
 let swapping = false;
+let seated = false;                                                     // 음악 장면에 다 와서, 자리를 바꿔도 되는지
 let rouse = false;                                                      // 다 나오면 바로 만질 수 있게 켤지
 /** i번 휴대폰을 앞으로 부릅니다 */
 function call(i, byHand = true) {
-  if (i === front || scene !== 1 || !fleet || (swapping && seat[i].t.v < 0.75)) return;
+  if (i === front || scene !== 1 || !seated || !fleet || (swapping && seat[i].t.v < 0.75)) return;
   const way = ROUTE[seat[i].role];
   const was = seat[i].role;
   const move = (n, role, arc) => { Object.assign(seat[n], { role, arc, from: { ...pose[n] } }); seat[n].t.jump(0); seat[n].t.to = 1; };
@@ -222,11 +225,12 @@ function change(to) {
 const FORM = [
   /* 물결: 비늘처럼 겹쳐 서서 위아래로 넘실거립니다 */
   (i) => {
+    const n = slot(i);
     const sc = v.narrow ? 0.98 : Math.min(1.42, v.W * 2.5);
     const dx = Math.max(0.0315 * sc, v.W / 10.9);
-    const a = i * 0.56 + time * 0.55;
+    const a = n * 0.56 + time * 0.55;
     const f = flip[i].v;
-    return { x: (i - 5.5) * dx, y: Y(v.narrow ? 0.69 : 0.705) + 0.017 * sc * Math.sin(a), z: 0.016 * Math.sin(Math.PI * clamp(f)), yaw: 218 + 104 * f, pitch: 0, roll: 1.6 * Math.cos(a), scale: sc };
+    return { x: (n - 5.5) * dx, y: Y(v.narrow ? 0.69 : 0.705) + 0.017 * sc * Math.sin(a), z: 0.016 * Math.sin(Math.PI * clamp(f)), yaw: 218 + 104 * f, pitch: 0, roll: 1.6 * Math.cos(a), scale: sc };
   },
   /* 음악 앱: 한 대가 앞으로, 세 대가 뒤에. 뒤의 것을 부르면 자리를 바꿔 앉습니다 */
   (i) => {
@@ -298,6 +302,39 @@ function mix(a, b, t) {
 // 돌아가는 길이 가까운 쪽이 되도록 맞춥니다
 const near = (from, to) => to + 360 * Math.round((from - to) / 360);
 
+/* ---------- 물결에서 음악 앱으로 ----------
+   열두 대가 서로 뚫고 지나가지 않는 길입니다. 먼저 모두 같은 쪽을 보고 나란해집니다. 뒤의 여덟 대가 왼쪽부터 차례로 솟아 길을 비우면,
+   남은 네 대가 앞뒤로 벌어져 저마다의 깊이에서 오른쪽으로 건너갑니다.
+   자리마다 [떠나는 때, 걸리는 동안]: go 옆과 위아래, deep 앞뒤, spin 도는 것. out은 가는 길에 앞(+)뒤(-)로 더 벌어지는 거리 */
+const PATH = [
+  { go: [0.25, 0.5], deep: [0.22, 0.62], spin: [0.09, 0.68], out: 0.062 },
+  { go: [0.295, 0.505], deep: [0.285, 0.58], spin: [0.35, 0.49], out: 0 },
+  { go: [0.25, 0.5], deep: [0.25, 0.52], spin: [0.315, 0.47], out: 0.024 },
+  { go: [0.2, 0.5], deep: [0.3, 0.435], spin: [0.29, 0.5], out: 0.012 },
+];
+const RISE = { go: [0, 0.46], side: [0.175, 0.51], spin: [0.28, 0.45], gap: 0.005 };
+function part(i, t) {
+  const from = FORM[0](i);
+  const to = FORM[1](i);
+  const n = slot(i);
+  const way = PATH[n] || RISE;
+  const late = n < 4 ? 0 : (n - 4) * RISE.gap;
+  const k = ([a, b]) => smoother((t - late - a) / b);
+  from.yaw = lerp(from.yaw, 322, smooth(t / 0.16));
+  to.yaw = near(from.yaw, to.yaw);
+  const p = mix(from, to, k(way.go));
+  p.yaw = lerp(from.yaw, to.yaw, k(way.spin));
+  if (way.deep) {
+    const d = k(way.deep);
+    p.z = lerp(from.z, to.z, d) + way.out * Math.sin(Math.PI * d);
+  } else {
+    // 곧게 솟은 다음에야 옆으로 퍼집니다. 솟으면서 퍼지면 옆 휴대폰의 카메라에 닿습니다
+    const y = p.y;
+    Object.assign(p, mix(from, to, k(way.side)), { y, yaw: p.yaw });
+  }
+  return p;
+}
+
 /* ---------- 매 프레임 ---------- */
 let fleet;
 let shadows;
@@ -331,6 +368,7 @@ function frame(dt, t) {
   const [start] = at.hold[j];
   const t01 = y < start ? 1 - (start - y) / (start - at.hold[j - 1][1]) : 1;
   if (t01 >= 1 && scene !== j) enter(j);
+  seated = j === 1 && t01 >= 1;
   const local = (n) => { const [a, b] = at.hold[n]; return clamp((y - a) / ((b === Infinity ? a + at.H : b) - a)); };
 
   // 손과 음악
@@ -368,7 +406,8 @@ function frame(dt, t) {
 
   for (let i = 0; i < N; i++) {
     let p = FORM[j](i, local(j));
-    if (t01 < 1) {
+    if (t01 < 1 && j === 1) p = part(i, t01);
+    else if (t01 < 1) {
       const d = i === front || i === BACK ? 0 : ORDER[i] * 0.26;
       const k = smoother((t01 - d) / 0.74);
       const from = FORM[j - 1](i, 1);
@@ -393,7 +432,7 @@ function frame(dt, t) {
     const shade = t01 < 1 ? lerp(SHADE[j - 1], SHADE[j], smooth(t01)) : SHADE[j];
     shadows.set(i, fleet.matrices[i], PHONE.w / 2, PHONE.h / 2, PHONE.d / 2, shade * (p.shade ?? 1));
     // 노래가 나오면 화면이 켜지며 한 폭으로 이어지고, 그 빛이 벽에 번집니다
-    const lit = flow.on.v > 0.001 ? flow.lit(i / (N - 1)) : 0;
+    const lit = flow.on.v > 0.001 ? flow.lit(slot(i) / (N - 1)) : 0;
     fleet.lit(i, lit);
     glow.set(i, fleet.matrices[i], PHONE.w / 2, PHONE.h / 2, lit * (t01 < 1 ? lerp(GLOW[j - 1], GLOW[j], smooth(t01)) : GLOW[j]) * (p.shade ?? 1));
   }
@@ -464,7 +503,7 @@ function enter(n) {
   turn.v = ((turn.v + 180) % 360 + 360) % 360 - 180;
 }
 /** 물결이 왼쪽에서 오른쪽으로 지나며 모두 같은 면으로 돌아섭니다 */
-function ripple(to, gap = 70) { flip.forEach((f, i) => setTimeout(() => { f.to = to; }, i * gap)); }
+function ripple(to, gap = 70) { flip.forEach((f, i) => setTimeout(() => { f.to = to; }, slot(i) * gap)); }
 
 /* ---------- 손 ---------- */
 let hand = null;
