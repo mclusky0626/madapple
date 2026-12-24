@@ -12,7 +12,7 @@
 
    자리는 Pages 창의 왼쪽 위에서 잰 pt입니다.
    ===================================================================== */
-import { T, RAD, clamp, lerp, smooth, smoother, span } from './stage.js';
+import { T, RAD, clamp, lerp, smooth, smoother, span, course } from './stage.js';
 import { U } from './panes.js';
 import { KEYS } from './laptop.js';
 import { loadType, LIGHT } from './type.js';
@@ -119,19 +119,9 @@ export class Poster {
   pen(r, u) { const { from, to, way } = ROWS[r]; const t = (u - from) / (to - from); return way > 0 ? lerp(X0, X1, t) : lerp(X1, X0, t); }
   dive(u) { return smoother(span(u, 0.38, 1.14)) * (1 - smoother(span(u, 6.6, END))); }
 
-  /** 길 위의 한 점. 점과 점 사이는 앞뒤를 보고 휘어 지나갑니다 */
+  /** 길 위의 한 점 */
   view(u) {
-    const n = PATH.length;
-    u = clamp(u, PATH[0][0], PATH[n - 1][0]);
-    let i = 0;
-    while (i < n - 2 && u > PATH[i + 1][0]) i++;
-    const h = PATH[i + 1][0] - PATH[i][0];
-    const t = (u - PATH[i][0]) / h;
-    const val = (k, c) => (LOG.includes(c) ? Math.log(PATH[k][c]) : PATH[k][c]);
-    const rise = (k, c) => (val(k + 1, c) - val(k, c)) / (PATH[k + 1][0] - PATH[k][0]);
-    const slope = (k, c) => { if (k === 0 || k === n - 1) return 0; const [p, q] = [rise(k - 1, c), rise(k, c)]; return p * q <= 0 ? 0 : (2 * p * q) / (p + q); };
-    const [t2, t3] = [t * t, t * t * t];
-    const [x, y, z, wide, tall, az, el, roll, fov] = Array.from({ length: 9 }, (_, k) => { const c = k + 1; const v = val(i, c) * (2 * t3 - 3 * t2 + 1) + slope(i, c) * h * (t3 - 2 * t2 + t) + val(i + 1, c) * (3 * t2 - 2 * t3) + slope(i + 1, c) * h * (t3 - t2); return LOG.includes(c) ? Math.exp(v) : v; });
+    const [x, y, z, wide, tall, az, el, roll, fov] = course(PATH, u, LOG);
     return { x, y, z, wide, tall, az, el, roll, fov };
   }
 

@@ -18,6 +18,7 @@ import { Prints } from './print.js';
 import { loadEditor, NUM } from './editor.js';
 import { Song } from './song.js';
 import { loadPoster, Poster, END } from './poster.js';
+import { Covers, END as LAST } from './covers.js';
 import { ink, tint, sound, flat, Voices } from './site.js';
 
 const $ = (q, el = document) => el.querySelector(q);
@@ -43,6 +44,7 @@ const prints = new Prints(stage);
 const bars = {};                           // 앱마다의 메뉴 막대
 let editor;
 let poster;                                // Pages에 쓰는 글
+let covers;                                // 음악에서 터져 나오는 앨범 표지
 let panes = {};
 let front = '';                            // 맨 앞에 있는 앱
 
@@ -91,15 +93,13 @@ function aimAt(o) {
   v.sx = (o.cx - 0.5) * stage.w;
   v.sy = (o.cy - 0.5) * at.H - (stage.h - at.H) / 2 - Math.max(0, scrollY - at.end); // 바닥글이 올라오면 무대도 함께 밀려납니다
 }
-/** 카메라를 창 속으로 끌고 들어갑니다. k: 0 책상 앞 – 1 종이 위. to는 창 위의 보는 곳(x, y, z pt), 가로로 보이는 너비(pt), 방위각과 고도와 기울기, 화각입니다.
-    보이는 너비가 같은 비율로 줄어들고 보는 곳은 그만큼만 옮겨 가므로, 어디서 출발하든 과녁을 향해 곧장 빨려 듭니다 */
 const [qW, qP] = [new T.Quaternion(), new T.Quaternion()];
 const [tW, tP, eX, eY, eZ] = Array.from({ length: 5 }, () => new T.Vector3());
 const mB = new T.Matrix4();
-function plunge(k, p, to) {
+/** 카메라를 책상 앞(k = 0)에서 과녁(k = 1)으로 끌고 갑니다. 과녁은 보는 곳 tP, 방향 qP, 가로로 보이는 너비 wide1 (m), 화각 fov입니다.
+    보이는 너비가 같은 비율로 줄어들고 보는 곳은 그만큼만 옮겨 가므로, 어디서 출발하든 과녁을 향해 곧장 빨려 듭니다 */
+function rush(k, wide1, fov) {
   const v = stage.view;
-  Object.assign(v, { q: null, near: 0.02, fov: FOV });
-  if (!k) return;
   const asp = stage.w / stage.h;
   const flat = 2 * tan * asp;
   tW.set(v.tx, v.ty, v.tz);
@@ -107,16 +107,9 @@ function plunge(k, p, to) {
   const wide0 = eZ.length() * flat;
   eX.set(0, 1, 0).cross(eZ).normalize();
   qW.setFromRotationMatrix(mB.makeBasis(eX, eY.copy(eZ).cross(eX).normalize(), eZ.normalize()));
-  const el0 = asp < 1 ? lerp(to.el, 90, 0.24) : to.el;        // 세로로 긴 화면에서는 조금 더 내려다봅니다
-  const [az, el] = [(to.az - look[0].v * 5) * RAD, (el0 - look[1].v * 3) * RAD];
-  eZ.set(Math.cos(el) * Math.sin(az), -Math.cos(el) * Math.cos(az), Math.sin(el));
-  eY.set(-Math.sin(el) * Math.sin(az), Math.sin(el) * Math.cos(az), Math.cos(el));
-  qP.setFromRotationMatrix(mac.face).multiply(qA.setFromRotationMatrix(mB.makeBasis(eX.copy(eY).cross(eZ), eY, eZ))).multiply(qA.setFromAxisAngle(eX.set(0, 0, 1), to.roll * RAD));
-  tP.set(SCREEN.x + (p.home[0] + to.x - p.w / 2) * U, SCREEN.y - (p.home[1] + to.y - p.h / 2) * U, SCREEN.z + 0.002 + to.z * U).applyMatrix4(mac.face);
-  const wide1 = Math.max(to.wide * (asp < 1 ? 0.72 : 1), to.tall * asp) * U;
   const wide = Math.exp(lerp(Math.log(wide0), Math.log(wide1), k));
   tW.lerp(tP, wide0 > wide1 ? (wide0 - wide) / (wide0 - wide1) : k);
-  v.fov = lerp(FOV, to.fov, k);
+  v.fov = lerp(FOV, fov, k);
   v.q = qW.slerp(qP, k);
   eZ.set(0, 0, 1).applyQuaternion(qW);
   // 자판 속으로 들어가지 않게, 몸통에 닿기 전에 멈춥니다
@@ -127,6 +120,25 @@ function plunge(k, p, to) {
   v.sx *= 1 - k;
   v.sy *= 1 - k;
   v.near = clamp(d * 0.05, 0.0012, 0.02);
+}
+/** 창 속으로. to는 창 위의 보는 곳(x, y, z pt), 가로와 세로로 적어도 보일 만큼(pt), 방위각과 고도와 기울기, 화각입니다 */
+function plunge(k, p, to) {
+  const asp = stage.w / stage.h;
+  const el0 = asp < 1 ? lerp(to.el, 90, 0.24) : to.el;        // 세로로 긴 화면에서는 조금 더 내려다봅니다
+  const [az, el] = [(to.az - look[0].v * 5) * RAD, (el0 - look[1].v * 3) * RAD];
+  eZ.set(Math.cos(el) * Math.sin(az), -Math.cos(el) * Math.cos(az), Math.sin(el));
+  eY.set(-Math.sin(el) * Math.sin(az), Math.sin(el) * Math.cos(az), Math.cos(el));
+  qP.setFromRotationMatrix(mac.face).multiply(qA.setFromRotationMatrix(mB.makeBasis(eX.copy(eY).cross(eZ), eY, eZ))).multiply(qA.setFromAxisAngle(eX.set(0, 0, 1), to.roll * RAD));
+  tP.set(SCREEN.x + (p.home[0] + to.x - p.w / 2) * U, SCREEN.y - (p.home[1] + to.y - p.h / 2) * U, SCREEN.z + 0.002 + to.z * U).applyMatrix4(mac.face);
+  rush(k, Math.max(to.wide * (asp < 1 ? 0.72 : 1), to.tall * asp) * U, to.fov);
+}
+/** 방 속으로. to는 보는 곳 x, y, z (m), 거리, 방위각, 고도, 기울기, 화각입니다 */
+function wander(k, [x, y, z, d, az, el, roll, fov]) {
+  tP.set(x, y, z);
+  qP.setFromEuler(eA.set(-(el + look[1].v * 2) * RAD, (az - look[0].v * 4) * RAD, roll * RAD));
+  const asp = stage.w / stage.h;
+  const open = Math.tan((fov * RAD) / 2) * (asp < 1 ? Math.min(1.45, asp ** -0.5) : 1);  // 세로로 긴 화면에서는 더 넓게 봅니다
+  rush(k, 2 * d * open * asp, (2 * Math.atan(open)) / RAD);
 }
 const SLIT = 0.0038;                       // 덮은 맥에서 덮개와 몸통 사이의 높이
 const CAM = ['az', 'el', 'd', 'ty', 'tz', 'cx', 'cy'];
@@ -152,22 +164,24 @@ function layout() {
   const n = narrow;
   const [w, z] = [BODY.w, 0.24];
   const { end } = at;
+  const turn = Math.min(W, D + 2.6 * H);     // 카메라가 방 속을 나는 동안 책상 앞의 자리는 다음 장면으로 옮겨 둡니다
   Object.assign(tr, {
     lid: [[0.1 * H, 3.4], [0.42 * H, 14, (t) => t * t], [D - 0.05 * H, 107, (t) => 1 - (1 - t) ** 2.2], [A - 0.3 * H, 107], [A + 0.6 * H, 116], [E - 1.3 * H, 116], [E - 0.5 * H, 107], [E - 0.25 * H, 107], [end - 0.1 * H, 0, smoother]],
     apart: [[A - 0.62 * H, 0], [A + 0.75 * H, 1, (t) => t], [E - 1.75 * H, 1], [E - 0.5 * H, 0, (t) => t]],
-    az: [[0, -19], [D - 0.1 * H, n ? 0 : 17, smoother], [D + 0.9 * H, n ? 0 : 12], [W, n ? 0 : -15, smoother], [O - 0.95 * H, n ? 0 : -10], [O, 0], [P - 0.9 * H, 0], [P, n ? 0 : -24, smoother], [C - 0.95 * H, n ? 0 : -18], [C, n ? -16 : 20, smoother], [A - 0.8 * H, n ? -16 : 20], [A + 0.55 * H, -24, smoother], [A + 1.35 * H, -58], [E - 1.1 * H, -30], [E - 0.2 * H, -12, smoother], [end, -19]],
-    el: [[0, 9], [D, 9], [D + 0.9 * H, 9], [W, 31, smoother], [O - 0.95 * H, 31], [O, 11], [P - 0.9 * H, 11], [P, 13], [C, 14], [A - 0.8 * H, 14], [A + 0.55 * H, 24], [A + 1.35 * H, 12], [E - 1.1 * H, 22], [E - 0.2 * H, 13], [end, 9]],
-    d: [[0, fit(w, n ? 0.78 : 0.6, 0.12, 0.5)], [0.5 * H, fit(w, n ? 0.8 : 0.56, 0.18, 0.5)], [D, fit(w, n ? 0.86 : 0.55, z, 0.62)], [D + 0.9 * H, fit(w, n ? 0.86 : 0.55, z, 0.62)], [W, fit(w, n ? 0.94 : 0.58, 0.33, n ? 0.56 : 0.79)], [O - 0.95 * H, fit(w, n ? 0.94 : 0.58, 0.33, n ? 0.56 : 0.79)], [O, fit(w, n ? 0.62 : 0.36, z, 0.42)], [P - 0.9 * H, fit(w, n ? 0.62 : 0.36, z, 0.42)], [P, fit(w, n ? 0.8 : 0.47, z, 0.54)], [C - 0.95 * H, fit(w, n ? 0.8 : 0.47, z, 0.54)], [C, fit(w, n ? 0.72 : 0.46, z, 0.54)], [A - 0.8 * H, fit(w, n ? 0.72 : 0.46, z, 0.54)], [A + 0.55 * H, n ? fit(0.44, 0.94) : fit(0.38, 0.62, 0.36, 0.82)], [E - 1.4 * H, n ? fit(0.44, 0.94) : fit(0.38, 0.62, 0.36, 0.82)], [E - 0.2 * H, fit(w, n ? 0.72 : 0.5, z, 0.54)], [end, fit(w, n ? 0.8 : 0.54, 0.12, 0.5)]],
-    ty: [[0, 0], [0.4 * H, 0.03], [D, 0.092], [D + 0.9 * H, 0.092], [W, 0.075], [O - 0.95 * H, 0.075], [O, 0.092], [A - 0.6 * H, 0.092], [A + 0.55 * H, 0.158], [E - 1.4 * H, 0.158], [E - 0.4 * H, 0.092], [E - 0.2 * H, 0.092], [end, 0]],
-    tz: [[0, 0], [D, -0.04], [D + 0.9 * H, -0.04], [W, 0], [O - 0.95 * H, 0], [O, -0.04], [E - 0.2 * H, -0.04], [end, 0]],
-    cx: [[0, n ? 0.5 : 0.56], [D, n ? 0.5 : 0.65], [D + 0.9 * H, n ? 0.5 : 0.65], [W, n ? 0.5 : 0.655], [O - 0.95 * H, n ? 0.5 : 0.655], [O, 0.5], [P - 0.9 * H, 0.5], [P, n ? 0.5 : asp > 1.75 ? 0.6 : 0.53], [C - 0.95 * H, n ? 0.5 : asp > 1.75 ? 0.6 : 0.53], [C, n ? 0.5 : 0.7], [A - 0.8 * H, n ? 0.5 : 0.7], [A + 0.4 * H, n ? 0.5 : 0.62], [E - 1.0 * H, n ? 0.5 : 0.62], [end, 0.5]],
-    cy: [[0, 0.6], [D, n ? 0.36 : 0.53], [D + 0.9 * H, n ? 0.36 : 0.53], [W, n ? 0.4 : 0.555], [O - 0.95 * H, n ? 0.4 : 0.555], [O, 0.66], [P - 0.9 * H, 0.66], [P, n ? 0.3 : 0.43], [C - 0.95 * H, n ? 0.3 : 0.43], [C, n ? 0.3 : 0.44], [A - 0.8 * H, n ? 0.3 : 0.44], [A + 0.55 * H, n ? 0.36 : 0.49], [E - 1.2 * H, n ? 0.36 : 0.49], [end, 0.72]],
+    az: [[0, -19], [D - 0.1 * H, n ? 0 : 17, smoother], [D + 0.9 * H, n ? 0 : 12], [turn, n ? 0 : -15, smoother], [O - 0.95 * H, n ? 0 : -10], [O, 0], [P - 0.9 * H, 0], [P, n ? 0 : -24, smoother], [C - 0.95 * H, n ? 0 : -18], [C, n ? -16 : 20, smoother], [A - 0.8 * H, n ? -16 : 20], [A + 0.55 * H, -24, smoother], [A + 1.35 * H, -58], [E - 1.1 * H, -30], [E - 0.2 * H, -12, smoother], [end, -19]],
+    el: [[0, 9], [D, 9], [D + 0.9 * H, 9], [turn, 31, smoother], [O - 0.95 * H, 31], [O, 11], [P - 0.9 * H, 11], [P, 13], [C, 14], [A - 0.8 * H, 14], [A + 0.55 * H, 24], [A + 1.35 * H, 12], [E - 1.1 * H, 22], [E - 0.2 * H, 13], [end, 9]],
+    d: [[0, fit(w, n ? 0.78 : 0.6, 0.12, 0.5)], [0.5 * H, fit(w, n ? 0.8 : 0.56, 0.18, 0.5)], [D, fit(w, n ? 0.86 : 0.55, z, 0.62)], [D + 0.9 * H, fit(w, n ? 0.86 : 0.55, z, 0.62)], [turn, fit(w, n ? 0.94 : 0.58, 0.33, n ? 0.56 : 0.79)], [O - 0.95 * H, fit(w, n ? 0.94 : 0.58, 0.33, n ? 0.56 : 0.79)], [O, fit(w, n ? 0.62 : 0.36, z, 0.42)], [P - 0.9 * H, fit(w, n ? 0.62 : 0.36, z, 0.42)], [P, fit(w, n ? 0.8 : 0.47, z, 0.54)], [C - 0.95 * H, fit(w, n ? 0.8 : 0.47, z, 0.54)], [C, fit(w, n ? 0.72 : 0.46, z, 0.54)], [A - 0.8 * H, fit(w, n ? 0.72 : 0.46, z, 0.54)], [A + 0.55 * H, n ? fit(0.44, 0.94) : fit(0.38, 0.62, 0.36, 0.82)], [E - 1.4 * H, n ? fit(0.44, 0.94) : fit(0.38, 0.62, 0.36, 0.82)], [E - 0.2 * H, fit(w, n ? 0.72 : 0.5, z, 0.54)], [end, fit(w, n ? 0.8 : 0.54, 0.12, 0.5)]],
+    ty: [[0, 0], [0.4 * H, 0.03], [D, 0.092], [D + 0.9 * H, 0.092], [turn, 0.075], [O - 0.95 * H, 0.075], [O, 0.092], [A - 0.6 * H, 0.092], [A + 0.55 * H, 0.158], [E - 1.4 * H, 0.158], [E - 0.4 * H, 0.092], [E - 0.2 * H, 0.092], [end, 0]],
+    tz: [[0, 0], [D, -0.04], [D + 0.9 * H, -0.04], [turn, 0], [O - 0.95 * H, 0], [O, -0.04], [E - 0.2 * H, -0.04], [end, 0]],
+    cx: [[0, n ? 0.5 : 0.56], [D, n ? 0.5 : 0.65], [D + 0.9 * H, n ? 0.5 : 0.65], [turn, n ? 0.5 : 0.655], [O - 0.95 * H, n ? 0.5 : 0.655], [O, 0.5], [P - 0.9 * H, 0.5], [P, n ? 0.5 : asp > 1.75 ? 0.6 : 0.53], [C - 0.95 * H, n ? 0.5 : asp > 1.75 ? 0.6 : 0.53], [C, n ? 0.5 : 0.7], [A - 0.8 * H, n ? 0.5 : 0.7], [A + 0.4 * H, n ? 0.5 : 0.62], [E - 1.0 * H, n ? 0.5 : 0.62], [end, 0.5]],
+    cy: [[0, 0.6], [D, n ? 0.36 : 0.53], [D + 0.9 * H, n ? 0.36 : 0.53], [turn, n ? 0.4 : 0.555], [O - 0.95 * H, n ? 0.4 : 0.555], [O, 0.66], [P - 0.9 * H, 0.66], [P, n ? 0.3 : 0.43], [C - 0.95 * H, n ? 0.3 : 0.43], [C, n ? 0.3 : 0.44], [A - 0.8 * H, n ? 0.3 : 0.44], [A + 0.55 * H, n ? 0.36 : 0.49], [E - 1.2 * H, n ? 0.36 : 0.49], [end, 0.72]],
   });
   // 좁은 화면에서는 글이 기기 위를 지나가지 않도록 장면마다, 넓은 화면에서는 코드 창 밑으로 들어가는 글만 먼저 거둡니다: 끝나는 자리와 사라지는 길이
   for (const p of at.pins || []) p.el.style.opacity = '';
   const leave = (q, stop, fade) => ({ el: $(`${q} .pin.over .text`), end: stop - H, fade, v: -1 });
   at.pins = [{ el: $('.s-end .text'), end: null, v: -1 }, leave('.s-code', A, 0.06), leave('.s-apart', E, 0.14), reduced() ? leave('.s-type', O, 0.14) : { ...leave('.s-type', O, 0.16), end: W + 0.3 * H }];
-  if (n) at.pins.push(leave('.s-desk', W, 0.14), leave('.s-out', P, 0.14), leave('.s-phone', C, 0.14));
+  if (!reduced()) at.pins.push({ ...leave('.s-desk', W, 0.16), end: D + 0.26 * H }); else if (n) at.pins.push(leave('.s-desk', W, 0.14));
+  if (n) at.pins.push(leave('.s-out', P, 0.14), leave('.s-phone', C, 0.14));
   if (!panes.list) return;
   // 코드 창은 위쪽 막대와 글 사이에 다 들어오게
   const [bar, room] = [nav.offsetHeight / H, at.codeTop - 0.03];
@@ -286,9 +300,12 @@ function frame(dt) {
   const pour = span(cross.out, 0.56, 1) ** 2.2; // 떠날 때 틈에서 쏟아져 방을 채우는 빛
   dawn.pour(pour && cross.goal.y, 2.1 * pour * H, stage);
   aimAt(eye);
-  const page = clamp((s - W) / H, 0, END);
-  at.dive = calm ? 0 : poster.dive(page);
-  plunge(at.dive, panes.pages, at.dive && poster.view(page));
+  const [song, page] = [clamp((s - D) / H, 0, LAST), clamp((s - W) / H, 0, END)];
+  const [fly, sink] = calm ? [0, 0] : [covers.dive(song), poster.dive(page)];
+  at.dive = Math.max(fly, sink);
+  Object.assign(stage.view, { q: null, near: 0.02, fov: FOV });
+  if (fly) wander(fly, covers.view(song));
+  if (sink) plunge(sink, panes.pages, poster.view(page));
   nav.classList.toggle('is-away', at.dive > 0.35);
   stage.aim();
 
@@ -339,7 +356,7 @@ function frame(dt) {
   if (awake) anchor(awake.pin, 0.5, 0.53, fit(awake.W * awake.size, narrow ? 0.94 : 0.8, awake.H * awake.size, 0.8));
   at.wet = 1 - smooth(span(g, 0.08, 0.45));   // 방이 밝아지면 바닥은 마릅니다
   mac.mist(stage.cam);
-  const busy = [panes.step(dt, calm), editor.step(dt), prints.step(), panes.pages.show.to > 0 && poster.set(calm ? END : page, panes.pages.free), fresh].some(Boolean);
+  const busy = [panes.step(dt, calm), editor.step(dt), prints.step(), panes.pages.show.to > 0 && poster.set(calm ? END : page, panes.pages.free), covers.set(calm || !panes.music.show.to ? 0 : song, stage.cam), fresh].some(Boolean);
   fresh = false;
   fleet.root.visible = panes.on && p.show.v > 0.02;
   fleet.matrices[0].copy(p.matrix);
@@ -361,7 +378,7 @@ function frame(dt) {
 /** 젖은 바닥에 비칠 모습: 책상과 창은 빼고, 틈에 걸린 빛은 바닥 밑의 눈을 보고 섭니다 */
 let kept;
 function swap(on, eye) {
-  const list = [mac.desk, panes.group, fleet.root, dawn.mesh];
+  const list = [mac.desk, panes.group, covers.group, fleet.root, dawn.mesh];
   if (on) kept = list.map((o) => o.visible);
   list.forEach((o, i) => { o.visible = on ? false : kept[i]; });
   mac.mist(on ? eye : stage.cam);
@@ -647,16 +664,17 @@ stage.start(async (s) => {
   mac.show(wall);
   panes = new Panes(stage, mac);
   const pics = { pages: maps[0], finder: maps[1], photo: maps[2], music: maps[3] };
-  for (const [id, o] of Object.entries(SIZE)) panes.add({ id, ...o, ...(id === 'code' ? editor.pane : { map: pics[id] }), ...(id === 'pages' ? Poster.pane : null) });
+  for (const [id, o] of Object.entries(SIZE)) panes.add({ id, ...o, ...(id === 'code' ? editor.pane : { map: pics[id] }), ...(id === 'pages' ? Poster.pane : id === 'music' ? Covers.pane : null) });
   panes.add({ id: 'phone', w: 375, h: 812, home: [1140, 404], phone: true, small: 0.86, W: PHONE.w, H: PHONE.h, R: 0.0118, base: PHONE.d / 2 });
   poster = await loadPoster(s, panes.pages, mac);
+  covers = new Covers(s, panes.music, prints.page('music').slots);
   menu('finder');
   for (const p of panes.list) p.show.jump(0);
   wet = new Mirror({ y: BODY.foot, gain: 0.62 });
   wet.foot(0, 0, BODY.w / 2, BODY.d / 2, 0);
   s.onrender = (gl, cam) => { poster.draw(gl, cam); wet.draw(gl, cam, s.scene, at.wet, swap); };
-  s.onwarm = (gl, cam) => { poster.set(0); poster.draw(gl, cam); wet.draw(gl, cam, s.scene, 1, swap); cut(PRINT.shut, 0, 0, 40); }; // 갈라지는 글자도 처음 그릴 때 멈추므로 미리 한 번 갈라 둡니다
-  s.scene.add(dawn.mesh, mac.root, mac.desk, mac.haze, wet.mesh, panes.group, fleet.root, key);
+  s.onwarm = (gl, cam) => { covers.set(2.3, cam); covers.u = null; poster.set(0); poster.draw(gl, cam); wet.draw(gl, cam, s.scene, 1, swap); cut(PRINT.shut, 0, 0, 40); }; // 갈라지는 글자도 처음 그릴 때 멈추므로 미리 한 번 갈라 둡니다
+  s.scene.add(dawn.mesh, mac.root, mac.desk, mac.haze, wet.mesh, panes.group, covers.group, fleet.root, key);
   layout();
   scroll.jump(scrollY);
   mac.open(read('lid', scrollY));
@@ -668,6 +686,7 @@ stage.start(async (s) => {
   mac.root.updateMatrixWorld(true);
 }).then((s) => {
   cross.start();
+  if (!reduced()) covers.load();
   s.onframe = frame;
   label();
   document.documentElement.dataset.ready = '';
@@ -675,4 +694,4 @@ stage.start(async (s) => {
 }).catch((e) => { console.error(e); flat(show, 'mac', 1400, 616); });
 /** 살펴볼 때: 그리지 않고 시간을 앞으로 돌립니다 */
 const tick = (n = 60, h = 1 / 60) => { for (let i = 0; i < n; i++) frame(h); stage.draw(); };
-Object.assign(window, { __page: { tick, stage, prints, get poster() { return poster; }, player, at, tr, by, spin, tip, peek, look, bend, face, pry, poke, scroll, cross, voices, open, hide, gravity, paint, write, near, handoff, layout, T, keys: KEYS, get panes() { return panes; }, get mac() { return mac; }, get wet() { return wet; }, get fleet() { return fleet; }, get scene() { return scene; }, get awake() { return awake; }, get editor() { return editor; } } });
+Object.assign(window, { __page: { tick, stage, prints, get poster() { return poster; }, get covers() { return covers; }, player, at, tr, by, spin, tip, peek, look, bend, face, pry, poke, scroll, cross, voices, open, hide, gravity, paint, write, near, handoff, layout, T, keys: KEYS, get panes() { return panes; }, get mac() { return mac; }, get wet() { return wet; }, get fleet() { return fleet; }, get scene() { return scene; }, get awake() { return awake; }, get editor() { return editor; } } });

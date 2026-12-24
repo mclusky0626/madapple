@@ -20,6 +20,25 @@ export function track(t, s) {
   for (let i = 1; i < t.length; i++) if (s < t[i][0]) { const [a, b] = [t[i - 1], t[i]]; return lerp(a[1], b[1], (b[2] || smooth)((s - a[0]) / (b[0] - a[0]))); }
   return t[t.length - 1][1];
 }
+/** 때마다의 값을 적은 표 [[때, 값, 값, …], …]를 따라 휘어 지나갑니다. 줄과 줄 사이에서 멈추지 않습니다. log에 적은 칸은 배율로 셈합니다 */
+export function course(table, u, log = []) {
+  const n = table.length;
+  u = clamp(u, table[0][0], table[n - 1][0]);
+  let i = 0;
+  while (i < n - 2 && u > table[i + 1][0]) i++;
+  const h = table[i + 1][0] - table[i][0];
+  const t = (u - table[i][0]) / h;
+  const [t2, t3] = [t * t, t * t * t];
+  return table[0].slice(1).map((_, k) => {
+    const c = k + 1;
+    const far = log.includes(c);
+    const val = (j) => (far ? Math.log(table[j][c]) : table[j][c]);
+    const rise = (j) => (val(j + 1) - val(j)) / (table[j + 1][0] - table[j][0]);
+    const slope = (j) => { if (j === 0 || j === n - 1) return 0; const [p, q] = [rise(j - 1), rise(j)]; return p * q <= 0 ? 0 : (2 * p * q) / (p + q); };
+    const v = val(i) * (2 * t3 - 3 * t2 + 1) + slope(i) * h * (t3 - 2 * t2 + t) + val(i + 1) * (3 * t2 - 2 * t3) + slope(i + 1) * h * (t3 - t2);
+    return far ? Math.exp(v) : v;
+  });
+}
 export const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
@@ -164,15 +183,15 @@ export class Stage {
 
   /* 셰이더는 미리 만들어 두어도, 처음 그리는 순간에야 그래픽카드가 마저 다듬습니다. 그때마다 화면이 0.2초씩 멈춥니다.
      그래서 보이기 전에 화면 한구석의 몇 픽셀에 모든 것을 한 번씩 그려 두고, 다 될 때까지 기다립니다.
-     따로 그리는 그림이 있는 페이지는 onwarm에서 함께 그려 둡니다 */
+     따로 그리는 그림이 있거나 나중에야 나오는 것이 있는 페이지는 onwarm에서 미리 꺼내 둡니다 */
   async warm() {
     const { gl, scene, cam } = this;
     const all = [];
     scene.traverse((o) => { all.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
+    if (this.onwarm) this.onwarm(gl, cam);
     gl.setViewport(0, 0, 4, 4);
     gl.render(scene, cam);
     gl.setViewport(0, 0, this.w, this.h);
-    if (this.onwarm) this.onwarm(gl, cam);
     for (const [o, visible, culled] of all) { o.visible = visible; o.frustumCulled = culled; }
     const x = gl.getContext();
     const done = x.fenceSync(x.SYNC_GPU_COMMANDS_COMPLETE, 0);
