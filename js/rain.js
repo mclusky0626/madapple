@@ -9,7 +9,8 @@
 import { T, RAD, clamp, lerp, smooth, span, track } from './stage.js';
 import { HOVER, mirror } from './pods.js';
 import { SEOUL, Traffic, town } from './seoul.js';
-import { LENS, STAND, DROP, PREMUL, Splash, pace, quads } from './splash.js';
+import { LENS, STAND, DROP, PREMUL, Splash, pace, pick, quads } from './splash.js';
+import { FILM, Puddle } from './puddle.js';
 
 const MANY = 1500;                  // 비
 const BOX = [34, 17, 34];           // 비가 내리는 네모난 공간 (cm). 카메라 앞을 따라다니고, 한쪽으로 빠져나간 방울은 맞은편에서 다시 들어옵니다
@@ -26,13 +27,19 @@ const BACK = /* glsl */`
   in vec3 vRay;
   out vec4 color;
   uniform float uFade, uGone; uniform vec2 uOpen; uniform vec3 uFlash;
-  ${SEOUL}${LENS}
+  ${SEOUL}${LENS}${FILM}
   void main() {
     vec3 d = normalize(vRay);
-    vec2 a = where(d) * ZOOM;
-    vec3 c = lens(a, 0.) * .82 + uFlash * exp(-abs(a.y) * .12);
     float keep = 1. - uGone;
-    if (d.y < 0. && uOpen.x > 0.) { float w = .5 + uOpen.x * .03, far = length(cameraPosition.xz + d.xz * cameraPosition.y / max(-d.y, 1e-4)); keep = smoothstep(uOpen.x - w, uOpen.x + w, far); keep = uOpen.y > .5 ? max(1. - keep, 1. - uGone) : keep * (1. - uGone); }
+    vec3 c;
+    if (d.y >= 0.) { vec2 a = where(d) * ZOOM; c = lens(a, 0.) * .82 + uFlash * exp(-a.y * .12); }
+    else {
+      float t = cameraPosition.y / max(-d.y, 1e-4);
+      vec2 p = cameraPosition.xz + d.xz * t;
+      c = puddle(d, p, t) + uFlash * exp(d.y * 9.) * .7;
+      c = mix(c, lens(where(d) * ZOOM, 0.) * .82, smoothstep(-.06, -.008, d.y));          // 수평선도 초점에서 벗어나 있어 부드럽게 번집니다
+      if (uOpen.x > 0.) { float w = .5 + uOpen.x * .03; keep = smoothstep(uOpen.x - w, uOpen.x + w, length(p)); keep = uOpen.y > .5 ? max(1. - keep, 1. - uGone) : keep * (1. - uGone); }
+    }
     color = vec4(max(develop(c * uFade) + grain(gl_FragCoord.xy) / 255., 0.), 1.) * keep;
   }`;
 const VIEW = 'out vec3 vRay; void main() { vec4 v = inverse(projectionMatrix) * vec4(position.xy, 1., 1.); vRay = transpose(mat3(viewMatrix)) * (v.xyz / v.w); gl_Position = vec4(position.xy, .9999, 1.); }';
@@ -84,8 +91,6 @@ function targets(mesh, pose, rnd) {
   });
   return Array.from({ length: TURNS }, (_, i) => spots.slice(Math.floor((i * spots.length) / TURNS), Math.floor(((i + 1) * spots.length) / TURNS)));
 }
-/** 0과 1 사이의 정해진 수 */
-const pick = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
 const [AT, UP] = [new T.Vector3(), new T.Vector3()];
 
 export class Rain {
@@ -94,12 +99,14 @@ export class Rain {
     this.group = new T.Group();
     this.clock = 0;                 // 비의 시계
     this.air = 0;                   // 바람의 시계
+    this.lean = new T.Vector3();    // 바람에 쏠리는 정도
     this.rate = 1;                  // 그 빠르기
     this.wet = 0;
+    this.near = 0.2;                // 초점을 얼마나 앞으로 당기는지 (cm)
     this.drop = 0;                  // 노래가 시작되어 멈춘 비가 떨어지기 시작한 뒤 흐른 시간
     const u = this.u = {
       uLens: { value: null }, uTown: { value: null }, uSmear: { value: null }, uFade: { value: 1 }, uGone: { value: 0 }, uOpen: { value: new T.Vector2() }, uFlash: { value: new T.Vector3() },
-      uPixel: { value: 0.001 }, uFocus: { value: 16 }, uWobble: { value: 0 }, uIris: { value: 0.2 }, uShut: { value: 0 }, uRun: { value: new T.Vector3(0, -SPEED, 0) }, uWay: { value: new T.Vector3() }, uBall: { value: pods.balls }, uClock: { value: 0 }, uFall: { value: 0 }, uMid: { value: new T.Vector3(0, 5, 0) }, uPod: { value: [new T.Matrix4(), new T.Matrix4()] }, uWet: { value: 0 },
+      uPixel: { value: 0.001 }, uFocus: { value: 16 }, uWobble: { value: 0 }, uIris: { value: 0.2 }, uShut: { value: 0 }, uRun: { value: new T.Vector3(0, -SPEED, 0) }, uWay: { value: new T.Vector3() }, uFilm: { value: null }, uAhead: { value: new T.Vector3(0, 0, -1) }, uBall: { value: pods.balls }, uClock: { value: 0 }, uFall: { value: 0 }, uMid: { value: new T.Vector3(0, 5, 0) }, uPod: { value: [new T.Matrix4(), new T.Matrix4()] }, uWet: { value: 0 },
     };
     const mesh = (g, vertexShader, fragmentShader, more, order) => { const m = new T.Mesh(g, new T.ShaderMaterial({ glslVersion: '300 es', uniforms: u, vertexShader, fragmentShader, ...more })); m.frustumCulled = false; m.renderOrder = order; this.group.add(m); return m; };
     const g = new T.BufferGeometry();
@@ -147,6 +154,8 @@ export class Rain {
     this.spots = targets(L, HOVER, rnd);
     this.burst = new Splash({ ...pods.rig.uniforms, ...u }, TURNS * 2 + 2);
     this.burst.meshes.forEach((m) => this.group.add(m));
+    this.floor = new Puddle(u, pods.rig.uniforms);
+    this.floor.crowns.meshes.forEach((m) => { m.renderOrder -= 4; this.group.add(m); });
     this.group.visible = false;
   }
   get textures() { return [this.u.uLens.value]; }
@@ -171,13 +180,13 @@ export class Rain {
     this.tempo = [[T0 + 0.7 * H, 5], [T0 + 1.25 * H, 1], [T0 + 1.95 * H, 1], [K - 0.35 * H, 3.2], [1e7, 3.2]];
     return {
       eye: [
-        [cutTo + 0.5, { ...lens, az: -46, el: -9, w: n ? 5 : 9, h: 6.4 }], [T0 + 0.6 * H, { az: -40, el: -5, w: n ? 5.6 : 10.4, h: 7.2 }],
+        [cutTo + 0.5, { ...lens, az: -34, el: 6, y: 1.15, w: n ? 5.4 : 10.4, h: 6.6 }], [T0 + 0.7 * H, { az: -40, el: 5, y: 1.3, w: n ? 5 : 9.4, h: 6 }],
         [T0 + 1.3 * H, { ...close, az: -46, el: 9 }], [T0 + 1.95 * H, { ...close, az: -14, el: 13 }], [K - 0.3 * H, { ...lens, az: -10, el: 3 }],
         [K - 0.05 * H, { az: -8, el: 3 }], [K + 0.12 * H, {}], [K + 1.05 * H, { az: 22, el: 9, w: n ? 7.2 : 13.4, h: 9 }], [S0 + 0.02 * H, { az: 34, el: 6 }],
       ],
       left: fall, right: fall.map(([s, k]) => [s, 'x' in k ? { ...k, x: ear, z: -k.z } : k]), leftTurn: turn(-1), rightTurn: turn(1),
       lamp: [[S0 + 0.1 * H, 0], [S0 + 0.45 * H, 1]],
-      lights: [[T0 + 0.4 * H, 'off'], [T0 + 0.95 * H, 'rain'], [S0 + 0.04 * H, 'rain'], [S0 + 0.3 * H, 'still']],
+      lights: [[T0 + 0.05 * H, 'rain'], [S0 + 0.04 * H, 'rain'], [S0 + 0.3 * H, 'still']],
       rooms: { rain: {
         follow: 1, air: 0.5, sky: [0.006, 0.007, 0.012], even: [0.012, 0.009, 0.01], earth: [0.008, 0.007, 0.01],
         panels: [{ az: 172, el: 40, w: 0.9, h: 0.3, soft: 0.12, light: 3.6, color: [0.72, 0.84, 1], wash: 0.6 }, { az: -116, el: 8, w: 0.26, h: 1.4, soft: 0.06, light: 8, color: [1, 0.6, 0.28], wash: 0.7 }, { az: 118, el: 6, w: 0.2, h: 1.4, soft: 0.06, light: 8, color: [0.42, 0.62, 1], wash: 0.7 }, { az: -34, el: 38, w: 0.5, h: 0.5, soft: 0.14, light: 1.7, color: [1, 0.93, 0.84] }],
@@ -197,6 +206,7 @@ export class Rain {
     // 바람은 천천히 바뀌고, 지나온 길만큼 비를 옮깁니다
     const [t, w] = [(this.air += dt * Math.min(1, Math.max(0, this.rate))), u.uRun.value];
     w.set(SPEED * (0.075 + 0.045 * Math.sin(t * 0.31) + 0.03 * Math.sin(t * 0.83 + 1)), -SPEED, SPEED * 0.05 * Math.sin(t * 0.23 + 2));
+    this.lean.copy(w).multiplyScalar(0.25 / SPEED);
     ['x', 'y', 'z'].forEach((k, i) => { u.uWay.value[k] = (u.uWay.value[k] + w[k] * (this.clock - before)) % (STEPS * BOX[i]); });
     u.uShut.value = Math.max(0, this.rate) * 0.015;
     u.uIris.value = lerp(0.2, 0.07, smooth(span(this.rate, 0.4, 3)));
@@ -267,5 +277,8 @@ export class Rain {
     u.uFocus.value = Math.max(3, Math.hypot(v.x - v.tx, v.y - v.ty, v.z - v.tz) - this.near);
     const [dx, dz] = [v.tx - v.x, v.tz - v.z], k = 16 / (Math.hypot(dx, dz) || 1);
     u.uMid.value.set(v.x + dx * k, BOX[1] / 2, v.z + dz * k);
+    u.uAhead.value.set(dx, v.ty - v.y, dz).normalize();
+    this.floor.step(this.clock, v, u.uAhead.value, u.uFocus.value, 1, this.lean);
+    this.floor.render(gl);
   }
 }

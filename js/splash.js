@@ -19,6 +19,8 @@ const FINGERS = 13;                            // 왕관 하나의 손가락
 const SPRAY = 56;                              // 왕관 하나에서 따로 튀는 잔방울
 /** 크기가 size(cm)인 왕관의 수명 1이 비의 시계로 얼마인지. 큰 왕관일수록 느립니다 */
 export const pace = (size) => 0.95 * Math.sqrt(size / 0.5);
+/** 0과 1 사이의 정해진 수 */
+export const pick = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
 
 export const LENS = /* glsl */`
   uniform sampler2D uLens;
@@ -119,7 +121,7 @@ const CROWN = (many) => /* glsl */`
     return O + (cos(th) * E1 + sin(th) * E2) * (foot + wide * u * (.4 + .6 * u)) + U * (tall * u * (1.25 - .25 * u) - BEND * foot * foot * .5) + LEAN * (u * R * x) - vec3(0., (1. - U.y) * .5 * u * R * x * x, 0.);
   }`;
 
-const CROWN_V = (many) => /* glsl */`
+const CROWN_V = (many, near) => /* glsl */`
   uniform float uFade, uFocus;
   out vec3 vP, vN; out vec4 vIs;            // 두께, 밑동에서의 높이, 손가락에서 옆으로, 옅어진 정도
   flat out vec4 vTear;                      // 양옆의 구멍이 벌어진 정도와 높이
@@ -187,7 +189,7 @@ const CROWN_V = (many) => /* glsl */`
     vTear = vec4((X - .34 - .5 * t) * 1.5, .38 + .34 * fract(t * 7.3));
     vP = p; vN = n;
     vec4 v = viewMatrix * vec4(p, 1.);
-    vIs.w *= uFade * smoothstep(.2, .42, -v.z / uFocus);
+    vIs.w *= uFade * smoothstep(${near.toFixed(2)}, ${(near + 0.22).toFixed(2)}, -v.z / uFocus);
     gl_Position = X > 0. && X < ${LIFE.toFixed(2)} ? projectionMatrix * v : vec4(2., 2., 2., 1.);
   }`;
 const CROWN_F = /* glsl */`
@@ -258,22 +260,22 @@ const COMING_V = (many) => /* glsl */`
   }`;
 
 export class Splash {
-  /** u: 비와 함께 쓰는 값들, many: 한꺼번에 떠 있을 수 있는 왕관의 수, fine: 도형을 촘촘하게 */
-  constructor(u, many, fine = true) {
+  /** u: 비와 함께 쓰는 값들, many: 한꺼번에 떠 있을 수 있는 왕관의 수, fine: 도형을 촘촘하게, near: 초점까지의 거리에 견주어 이보다 앞에 있으면 보이지 않습니다 */
+  constructor(u, many, fine = true, near = 0.2) {
     const hits = () => ({ value: Array.from({ length: many }, () => new T.Vector4()) });
     this.many = many;
     this.n = 0;
     this.u = { ...u, uHitA: hits(), uHitB: hits(), uHitC: hits() };
     const mesh = (g, vertexShader, fragmentShader, more, order) => { const m = new T.Mesh(g, new T.ShaderMaterial({ glslVersion: '300 es', uniforms: this.u, vertexShader, fragmentShader, ...more })); m.frustumCulled = false; m.renderOrder = order; return m; };
-    this.crowns = mesh(Splash.patch(many, fine), CROWN_V(many), CROWN_F, PREMUL, 5);
+    this.crowns = mesh(Splash.patch(many, fine), CROWN_V(many, near), CROWN_F, PREMUL, 5);
     this.spray = mesh(quads(many * SPRAY), SPRAY_V(many), DROP, PREMUL, 6);
     this.coming = mesh(quads(many), COMING_V(many), DROP, PREMUL, 6);
     this.meshes = [this.crowns, this.spray, this.coming];
   }
   /** 손가락 하나만 한 조각. x는 옆으로(-1..1), y는 물막(0..1)과 목(1..2)과 방울(2..3), z는 바깥쪽(1)인지 안쪽(-1)인지 */
   static patch(many, fine) {
-    const A = fine ? [-1, -0.74, -0.45, -0.16, 0.16, 0.45, 0.74, 1] : [-1, -0.6, -0.2, 0.2, 0.6, 1];
-    const Y = fine ? [0, 0.3, 0.55, 0.76, 0.9, 1, 1.05, 1.15, 1.3, 1.5, 1.7, 1.88, 2, 2.2, 2.42, 2.64, 2.84, 3] : [0, 0.4, 0.76, 1, 1.07, 1.3, 1.65, 2, 2.35, 2.7, 3];
+    const A = fine ? [-1, -0.74, -0.45, -0.16, 0.16, 0.45, 0.74, 1] : [-1, -0.7, -0.36, 0, 0.36, 0.7, 1];
+    const Y = fine ? [0, 0.3, 0.55, 0.76, 0.9, 1, 1.05, 1.15, 1.3, 1.5, 1.7, 1.88, 2, 2.2, 2.42, 2.64, 2.84, 3] : [0, 0.4, 0.76, 1, 1.07, 1.25, 1.55, 1.88, 2, 2.25, 2.5, 2.75, 3];
     const [p, index] = [[], []];
     for (const face of [1, -1]) for (const y of Y) for (const x of A) p.push(x, y, face);
     for (let f = 0; f < 2; f++) for (let j = 0; j < Y.length - 1; j++) for (let i = 0; i < A.length - 1; i++) {
