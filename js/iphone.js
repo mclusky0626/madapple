@@ -726,7 +726,7 @@ stage.start(async (s) => {
 }).then((s) => {
   cross.start();
   s.onframe = frame;
-  s.onaim = () => { pool.aim(s); fleet.cast(s.cam); };
+  s.onaim = () => { pool.aim(s); fleet.cast(s.cam); optics.aim(s.cam); };
   if (reduced()) flip.forEach((f) => f.jump(0)); else setTimeout(() => ripple(0, 80), cross.in < 1 ? 1350 : 350);
   setTimeout(() => night.load(s.gl), 2500); // 밤 사진과 나머지 앱 화면은 첫 장면이 자리를 잡은 뒤에 미리 받아 둡니다
   setTimeout(() => feed.rest(), 3200);

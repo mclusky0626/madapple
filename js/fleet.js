@@ -335,6 +335,7 @@ const P = new T.Vector3();
 const S = new T.Vector3();
 const I = new T.Matrix4();
 const HALF = Math.hypot(PHONE.w, PHONE.h, PHONE.d) / 2;
+const LAST = { glass: 0.3, bezel: 0.4, body: 0.5 };   // 넓은 면은 그 위에 얹힌 부품보다 나중에 그립니다. 가려진 자리를 두 번 칠하지 않습니다
 
 class Fleet {
   constructor(model, tex, count, flow, app) {
@@ -406,7 +407,7 @@ class Fleet {
     this.parts.push(m);
     m.frustumCulled = false;
     m.name = name;
-    m.renderOrder = mat.transparent ? 2 : 0;
+    m.renderOrder = mat.transparent ? 2 : LAST[name] || 0;
     this.root.add(m);
     return m;
   }
