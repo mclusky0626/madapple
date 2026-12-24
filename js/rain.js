@@ -151,7 +151,7 @@ export class Rain {
     const ear = n ? 1.95 : 3.4;
     const Y = 6;
     const lens = { fov: 32, cx: 0.5, cy: 0.5, x: 0, z: 0, y: Y, w: n ? 7.6 : 14.6, h: 9.8 };
-    const close = { ...lens, x: -ear + 0.35, y: Y + 0.75, z: n ? 0.6 : 1.5, w: n ? 3.6 : 6.4, h: 4.3 };        // 왼쪽 이어버드 곁
+    const close = { ...lens, x: -ear + 0.35, y: Y + 0.75, z: n ? 0.6 : 1.5, w: n ? 4.1 : 6.4, h: 4.3 };        // 왼쪽 이어버드 곁
     const fall = [[cutTo + 0.5, { x: -ear, y: Y + 13, z: n ? 0.6 : 1.5 }], [T0 + 0.5 * H, {}], [T0 + 1.3 * H, { y: Y - 0.1 }], [K + 0.1 * H, {}], [S0 - 0.2 * H, { y: Y }]];
     const turn = (side) => { const pose = side < 0 ? HOVER : mirror(HOVER); const from = spin(side * 120, 24, side * -20).multiply(pose); return [[cutTo + 0.5, from], [T0 + 0.5 * H, from.clone()], [T0 + 1.3 * H, pose.clone()], [K + 0.1 * H, pose.clone()], [S0 + 0.04 * H, spin(20 + side * -9, 3).multiply(pose)]]; };
     // 시간의 빠르기. 거리에서도 방울 하나하나를 눈으로 좇을 수 있을 만큼이고, 이어버드 곁에서는 터지는 모양이 보일 만큼 더 느려졌다가, 고요 직전에 다시 쏟아집니다
