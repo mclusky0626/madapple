@@ -43,6 +43,7 @@ class Line {
     this.live = false;
     this.level = 0;
     this.cut = 20000;          // 이보다 높은 소리는 막힙니다
+    this.rate = 1;
     this.buffer = null;
   }
   get t() { const t = this.score.now - this.zero; return this.loop ? ((t % this.loop) + this.loop) % this.loop : t; }
@@ -73,6 +74,7 @@ class Line {
     if (!this.loop && t >= this.buffer.duration - this.from) return;
     const s = ctx.createBufferSource();
     s.buffer = this.buffer;
+    s.playbackRate.value = this.rate;
     if (this.loop) { s.loop = true; s.loopStart = this.from; s.loopEnd = this.from + this.loop; }
     this.env = ctx.createGain();
     this.env.gain.value = 0;
@@ -80,6 +82,12 @@ class Line {
     s.connect(this.env).connect(this.wall);
     s.start(ctx.currentTime + Math.max(0, -t), this.from + Math.max(0, t));
     this.source = s;
+  }
+  /** 빠르기. 느려지면 소리도 낮아집니다 */
+  pace(rate) {
+    if (Math.abs(rate - this.rate) < 0.004) return;
+    this.rate = rate;
+    if (this.source) this.source.playbackRate.setTargetAtTime(rate, this.score.ctx.currentTime, 0.03);
   }
   /** 크기와, 막히는 높이. 달라졌을 때만 전합니다 */
   set(level, cut = 20000, ease = 0.05) {
@@ -101,6 +109,8 @@ export class Score {
     this.songs = {};
     this.city = new Line(this, { loop: 20, from: 0.25 });
     this.voice = new Line(this);
+    this.rain = new Line(this, { loop: 12, from: 0.25 });
+    this.wanted = ['snap', 'city', 'voice'];
     this.song = null;          // 지금 노래의 줄
     this.old = [];             // 물러나는 노래들
     this.lead = 0;
@@ -126,7 +136,7 @@ export class Score {
       const soft = this.ctx.createDynamicsCompressor(); // 여러 소리가 겹쳐도 찢어지지 않게
       Object.entries({ threshold: -6, knee: 8, ratio: 6, attack: 0.002, release: 0.18 }).forEach(([k, v]) => { soft[k].value = v; });
       this.bus.connect(soft).connect(this.ctx.destination);
-      for (const k of ['snap', 'city', 'voice']) this.file(k);
+      for (const k of this.wanted) this.file(k);
     }
     await this.ctx.resume();
     if (this.ctx.state !== 'running') return false;
@@ -146,7 +156,9 @@ export class Score {
     for (const l of [...this.lines, ...this.old]) l.hush(0.12);
     setTimeout(() => { if (!this.on) ctx.suspend(); }, 400);
   }
-  get lines() { return [this.city, this.voice, this.song].filter(Boolean); }
+  /** 비처럼, 그 장면을 고른 사람에게만 필요한 소리 */
+  need(name) { if (this.wanted.includes(name)) return; this.wanted.push(name); if (this.ctx) this.file(name); }
+  get lines() { return [this.city, this.voice, this.rain, this.song].filter(Boolean); }
   /** 탭을 가리면 소리도 시계도 함께 멈춥니다 */
   rest(hidden) {
     if (!this.on) return;
