@@ -134,9 +134,9 @@ export class Towns {
     const live = this.name === 'rain' && !!alt && s > at.T0 - 0.6 * at.H && s < at.S0 + 0.6 * at.H && !(this.sung && this.front.t > 1.3);
     if (live !== rain.live) { if (live) rain.play(0); else rain.stop(0.3); }
     if (!live) return;
-    const rate = clamp(alt.rate, 0.02, 1);
+    const rate = clamp(alt.rate < 0.9 ? alt.rate : lerp(0.68, 1, span(alt.rate, 0.9, 2.1)), 0.02, 1);      // 이어버드 곁에서 시간이 느려지면 빗소리도 낮고 무거워집니다
     rain.pace(rate);
-    rain.set(0.95 * smooth(span(s, at.T0 - 0.6 * at.H, at.T0 + 0.5 * at.H)) * rate ** 0.7 * smooth(span(rate, 0.02, 0.15)) * Math.exp(-2.4 * alt.drop), 320 * 62.5 ** Math.min(span(s, at.T0 - 0.4 * at.H, at.T0 + 0.4 * at.H), 0.25 + rate));
+    rain.set(0.95 * smooth(span(s, at.T0 - 0.6 * at.H, at.T0 + 0.5 * at.H)) * rate ** 0.7 * smooth(span(rate, 0.02, 0.15)) * Math.exp(-2.4 * alt.drop), 320 * 62.5 ** Math.min(span(s, at.T0 - 0.4 * at.H, at.T0 + 0.4 * at.H), 0.12 + rate));
   }
   /** 노래가 시작되거나 되돌아갈 때, 가운데에서 바깥으로 번지며 장면을 여닫습니다 */
   turn(back, leap) { this.front = { t: leap ? 9 : 0, back }; this.sung = !back; }
