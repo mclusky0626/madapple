@@ -303,8 +303,11 @@ class Tablet {
     u.uHole.value = hole ? 1 : 0;
     u.uGain.value = gain;
   }
+  /** 자판이 없는 장면에서는 붓끝의 빛이 Pencil과 iPad를 비춥니다 */
+  lamp(at, power) { this.nib = power > 0.002 ? at.clone() : null; shared.uScreen.value.w = power * 0.55; shared.uTint.value.set(0xbfe4ff); }
   /** 화면 아래쪽 한 점을 빛의 자리로 씁니다 */
   update() {
+    if (this.nib) { shared.uScreen.value.set(this.nib.x, this.nib.y, this.nib.z, shared.uScreen.value.w); this.nib = null; return; }
     const v = new T.Vector3(0, -PAD.h * 0.28, 0.012).applyMatrix4(this.pad.matrixWorld);
     shared.uScreen.value.x = v.x;
     shared.uScreen.value.y = v.y;

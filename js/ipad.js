@@ -1,7 +1,7 @@
 /* =====================================================================
-   iPad 페이지. 스크롤 하나가 iPad 한 벌을 여섯 장면에 데려갑니다.
+   iPad 페이지. 스크롤 하나가 iPad 한 벌을 일곱 장면에 데려갑니다.
 
-     수평선 → 배경화면의 빛 → 자석으로 붙기 → 음악(자판이 춤춤) → Numbers(막대가 자람) → 덮으면 다시 수평선
+     수평선 → 배경화면의 빛 → 허공에 긋기 → 자석으로 붙기 → 음악(자판이 춤춤) → Numbers(막대가 자람) → 덮으면 다시 수평선
 
    움직이는 값마다 [스크롤 위치, 값] 표가 하나씩 있고, 프레임마다 그 사이를 읽습니다.
    ===================================================================== */
@@ -9,6 +9,7 @@ import { T, Stage, Spring, Watch, RAD, clamp, lerp, smooth, smoother, span, trac
 import { RES } from './fleet.js';
 import { loadTablet, makeFloor, FLOOR, PAD, PT, BODY, KEYS } from './tablet.js';
 import { Aurora } from './aurora.js';
+import { Sketch } from './sketch.js';
 import { Veil } from './veil.js';
 import { Bars } from './bars.js';
 import { ink, tint, sound, flat, Voices } from './site.js';
@@ -50,6 +51,7 @@ let narrow = false;
 const FOV = 22;
 const tan = Math.tan((FOV * RAD) / 2);
 const ZOOM = { music: PAD.w / 2, num: 0.17 };           // 좁은 화면에서 앱을 가까이 볼 때 화면 너비에 담을 길이. 세로로 세운 태블릿에는 거의 다 담습니다
+const AWAY = 146;                                      // 허공에 다 긋고 떠날 때 카메라가 선 방향
 const P0 = 0.12;                                       // 떠 있을 때 iPad 한가운데의 높이
 const read = (k, s) => track(tr[k], s);
 /* 자석: 천천히 다가오다 마지막에 끌려갑니다 */
@@ -58,8 +60,8 @@ const magnet = (t) => { t = clamp(t); return t * t * t * (0.35 + 0.65 * t); };
 function layout() {
   const H = innerHeight;
   const zero = show.getBoundingClientRect().top;
-  const [L, D, M, N, E] = ['.s-lamp', '.s-dock', '.s-music', '.s-num', '.s-end'].map((q) => $(q).getBoundingClientRect().top - zero);
-  Object.assign(at, { H, L, D, M, N, E, end: show.offsetHeight - H });
+  const [L, P, D, M, N, E] = ['.s-lamp', '.s-draw', '.s-dock', '.s-music', '.s-num', '.s-end'].map((q) => $(q).getBoundingClientRect().top - zero);
+  Object.assign(at, { H, L, P, D, M, N, E, end: show.offsetHeight - H });
   narrow = stage.w <= 760 || stage.w / stage.h < 0.8;
   const asp = stage.w / stage.h;
   const vh = H / stage.h;
@@ -76,34 +78,39 @@ function layout() {
   at.pins = n ? [...document.querySelectorAll('.part:not(.s-end)')].filter((p) => $('.pin.over', p)).map((p) => ({ el: $('.pin.over', p), end: p.getBoundingClientRect().bottom - zero - H, v: 1 })) : [];
   const full = 1 - (2 * parseFloat(getComputedStyle(nav).paddingLeft)) / stage.w;   // 선은 글과 같은 여백에 맞춰 화면을 가로지릅니다
   Object.assign(tr, {
-    az: [[0, 0], [L + 0.75 * H, 0], [L + 1.3 * H, -28, smoother], [D - 0.95 * H, 30], [D, 218, smoother], [D + 0.6 * H, 292], [D + 1.45 * H, 345], [M, 360], [N - 0.9 * H, 360], [N - 0.1 * H, n ? 344 : 333, smoother], [E - 0.9 * H, n ? 344 : 333], [E, 360, smoother]],
-    el: [[0.05 * H, 0], [L, 0], [L + 0.75 * H, 0], [L + 1.3 * H, 15], [D - 0.9 * H, 17], [D, 15], [D + 1.4 * H, 14], [M, n ? 33 : 27], [N - 0.9 * H, n ? 33 : 27], [N - 0.1 * H, n ? 30 : 25], [E - 0.9 * H, n ? 30 : 25], [E - 0.05 * H, 0, smoother]],
-    d: [[0, fit(BODY.w, full) + BODY.h / 2], [L * 0.86, n ? fit(BODY.w, 0.92) : fit(BODY.w, 0.54, BODY.h, 0.64)], [L + 0.1 * H, n ? fit(BODY.w, 0.92) : fit(BODY.w, 0.54, BODY.h, 0.64)], [L + 0.45 * H, n ? fit(BODY.h, 0.66) : fit(BODY.h, 0.4, BODY.w, 0.72)], [L + 0.85 * H, n ? fit(0.36, 0.96) : fit(0.35, 0.6, 0.35, 0.92)], [L + 1.25 * H, n ? fit(0.34, 0.94) : fit(0.34, 0.6, 0.2, 0.7)], [D - H, n ? fit(0.34, 0.94) : fit(0.34, 0.6, 0.2, 0.7)],
+    az: [[0, 0], [L + 0.75 * H, 0], [L + 1.3 * H, -28, smoother], [P - 0.5 * H, 22], [P + 1.8 * H, AWAY, (t) => t], [D - 0.95 * H, AWAY + 8, (t) => t], [D, 218, smoother], [D + 0.6 * H, 292], [D + 1.45 * H, 345], [M, 360], [N - 0.9 * H, 360], [N - 0.1 * H, n ? 344 : 333, smoother], [E - 0.9 * H, n ? 344 : 333], [E, 360, smoother]],
+    el: [[0.05 * H, 0], [L, 0], [L + 0.75 * H, 0], [L + 1.3 * H, 15], [P - 0.6 * H, 18], [P + 0.2 * H, 26], [P + 1.6 * H, 20], [D - 0.9 * H, 16], [D, 15], [D + 1.4 * H, 14], [M, n ? 33 : 27], [N - 0.9 * H, n ? 33 : 27], [N - 0.1 * H, n ? 30 : 25], [E - 0.9 * H, n ? 30 : 25], [E - 0.05 * H, 0, smoother]],
+    d: [[0, fit(BODY.w, full) + BODY.h / 2], [L * 0.86, n ? fit(BODY.w, 0.92) : fit(BODY.w, 0.54, BODY.h, 0.64)], [L + 0.1 * H, n ? fit(BODY.w, 0.92) : fit(BODY.w, 0.54, BODY.h, 0.64)], [L + 0.45 * H, n ? fit(BODY.h, 0.66) : fit(BODY.h, 0.4, BODY.w, 0.72)], [L + 0.85 * H, n ? fit(0.36, 0.96) : fit(0.35, 0.6, 0.35, 0.92)], [L + 1.25 * H, n ? fit(0.34, 0.94) : fit(0.34, 0.6, 0.2, 0.7)], [P - 0.6 * H, n ? fit(0.34, 0.94) : fit(0.34, 0.6, 0.2, 0.7)], [P + 0.3 * H, n ? fit(0.32, 0.94) : fit(0.32, 0.6, 0.29, 0.86)], [P + 1.5 * H, n ? fit(0.36, 0.94) : fit(0.35, 0.6, 0.38, 0.88)], [D - H, n ? fit(0.36, 0.94) : fit(0.35, 0.6, 0.36, 0.86)],
       [D, n ? fit(0.42, 0.94) : fit(0.38, 0.56, 0.4, 0.8)], [D + 0.7 * H, n ? fit(0.42, 0.94) : fit(0.38, 0.58, 0.38, 0.8)], [D + 1.45 * H, n ? fit(0.37, 0.96) : fit(0.36, 0.6, 0.28, 0.68)], [M, n ? fit(0.3, m(0.98, 0.79)) : fit(0.36, 0.76, 0.31, 0.72)], [N - 0.9 * H, n ? fit(0.3, m(0.98, 0.79)) : fit(0.36, 0.76, 0.31, 0.72)], [N - 0.1 * H, n ? fit(0.38, m(0.98, 0.8)) : fit(0.37, 0.64, 0.33, 0.75)], [E - 0.9 * H, n ? fit(0.38, m(0.98, 0.8)) : fit(0.37, 0.64, 0.33, 0.75)], [E, fit(BODY.w, full) + 0.1085, smoother]],
-    ty: [[0, P0 - 0.0026], [L * 0.8, P0], [D - H, P0], [D, 0.12], [D + 0.6 * H, 0.115], [D + 1.2 * H, 0.075], [M - 0.2 * H, 0.066], [E - 0.9 * H, 0.066], [E, 0]],
+    ty: [[0, P0 - 0.0026], [L * 0.8, P0], [P - 0.6 * H, P0], [P + 0.3 * H, 0.13], [P + 1.5 * H, 0.185], [D - H, 0.18], [D, 0.12], [D + 0.6 * H, 0.115], [D + 1.2 * H, 0.075], [M - 0.2 * H, 0.066], [E - 0.9 * H, 0.066], [E, 0]],
     tz: [[D - H, 0], [D, -0.075], [D + 1.4 * H, -0.06], [M, -0.045], [E - 0.9 * H, -0.05], [E, 0]],
-    cx: [[0, 0.5], [L, n ? 0.5 : 0.655], [L + 1.2 * H, n ? 0.5 : 0.63], [D - H, n ? 0.5 : 0.63], [D, n ? 0.5 : 0.36], [D + 0.6 * H, n ? 0.5 : 0.37], [D + 1.4 * H, n ? 0.5 : 0.4], [M, 0.5], [N - 0.9 * H, 0.5], [N - 0.1 * H, n ? 0.5 : 0.655], [E - 0.9 * H, n ? 0.5 : 0.655], [E, 0.5]],
-    cy: [[0, 0.615], [L, n ? 0.36 : 0.52], [L + 0.8 * H, n ? 0.36 : 0.52], [L + 1.3 * H, n ? 0.4 : 0.64], [D - H, n ? 0.4 : 0.63], [D, n ? 0.4 : 0.55], [D + 1.4 * H, n ? 0.4 : 0.58], [M, n ? m(0.48, 0.488) : 0.63], [N - 0.9 * H, n ? m(0.48, 0.488) : 0.63], [N - 0.1 * H, n ? m(0.36, 0.43) : 0.62], [E - 0.9 * H, n ? m(0.36, 0.43) : 0.62], [E, 0.4]],
-    pitch: [[0.04 * H, -90], [L * 0.82, 0, smoother], [L + 0.8 * H, 0], [L + 1.3 * H, -78, smoother], [D - 0.95 * H, -78], [D - 0.35 * H, -24]],
+    cx: [[0, 0.5], [L, n ? 0.5 : 0.655], [L + 1.2 * H, n ? 0.5 : 0.63], [D - H, n ? 0.5 : 0.64], [D, n ? 0.5 : 0.36], [D + 0.6 * H, n ? 0.5 : 0.37], [D + 1.4 * H, n ? 0.5 : 0.4], [M, 0.5], [N - 0.9 * H, 0.5], [N - 0.1 * H, n ? 0.5 : 0.655], [E - 0.9 * H, n ? 0.5 : 0.655], [E, 0.5]],
+    cy: [[0, 0.615], [L, n ? 0.36 : 0.52], [L + 0.8 * H, n ? 0.36 : 0.52], [L + 1.3 * H, n ? 0.4 : 0.64], [P - 0.6 * H, n ? 0.4 : 0.63], [P + 0.2 * H, n ? 0.38 : 0.53], [D - H, n ? 0.36 : 0.51], [D, n ? 0.4 : 0.55], [D + 1.4 * H, n ? 0.4 : 0.58], [M, n ? m(0.48, 0.488) : 0.63], [N - 0.9 * H, n ? m(0.48, 0.488) : 0.63], [N - 0.1 * H, n ? m(0.36, 0.43) : 0.62], [E - 0.9 * H, n ? m(0.36, 0.43) : 0.62], [E, 0.4]],
+    pitch: [[0.04 * H, -90], [L * 0.82, 0, smoother], [L + 0.8 * H, 0], [L + 1.3 * H, -78, smoother], [P - 0.6 * H, -78], [P + 0.1 * H, -90], [D - 0.95 * H, -90], [D - 0.35 * H, -24]],
     roll: [[L + 0.02 * H, 0], [L + 0.4 * H, -90, smoother], [L + 0.68 * H, -90], [L + 1.12 * H, 0, smoother]],
-    fy: [[0, 0], [L + 0.8 * H, 0], [L + 1.3 * H, -0.03], [D - 0.95 * H, -0.03], [D - 0.35 * H, 0.05]],
+    fy: [[0, 0], [L + 0.8 * H, 0], [L + 1.3 * H, -0.03], [P - 0.5 * H, -0.03], [P + 0.2 * H, -0.05], [D - 0.95 * H, -0.05], [D - 0.35 * H, 0.05]],
     near: [[D - 0.7 * H, 0], [D + 0.12 * H, 1]],
     gap: [[D + 0.18 * H, 1], [D + 0.72 * H, 0, magnet]],
     kit: [[D - 0.85 * H, 0], [D - 0.15 * H, 1]],
     fold: [[D - 0.55 * H, 0], [D + 0.4 * H, 1, (t) => clamp(t)], [E - 0.8 * H, 1], [E - 0.08 * H, 0, (t) => clamp(t)]],
     pen: [[D + 0.72 * H, 0], [D + 1.25 * H, 1, magnet]],
     dark: [[L * 0.34, 0], [L * 0.86, 1], [N - 0.78 * H, 1], [N - 0.3 * H, 0]],
-    dim: [[L * 0.4, 1], [L * 0.95, 0.6], [L + 1.2 * H, 0.4], [D - 0.95 * H, 0.4], [D - 0.2 * H, 1], [D + 0.6 * H, 1], [D + 1.3 * H, 0.6], [M, 0.17], [N - 0.78 * H, 0.17], [N - 0.3 * H, 1]],
+    dim: [[L * 0.4, 1], [L * 0.95, 0.6], [L + 1.2 * H, 0.4], [P - 0.3 * H, 0.4], [P + 0.2 * H, 0.3], [P + 2.1 * H, 0.3], [D - 0.2 * H, 1], [D + 0.6 * H, 1], [D + 1.3 * H, 0.6], [M, 0.17], [N - 0.78 * H, 0.17], [N - 0.3 * H, 1]],
     glow: [[D, 0], [D + 0.7 * H, 0.4], [M, 0.85], [N - 0.8 * H, 0.85], [N - 0.4 * H, 0]],
     keys: [[D + 0.9 * H, 0], [M - 0.2 * H, 1], [N - 0.85 * H, 1], [N - 0.5 * H, 0]],
-    aur: [[L + 1.05 * H, 0], [L + 1.5 * H, 1], [D - 0.95 * H, 1], [D - 0.45 * H, 0]],
+    aur: [[L + 1.05 * H, 0], [L + 1.5 * H, 1], [P - 0.25 * H, 1], [P + 0.35 * H, 0.42], [D - 1.2 * H, 0.42], [D - 0.72 * H, 0]],
+    fly: [[P - 0.75 * H, 0], [P - 0.08 * H, 1, (t) => t]],
+    draw: [[P + 0.02 * H, 0], [P + 1.62 * H, 1, (t) => t], [P + 2.2 * H, 2, (t) => t]],
+    off: [[P + 1.66 * H, 0], [P + 2.5 * H, 1, (t) => t * t * (1.6 - 0.6 * t)]],
     veil: [[M - 0.85 * H, 0], [M - 0.1 * H, 1], [N - 0.9 * H, 1], [N - 0.55 * H, 0]],
   });
+  sketch.plan(AWAY, n);
 }
 
 /* ---------- 움직이는 값 ---------- */
 let set;
 let aurora;
+let sketch;
 let veil;
 let bars;
 let floor;
@@ -114,6 +121,7 @@ const thud = new Spring(0, 220, 14);    // 자석이 붙는 순간의 떨림
 const back = new Spring(0, 40, 13);     // 막대가 높이 솟으면 한 걸음 물러섭니다
 const turned = new Spring(0, 90, 17);   // 화면 속 그림이 도는 정도
 const pan = new Spring(0, 90, 18);      // 좁은 화면에서 앱을 옆으로 민 거리 (px)
+const sway = new Spring(1, 5, 4.4);      // 허공에 긋는 장면에서 카메라가 좌우로 도는 정도. 손이 긋는 동안은 멈춥니다
 const hello = new Spring(1, 9, 6);      // 처음 한 번, 앞을 보이던 iPad가 옆으로 돌아서며 선이 됩니다
 const scroll = new Spring(scrollY, 260, 32);
 const lamp = [new T.Color('#7fb4ff'), new T.Color('#ffffff'), new T.Color('#ffffff')];
@@ -163,15 +171,15 @@ function frame(dt) {
   scroll.to = raw;
   if (calm || Math.abs(raw - scroll.v) > at.H * 2.5) scroll.jump(raw); else scroll.step(dt);
   const s = at.s = scroll.v;
-  const { H, L, D, M, N, E, fit } = at;
+  const { H, L, P, D, M, N, E, fit } = at;
   if (!calm) time += dt;
-  for (const x of [spin, tip, near, thud, back, turned, pan]) x.step(dt);
+  for (const x of [spin, tip, near, thud, back, turned, pan, sway]) x.step(dt);
   if (calm) hello.jump(0); else hello.step(dt);
   voices.step(dt);
   needles((i) => voices.at(i));
 
   // 장면
-  const now = s < L - H * 0.3 ? 'line' : s < D - H * 0.5 ? 'lamp' : s < M - H * 0.62 ? 'dock' : s < N - H * 0.6 ? 'music' : s < E - H * 0.8 ? 'num' : 'end';
+  const now = s < L - H * 0.3 ? 'line' : s < P - H * 0.42 ? 'lamp' : s < D - H * 0.72 ? 'draw' : s < M - H * 0.62 ? 'dock' : s < N - H * 0.6 ? 'music' : s < E - H * 0.8 ? 'num' : 'end';
   if (now !== scene) enter(now);
   if (awake && ((scene !== 'music' && scene !== 'num') || Math.abs(raw - woke) > H * 0.16)) setAwake(false);
 
@@ -208,6 +216,7 @@ function frame(dt) {
   } else set.pad.matrix.copy(mC);
   const pen = read('pen', s);
   set.pencil.visible = pen > 0;
+  sway.to = sketch.drawing || sketch.held.to ? 0 : 1;
   if (pen > 0) set.pencil.matrix.copy(set.pad.matrix).multiply(at3(mC, 0.2 * (1 - pen), 0.075 * (1 - pen), 0.06 * (1 - pen), 0, -20 * (1 - pen), -24 * (1 - pen))).multiply(set.pen0);
   // 붙는 순간
   const hit = [gap < 0.004 && join === 1 ? 1 : 0, pen > 0.996 ? 1 : 0];
@@ -224,7 +233,8 @@ function frame(dt) {
     : { az: 360, el: 30, d: narrow ? fit(ZOOM.music, 1) : fit(PAD.w, 0.985, PAD.h, 0.9), ty: 0.1087, tz: -0.1324, cx: 0.5, cy: narrow ? 0.5 : 0.527 };
   const get = (k) => (n > 0 ? lerp(read(k, s), face[k], n) : read(k, s));
   const docked = join === 1;
-  const az = (get('az') - (docked ? spin.v : 0)) * RAD;
+  const drift = calm ? 0 : 7 * Math.sin(time * 0.42) * sway.v * span(s, P - 0.3 * H, P + 0.3 * H) * (1 - span(s, P + 1.6 * H, P + 2.1 * H));
+  const az = (get('az') + drift - (docked ? spin.v : 0)) * RAD;
   const el = clamp(get('el') + (docked ? tip.v : 0), -8, 74) * RAD;
   const d = get('d') + back.v * (1 - n) + 0.12 * hello.v;
   const v = stage.view;
@@ -247,6 +257,7 @@ function frame(dt) {
   const keys = read('keys', s);
   Kit.data.ALBUMS[Kit.data.TRACKS[music.track].album].tones.slice(1).forEach((x, i) => { goal[i].set(x); lamp[i].lerp(goal[i], Math.min(1, dt * 4)); });
   set.room(dim, glow * (0.7 + 0.5 * voices.level * voices.at(1)), scene === 'music' ? lamp[0] : 0x8fb6e8);
+  const inks = sketch.step(dt, calm ? 0 : time, v, { fly: read('fly', s), draw: read('draw', s), off: read('off', s) });
   while (ripples.length && time - ripples[0].t > 2.2) ripples.shift();
   set.spark = keys * 1.2;
   set.dance(keys > 0 ? level : null, lamp[0], lamp[1], voices.level);
@@ -272,10 +283,10 @@ function frame(dt) {
   const down = set.step(dt);
 
   // 달라진 것이 없으면 그리지 않습니다
-  const moved3 = watch.moved([v.x, v.y, v.z, v.ty, v.tz, v.sx, v.sy, pen, fold, kit, dim, glow, turned.v, dark, thud.v, curtain], set.pad.matrix.elements);
+  const moved3 = watch.moved([v.x, v.y, v.z, v.ty, v.tz, v.sx, v.sy, pen, fold, kit, dim, glow, turned.v, dark, thud.v, curtain], set.pad.matrix.elements, set.pencil.matrix.elements);
   still = moved3 ? 0 : still + dt;
   stage.host.classList.toggle('is-moving', CHROMIUM && still < 0.12);
-  if (!moved3 && !grow && !down && !(aur > 0 && !calm) && !(keys > 0 && !calm)) return false;
+  if (!moved3 && !grow && !down && !((aur > 0 || inks) && !calm) && !(keys > 0 && !calm)) return false;
   set.root.updateMatrixWorld(true);
   set.update();
   return true;
@@ -310,6 +321,7 @@ function enter(now) {
   spin.v = ((spin.v + 180) % 360 + 360) % 360 - 180;
   const app = { music: 'music', num: 'numbers', end: 'numbers' }[now] || '';
   pad.el.classList.toggle('is-asleep', !app);
+  show.classList.toggle('is-drawing', now === 'draw');
   clearTimeout(opening);
   if (!app) { linger = pad.app ? performance.now() + 700 : 0; pad.home(!linger); pad.lock(true); } else if (pad.app !== app) {
     pad.lock(!pad.app);
@@ -428,6 +440,7 @@ show.addEventListener('pointerdown', (e) => {
   if (e.button || !set || (!inside && e.target.closest('a, button, input'))) return;
   if (awake && inside && (!narrow || e.target.closest('[data-bar], .o, .np__grab, .pad__home, input'))) return;
   hand = { id: e.pointerId, x: e.clientX, y: e.clientY, spin: spin.v, tip: tip.v, key: -1, mouse: e.pointerType === 'mouse', pan: awake && narrow ? pan.v : null };
+  if (scene === 'draw') { hand.draw = sketch.on; if (hand.draw && hand.mouse) e.preventDefault(); return; }
   if ((scene === 'music' || scene === 'num') && !device.contains(e.target)) {
     const i = set.pickKey(stage.ray(e.clientX, e.clientY));
     if (i >= 0) {
@@ -444,11 +457,12 @@ addEventListener('pointermove', (e) => {
   if (!hand || e.pointerId !== hand.id || hand.key >= 0) return;
   const [dx, dy] = [e.clientX - hand.x, e.clientY - hand.y];
   if (!moved) {
-    if (Math.hypot(dx, dy) < 7) return;
+    if (Math.hypot(dx, dy) < (hand.draw ? 4 : 7)) return;
     if (!hand.mouse && Math.abs(dy) > Math.abs(dx)) { hand = null; return; }
     moved = true;
-    show.classList.add('is-turning');
+    if (hand.draw) sketch.begin(stage.ray(hand.x, hand.y)); else show.classList.add('is-turning');
   }
+  if (hand.draw) { sketch.move(stage.ray(e.clientX, e.clientY), e.pointerType === 'pen' ? e.pressure : 0); return; }
   if (hand.pan !== null) { // 가까이 본 앱은 옆으로 밉니다
     pan.v = pan.to = clamp(hand.pan + dx, -reach() - 30, reach() + 30);
     pan.s = 0;
@@ -463,6 +477,7 @@ addEventListener('pointermove', (e) => {
 function release(e) {
   if (!hand || e.pointerId !== hand.id) return;
   if (hand.key >= 0) up(hand.key);
+  if (hand.draw) sketch.end();
   if (moved) {
     spin.v = ((spin.v + 180) % 360 + 360) % 360 - 180;
     spin.to = tip.to = 0;
@@ -510,6 +525,7 @@ stage.start(async (s) => {
   set = await loadTablet();
   for (const g of [set.pad, set.pencil]) g.matrixAutoUpdate = false;
   aurora = new Aurora(set.walls.landscape);
+  sketch = new Sketch(set);
   veil = new Veil(FLOOR);
   bars = new Bars();
   floor = makeFloor();
@@ -518,7 +534,7 @@ stage.start(async (s) => {
   set.root.traverse((o) => { if (o.isMesh && o.material.envMapIntensity !== undefined && o.material.envMapIntensity !== 1) o.material.envMap = s.scene.environment; });
   const key = new T.DirectionalLight(0xffffff, 0.8);
   key.position.set(-0.4, 0.85, 0.7);
-  s.scene.add(set.root, aurora.mesh, veil.root, floor, key);
+  s.scene.add(set.root, aurora.mesh, sketch.root, veil.root, floor, key);
   s.onrender = (gl, cam) => aurora.render(gl, cam, set.pad.matrixWorld);
   plane.matrix = set.pad.matrixWorld;
   set.fold(1);
@@ -529,11 +545,11 @@ stage.start(async (s) => {
   if (scrollY > 40) hello.jump(0);
   frame(0.001);
   set.root.updateMatrixWorld(true);
-  for (const o of [aurora.mesh, veil.root, bars.group, floor, set.kit, set.pencil]) o.visible = true; // 셰이더를 미리 만들도록 모두 켭니다
+  for (const o of [aurora.mesh, sketch.root, sketch.auto.root, sketch.tip.mesh, veil.root, bars.group, floor, set.kit, set.pencil]) o.visible = true; // 셰이더를 미리 만들도록 모두 켭니다
 }).then((s) => {
   hello.to = 0;
   s.onframe = frame;
   document.documentElement.dataset.ready = '';
   window.__ready = true;
 }).catch((e) => { console.error(e); flat(show, 'ipad', 940, 970); });
-Object.assign(window, { __page: { KEYS, stage, pad, music, numbers, spin, tip, near, pan, at, tr, voices, setAwake, hello, type, get set() { return set; }, get bars() { return bars; }, get scene() { return scene; }, get aurora() { return aurora; }, get veil() { return veil; }, frame, tick(n = 1) { let on; for (let i = 0; i < n; i++) on = frame(1 / 60); stage.draw(); return on; } } });
+Object.assign(window, { __page: { KEYS, stage, pad, music, numbers, spin, tip, near, pan, at, tr, voices, setAwake, hello, type, get set() { return set; }, get bars() { return bars; }, get scene() { return scene; }, get aurora() { return aurora; }, get sketch() { return sketch; }, get veil() { return veil; }, frame, tick(n = 1) { let on; for (let i = 0; i < n; i++) on = frame(1 / 60); stage.draw(); return on; } } });
