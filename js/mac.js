@@ -1,7 +1,7 @@
 /* =====================================================================
    Mac 페이지. 덮개가 이 방의 조명 스위치입니다.
 
-     닫힌 맥에서 새는 빛 → 열면 새벽 → 책상 → 자판에서 종이로 → 창이 화면 밖으로 → iPhone 꺼내기 → 코드로 맥 움직이기 → 덮으면 밤
+     닫힌 맥에서 새는 빛 → 열면 새벽 → 책상 → 자판에서 종이로 → 창이 화면 밖으로 → iPhone 꺼내기 → 코드로 맥 움직이기 → 벌리면 여덟 겹 → 덮으면 밤
 
    방의 밝기는 스크롤이 아니라 덮개의 각도에서 나옵니다. 그래서 코드에서 덮개를 닫아도 밤이 옵니다.
    창과 iPhone은 저마다 스프링으로 제자리를 찾아갑니다(js/panes.js). 스크롤은 어디로 갈지만 정합니다.
@@ -33,7 +33,7 @@ const SIZE = {
   pages: { w: 900, h: 640, r: 24, home: [676, 420] },
   finder: { w: 720, h: 440, r: 24, home: [610, 566] },
   photo: { w: 800, h: 480, r: 24, home: [838, 500], dark: true },
-  code: { w: 640, h: 455, r: 24, home: [676, 420], dark: true },
+  code: { w: 640, h: 488, r: 24, home: [676, 420], dark: true },
   music: { w: 960, h: 661, r: 15, home: [506, 390] },
 };
 const desk = new Desk({ act });
@@ -117,8 +117,8 @@ const eyeAt = (s) => Object.fromEntries(CAM.map((k) => [k, read(k, s)]));
 function layout() {
   const H = innerHeight;
   const zero = show.getBoundingClientRect().top;
-  const [D, W, O, P, C, E] = ['.s-desk', '.s-type', '.s-out', '.s-phone', '.s-code', '.s-end'].map((q) => $(q).getBoundingClientRect().top - zero);
-  Object.assign(at, { H, D, W, O, P, C, E, end: show.offsetHeight - H });
+  const [D, W, O, P, C, A, E] = ['.s-desk', '.s-type', '.s-out', '.s-phone', '.s-code', '.s-apart', '.s-end'].map((q) => $(q).getBoundingClientRect().top - zero);
+  Object.assign(at, { H, D, W, O, P, C, A, E, end: show.offsetHeight - H });
   // 글이 차지한 높이. 좁은 화면에서는 창과 iPhone이 이 사이에 섭니다
   const pad = (n, k) => parseFloat(getComputedStyle(n.closest('.pin'))[k]);
   const head = (q) => { const n = $(`${q} .text`); return 1 - (n.offsetHeight + pad(n, 'paddingBottom')) / H; };
@@ -134,19 +134,20 @@ function layout() {
   const [w, z] = [BODY.w, 0.24];
   const { end } = at;
   Object.assign(tr, {
-    lid: [[0.1 * H, 3.4], [0.42 * H, 14, (t) => t * t], [D - 0.05 * H, 107, (t) => 1 - (1 - t) ** 2.2], [E - 0.25 * H, 107], [end - 0.1 * H, 0, smoother]],
-    az: [[0, -19], [D - 0.1 * H, n ? 0 : 17, smoother], [D + 0.9 * H, n ? 0 : 12], [W, n ? 0 : -15, smoother], [O - 0.95 * H, n ? 0 : -10], [O, 0], [P - 0.9 * H, 0], [P, n ? 0 : -24, smoother], [C - 0.95 * H, n ? 0 : -18], [C, n ? -16 : 20, smoother], [E - 0.9 * H, n ? -16 : 20], [E + 0.1 * H, -14, smoother], [end, -19]],
-    el: [[0, 9], [D, 9], [D + 0.9 * H, 9], [W, 31, smoother], [O - 0.95 * H, 31], [O, 11], [P - 0.9 * H, 11], [P, 13], [C, 14], [E - 0.9 * H, 14], [end, 9]],
-    d: [[0, fit(w, n ? 0.78 : 0.6, 0.12, 0.5)], [0.5 * H, fit(w, n ? 0.8 : 0.56, 0.18, 0.5)], [D, fit(w, n ? 0.86 : 0.55, z, 0.62)], [D + 0.9 * H, fit(w, n ? 0.86 : 0.55, z, 0.62)], [W, fit(w, n ? 0.94 : 0.58, 0.33, n ? 0.56 : 0.79)], [O - 0.95 * H, fit(w, n ? 0.94 : 0.58, 0.33, n ? 0.56 : 0.79)], [O, fit(w, n ? 0.62 : 0.36, z, 0.42)], [P - 0.9 * H, fit(w, n ? 0.62 : 0.36, z, 0.42)], [P, fit(w, n ? 0.8 : 0.47, z, 0.54)], [C - 0.95 * H, fit(w, n ? 0.8 : 0.47, z, 0.54)], [C, fit(w, n ? 0.72 : 0.46, z, 0.54)], [E - 0.9 * H, fit(w, n ? 0.72 : 0.46, z, 0.54)], [end, fit(w, n ? 0.8 : 0.54, 0.12, 0.5)]],
-    ty: [[0, 0], [0.4 * H, 0.03], [D, 0.092], [D + 0.9 * H, 0.092], [W, 0.075], [O - 0.95 * H, 0.075], [O, 0.092], [E - 0.2 * H, 0.092], [end, 0]],
+    lid: [[0.1 * H, 3.4], [0.42 * H, 14, (t) => t * t], [D - 0.05 * H, 107, (t) => 1 - (1 - t) ** 2.2], [A - 0.3 * H, 107], [A + 0.6 * H, 116], [E - 1.3 * H, 116], [E - 0.5 * H, 107], [E - 0.25 * H, 107], [end - 0.1 * H, 0, smoother]],
+    apart: [[A - 0.62 * H, 0], [A + 0.75 * H, 1, (t) => t], [E - 1.75 * H, 1], [E - 0.5 * H, 0, (t) => t]],
+    az: [[0, -19], [D - 0.1 * H, n ? 0 : 17, smoother], [D + 0.9 * H, n ? 0 : 12], [W, n ? 0 : -15, smoother], [O - 0.95 * H, n ? 0 : -10], [O, 0], [P - 0.9 * H, 0], [P, n ? 0 : -24, smoother], [C - 0.95 * H, n ? 0 : -18], [C, n ? -16 : 20, smoother], [A - 0.8 * H, n ? -16 : 20], [A + 0.55 * H, -24, smoother], [A + 1.35 * H, -58], [E - 1.1 * H, -30], [E - 0.2 * H, -12, smoother], [end, -19]],
+    el: [[0, 9], [D, 9], [D + 0.9 * H, 9], [W, 31, smoother], [O - 0.95 * H, 31], [O, 11], [P - 0.9 * H, 11], [P, 13], [C, 14], [A - 0.8 * H, 14], [A + 0.55 * H, 24], [A + 1.35 * H, 12], [E - 1.1 * H, 22], [E - 0.2 * H, 13], [end, 9]],
+    d: [[0, fit(w, n ? 0.78 : 0.6, 0.12, 0.5)], [0.5 * H, fit(w, n ? 0.8 : 0.56, 0.18, 0.5)], [D, fit(w, n ? 0.86 : 0.55, z, 0.62)], [D + 0.9 * H, fit(w, n ? 0.86 : 0.55, z, 0.62)], [W, fit(w, n ? 0.94 : 0.58, 0.33, n ? 0.56 : 0.79)], [O - 0.95 * H, fit(w, n ? 0.94 : 0.58, 0.33, n ? 0.56 : 0.79)], [O, fit(w, n ? 0.62 : 0.36, z, 0.42)], [P - 0.9 * H, fit(w, n ? 0.62 : 0.36, z, 0.42)], [P, fit(w, n ? 0.8 : 0.47, z, 0.54)], [C - 0.95 * H, fit(w, n ? 0.8 : 0.47, z, 0.54)], [C, fit(w, n ? 0.72 : 0.46, z, 0.54)], [A - 0.8 * H, fit(w, n ? 0.72 : 0.46, z, 0.54)], [A + 0.55 * H, n ? fit(0.44, 0.94) : fit(0.38, 0.62, 0.36, 0.82)], [E - 1.4 * H, n ? fit(0.44, 0.94) : fit(0.38, 0.62, 0.36, 0.82)], [E - 0.2 * H, fit(w, n ? 0.72 : 0.5, z, 0.54)], [end, fit(w, n ? 0.8 : 0.54, 0.12, 0.5)]],
+    ty: [[0, 0], [0.4 * H, 0.03], [D, 0.092], [D + 0.9 * H, 0.092], [W, 0.075], [O - 0.95 * H, 0.075], [O, 0.092], [A - 0.6 * H, 0.092], [A + 0.55 * H, 0.158], [E - 1.4 * H, 0.158], [E - 0.4 * H, 0.092], [E - 0.2 * H, 0.092], [end, 0]],
     tz: [[0, 0], [D, -0.04], [D + 0.9 * H, -0.04], [W, 0], [O - 0.95 * H, 0], [O, -0.04], [E - 0.2 * H, -0.04], [end, 0]],
-    cx: [[0, n ? 0.5 : 0.56], [D, n ? 0.5 : 0.65], [D + 0.9 * H, n ? 0.5 : 0.65], [W, n ? 0.5 : 0.655], [O - 0.95 * H, n ? 0.5 : 0.655], [O, 0.5], [P - 0.9 * H, 0.5], [P, n ? 0.5 : asp > 1.75 ? 0.6 : 0.53], [C - 0.95 * H, n ? 0.5 : asp > 1.75 ? 0.6 : 0.53], [C, n ? 0.5 : 0.7], [E - 0.9 * H, n ? 0.5 : 0.7], [end, 0.5]],
-    cy: [[0, 0.6], [D, n ? 0.36 : 0.53], [D + 0.9 * H, n ? 0.36 : 0.53], [W, n ? 0.4 : 0.555], [O - 0.95 * H, n ? 0.4 : 0.555], [O, 0.66], [P - 0.9 * H, 0.66], [P, n ? 0.3 : 0.43], [C - 0.95 * H, n ? 0.3 : 0.43], [C, n ? 0.3 : 0.44], [E - 0.9 * H, n ? 0.3 : 0.44], [end, 0.72]],
+    cx: [[0, n ? 0.5 : 0.56], [D, n ? 0.5 : 0.65], [D + 0.9 * H, n ? 0.5 : 0.65], [W, n ? 0.5 : 0.655], [O - 0.95 * H, n ? 0.5 : 0.655], [O, 0.5], [P - 0.9 * H, 0.5], [P, n ? 0.5 : asp > 1.75 ? 0.6 : 0.53], [C - 0.95 * H, n ? 0.5 : asp > 1.75 ? 0.6 : 0.53], [C, n ? 0.5 : 0.7], [A - 0.8 * H, n ? 0.5 : 0.7], [A + 0.4 * H, n ? 0.5 : 0.62], [E - 1.0 * H, n ? 0.5 : 0.62], [end, 0.5]],
+    cy: [[0, 0.6], [D, n ? 0.36 : 0.53], [D + 0.9 * H, n ? 0.36 : 0.53], [W, n ? 0.4 : 0.555], [O - 0.95 * H, n ? 0.4 : 0.555], [O, 0.66], [P - 0.9 * H, 0.66], [P, n ? 0.3 : 0.43], [C - 0.95 * H, n ? 0.3 : 0.43], [C, n ? 0.3 : 0.44], [A - 0.8 * H, n ? 0.3 : 0.44], [A + 0.55 * H, n ? 0.36 : 0.49], [E - 1.2 * H, n ? 0.36 : 0.49], [end, 0.72]],
   });
   // 좁은 화면에서는 글이 기기 위를 지나가지 않도록 장면마다, 넓은 화면에서는 코드 창 밑으로 들어가는 글만 먼저 거둡니다: 끝나는 자리와 사라지는 길이
   for (const p of at.pins || []) p.el.style.opacity = '';
   const leave = (q, stop, fade) => ({ el: $(`${q} .pin.over .text`), end: stop - H, fade, v: -1 });
-  at.pins = [{ el: $('.s-end .text'), end: null, v: -1 }, leave('.s-code', E, 0.06)];
+  at.pins = [{ el: $('.s-end .text'), end: null, v: -1 }, leave('.s-code', A, 0.06), leave('.s-apart', E, 0.14)];
   if (n) at.pins.push(leave('.s-desk', W, 0.14), leave('.s-type', O, 0.14), leave('.s-out', P, 0.14), leave('.s-phone', C, 0.14));
   if (!panes.list) return;
   // 코드 창은 위쪽 막대와 글 사이에 다 들어오게
@@ -185,11 +186,15 @@ const look = [new Spring(0, 40, 13), new Spring(0, 40, 13)]; // 손끝을 따라
 const bend = new Spring(0, 90, 15);        // 코드로 바꾼 덮개 각도와 원래 각도의 차이
 const stoop = new Spring(0, 26, 9.4);      // 중력을 켜면 책상을 내려다봅니다
 const face = new Spring(0, 70, 14);        // 코드로 바꾼 방향과 원래 방향의 차이
+const pry = new Spring(0, 60, 14);         // 코드로 벌린 정도와 원래 정도의 차이
+const thud = new Spring(0, 260, 13);       // 다 합쳐지는 순간의 떨림
+const poke = [new Spring(0, 90, 16), new Spring(0, 90, 16), new Spring(0, 40, 11)]; // 떠오른 키캡 밑의 손끝: 자리와 세기
 const scroll = new Spring(scrollY, 260, 32);
 const hello = new Spring(0, 5, 4.4);       // 처음 한 번, 틈의 빛이 켜집니다
-const by = { lid: null, turn: null };      // 코드에서 정한 값
+const by = { lid: null, turn: null, apart: null };      // 코드에서 정한 값
 const watch = new Watch();
 let time = 0;
+let wave = 0;                              // 떠오른 키캡이 일렁이는 때
 let scene = '';
 /* 벽지를 가로 넷, 세로 둘로 나눈 칸의 평균 빛깔 */
 const WALL = [[0.1145, 0.0252, 0.0136], [0.1124, 0.0149, 0.0377], [0.0419, 0.0099, 0.0742], [0.0197, 0.0236, 0.1005], [0.0592, 0.01, 0.0084], [0.0545, 0.0089, 0.0462], [0.0195, 0.0105, 0.0707], [0.0033, 0.0106, 0.0338]].map((c) => new T.Color(...c).multiplyScalar(6));
@@ -205,16 +210,16 @@ function frame(dt) {
   scroll.to = raw;
   if (calm || Math.abs(raw - scroll.v) > at.H * 2.5) scroll.jump(raw); else scroll.step(dt);
   const s = at.s = scroll.v;
-  const { H, D, W, O, P, C, E, fit } = at;
+  const { H, D, W, O, P, C, A, E, fit } = at;
   if (!calm) time += dt;
   clock += dt * 1000;
   todo = todo.filter(([t, fn]) => { if (t > clock) return true; fn(); return false; });
-  for (const x of [spin, tip, near, peek, bend, face, stoop, ...look]) x.step(dt);
+  for (const x of [spin, tip, near, peek, bend, face, pry, thud, stoop, ...poke, ...look]) x.step(dt);
   if (calm) hello.jump(1); else hello.step(dt);
   voices.step(dt);
   needles((i) => voices.at(i));
 
-  const now = s < D - H * 0.5 ? 'shut' : s < W - H * 0.62 ? 'desk' : s < O - H * 0.62 ? 'type' : s < P - H * 0.62 ? 'out' : s < C - H * 0.62 ? 'phone' : s < E - H * 0.45 ? 'code' : 'end';
+  const now = s < D - H * 0.5 ? 'shut' : s < W - H * 0.62 ? 'desk' : s < O - H * 0.62 ? 'type' : s < P - H * 0.62 ? 'out' : s < C - H * 0.62 ? 'phone' : s < A - H * 0.6 ? 'code' : s < E - H * 0.45 ? 'apart' : 'end';
   if (now !== scene) enter(now);
   if (awake && Math.abs(raw - woke) > H * 0.16) setAwake(null);
 
@@ -223,8 +228,19 @@ function frame(dt) {
   if (by.lid !== null) bend.to = by.lid - lid0;
   const lid = clamp(lid0 + bend.v + peek.v, 0, 130);
   mac.open(lid);
-  const day = smooth(span(lid, 22, 74));
-  const g = span(lid, 14, 84);
+  // 벌어진 맥은 방을 밝히지 못합니다. 다 합쳐지는 순간 다시 새벽이 옵니다
+  const apart0 = read('apart', s);
+  if (by.apart !== null) pry.to = by.apart / 100 - apart0;
+  const apart = clamp(apart0 + pry.v);
+  if (!calm) wave += dt * (0.55 + 0.5 * voices.level);
+  if (apart < 0.004 && mac.apart >= 0.004 && !calm) thud.s += 1;
+  mac.split(apart < 0.004 ? 0 : apart, wave + apart0 * 1.5);
+  mac.poke(poke[0].v, poke[1].v, poke[2].v);
+  mac.root.position.y -= 0.0011 * thud.v;
+  wet.foot(0, 0, BODY.w / 2, BODY.d / 2, mac.root.position.y);
+  const dusk = smooth(span(apart, 0.01, 0.3));
+  const day = smooth(span(lid, 22, 74)) * (1 - dusk);
+  const g = span(lid, 14, 84) * (1 - dusk);
 
   // 카메라
   const turn0 = read('az', s);
@@ -234,6 +250,10 @@ function frame(dt) {
   eye.el = clamp(eye.el + tip.v + look[1].v * 1.5 + 15 * stoop.v, 1, 74);
   eye.d *= 1 - 0.05 * stoop.v;
   eye.cy -= 0.09 * stoop.v;
+  const wide = smooth(clamp(pry.v)); // 코드로 벌리면 한 걸음 물러섭니다
+  eye.d *= 1 + 0.26 * wide;
+  eye.ty += 0.062 * wide;
+  eye.cx += (narrow ? 0 : 0.02) * wide;
   const n = smooth(near.v);
   if (n > 0) {
     vA.set(SCREEN.x + SCREEN.w / 2, SCREEN.y - SCREEN.h / 2, SCREEN.z).applyMatrix4(mac.face);
@@ -275,8 +295,9 @@ function frame(dt) {
   seam.uLeak.value = hello.v * smooth(span(lid, 0.15, 3)) * (1 - smooth(span(lid, 16, 52))) * (0.9 + 0.7 * beat + (calm ? 0 : 0.06 * Math.sin(time * 1.1)));
   const vivid = 1 - smooth(span(lid, 30, 70));
   lamps.forEach((c, i) => sunset(c, ((i % 4) + 0.5) * 1.3 + drift * 0.7).lerp(WALL[i], 1 - vivid));
-  mac.shine(lamps, desk.light * hello.v * lerp(0.95 + 0.7 * beat, 0.05, day), smooth(span(lid, 9, 15)));
-  mac.room(day, (1 - day) * smooth(span(lid, 8, 24)));
+  mac.shine(lamps, desk.light * hello.v * lerp(0.95 + 0.7 * beat, 0.05, day) * (1 + 7 * dusk), smooth(span(lid, 9, 15)));
+  at.room = [day, (1 - day) * smooth(span(lid, 8, 24)), 0.34 * dusk];
+  mac.room(...at.room);
 
   // 창
   panes.on = deskPlane.on = overPlane.on = lid > 8;
@@ -288,7 +309,7 @@ function frame(dt) {
   p.twist = 360 * RAD * p.out;
   if (scene === 'code' && awake !== panes.code) panes.code.pin = narrow ? anchor(panes.code.pin || pose(), 0.5, at.codeTop - 0.19, fit(panes.code.W, 0.92, panes.code.H, 0.32)) : anchor(panes.code.pin || pose(), 0.27, at.codeY, at.codeD, 13);
   if (awake && awake.id && awake.zoom) anchor(awake.pin, 0.5, 0.53, fit(awake.W * awake.size, narrow ? 0.94 : 0.8, awake.H * awake.size, 0.8));
-  at.wet = 1 - smooth(span(lid, 20, 46));   // 방이 밝아지면 바닥은 마릅니다
+  at.wet = 1 - smooth(span(g, 0.08, 0.45));   // 방이 밝아지면 바닥은 마릅니다
   mac.update();
   mac.mist(stage.cam);
   const busy = [panes.step(dt, calm), glide(dt), loft(dt), panes.open(tops(dt))].some(Boolean);
@@ -304,12 +325,13 @@ function frame(dt) {
 
   // 코드에는 늘 맥의 지금이 적힙니다
   code.set('lid', lid);
+  code.set('apart', apart * 100);
   code.set('turn', -(((eye.az + 180) % 360 + 360) % 360 - 180));
 
   const down = mac.step(dt);
   const v = stage.view;
-  const moved3 = watch.moved([v.x, v.y, v.z, v.tx, v.ty, v.tz, v.sx, v.sy, lid, near.v, hello.v, desk.light]);
-  const flowing = !calm && (seam.uLeak.value > 0.004 || (day < 1 && voices.level > 0));
+  const moved3 = watch.moved([v.x, v.y, v.z, v.tx, v.ty, v.tz, v.sx, v.sy, lid, near.v, hello.v, desk.light, apart, thud.v]);
+  const flowing = !calm && (seam.uLeak.value > 0.004 || apart > 0 || (day < 1 && voices.level > 0));
   return moved3 || busy || down || flowing || touched() ? true : false;
 }
 /** 젖은 바닥에 비칠 모습: 책상과 창은 빼고, 틈에 걸린 빛은 바닥 밑의 눈을 보고 섭니다 */
@@ -319,10 +341,11 @@ function swap(on, eye) {
   if (on) kept = list.map((o) => o.visible);
   list.forEach((o, i) => { o.visible = on ? false : kept[i]; });
   mac.mist(on ? eye : stage.cam);
+  mac.room(at.room[0], at.room[1], at.room[2] * (on ? 0.25 : 1));   // 바닥을 보는 쪽에는 조명이 들지 않습니다
 }
 /* 새벽의 가장자리가 글 위를 지나면, 글자도 그 선을 따라 검은 쪽과 흰 쪽으로 갈립니다 */
 const NONE = [];
-const PRINT = Object.fromEntries(['shut', 'code', 'end'].map((k) => [k, [...document.querySelectorAll(`.s-${k} :is(.title, .headline, .lead), .nav__home, .nav nav a`)]]));
+const PRINT = Object.fromEntries(['shut', 'code', 'apart', 'end'].map((k) => [k, [...document.querySelectorAll(`.s-${k} :is(.title, .headline, .lead), .nav__home, .nav nav a`)]]));
 const onward = $('.s-end .btn');
 let split = NONE;
 function cut(list, x, y, r) {
@@ -333,7 +356,7 @@ let _touch = '';
 const touched = () => { const t = shared.uTouch.value; const k = `${t.x.toFixed(4)},${t.y.toFixed(4)},${t.z.toFixed(2)}`; const hit = k !== _touch; _touch = k; return hit; };
 
 /* ---------- 장면이 바뀔 때 ---------- */
-const OPEN = { shut: [], desk: ['phone', 'music'], type: ['music', 'pages'], out: ['phone', 'pages', 'photo', 'code', 'finder', 'music'], phone: ['photo', 'music', 'phone'], code: ['photo', 'phone', 'music', 'code'], end: [] };
+const OPEN = { shut: [], desk: ['phone', 'music'], type: ['music', 'pages'], out: ['phone', 'pages', 'photo', 'code', 'finder', 'music'], phone: ['photo', 'music', 'phone'], code: ['photo', 'phone', 'music', 'code'], apart: [], end: [] };
 /* 무대의 시계로 재는 예약. 탭을 가렸다 와도 차례가 뒤섞이지 않습니다 */
 let clock = 0;
 let todo = [];
@@ -344,7 +367,8 @@ function enter(now) {
   todo = [];
   spin.to = tip.to = peek.to = 0;
   spin.v = ((spin.v + 180) % 360 + 360) % 360 - 180;
-  if (now !== 'code') { by.lid = by.turn = null; bend.to = face.to = 0; }
+  if (now !== 'code') { by.lid = by.turn = by.apart = null; bend.to = face.to = pry.to = 0; }
+  poke[2].to = 0;
   if (awake) setAwake(null);
   music.closeNow(true);
   held = false;
@@ -472,6 +496,7 @@ function paint(e) {
 function write(k, v) {
   if (!mac) return;
   if (k === 'lid') by.lid = v === null ? by.lid : v;
+  if (k === 'apart') by.apart = v === null ? by.apart : v;
   if (k === 'turn') { if (v !== null) { spin.to = 0; by.turn = v; face.to = 0; } }
   if (k === 'color') paint();
   if (k === 'gravity') gravity(!panes.heavy);
@@ -515,7 +540,7 @@ function setAwake(to, x, y) {
   if (b) b.click();
 }
 desk.wake.addEventListener('click', (e) => { if (!moved && lidOpen()) setAwake('desk', e.detail ? e.clientX : null, e.clientY); });
-const lidOpen = () => mac && mac.angle > 60;
+const lidOpen = () => mac && mac.angle > 60 && mac.apart < 0.02;
 for (const el of [...Object.values(wins), device]) el.wake.addEventListener('click', (e) => {
   if (moved || !lidOpen()) return;
   const p = panes.list.find((q) => q.el === el);
@@ -592,6 +617,14 @@ addEventListener('pointermove', (e) => {
   if (awake === 'desk' && deskPlane.m) { // 3D 트랙패드 위의 손끝
     const [u, v] = stage.local(deskPlane, e.clientX, e.clientY);
     if (inScreen(u, v)) mac.touch((u / PT.w - 0.5) * 0.118, 0.0645 + (v / PT.h - 0.5) * 0.07, 1, e.buttons > 0); else mac.touch(0, 0.06, 0, false);
+  }
+  if (mac.apart > 0.6 && !awake) { // 떠오른 키캡은 손끝이 지나는 자리에서 더 솟습니다
+    plane3.n.set(0, 1, 0);
+    plane3.p.set(0, mac.root.position.y + 0.075, 0);
+    const m = meet(e.clientX, e.clientY, vB);
+    const on = m && Math.abs(m.x) < 0.19 && Math.abs(m.z) < 0.13;
+    if (on) { const [x, z] = [m.x, m.z]; if (poke[2].v < 0.02) { poke[0].jump(x); poke[1].jump(z); } poke[0].to = x; poke[1].to = z; }
+    poke[2].to = on ? 1 : 0;
   }
   if (e.pointerType === 'mouse' && !hand && !awake && !reduced()) {
     look[0].to = (e.clientX / stage.w - 0.5) * 2;
@@ -821,7 +854,7 @@ stage.start(async (s) => {
   frame(0.001);
   panes.list.forEach((p) => p.jump());
   mac.root.updateMatrixWorld(true);
-  for (const o of [mac.haze, wet.mesh, fleet.root, ...panes.list.map((p) => p.group)]) o.visible = true; // 셰이더를 미리 만들도록 모두 켭니다
+  for (const o of [mac.haze, mac.beams, mac.halo, mac.belly, wet.mesh, fleet.root, ...panes.list.map((p) => p.group)]) o.visible = true; // 셰이더를 미리 만들도록 모두 켭니다
 }).then((s) => {
   hello.to = 1;
   if (scrollY > 40) hello.jump(1);
@@ -834,4 +867,4 @@ stage.start(async (s) => {
 }).catch((e) => { console.error(e); flat(show, 'mac', 1400, 616); });
 /** 살펴볼 때: 그리지 않고 시간을 앞으로 돌립니다 */
 const tick = (n = 60, h = 1 / 60) => { for (let i = 0; i < n; i++) frame(h); stage.draw(); };
-Object.assign(window, { __page: { tick, stage, desk, apps, pocket, at, tr, by, spin, tip, near, peek, look, bend, face, scroll, hello, voices, open, hide, gravity, paint, write, setAwake, act, handoff, layout, T, keys: KEYS, get panes() { return panes; }, get mac() { return mac; }, get wet() { return wet; }, get fleet() { return fleet; }, get scene() { return scene; }, get awake() { return awake; }, get speaker() { return speaker; } } });
+Object.assign(window, { __page: { tick, stage, desk, apps, pocket, at, tr, by, spin, tip, near, peek, look, bend, face, pry, poke, scroll, hello, voices, open, hide, gravity, paint, write, setAwake, act, handoff, layout, T, keys: KEYS, get panes() { return panes; }, get mac() { return mac; }, get wet() { return wet; }, get fleet() { return fleet; }, get scene() { return scene; }, get awake() { return awake; }, get speaker() { return speaker; } } });

@@ -6,7 +6,7 @@
      code.set('lid', 108);
    ===================================================================== */
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const NUM = { lid: [0, 130, 0.42, '덮개 각도'], turn: [-180, 180, 0.6, '도는 각도'] };
+const NUM = { lid: [0, 130, 0.42, '덮개 각도'], turn: [-180, 180, 0.6, '도는 각도'], apart: [0, 100, 0.4, '벌어진 정도'] };
 
 const num = (k) => `<span class="cd__num" role="slider" tabindex="0" data-num="${k}" aria-label="${NUM[k][3]}" aria-valuemin="${NUM[k][0]}" aria-valuemax="${NUM[k][1]}"></span>`;
 const flip = (k, name) => `<button class="cd__flip" type="button" data-flip="${k}" aria-label="${name}"></button>`;
@@ -17,6 +17,7 @@ const LINES = [
   '',
   `mac.<i>lid</i> = ${num('lid')};<em>// 닫을수록 밤</em>`,
   `mac.<i>turn</i> = ${num('turn')};<em>// 책상째 돌리기</em>`,
+  `mac.<i>apart</i> = ${num('apart')};<em>// 여덟 겹으로 벌리기</em>`,
   `mac.<i>color</i> = ${flip('color', '색')};<em>// 누른 자리부터 번짐</em>`,
   `mac.<i>gravity</i> = ${flip('gravity', '중력')};<em>// 창에도 무게를</em>`,
   '',

@@ -31,6 +31,7 @@
 .show.is-heavy .s-out .lead { opacity: 0; }
 .s-phone { height: 230vh; }
 .s-code { height: 240vh; }
+.s-apart { height: 360vh; }
 .s-end { height: 170vh; }
 .s-end .pin.over { justify-content: center; align-items: center; text-align: center; padding-bottom: 0; padding-top: 0; }
 .s-end .text { width: auto; }
@@ -67,4 +68,4 @@
   .out__words br { display: inline; }
 }
 /* 눕힌 폰처럼 낮은 화면 */
-@media (max-height: 500px) { :is(.s-out, .s-code) .lead { display: none; } }
+@media (max-height: 500px) { :is(.s-out, .s-code, .s-apart) .lead { display: none; } }

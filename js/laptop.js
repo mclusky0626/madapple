@@ -10,10 +10,12 @@
      mac.paint(1, [x, y, z]);        그 자리에서부터 색이 번집니다 (0 실버, 1 스페이스 블랙)
      mac.room(1);                    방의 밝기: 1 낮 – 0 밤
      mac.shine(colors, power);       화면이 뿜는 빛. 화면을 가로 넷, 세로 둘로 나눈 칸마다 한 색
+     mac.split(0.6, phase);          0 한 몸 – 1 여덟 겹으로 벌어짐. phase는 떠오른 키캡이 일렁이는 때
+     mac.poke(x, z, 1);              떠오른 키캡 밑에 손끝을 댑니다
 
    원점은 책상 위 본체 한가운데, 사람은 +z에 앉습니다. 단위는 미터.
    ===================================================================== */
-import { T, RAD, clamp, smooth, span, glb, unpack } from './stage.js';
+import { T, RAD, clamp, smooth, smoother, span, glb, picture, texture, unpack } from './stage.js';
 import { MIRRORED, UNDO } from './mirror.js';
 import { PARTS, KEYS } from './mac-parts.js';
 
@@ -29,6 +31,9 @@ const TRAVEL = 0.001;
 /* ---------- 빛과 그림자 ----------
    화면은 여덟 칸으로 나눈 넓은 빛이고, 떠 있는 창과 덮개와 본체는 모서리가 둥근 판입니다.
    판마다 해를 향해 쏜 선이 가장자리에서 얼마나 떨어져 지나는지로 그림자를 셈합니다. 멀리 뜬 판일수록 번집니다 */
+/* 덮개 틈으로 새는 빛깔. 0 – 5, 노을에서 하늘까지 */
+const SUNSET = ['#ff8a2a', '#ff5a4a', '#ff3d8f', '#9a52ff', '#4a6dff', '#28b8ff'].map((c) => new T.Color(c));
+const HUE = 'uniform vec3 uHue[6]; vec3 hue(float x) { x = clamp(x / .28 + .5, 0., 1.) * 4.999; int i = int(x); return mix(uHue[i], uHue[i + 1], fract(x)); }';
 export const PLATES = 10;   // 0 덮개, 1 본체, 2– 떠 있는 창
 export const shared = {
   uDim: { value: 1 }, uDay: { value: 1 }, uLid: { value: new T.Vector2(0, 1) },
@@ -37,6 +42,7 @@ export const shared = {
   uInk: { value: new T.Vector2() }, uWave: { value: new T.Vector4(0, 0, 0, 9) }, uRim: { value: new T.Color(0, 0, 0) },
   uPlate: { value: Array.from({ length: PLATES }, () => new T.Matrix4()) }, uSize: { value: Array.from({ length: PLATES }, () => new T.Vector4()) },
   uSun: { value: new T.Vector3(-0.3, 0.8, 0.52).normalize() },
+  uSplit: { value: new T.Vector2() }, uPoke: { value: new T.Vector3() }, uHue: { value: SUNSET },
 };
 export const SHADE = `
   #define PLATES ${PLATES}
@@ -68,7 +74,7 @@ const LAMPS = `
     return sum;
   }`;
 
-function patch(mat, { key, self = 1, deck = false, head = '', body = '', vert = '', frag = [] }) {
+function patch(mat, { key, self = 1, deck = false, head = '', body = '', vert = '', lit = '', frag = [] }) {
   mat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, shared);
     s.vertexShader = s.vertexShader
@@ -76,7 +82,7 @@ function patch(mat, { key, self = 1, deck = false, head = '', body = '', vert = 
       .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n${body}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n${vert}\nvWorld = (modelMatrix * vec4(transformed, 1.)).xyz;`);
     let f = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vWorld; uniform float uDim; uniform vec2 uLid, uInk; uniform vec4 uWave; uniform vec3 uRim;
+      varying vec3 vWorld; uniform float uDim; uniform vec2 uLid, uInk, uSplit; uniform vec4 uWave; uniform vec3 uRim;
       ${SHADE}\n${LAMPS}
       float gWave = 9.;
       /** 번지는 색: 물결이 지난 안쪽은 새 색, 바깥은 옛 색 */
@@ -93,7 +99,8 @@ function patch(mat, { key, self = 1, deck = false, head = '', body = '', vert = 
         ${deck ? `// 덮개가 가린 하늘만큼 어두워집니다
         float far = vWorld.z - ${HINGE[2].toFixed(4)};
         float sky = .5 - .5 * cos(atan(uLid.y, uLid.x - far));
-        dim *= mix(1., mix(.03, 1., sky), clamp(n.y * 1.4 - .2, 0., 1.) * step(0., far));` : ''}
+        dim *= mix(1., mix(.03, 1., sky), clamp(n.y * 1.4 - .2, 0., 1.) * step(0., far) * (1. - uSplit.x));` : ''}
+        ${lit}
         outgoingLight = (outgoingLight - totalEmissiveRadiance) * dim + totalEmissiveRadiance + (diffuseColor.rgb * .9 + .012) * lamps(vWorld, n);
         outgoingLight += uRim * exp(-gWave * gWave * 9000.) * step(gWave, 8.);
       }
@@ -135,20 +142,46 @@ const metal = (a, b) => [
   ['#include <color_fragment>', `float ink = inked(); diffuseColor.rgb = mix(vec3(${a}), vec3(${b}), ink);`],
   ['#include <roughnessmap_fragment>', 'float roughnessFactor = mix(.42, .5, ink);'],
 ];
+/* 맥이 벌어지면 키캡은 왼쪽부터 차례로 떠올라 물결을 이룹니다. aCap은 키캡의 한가운데입니다 */
+const RISE = `
+  attribute float _key; attribute vec2 aCap; uniform vec2 uSplit; uniform vec3 uPoke;
+  float rnd(float n) { return fract(sin(n * 91.3458 + 4.1) * 47453.5453); }
+  float gone() { float x = aCap.x / .28 + .5; return smoothstep(0., 1., clamp((uSplit.x - .3 - .36 * x) / .34, 0., 1.)); }
+  float rise(float k) {
+    vec2 q = aCap - uPoke.xy;
+    return k * (.03 + .078 * (.5 + .5 * sin(aCap.x * 19. + aCap.y * 9. + 1.1 + uSplit.y)) + .012 * rnd(_key) + .05 * uPoke.z * exp(-dot(q, q) * 640.));
+  }
+  mat3 tumble(float k) {
+    float a = rnd(_key + 7.) * 6.2832, t = k * (.1 + .34 * rnd(_key + 3.)) * sin(uSplit.y * .8 + rnd(_key + 5.) * 6.2832) + uPoke.z * k * .5 * exp(-dot(aCap - uPoke.xy, aCap - uPoke.xy) * 640.);
+    vec3 u = vec3(cos(a), 0., sin(a)); float c = cos(t), s = sin(t), i = 1. - c;
+    return mat3(c + u.x * u.x * i, u.z * s, u.x * u.z * i, -u.z * s, c, u.x * s, u.x * u.z * i, -u.x * s, c + u.z * u.z * i);
+  }`;
 const DOWN = {
-  head: 'attribute float _key; uniform vec2 uKey[80]; varying vec2 vCap;',
-  vert: 'vec2 mine = uKey[int(_key + .5)]; vCap = vec2(transformed.y, mine.y); transformed.y += mine.x;',
+  head: `uniform vec2 uKey[80]; varying vec2 vCap; varying vec4 vTint; ${HUE} ${RISE}`,
+  body: 'float gone_ = gone(); mat3 turn_ = tumble(gone_); objectNormal = turn_ * objectNormal;',
+  vert: `vec2 mine = uKey[int(_key + .5)]; vCap = vec2(transformed.y, mine.y); transformed.y += mine.x;
+    { vec3 c = vec3(aCap.x, .0028, aCap.y); transformed = c + turn_ * (transformed - c) + vec3(aCap.x * .1 * gone_, rise(gone_), aCap.y * .1 * gone_); }
+    vTint = vec4(mix(vec3(.95, .97, 1.), hue(aCap.x) * 1.7, gone_), gone_);`,
 };
+/** 꼭짓점마다 제 키캡의 한가운데를 적어 둡니다 */
+function caps(g) {
+  const k = g.attributes._key;
+  const c = new Float32Array(k.count * 2);
+  for (let i = 0; i < k.count; i++) { const [, x, z] = KEYS[Math.round(k.getX(i))]; c.set([x, z], i * 2); }
+  g.setAttribute('aCap', new T.BufferAttribute(c, 2));
+}
 
-/* 덮개 틈으로 새는 빛깔. x는 0 – 5, 노을에서 하늘까지 */
-const SUNSET = ['#ff8a2a', '#ff5a4a', '#ff3d8f', '#9a52ff', '#4a6dff', '#28b8ff'].map((c) => new T.Color(c));
 export const sunset = (out, x) => { x = clamp(x, 0, 4.999); const i = Math.floor(x); return out.copy(SUNSET[i]).lerp(SUNSET[i + 1], x - i); };
 
 /** shut이면 닫힌 채로만 쓸 맥입니다. 덮개에 가려 보이지 않는 부품은 뺍니다 */
-export async function loadMac({ shut = false } = {}) { return new Mac((await glb('assets/mac/mac.glb')).scene, shut); }
+export async function loadMac({ shut = false } = {}) {
+  const [gltf, wall] = await Promise.all([glb('assets/mac/mac.glb'), shut ? null : picture('assets/mac/wall-soft.webp')]);
+  return new Mac(gltf.scene, shut, wall && texture(wall));
+}
 
 class Mac {
-  constructor(model, shut) {
+  constructor(model, shut, wall) {
+    this.wall = wall;
     this.root = new T.Group();
     this.base = model.getObjectByName('base');
     this.lid = model.getObjectByName('lid');
@@ -156,13 +189,17 @@ class Mac {
     this.lid.quaternion.identity();
     this.root.add(this.base, this.lid);
     if (shut) for (const o of [...this.base.children, ...this.lid.children]) if (!/metal|bits|trackpad/.test(o.name)) o.removeFromParent();
-    for (const o of [...this.base.children, ...this.lid.children]) this.dress(o);
+    this.parts = {};
+    for (const o of [...this.base.children, ...this.lid.children]) { this.parts[o.name] = o; this.dress(o); }
+    if (!shut) { this.root.add(this.beams = beams()); this.lid.add(this.halo = halo(wall)); this.root.add(this.belly = belly()); }
     this.desk = desk();
     this.haze = haze();
     this.down = new Float32Array(80);
     this.push = new Float32Array(80);
     this.pad0 = { v: 0, to: 0 };       // 트랙패드가 눌린 만큼
     this.black = 0;
+    this.high = 0;                     // 벌어지면서 트랙패드가 뜬 높이
+    this.apart = 0;
     shared.uSize.value[0].set(BODY.w / 2, 0.1108, 0.011, 0.5);
     shared.uSize.value[1].set(BODY.w / 2, BODY.d / 2, 0.011, 0.62);
     this.open(108);
@@ -177,15 +214,15 @@ class Mac {
     if (name === 'screen') { // 테두리 유리 밑으로 조금 밀어 넣어, 맞닿은 선에 틈이 생기지 않게 합니다
       this.screen = o;
       o.geometry.translate(0, -(SCREEN.y - SCREEN.h / 2), 0).scale(1.004, 1.006, 1).translate(0, SCREEN.y - SCREEN.h / 2, -0.00006);
-      o.material = screen();
+      o.material = screen(this.wall);
       o.renderOrder = -1;
       return;
     }
     const m = o.material.clone();
     m.dithering = true;
     if (name === 'bits') { bake(o.geometry); m.transparent = false; patch(m, { ...BITS, self, deck, key: 'bits' }); }
-    else if (name === 'keys') patch(m, { ...DOWN, deck, key: 'keys', frag: ['varying vec2 vCap; uniform float uBack;', ['#include <emissivemap_fragment>', 'totalEmissiveRadiance += (uBack * .22 + vCap.y) * (1. - smoothstep(.0021, .0034, vCap.x)) * vec3(.95, .97, 1.);']] });
-    else if (name === 'legends') patch(m, { ...DOWN, deck, key: 'legends', frag: ['varying vec2 vCap; uniform float uBack;', ['#include <emissivemap_fragment>', 'totalEmissiveRadiance += vec3(.92, .96, 1.) * (uBack * .62 + vCap.y * 1.2);']] });
+    else if (name === 'keys') { caps(o.geometry); patch(m, { ...DOWN, deck, key: 'keys', lit: 'dim = mix(dim, .9, vTint.a * .75);', frag: ['varying vec2 vCap; varying vec4 vTint; uniform float uBack;', ['#include <emissivemap_fragment>', 'totalEmissiveRadiance += (uBack * mix(.22, .5, vTint.a) + vCap.y) * (1. - smoothstep(.0021, .0034, vCap.x)) * vTint.rgb;']] }); }
+    else if (name === 'legends') { caps(o.geometry); patch(m, { ...DOWN, deck, key: 'legends', frag: ['varying vec2 vCap; varying vec4 vTint; uniform float uBack;', ['#include <emissivemap_fragment>', 'totalEmissiveRadiance += vec3(.92, .96, 1.) * (uBack * .62 + vCap.y * 1.2);']] }); }
     else if (name === 'metal') patch(m, { self, deck, key: 'metal', frag: ['', ...metal('.685, .689, .7', '.093, .089, .095')] });
     else if (name === 'trackpad') {
       this.pad = o;
@@ -194,7 +231,12 @@ class Mac {
     } else {
       if (name === 'speaker') { m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -2; }
       if (name === 'glass') m.envMapIntensity = 0.3;
-      patch(m, { self, deck, key: name });
+      patch(m, { self, deck, key: name, lit: name !== 'glass' ? '' : `if (uSplit.x > 0.) { // 화면에서 떨어진 유리는 모서리와 넓은 반사로 드러납니다
+        vec3 p = (uPlate[0] * vec4(vWorld, 1.)).xyz; vec2 q = abs(p.xy) - uSize[0].xy + uSize[0].z;
+        float d = length(max(q, 0.)) + min(max(q.x, q.y), 0.) - uSize[0].z, off = smoothstep(0., .4, uSplit.x);
+        float sheen = smoothstep(.0, .06, p.x * .6 + p.y + .03) * smoothstep(.16, .08, p.x * .6 + p.y + .03);
+        outgoingLight += (vec3(.5, .56, .7) * exp(-abs(d + .0012) * 1100.) + vec3(.055, .06, .078) * (.5 + sheen)) * off;
+      }` });
     }
     o.material = m;
   }
@@ -205,6 +247,28 @@ class Mac {
     this.lid.rotation.x = (90 - deg) * RAD;
     shared.uLid.value.set(Math.cos(deg * RAD) * 0.219, Math.sin(deg * RAD) * 0.219);
   }
+  /** 벌립니다. 유리부터 차례로 떨어지고, 합칠 때는 거꾸로 돌아옵니다. 자판과 트랙패드는 손으로 누를 수 없게 됩니다 */
+  split(k, phase = 0) {
+    this.apart = k;
+    shared.uSplit.value.set(k, phase);
+    const go = (a, b, x) => x * smoother(span(k, a, b));
+    const p = this.parts;
+    p['lid-glass'].position.z = go(0, 0.5, 0.05);
+    p['lid-bits'].position.z = -go(0.08, 0.6, 0.032);
+    p['lid-metal'].position.z = -go(0.14, 0.68, 0.066);
+    p['base-bits'].position.y = -go(0.16, 0.7, 0.036);
+    this.high = go(0.24, 0.76, 0.026);
+    this.pad.position.y = this.high - 0.00028 * this.pad0.v;
+    this.lid.position.set(HINGE[0], HINGE[1] + go(0.02, 0.6, 0.02), HINGE[2] - go(0.02, 0.6, 0.03));
+    this.root.position.y = go(0, 0.6, 0.062);
+    this.beams.visible = k > 0.3;
+    this.halo.visible = this.belly.visible = k > 0;
+    this.halo.material.uniforms.uOn.value = smooth(span(k, 0, 0.5)) * (1 - shared.uDay.value);
+    this.halo.position.z = SCREEN.z - go(0.08, 0.6, 0.012);
+    this.belly.material.uniforms.uOn.value = smooth(span(k, 0.18, 0.7)) * (1 - shared.uDay.value);
+    this.belly.position.y = -0.006 - go(0.16, 0.7, 0.014);
+  }
+  poke(x, z, k) { shared.uPoke.value.set(x, z, k); }
   /** 창이 얹힐 화면의 행렬 */
   get face() { return this.lid.matrixWorld; }
 
@@ -222,7 +286,7 @@ class Mac {
       busy = true;
     }
     const p = this.pad0;
-    if (p.v !== p.to) { p.v = Math.abs(p.to - p.v) < 0.01 ? p.to : p.v + (p.to - p.v) * Math.min(1, dt * 38); this.pad.position.y = -0.00028 * p.v; busy = true; }
+    if (p.v !== p.to) { p.v = Math.abs(p.to - p.v) < 0.01 ? p.to : p.v + (p.to - p.v) * Math.min(1, dt * 38); this.pad.position.y = this.high - 0.00028 * p.v; busy = true; }
     const w = shared.uWave.value;
     if (this._wave) {
       this._wave += dt;
@@ -245,9 +309,9 @@ class Mac {
     this._wave = 1e-6;
     shared.uWave.value.set(...from, 0);
   }
-  /** 방의 밝기와 자판 조명 */
-  room(day, back = 1 - day) {
-    shared.uDim.value = 0.045 + 0.955 * day;
+  /** 방의 밝기와 자판 조명. fill은 어두운 방에서도 기기에 비치는 조명 */
+  room(day, back = 1 - day, fill = 0) {
+    shared.uDim.value = Math.max(0.045 + 0.955 * day, fill);
     shared.uDay.value = day;
     shared.uBack.value = back;
     if (this.screen) this.screen.material.userData.u.uGlare.value = 0.05 + 0.95 * day;
@@ -283,7 +347,7 @@ class Mac {
   }
   /** 광선이 닿은 자판 번호. 없으면 -1 */
   pickKey(ray) {
-    if (ray.direction.y >= 0) return -1;
+    if (ray.direction.y >= 0 || this.apart > 0) return -1;
     const t = (KEY_TOP - ray.origin.y) / ray.direction.y;
     const [x, z] = [ray.origin.x + ray.direction.x * t, ray.origin.z + ray.direction.z * t];
     return KEYS.findIndex((k) => Math.abs(x - k[1]) < k[3] / 2 + 0.0012 && Math.abs(z - k[2]) < k[4] / 2 + 0.0012);
@@ -296,23 +360,24 @@ const BASE = new T.Matrix4().makeRotationX(-Math.PI / 2).setPosition(0, -0.003, 
 
 /* ---------- 화면 ----------
    켜지면 캔버스를 비워 밑에 깔린 바탕 화면을 보이고, 유리의 반사와 떠 있는 창의 그림자만 얹습니다 */
-function screen() {
+function screen(wall) {
   const m = new T.MeshStandardMaterial({ color: 0, roughness: 0.12, metalness: 0, envMapIntensity: 0.3 });
-  const u = { uOn: { value: 1 }, uGlare: { value: 1 } };
+  const u = { uOn: { value: 1 }, uGlare: { value: 1 }, uWall: { value: wall }, uMirrored: MIRRORED };
   m.toneMapped = false;
   m.blending = T.NoBlending;
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u, shared);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWorld;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWorld = (modelMatrix * vec4(transformed, 1.)).xyz;');
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWorld; varying vec2 vS;').replace('#include <begin_vertex>', `#include <begin_vertex>\nvWorld = (modelMatrix * vec4(transformed, 1.)).xyz; vS = vec2(transformed.x - (${SCREEN.x}), ${SCREEN.y} - transformed.y) / vec2(${SCREEN.w}, ${SCREEN.h});`);
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vWorld; uniform float uOn, uGlare;\n${SHADE}`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vWorld; varying vec2 vS; uniform float uOn, uGlare, uMirrored; uniform sampler2D uWall;\n${SHADE}`)
       .replace('#include <opaque_fragment>', `
         vec3 glare = outgoingLight * uGlare * mix(1., .07, uOn);
         glare /= 1. + 2.6 * max(glare.r, max(glare.g, glare.b));
         gl_FragColor = vec4(glare, 1.);`)
       .replace('#include <dithering_fragment>', `
         float veil = clamp(max(gl_FragColor.r, max(gl_FragColor.g, gl_FragColor.b)), 0., 1.);
-        gl_FragColor.a = 1. - uOn * (1. - veil) * shade(vWorld, 0);`);
+        gl_FragColor.a = 1. - uOn * (1. - veil) * shade(vWorld, 0);
+        if (uMirrored > .5) gl_FragColor = vec4(texture2D(uWall, vS).rgb * uOn * 2.4, 1.);   // 바탕 화면은 DOM이라 바닥에 비칠 수 없으니 배경화면으로 대신합니다`);
   };
   m.customProgramCacheKey = () => 'mac-screen';
   m.userData = { u };
@@ -333,12 +398,13 @@ function desk() {
   const m = new T.Mesh(new T.PlaneGeometry(3, 2.4), new T.ShaderMaterial({
     uniforms: { ...shared, ...seam }, transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor,
     vertexShader: 'varying vec3 vWorld; varying vec2 vP; void main() { vP = vec2(position.x, -position.y); vWorld = (modelMatrix * vec4(position, 1.)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.); }',
-    fragmentShader: `varying vec3 vWorld; varying vec2 vP; ${SHADE}\n${LAMPS}\n${LEAK}
+    fragmentShader: `varying vec3 vWorld; varying vec2 vP; uniform vec2 uSplit; ${SHADE}\n${LAMPS}\n${LEAK}
       void main() {
         vec2 p = vP;   // 맥이 돌면 함께 도는 자리
         float a = 1. - shade(vWorld, -1);
         vec2 q = abs(p) - vec2(.144, .099); float d = length(max(q, 0.)) + min(max(q.x, q.y), 0.) - .012;
-        a = 1. - (1. - a * .5) * (1. - .42 * uDay * (1. - smoothstep(-.004, .0055, d))) * (1. - .16 * uDay * exp(-max(d, 0.) * 26.));
+        float sit = uDay * (1. - smoothstep(0., .3, uSplit.x));
+        a = 1. - (1. - a * .5) * (1. - .42 * sit * (1. - smoothstep(-.004, .0055, d))) * (1. - .16 * sit * exp(-max(d, 0.) * 26.));
         // 틈에서 새어 나온 빛: 멀어질수록 옅어지고 색이 섞입니다. 틈은 앞이 가장 넓고 경첩 쪽으로 좁아집니다
         float f = length(vec2(max(abs(p.x) - .152, 0.), max(p.y - .1108, 0.))), gap = clamp((p.y + .1078) / .2186, 0., 1.);
         float corner = smoothstep(0., 1.5, atan(max(p.y - .1108, 0.), max(abs(p.x) - .152, .0001)));
@@ -356,6 +422,85 @@ function desk() {
   m.position.y = BODY.foot;
   m.renderOrder = -2;
   m.frustumCulled = false;
+  return m;
+}
+/** 자판이 빠져나간 자리에서 키캡까지 선 빛기둥. 빛깔은 배경화면을 따라 노을에서 하늘까지입니다 */
+function beams() {
+  const [P, C, K, I] = [[], [], [], []];
+  KEYS.forEach(([, x, z, w, d], i) => {
+    const o = P.length / 3;
+    const [a, b] = [w * 0.4, d * 0.4];
+    [[-a, -b], [a, -b], [a, b], [-a, b]].forEach(([u, v]) => { for (const y of [0, 1]) { P.push(x + u, y, z + v); C.push(x, z); K.push(i); } });
+    for (let j = 0; j < 4; j++) { const [p, q] = [o + j * 2, o + ((j + 1) % 4) * 2]; I.push(p, q, p + 1, p + 1, q, q + 1); }
+  });
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(P, 3));
+  g.setAttribute('aCap', new T.Float32BufferAttribute(C, 2));
+  g.setAttribute('_key', new T.Float32BufferAttribute(K, 1));
+  g.setIndex(I);
+  const m = new T.Mesh(g, new T.ShaderMaterial({
+    uniforms: { ...shared, uMirrored: MIRRORED }, transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor,
+    vertexShader: `varying float vV, vK, vX; varying vec3 vW; ${RISE}
+      void main() {
+        float k = gone(); vec3 p = position; vV = p.y; vK = k; vX = aCap.x;
+        p.xz += aCap * .1 * k * p.y;
+        p.y = mix(-.002, .0018 + rise(k), p.y);
+        vW = (modelMatrix * vec4(p, 1.)).xyz;
+        gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.);
+      }`,
+    fragmentShader: `uniform float uBack, uMirrored; varying float vV, vK, vX; varying vec3 vW; ${HUE}
+      void main() {
+        float face = abs(dot(normalize(cross(dFdx(vW), dFdy(vW))), normalize(cameraPosition - vW)));   // 비스듬한 면은 옅게: 네모난 상자가 아니라 빛으로 보이게
+        vec3 c = hue(vX) * (.008 + .1 * exp(-vV * 4.2)) * face * vK * uBack;
+        c = pow(1. - exp(-c), vec3(1. / 2.2));
+        c += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) / 255.;
+        gl_FragColor = vec4(max(c, 0.), max(c.r, max(c.g, c.b)) * .9);
+        ${UNDO}
+      }`,
+  }));
+  m.frustumCulled = false;
+  m.renderOrder = 4;
+  m.visible = false;
+  return m;
+}
+/** 층과 층 사이로 새어 나오는 빛 한 장. 네모 바깥으로 번지며 앞뒤의 층을 물들입니다. inner는 네모 안의 밝기, tint는 자리(vec2 vP)의 빛깔 */
+function sheet(w, h, r, inner, tint, uniforms = {}) {
+  const M = 0.1;
+  const m = new T.Mesh(new T.PlaneGeometry(w + M * 2, h + M * 2), new T.ShaderMaterial({
+    uniforms: { uOn: { value: 0 }, uMirrored: MIRRORED, uHue: shared.uHue, ...uniforms }, transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor,
+    vertexShader: 'varying vec2 vP; void main() { vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: `uniform float uOn, uMirrored; varying vec2 vP; ${HUE} ${tint}
+      void main() {
+        vec2 q = abs(vP) - vec2(${w / 2}, ${h / 2}) + ${r};
+        float s = length(max(q, 0.)) + min(max(q.x, q.y), 0.) - ${r}, d = max(s, 0.);
+        vec3 c = tint() * (3. * exp(-d * 190.) + exp(-d * 46.)) * mix(${inner.toFixed(2)}, 1., smoothstep(-.004, .001, s)) * smoothstep(${M}, ${M * 0.4}, d) * uOn;
+        c = pow(1. - exp(-c), vec3(1. / 2.2));
+        c += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) / 255.;
+        gl_FragColor = vec4(max(c, 0.), max(c.r, max(c.g, c.b)) * .9);
+        ${UNDO}
+      }`,
+  }));
+  m.frustumCulled = false;
+  m.renderOrder = 1;
+  m.visible = false;
+  return m;
+}
+/** 화면과 테두리 사이: 화면의 가장자리 빛깔이 번집니다 */
+function halo(wall) {
+  const m = sheet(SCREEN.w, SCREEN.h, 0.006, 0, `uniform sampler2D uWall;
+    vec3 tint() {
+      vec2 at = clamp(vP / vec2(${SCREEN.w}, ${SCREEN.h}) + .5, .06, .94); at.y = 1. - at.y;
+      vec3 sum = vec3(0.);
+      for (int i = -1; i < 2; i++) for (int j = -1; j < 2; j++) sum += textureLod(uWall, at + vec2(i, j) * .06, 4.).rgb;
+      return sum / 8.;
+    }`, { uWall: { value: wall } });
+  m.position.set(SCREEN.x + SCREEN.w / 2, SCREEN.y - SCREEN.h / 2, SCREEN.z);
+  return m;
+}
+/** 몸통과 밑판 사이: 덮개 틈으로 새던 빛과 같은 빛깔 */
+function belly() {
+  const m = sheet(BODY.w - 0.004, BODY.d - 0.004, 0.011, 0.5, 'vec3 tint() { return hue(vP.x) * .075; }');
+  m.rotation.x = -Math.PI / 2;
   return m;
 }
 /** 틈에서 뿜어 나와 공기에 걸린 빛 */
