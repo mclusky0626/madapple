@@ -23,7 +23,7 @@
 .s-dock { height: 260vh; }
 .s-dock .pin { align-items: flex-start; justify-content: flex-end; padding-top: calc(var(--nav) + 7vh); }
 .s-music { height: 470vh; }
-@media (prefers-reduced-motion: reduce) { .s-music { height: 210vh; } } /* 카메라가 들어가지 않으니 짧게 지나갑니다 */
+@media (prefers-reduced-motion: reduce) { .s-music { height: 210vh; } .s-num { height: 290vh; } } /* 카메라가 들어가지 않으니 짧게 지나갑니다 */
 .s-music .pin { will-change: opacity; }
 .s-music .pin.under { text-align: center; padding-top: calc(var(--nav) + 2.2vh); }
 .s-music .pin.over { margin-top: -100vh; }
@@ -37,12 +37,12 @@
 .songs-pick img { display: block; width: 64px; height: 64px; }
 .songs-pick button.is-on { outline: 3px solid #fff; outline-offset: 3px; }
 .songs-pick button:active { transform: scale(.94); }
-.s-num { height: 290vh; }
+.s-num { height: 620vh; }
+.s-num .pin { will-change: opacity; }
+.num__sum { margin-top: -100vh; }
 .s-end { height: 130vh; }
 .s-end .pin.over { justify-content: center; align-items: center; text-align: center; padding-bottom: 0; padding-top: 36vh; }
 .s-end .text { width: auto; }
-
-.tag { position: absolute; left: 0; top: 0; font-size: 17px; font-weight: 700; letter-spacing: -.03em; color: var(--ink); font-variant-numeric: tabular-nums; will-change: transform; }
 
 /* ---------- 좁은 화면 ---------- */
 @media (max-width: 760px), (max-aspect-ratio: 4/5) {
