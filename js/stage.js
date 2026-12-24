@@ -136,8 +136,10 @@ const [AT, X, Y, Z] = Array.from({ length: 4 }, () => new T.Vector3());
 const Q = new T.Quaternion();
 
 export class Stage {
-  constructor(host, { fov = 22 } = {}) {
+  /** lit: 스튜디오의 조명을 비춥니다. 셰이더를 모두 손으로 쓴 페이지에는 필요 없습니다 */
+  constructor(host, { fov = 22, lit = true } = {}) {
     this.host = host;
+    this.lit = lit;
     this.back = layer('stage__dom');               // 캔버스 밑: 화면 속 진짜 앱
     this.canvas = layer('stage__gl', 'canvas');    // 3D
     this.front = layer('stage__front');            // 캔버스 위: 떠오른 유리, 손가락 자국
@@ -176,11 +178,14 @@ export class Stage {
     if (first) first.provokingVertexWEBGL(first.FIRST_VERTEX_CONVENTION_WEBGL);
     gl.toneMapping = T.NeutralToneMapping;
     gl.toneMappingExposure = 1.3;
-    const pm = new T.PMREMGenerator(gl);
-    this.scene.environment = pm.fromScene(studio(), 0.015).texture;
-    pm.dispose();
     this.gl = gl;
-    await build(this);
+    const made = build(this);                      // 파일부터 부탁해 두고, 받는 동안 조명을 굽습니다
+    if (this.lit) {
+      const pm = new T.PMREMGenerator(gl);
+      this.scene.environment = pm.fromScene(studio(), 0.015).texture;
+      pm.dispose();
+    }
+    await made;
     this.resolve(true);
     this.aim();
     await this.warm();

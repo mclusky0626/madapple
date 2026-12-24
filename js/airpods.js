@@ -19,7 +19,7 @@ import { ink, tint, flat } from './site.js';
 const $ = (q, el = document) => el.querySelector(q);
 const $$ = (q, el = document) => [...el.querySelectorAll(q)];
 const show = $('#main');
-const stage = new Stage($('#stage'));
+const stage = new Stage($('#stage'), { lit: false });
 stage.fine = 1.5; // 이음새와 그물이 가늘어, 화소가 큰 화면에서도 한 단계 촘촘하게 그립니다
 const room = Object.assign(document.createElement('div'), { className: 'room' });
 show.prepend(room);
