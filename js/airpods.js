@@ -549,7 +549,7 @@ const V3 = new T.Vector3();
 const sat = {};                // 케이스에 앉아 있는지
 const PAPER = new T.Color('#f5f5f7');
 const byte = (v) => Math.round(255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055));
-let stir = 1;                  // 바닥이 아직 움직이는 시간
+let stir = 0.1;                // 바닥이 아직 움직이는 시간
 let shade = '';
 let was = false;
 let hid = false;               // 바닥이 바꿔 끼운 도시에 가려져 있는지
@@ -648,7 +648,7 @@ function frame(dt) {
   quiet.t = clamp(quiet.t + (quiet.on ? dt : -1.4 * dt), 0, hushed);
   const mute = (quiet.t * HUSHED) / hushed;     // 소리가 물러나는 때는 고요가 번지는 빠르기를 따릅니다
   const c = city(s);
-  const night = !alt && c.night > 0.5 && quiet.t < HUSHED;
+  const night = !alt && !!pins.town && c.night > 0.5 && quiet.t < HUSHED;
   const near1 = at.city - 0.6 * H;
   const after = !flip.open && s > at.shut - slack ? flip.t - flip.time : -1;           // 뚜껑이 닫힌 뒤 흐른 시간
   const here = (s > near1 && s < at.quiet + 1.2 * H) || after > 0.3;
@@ -730,7 +730,6 @@ function frame(dt) {
   const moved = watch.moved([v.x, v.y, v.z, v.tx, v.ty, v.tz, v.sx, v.sy, v.fov, deg, rock.v, led, lamp, wide, quiet.t, c.rise, c.glint, tune.dim, pins.u.uTurn.value, mould, cast.bare, cross.in, cross.out]);
   pods.update(free);
   pins.u.uCase.value.set(0, 0, 0, box.visible ? cast.bare : 0);
-  pins.mesh.visible = lamp > 0 || tune.dim > 0;
   const flying = rings.step(dt);
   if (leap || calm || night || lent || !box.visible) { if (liquid.left > 0) liquid.clear(); }
   const wet = liquid.step(dt, rock.s, box.visible);
@@ -740,7 +739,7 @@ function frame(dt) {
   const under = lent && lamp <= 0 && tune.dim <= 0;                // 바꿔 끼운 도시가 다 가린 바닥은 움직이지 않습니다
   if (under !== hid) { hid = under; stir = Math.max(stir, 0.6); if (under) { pins.clear(); for (const r of pins.u.uRipple.value) r.w = 0; } }
   if (!under && (stir > 0 || alive || ((night || tune.dim > 0) && moved))) pins.step(dt);
-  pins.sky.visible = night || pins.u.uSpot.value.w > 0 || tune.dim > 0;
+  pins.show(lamp > 0 || tune.dim > 0, night || pins.u.uSpot.value.w > 0 || tune.dim > 0, night, !(stir > 0 || night || turning || talk.on || tune.dim > 0 || mould));
 
   return moved || flying || wet || alive || stir > 0 || glint < 0.6;
 }
@@ -775,18 +774,19 @@ stage.start(async (s) => {
   pods.shared.uFloor.value = pins.patch.texture;
   pods.shared.uFloorIs.value.set(100, 1);
   s.cam.far = 400;
-  s.scene.add(pods.root, pins.mesh, pins.sky, rings.mesh, liquid.mesh);
+  s.scene.add(pods.root, pins.root, rings.mesh, liquid.mesh);
   blankPage = pins.u.uCoverA.value;
   towns = new Towns(s, pods, score, $('#towns'), layout);
+  towns.old = () => pins.raise(s.ready && s.cam);
+  if (towns.name === 'city') towns.old();
   layout();
   scroll.jump(scrollY);
   frame(0.001);
   pins.step(0.016);
-  pins.sky.visible = rings.mesh.visible = liquid.mesh.visible = pins.mesh.visible = true; // 셰이더를 미리 만들도록 모두 켭니다
 }).then((s) => {
   cross.start();
   s.onframe = frame;
-  s.onrender = (gl, cam) => towns.render(gl, cam);
+  s.onrender = (gl, cam) => { pins.render(gl, cam, s.w, s.h); towns.render(gl, cam); };
   s.onratio = (w, h) => towns.size(w, h);
   towns.start();
   document.documentElement.dataset.ready = '';

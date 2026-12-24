@@ -35,6 +35,7 @@ export class Towns {
     this.front = { t: 9, back: false };
     this.sung = false;        // 노래가 시작되었는지
     this.loud = new Float32Array(4);
+    this.old = () => null;    // 원래 도시를 만드는 함수. 바닥이 맡습니다 (js/airpods.js)
     this.names = [...form.querySelectorAll('input')].map((i) => i.value);
     const want = new URLSearchParams(location.search).get('town') || kept();
     this.name = this.names.includes(want) ? want : 'river';
@@ -51,7 +52,7 @@ export class Towns {
   /** 그림을 받고 셰이더까지 만들어 둡니다 */
   make(name) {
     if (name === 'rain') this.score.need('rain');
-    if (name === 'city') return null;
+    if (name === 'city') return this.old();
     return (this.making[name] ||= this.build(name).catch((e) => { delete this.making[name]; throw e; }));
   }
   async build(name) {
@@ -85,6 +86,7 @@ export class Towns {
   }
   /** 지금 켜진 시안의 이름을 단추와 문서에 맞춥니다 */
   settle(name) {
+    if (name === 'city') this.old();
     this.name = name;
     this.form.querySelector(`[value="${name}"]`).checked = true;
     document.documentElement.dataset.town = name;
