@@ -14,12 +14,22 @@ const MADE = { river: () => import('./river.js').then((m) => m.River), rain: () 
 const KEY = 'madapple.town';
 const kept = () => { try { return localStorage.getItem(KEY); } catch (e) { return null; } };
 const keep = (v) => { try { localStorage.setItem(KEY, v); } catch (e) { /* 저장을 막은 브라우저에서는 이번에만 */ } };
+/** 첫 장면이 다 열릴 때까지, 또는 near가 참이 될 때까지 기다립니다 */
+const later = (ms, near) => new Promise((go) => {
+  const done = () => { clearTimeout(timer); removeEventListener('scroll', look); go(); };
+  const look = () => near() && done();
+  const timer = setTimeout(done, ms);
+  addEventListener('scroll', look, { passive: true });
+  look();
+});
 
 export class Towns {
   /** form: 고르는 단추들(fieldset), relayout: 길을 다시 잡는 함수 */
   constructor(stage, pods, score, form, relayout) {
     Object.assign(this, { stage, pods, score, form, relayout });
-    this.made = {};
+    this.made = {};           // 다 만든 장면
+    this.making = {};         // 만들고 있는 장면
+    this.loading = true;
     this.lit = 0;             // 그림을 다 받은 뒤 떠오르는 정도
     this.front = { t: 9, back: false };
     this.sung = false;        // 노래가 시작되었는지
@@ -38,16 +48,19 @@ export class Towns {
   get hushed() { return this.name === 'city' ? 1.3 : 2.4; }        // 고요가 다 번지기까지 (초)
 
   /** 그림을 받고 셰이더까지 만들어 둡니다 */
-  async make(name) {
+  make(name) {
     if (name === 'rain') this.score.need('rain');
-    if (name === 'city' || this.made[name]) return this.made[name];
+    if (name === 'city') return null;
+    return (this.making[name] ||= this.build(name).catch((e) => { delete this.making[name]; throw e; }));
+  }
+  async build(name) {
     const { stage } = this;
     const scene = new (await MADE[name]())(stage, this.pods);
     await scene.load();
     scene.size(stage.canvas.width, stage.canvas.height);
     for (const t of scene.textures) stage.gl.initTexture(t);
     scene.group.visible = true;
-    if (stage.gl.compileAsync) await stage.gl.compileAsync(scene.group, stage.cam);
+    if (stage.gl.compileAsync) { await stage.gl.compileAsync(scene.group, stage.cam); if (scene.warm) await scene.warm(stage.gl); }
     scene.render(stage.gl, stage.cam);
     scene.group.visible = false;
     scene.group.renderOrder = 5;
@@ -55,31 +68,45 @@ export class Towns {
     this.made[name] = scene;
     return scene;
   }
+  /** 여는 장면을 방해하지 않도록 조금 있다가 받습니다. 도시 가까이에서 새로 고쳤으면 곧바로 */
   async start() {
-    try { await this.make(this.name); } catch (e) { console.warn('도시를 받지 못했습니다', this.name, e); this.name = 'city'; }
-    document.documentElement.dataset.town = this.name;
+    await later(2600, () => !this.at || scrollY > this.at.T0 - 2.5 * this.at.H);
+    const { name } = this;
+    const failed = await Promise.resolve(this.make(name)).then(() => false, (e) => e);
+    this.loading = false;
+    if (failed && this.name === name) { console.warn('도시를 받지 못해 원래 도시를 씁니다', name, failed); this.settle('city'); }
     this.relayout();
+    this.shade();
     this.stage.wake();
+  }
+  /** 지금 켜진 시안의 이름을 단추와 문서에 맞춥니다 */
+  settle(name) {
+    this.name = name;
+    this.form.querySelector(`[value="${name}"]`).checked = true;
+    document.documentElement.dataset.town = name;
+  }
+  /** 바꾸는 동안, 그리고 도시에 이르렀는데 아직 받는 중이면 검은 막을 내려 둡니다 */
+  shade() {
+    const down = !!this.busy || (this.loading && this.name !== 'city' && this.inside);
+    if (down !== this.down) { this.down = down; this.veil.classList.toggle('is-down', down); }
   }
   /** 검은 막을 잠깐 내리고 그 뒤에서 바꿉니다 */
   async pick(name) {
     if (name === this.name || this.busy) return;
     this.busy = true;
-    this.veil.classList.add('is-down');
+    this.shade();
     this.form.setAttribute('aria-busy', 'true');
-    await Promise.all([this.make(name).catch(() => null), wait(260)]);
-    if (this.alt) this.alt.group.visible = false;
-    this.name = name === 'city' || this.made[name] ? name : 'city';
-    this.form.querySelector(`[value="${this.name}"]`).checked = true;
+    await Promise.all([Promise.resolve(this.make(name)).catch((e) => console.warn('도시를 받지 못했습니다', name, e)), wait(260)]);
+    const next = this.form.querySelector('input:checked').value;       // 받는 사이에 또 골랐으면 이어서
+    this.lend(false);
+    this.settle(name === 'city' || this.made[name] ? name : 'city');
     keep(this.name);
-    document.documentElement.dataset.town = this.name;
     this.relayout();
-    this.changed = true;
     this.form.removeAttribute('aria-busy');
-    this.veil.classList.remove('is-down');
     this.busy = false;
-    const next = this.form.querySelector('input:checked').value;       // 바뀌는 사이에 또 골랐으면 이어서
-    if (next !== this.name) this.pick(next);
+    this.shade();
+    this.stage.wake();
+    if (next !== name) { this.form.querySelector(`[value="${next}"]`).checked = true; this.pick(next); }
   }
   keys(at) { this.at = at; return this.alt ? this.alt.keys(at) : null; }
   size(w, h) { for (const k in this.made) this.made[k].size(w, h); }
@@ -109,16 +136,22 @@ export class Towns {
   }
   /** 노래가 시작되거나 되돌아갈 때, 가운데에서 바깥으로 번지며 장면을 여닫습니다 */
   turn(back, leap) { this.front = { t: leap ? 9 : 0, back }; this.sung = !back; }
+  /** 시안을 화면에 올리거나 내립니다. 화면을 다 채우는 배경이므로, 그동안 이어버드는 그보다 나중에 그립니다 */
+  lend(on) {
+    const { alt } = this;
+    if (alt && alt.group.visible !== on) { alt.group.visible = on; this.pods.root.traverse((o) => { if (o.isGroup) o.renderOrder = on ? 10 : 0; }); }
+    return on;
+  }
   /** 매 프레임. 시안이 화면에 있으면 true */
   frame(dt, s, { still, calm }) {
     const { alt, at, front } = this;
     front.t += dt;
     if (!at) return false;
+    this.inside = s > at.cutTo - 0.2 * at.H && s < at.S0 + 0.6 * at.H && !(this.sung && front.t >= 1.3);
+    this.shade();
     this.pour(s);
     if (!alt) return false;
-    const inside = s > at.cutTo + 0.4 && s < at.S0 + 0.6 * at.H && !(this.sung && front.t >= 1.3);
-    if (alt.group.visible !== inside) { alt.group.visible = inside; this.pods.root.traverse((o) => { if (o.isGroup) o.renderOrder = inside ? 10 : 0; }); }   // 화면을 다 채우는 배경이므로 이어버드는 그 뒤에 그립니다
-    if (!inside) return false;
+    if (!this.lend(this.inside && s > at.cutTo + 0.4)) return false;
     this.lit = calm ? 1 : Math.min(1, this.lit + dt * 2.5);
     const t = front.t;
     const passing = t < 1.3;

@@ -5,11 +5,19 @@
    방위각 0도가 북쪽(-z)이고 다리의 주탑이 거기 있습니다. 각도는 모두 도입니다.
    하늘은 띠가 지지 않게 셰이더가 칠하고, 움직이는 것(자동차, 구급차)만 그 위에 따로 얹습니다.
    ===================================================================== */
-import { T, RAD, picture } from './stage.js';
+import { T, RAD, asset, picture } from './stage.js';
 
+/** 투명한 자리가 있는 큰 그림을 <img>로 GPU에 올리면 그 순간 처음부터 다시 풀어내느라 화면이 멈춥니다 (6144칸짜리가 0.09초).
+    그래서 뒤에서 미리 풀어 둔 것을 넘기고, 그 방법이 없는 브라우저에서만 <img>를 씁니다 */
+async function pixels(path) {
+  try {
+    const got = await fetch(asset(path));
+    return await createImageBitmap(await got.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+  } catch (e) { return picture(path); }
+}
 /** 이름으로 그림을 받습니다. 밝기를 제곱근으로 적어 두었으므로 색 공간을 붙이지 않습니다 */
 export async function town(name, mips = false) {
-  const t = new T.Texture(await picture(`assets/airpods/${name}.webp`));
+  const t = new T.Texture(await pixels(`assets/airpods/${name}.webp`));
   Object.assign(t, { flipY: false, colorSpace: T.NoColorSpace, generateMipmaps: mips, minFilter: mips ? T.LinearMipmapLinearFilter : T.LinearFilter, magFilter: T.LinearFilter, needsUpdate: true });
   return t;
 }
@@ -20,13 +28,15 @@ export const SEOUL = /* glsl */`
   const float AZ = 48.;
   vec3 light(vec3 c) { return c * c * 4.; }
   vec2 where(vec3 d) { return vec2(atan(d.x, -d.z), asin(clamp(d.y, -1., 1.))) * 57.29578; }
+  /* 그려 둔 너비(좌우 48도)를 벗어나면 거울처럼 되돌아옵니다. 아주 넓은 화면이나 기울어진 물결에서만 생깁니다 */
+  float side(float az) { return 1. - abs(1. - mod(.5 + az / (2. * AZ), 2.)); }
   /* 하늘. 땅에 가까울수록 도시의 불빛을 머금습니다. seoul.py의 sky()와 같은 식 */
   vec3 sky(float el) { float e = max(el, 0.); return vec3(.0022, .0038, .0105) + vec3(.0125, .0082, .0185) * exp(-e / 10.) + vec3(.088, .043, .026) * exp(-e / 2.4); }
   /* 또렷한 도시: 빛과, 하늘이 아닌 정도 */
-  vec4 sharp(vec2 a, float lod) { vec4 c = textureLod(uTown, vec2(.5 + a.x / (2. * AZ), (11.4 - a.y) / 12.), lod); return vec4(light(c.rgb), c.a * step(a.y, 11.4)); }
+  vec4 sharp(vec2 a, float lod) { vec4 c = textureLod(uTown, vec2(side(a.x), (11.4 - a.y) / 12.), lod); return vec4(light(c.rgb), c.a * step(a.y, 11.4)); }
   /* 세로로 번진 도시. 다섯 칸이 갈수록 넓게 번지고, 그 밑은 불빛 둘레의 뿌연 빛과 구름입니다 */
   const float TOP[7] = float[](4., 4., 2., .5, .25, 1., .08);
-  vec3 smear(vec2 a, float k) { float v = clamp((30. - a.y) / 36., .004, .996); vec3 c = textureLod(uSmear, vec2(.5 + a.x / (2. * AZ), (k + v) / 7.), 0.).rgb; return c * c * TOP[int(k + .5)]; }
+  vec3 smear(vec2 a, float k) { float v = clamp((30. - a.y) / 36., .004, .996); vec3 c = textureLod(uSmear, vec2(side(a.x), (k + v) / 7.), 0.).rgb; return c * c * TOP[int(k + .5)]; }
   vec3 smeared(vec2 a, float width) {              // width: 번진 너비 (도)
     float k = clamp(log(max(width, .45) / .45) * 1.187, 0., 4.), i = min(floor(k), 3.);
     return mix(smear(a, i), smear(a, i + 1.), k - i);
@@ -68,7 +78,7 @@ export class Traffic {
           vec3 p = vec3(u * cos(${BRIDGE.turn.toFixed(4)}) + aCar.y * 5. * sin(${BRIDGE.turn.toFixed(4)}), ${(BRIDGE.deck + 1.1 - 2.5).toFixed(2)}, ${BRIDGE.z.toFixed(1)} - u * sin(${BRIDGE.turn.toFixed(4)}) + aCar.y * 5. * cos(${BRIDGE.turn.toFixed(4)}));
           vec3 d = normalize(p);
           ${zoom ? `float az = atan(d.x, -d.z) / ${zoom.toFixed(3)}, el = asin(d.y) / ${zoom.toFixed(3)}; d = vec3(sin(az) * cos(el), sin(el), -cos(az) * cos(el)); size = ${(1.12 / zoom * RAD).toFixed(5)} * projectionMatrix[1][1] * uSize.y * .5 ; hue *= gl_InstanceID == 0 ? .16 : aCar.y > 0. ? .3 : .2; if (gl_InstanceID > 0 && aCar.y < 0.) hue *= vec3(1., .72, .42);` : ''}
-          if (uFlip < 0.) { d.y = -d.y; tall = 1. + uSoft * 14.; hue *= .62 / (1. + uSoft * 3.4); d.y -= uSoft * .018; }
+          if (uFlip < 0.) { d.y = -d.y; size *= 1. + uSoft * 1.8; tall = 1. + uSoft * 4.; hue *= .62 / (1. + uSoft * 7.); d.y -= uSoft * .018; }
           hue *= smoothstep(0., .04, along) * smoothstep(1., .96, along) * uOn;
           vQ = position.xy; vC = hue;
           vec4 c = projectionMatrix * vec4(mat3(viewMatrix) * d, 1.);

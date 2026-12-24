@@ -193,7 +193,7 @@ function layout() {
   const shots = (list) => { let last = { ...FIRST, w: 14, h: 10 }; return list.map(([s, o]) => { last = { ...last, ...o }; return [s, { ...last, d: see(last) }]; }); };
   const { open: O, near: N, city: T0, quiet: K } = at;
   const cutTo = T0 - 0.05 * H;     // 그물 속의 어둠에서 도시의 어둠으로 넘어가는 자리
-  const alt = towns.keys({ cutTo, T0, K, S0: at.songs[0], H, n, see });   // 도시를 바꿔 끼웠으면 그 장면의 길과 조명
+  const alt = towns.keys({ cutTo, T0, K, S0: at.songs[0], H, n, asp, see });   // 도시를 바꿔 끼웠으면 그 장면의 길과 조명
   if (alt) Object.assign(LIGHTS, alt.rooms);
   const ear = n ? 2.4 : 3.6;
   const V = VENT.at;
@@ -545,6 +545,7 @@ const byte = (v) => Math.round(255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** 
 let stir = 1;                  // 바닥이 아직 움직이는 시간
 let shade = '';
 let was = false;
+let hid = false;               // 바닥이 바꿔 끼운 도시에 가려져 있는지
 let puff = 1;                  // 0 선 – 1 케이스
 
 /** 선이 부풀어 케이스가 됩니다. 똑바로 마주 본 케이스는 납작한 그림이나 마찬가지라, 그림을 이음새에서부터 세로로 폅니다 */
@@ -729,7 +730,9 @@ function frame(dt) {
   const waves = pins.u.uRipple.value.some((r) => r.w > 0);
   stir = waves ? 0.6 : stir - dt;
   if (night !== was) { was = night; stir = Math.max(stir, 0.6); if (!night) pins.clear(); }
-  if (stir > 0 || alive || ((night || tune.dim > 0) && moved)) pins.step(dt);
+  const under = lent && lamp <= 0 && tune.dim <= 0;                // 바꿔 끼운 도시가 다 가린 바닥은 움직이지 않습니다
+  if (under !== hid) { hid = under; stir = Math.max(stir, 0.6); if (under) { pins.clear(); for (const r of pins.u.uRipple.value) r.w = 0; } }
+  if (!under && (stir > 0 || alive || ((night || tune.dim > 0) && moved))) pins.step(dt);
   pins.sky.visible = night || pins.u.uSpot.value.w > 0 || tune.dim > 0;
 
   return moved || flying || wet || alive || stir > 0 || glint < 0.6;

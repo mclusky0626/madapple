@@ -17,7 +17,7 @@ const APERTURE = 0.21;              // 조리개의 반지름 (cm)
 const LENS = /* glsl */`
   uniform sampler2D uLens;
   /* 초점이 나간 도시. 방울 속의 도시도 여기서 읽습니다 */
-  vec3 lens(vec2 a, float lod) { vec3 c = textureLod(uLens, vec2(.5 + a.x / 96., clamp((18. - a.y) / 36., .001, .999)), lod).rgb; return c * c * 2.; }
+  vec3 lens(vec2 a, float lod) { vec3 c = textureLod(uLens, vec2(side(a.x), clamp((18. - a.y) / 36., .001, .999)), lod).rgb; return c * c * 2.; }
   const float ZOOM = .62;           // 도시를 조금 당겨 봅니다`;
 
 const BACK = /* glsl */`
@@ -31,7 +31,7 @@ const BACK = /* glsl */`
     vec2 a = where(d) * ZOOM;
     vec3 c = lens(a, 0.) * .82 + uFlash * exp(-abs(a.y) * .12);
     float keep = 1. - uGone;
-    if (d.y < 0. && uOpen.x > 0.) { float w = .5 + uOpen.x * .03, far = length(cameraPosition.xz + d.xz * cameraPosition.y / max(-d.y, 1e-4)); keep = smoothstep(uOpen.x - w, uOpen.x + w, far); keep = uOpen.y > .5 ? 1. - keep : keep * (1. - uGone); }
+    if (d.y < 0. && uOpen.x > 0.) { float w = .5 + uOpen.x * .03, far = length(cameraPosition.xz + d.xz * cameraPosition.y / max(-d.y, 1e-4)); keep = smoothstep(uOpen.x - w, uOpen.x + w, far); keep = uOpen.y > .5 ? max(1. - keep, 1. - uGone) : keep * (1. - uGone); }
     color = vec4(max(develop(c * uFade) + grain(gl_FragCoord.xy) / 255., 0.), 1.) * keep;
   }`;
 const VIEW = 'out vec3 vRay; void main() { vec4 v = inverse(projectionMatrix) * vec4(position.xy, 1., 1.); vRay = transpose(mat3(viewMatrix)) * (v.xyz / v.w); gl_Position = vec4(position.xy, .9999, 1.); }';

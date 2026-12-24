@@ -76,10 +76,11 @@ const WATER = /* glsl */`
       vec2 s = vec2(0.); float loose = 0.;
       if (chop > .002) {
         float foot = sqrt(fx * fz) * 1.2 / ${(TILE / 256).toFixed(5)};
-        const mat2 R = mat2(.8253, .5646, -.5646, .8253);
+        const mat2 R = mat2(.8253, .5646, -.5646, .8253), Q = mat2(.9511, -.3090, .3090, .9511);
         vec4 m = textureLod(uSlope, p / ${TILE}., log2(max(foot, 1.))), n = textureLod(uSlope, R * p / ${(TILE * 3.7).toFixed(1)}, log2(max(foot / 3.7, 1.)));
         vec2 big = n.xy * R;
         s = (m.xy * .72 + big * .8) * chop;
+        if (foot < 1.) s += textureLod(uSlope, Q * p / ${(TILE / 3.3).toFixed(1)}, log2(max(foot * 3.3, 1.))).xy * Q * .6 * chop * smoothstep(1., .3, foot);     // 눈앞의 물에는 잔물결을 한 겹 더
         loose = (dot(max(m.zw - m.xy * m.xy, 0.), vec2(.52)) + dot(max(n.zw - n.xy * n.xy, 0.), vec2(.64))) * chop * chop;
       }
       for (int i = 0; i < 4; i++) if (uRing[i].w > .001) {
@@ -94,17 +95,17 @@ const WATER = /* glsl */`
       float wide = 2. * sqrt(loose) * 57.29578, clear = 1. - smoothstep(.02, .5, wide);
       vec3 seen = wide > .02 ? smeared(b, wide) : vec3(0.);
       if (clear > 0.) seen = mix(seen, night(b, lod), clear);
-      seen += uFlash * exp(-abs(b.y) * .16) * .5;
+      seen = max(mix(vec3(dot(seen, vec3(.3, .59, .11))), seen, 1.35), 0.) + uFlash * exp(-abs(b.y) * .16) * .5;
       float F = .02 + .98 * pow(1. - clamp(dot(-d, N), 0., 1.), 5.);
       F = mix(F, 1., .22 * exp(-max(b.y, 0.) * .03));
-      c = seen * F * vec3(.9, .96, 1.02) + vec3(.0010, .0019, .0028) + smear(vec2(b.x, 8.), 4.) * .03;
+      c = seen * F * vec3(.9, .96, 1.02) + vec3(.0010, .0019, .0028) + smear(vec2(b.x, 7.), 4.) * (.03 + .11 * min(chop, 1.4) * exp(-max(b.y - 7., 0.) * .06)) * vec3(.8, .92, 1.25);     // 눈에 보이지 않을 만큼 잔 물결이 머금은 불빛
 
       // 이어버드의 비친 모습. 물에서 멀리 뜬 만큼 물결에 더 크게 흔들립니다
       float throw1 = uHover / (uHover + t);
       vec2 uv = gl_FragCoord.xy / uRes, tip = vec2(dot(s, vec2(-ahead.y, ahead.x)) * .35, -dot(s, ahead)) * 2. * throw1 / (uPixel * uRes.y);
       vec4 pod = textureLod(uSeen, vec2(1. - uv.x + tip.x * uRes.y / uRes.x, uv.y + tip.y), log2(1. + sqrt(loose) * throw1 / uPixel * .5));
       c = mix(c, pow(pod.rgb / max(pod.a, .001), vec3(2.2)) * mix(F, 1., .2) * vec3(.88, .94, 1.), clamp(pod.a, 0., 1.) * .96);
-      if (uOpen.x > 0.) { float w = .5 + uOpen.x * .03; keep = smoothstep(uOpen.x - w, uOpen.x + w, length(p)); keep = uOpen.y > .5 ? 1. - keep : keep * (1. - uGone); }
+      if (uOpen.x > 0.) { float w = .5 + uOpen.x * .03; keep = smoothstep(uOpen.x - w, uOpen.x + w, length(p)); keep = uOpen.y > .5 ? max(1. - keep, 1. - uGone) : keep * (1. - uGone); }
     }
     c *= uFade;
     color = vec4(max(develop(c) + grain(gl_FragCoord.xy) / 255., 0.), 1.) * keep;
@@ -147,16 +148,18 @@ export class River {
   /** 도시 구간의 길. 물 위를 스치듯 낮게 날다가 고개를 들면 강 건너가 떠오르고, 고요에서는 수평선이 화면 한가운데에 놓입니다 */
   keys(at) {
     this.at = at;
-    const { cutTo, T0, K, S0, H, n, see } = at;
+    const { cutTo, T0, K, S0, H, n, asp, see } = at;
     const lens = { fov: 32, cx: 0.5, cy: 0.5, x: 0, z: 0, w: n ? 7.4 : 14.4, h: 9.7 };
     const over = (up, o) => { const k = { ...lens, ...o }; return { ...k, y: up - Math.exp(see(k)) * Math.sin(k.el * RAD) }; };   // up: 물에서 카메라까지의 높이
+    const wide = Math.min(33, 47 - Math.atan(asp * Math.tan(16 * RAD)) / RAD);     // 화면이 넓을수록 덜 돌아섭니다. 그려 둔 도시는 좌우로 48도까지입니다
     const ear = n ? 1.95 : 3.5;
     const fall = [[cutTo + 0.5, { x: -ear, y: 13, z: 0 }], [T0 + 0.95 * H, {}], [T0 + 2.05 * H, { y: 2.75 }], [K + 0.1 * H, {}], [K + 1.1 * H, { y: 2.3 }]];
     const turn = (side) => { const pose = side < 0 ? HOVER : mirror(HOVER); return [[cutTo + 0.5, spin(side * 95, 16, side * -12).multiply(pose)], [T0 + 0.95 * H, spin(side * 95, 16, side * -12).multiply(pose)], [T0 + 2.1 * H, pose.clone()], [S0 + 0.04 * H, spin(side * -7).multiply(pose)]]; };
     return {
       eye: [
-        [cutTo + 0.5, over(1.7, { az: -33, el: 13 })], [T0 + 0.55 * H, over(1.1, { az: -25, el: 8 })], [T0 + 1.25 * H, over(1.6, { az: -9, el: 2.4 })],
-        [T0 + 2 * H, over(1.9, { az: 5, el: 1.6 })], [K - 0.05 * H, over(2, { az: 1, el: 1.6 })], [K + 1.1 * H, over(1.3, { az: 0, el: 0, w: n ? 7.2 : 14, h: 9.4, cy: 0.55 })],
+        [cutTo + 0.5, over(1.5, { az: -wide, el: 10.5 })], [T0 + 0.55 * H, over(1.1, { az: -0.75 * wide, el: 6 })], [T0 + 1.25 * H, over(1.6, { az: -0.28 * wide, el: 2.4 })],
+        [T0 + 2 * H, over(1.9, { az: 5, el: 1.6 })], [K - 0.05 * H, over(2, { az: 1, el: 1.6 })], [K + 1.1 * H, over(1.3, { az: 0, el: 0, w: n ? 7.2 : 14, h: n ? 14 : 9.4, cy: n ? 0.525 : 0.55 })],
+        [S0 - 0.04 * H, over(6.6, { az: 11, el: 11, w: n ? 8.4 : 17, h: 11 })],      // 노래의 바닥이 솟기 전에 물에서 떠오릅니다
       ],
       left: fall, right: fall.map(([s, k]) => [s, 'x' in k ? { ...k, x: ear } : k]), leftTurn: turn(-1), rightTurn: turn(1),
       lamp: [[S0 + 0.1 * H, 0], [S0 + 0.45 * H, 1]],
@@ -169,6 +172,13 @@ export class River {
     };
   }
   async load() { [this.u.uTown.value, this.u.uSmear.value] = await Promise.all([town('seoul', true), town('seoul-water')]); return this; }
+  /** 이어버드의 비친 모습은 다른 곳에 그리므로, 그 셰이더도 미리 만들어 둡니다 */
+  async warm(gl) {
+    gl.setRenderTarget(this.seen);
+    const ready = gl.compileAsync(this.pods.root, this.stage.cam);
+    gl.setRenderTarget(null);
+    await ready;
+  }
   size(w, h) {
     this.u.uRes.value.set(w, h);
     for (const t of [this.cars, this.glare]) t.u.uSize.value.set(w, h);
