@@ -96,6 +96,7 @@ button { font: inherit; }
 
 /* 나중에야 나오는 글과 단추를 여는 동안 한 번 그려 둡니다 (js/stage.js의 warm). 브라우저가 처음 그리는 모양은 0.1초씩 멈추게 합니다 */
 .is-warming [data-warm] { visibility: visible !important; opacity: .01 !important; transition: none !important; }
+.is-warming [data-warm="far"] { position: fixed !important; left: 0; bottom: 0; } /* 한참 밑에 있는 것은 그동안 화면 안으로 옮겨 둡니다 */
 
 .title { font-size: clamp(44px, min(1.1rem + 6.9vw, 17.2vh - 34px), 124px); line-height: 1.02; font-weight: 800; letter-spacing: -.055em; }
 .headline { font-size: clamp(36px, 1.2rem + 3.7vw, 72px); line-height: 1.08; font-weight: 750; letter-spacing: -.045em; }
