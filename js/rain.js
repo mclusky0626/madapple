@@ -10,7 +10,7 @@ import { T, RAD, clamp, lerp, smooth, span } from './stage.js';
 import { HOVER, mirror } from './pods.js';
 import { SEOUL, Traffic, town } from './seoul.js';
 
-const MANY = 2200;                  // 비
+const MANY = 1800;                  // 비
 const BOX = [42, 27, 42];           // 비가 내리는 네모난 공간 (cm). 아래로 빠져나간 방울은 위에서 다시 들어옵니다
 const APERTURE = 0.21;              // 조리개의 반지름 (cm)
 
@@ -48,7 +48,7 @@ const STAND = /* glsl */`
     vIs = vec4(h / r, edge / r, z * uPixel / r, long1 / (long1 + 2. * r));
     vec3 d = at - cameraPosition;
     vAim = vec2(atan(d.x, -d.z), asin(clamp(d.y / length(d), -1., 1.))) * 57.29578;
-    vShow = show * uFade * smoothstep(2.2, 5., z);
+    vShow = show * uFade * smoothstep(3.5, 7., z);
     v.xy += position.xy * size;
     v.z += lift;
     gl_Position = vShow > .003 ? projectionMatrix * v : vec4(2., 2., 2., 1.);
@@ -64,25 +64,35 @@ const DROP = /* glsl */`
     vec2 q = vec2(vQ.x, sign(vQ.y) * max(abs(vQ.y) - h, 0.));
     float d = length(q);
     // 흐려진 만큼 넓게 번지고, 번진 만큼 옅어집니다
-    float R = 1. + soft, cover = soft < .35 ? 1. - smoothstep(1. - soft, R, d) : (1. - smoothstep(max(R - 1.6, 0.) , R, d)) * min(1., 1.35 / (R * R) + .02);
+    float R = 1. + soft, thin = min(1., 1.35 / (R * R) + .02), cover = soft < .35 ? 1. - smoothstep(1. - soft, R, d) : (1. - smoothstep(max(R - 1.6, 0.) , R, d)) * thin;
+    // 움직이는 동안에는 그 원이 줄기를 따라 쓸고 간 자국이라, 가운데가 짙고 양옆으로 갈수록 옅습니다
+    float w = sqrt(max(R * R - vQ.x * vQ.x, 0.)), to = max(h, .01), sweep = clamp((min(vQ.y + w, to) - max(vQ.y - w, -to)) / (2. * min(to, R)), 0., 1.);
+    cover = mix(cover, sweep * (soft < .35 ? 1. : thin), smoothstep(.3, .8, line));
     if (cover < .004) discard;
     float e = min(d / (1. + soft * .6), .995), up = sqrt(1. - e * e);
-    float dull = smoothstep(.3, 1.3, soft);                              // 초점에서 멀면 속은 사라지고 고른 원만 남습니다
-    vec2 n = d > 1e-3 ? q / d * e * (1. - dull) : vec2(0.);
-    // 구슬을 지난 빛: 뒤의 도시가 상하좌우로 뒤집힙니다
-    float bend = 13. + 19. * e * e, lod = clamp(log2(bend * 21. * vIs.z * ZOOM) + line * 2.5 + dull * 3., 0., 7.);
-    vec3 c = lens(vec2(vAim.x, 0.) * ZOOM - vec2(n.x, n.y) * bend * .8 + vec2(0., 1.), lod) * mix(2.6, 1.6, line) * mix(smoothstep(1.04, .62, e), .8, dull);
-    // 등 뒤의 조명이 양옆 테두리에 맺힙니다. 왼쪽은 도시의 주황, 오른쪽은 다리의 파랑
-    float rim = pow(e, 5.) * (1. - dull), f = .03 + .97 * pow(1. - up, 4.) * (1. - dull);
-    c += (vec3(1., .56, .24) * smoothstep(.1, .95, -n.x + n.y * .25) + vec3(.34, .56, 1.) * smoothstep(.1, .95, n.x + n.y * .25)) * rim * mix(.85, .5, line);
-    c += lens(vec2(vAim.x * ZOOM + n.x * 40., 2.), 5.) * f * 2.;
-    // 위쪽 왼편의 반짝임과, 모인 빛이 맺히는 아래쪽 오른편
-    vec2 s = n - vec2(-.4, .5), g = n - vec2(.34, -.52);
-    c += vec3(1., .97, .92) * (exp(-dot(s, s) * 80.) * 2.4 + exp(-dot(g, g) * 12.) * .3) * (1. - line * .8) * (1. - dull) + vec3(1., .9, .82) * dull * .16;
-    c += vec3(.9, .92, 1.) * line * exp(-n.x * n.x * 9.) * .16;            // 줄기의 심
-    c += uFlash * (f + .15) * 3.;
-    float bead = 1. + line * .3 * sin(vQ.y * 1.7 + vAim.x * 9.);          // 떨리며 떨어지는 방울은 줄기에 마디가 집니다
-    float a = cover * mix(.95, .5 * bead * (1. - smoothstep(.45, 1.05, abs(vQ.y) / (h + 1.))), smoothstep(.0, .75, line)) * vShow;
+    vec3 c;
+    if (line > .8) {                                                      // 줄기로 보일 만큼 빠를 때는 색만 읽습니다. 화면에 가장 많이 깔리는 것이라 가볍게 둡니다
+      float x = q.x / R;
+      c = lens(vec2(vAim.x * ZOOM - x * 14., 1.), 6.) * 1.7 + vec3(.9, .92, 1.) * exp(-x * x * 9.) * .16 + uFlash * .5;
+      c += (x < 0. ? vec3(1., .56, .24) : vec3(.34, .56, 1.)) * x * x * .3;
+    } else {
+      float dull = smoothstep(.3, 1.3, soft);                              // 초점에서 멀면 속은 사라지고 고른 원만 남습니다
+      vec2 n = d > 1e-3 ? q / d * e * (1. - dull) : vec2(0.);
+      // 구슬을 지난 빛: 뒤의 도시가 상하좌우로 뒤집힙니다
+      float bend = 13. + 19. * e * e, lod = clamp(log2(bend * 21. * vIs.z * ZOOM) + line * 2.5 + dull * 3., 0., 7.);
+      c = lens(vec2(vAim.x, 0.) * ZOOM - n * bend * .8 + vec2(0., 1.), lod) * mix(2.6, 1.6, line) * mix(smoothstep(1.04, .62, e), .8, dull);
+      // 등 뒤의 조명이 양옆 테두리에 맺힙니다. 왼쪽은 도시의 주황, 오른쪽은 다리의 파랑
+      float rim = pow(e, 5.) * (1. - dull), f = .03 + .97 * pow(1. - up, 4.) * (1. - dull);
+      c += (vec3(1., .56, .24) * smoothstep(.1, .95, -n.x + n.y * .25) + vec3(.34, .56, 1.) * smoothstep(.1, .95, n.x + n.y * .25)) * rim * mix(.85, .5, line);
+      c += lens(vec2(vAim.x * ZOOM + n.x * 40., 2.), 5.) * f * 2.;
+      // 위쪽 왼편의 반짝임과, 모인 빛이 맺히는 아래쪽 오른편
+      vec2 s = n - vec2(-.4, .5), g = n - vec2(.34, -.52);
+      c += vec3(1., .97, .92) * (exp(-dot(s, s) * 80.) * 2.4 + exp(-dot(g, g) * 12.) * .3) * (1. - line * .8) * (1. - dull) + vec3(1., .9, .82) * dull * .16;
+      c += vec3(.9, .92, 1.) * line * exp(-n.x * n.x * 9.) * .16;            // 줄기의 심
+      c += uFlash * (f + .15) * 3.;
+    }
+    float bead = 1. + line * .2 * sin(vQ.y / max(h, 1.) * (4. + 3. * sin(vAim.x * 71.)) + vAim.x * 9.);   // 떨리며 떨어지는 방울은 줄기가 굵어졌다 가늘어집니다
+    float a = cover * mix(.95, .5 * bead * (1. - smoothstep(.4, 1., abs(vQ.y) / (h + R))), smoothstep(.0, .75, line)) * vShow;
     color = vec4(develop(c) * a, a * mix(1., .6, line));
   }`;
 const PREMUL = { depthWrite: false, transparent: true, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor };
@@ -122,6 +132,7 @@ export class Rain {
     this.clock = 0;                 // 비의 시계
     this.rate = 1;                  // 그 빠르기
     this.wet = 0;
+    this.drop = 0;                  // 노래가 시작되어 멈춘 비가 떨어지기 시작한 뒤 흐른 시간
     const u = this.u = {
       uLens: { value: null }, uTown: { value: null }, uSmear: { value: null }, uFade: { value: 1 }, uGone: { value: 0 }, uOpen: { value: new T.Vector2() }, uFlash: { value: new T.Vector3() },
       uPixel: { value: 0.001 }, uFocus: { value: 16 }, uWobble: { value: 0 }, uClock: { value: 0 }, uLong: { value: 0 }, uFall: { value: 0 }, uMid: { value: new T.Vector3(0, 5, 0) }, uPod: { value: [new T.Matrix4(), new T.Matrix4()] }, uWet: { value: 0 },

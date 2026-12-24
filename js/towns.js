@@ -39,6 +39,7 @@ export class Towns {
 
   /** 그림을 받고 셰이더까지 만들어 둡니다 */
   async make(name) {
+    if (name === 'rain') this.score.need('rain');
     if (name === 'city' || this.made[name]) return this.made[name];
     const { stage } = this;
     const scene = new (await MADE[name]())(stage, this.pods);
@@ -95,13 +96,26 @@ export class Towns {
     });
     return { loud: clamp(0.5 * this.loud[0] + 0.3 * this.loud[1] + 0.3 * this.loud[2]), rings, siren };
   }
+  /** 비가 내리는 도시에서는 거리의 소리를 반으로 낮추고 빗소리를 얹습니다. 소리의 빠르기는 비의 시계와 같습니다 */
+  get share() { return this.name === 'rain' ? 0.5 : 1; }
+  pour(s) {
+    const { alt, at, score: { rain } } = this;
+    const live = this.name === 'rain' && !!alt && s > at.T0 - 0.6 * at.H && s < at.S0 + 0.6 * at.H && !(this.sung && this.front.t > 1.3);
+    if (live !== rain.live) { if (live) rain.play(0); else rain.stop(0.3); }
+    if (!live) return;
+    const rate = clamp(alt.rate, 0.02, 1);
+    rain.pace(rate);
+    rain.set(0.95 * smooth(span(s, at.T0 - 0.6 * at.H, at.T0 + 0.5 * at.H)) * rate ** 0.7 * Math.exp(-2.4 * alt.drop), 320 * 62.5 ** Math.min(span(s, at.T0 - 0.4 * at.H, at.T0 + 0.4 * at.H), 0.25 + rate));
+  }
   /** 노래가 시작되거나 되돌아갈 때, 가운데에서 바깥으로 번지며 장면을 여닫습니다 */
   turn(back, leap) { this.front = { t: leap ? 9 : 0, back }; this.sung = !back; }
   /** 매 프레임. 시안이 화면에 있으면 true */
   frame(dt, s, { still, calm }) {
     const { alt, at, front } = this;
     front.t += dt;
-    if (!alt || !at) return false;
+    if (!at) return false;
+    this.pour(s);
+    if (!alt) return false;
     const inside = s > at.cutTo + 0.4 && s < at.S0 + 0.6 * at.H && !(this.sung && front.t >= 1.3);
     if (alt.group.visible !== inside) { alt.group.visible = inside; this.pods.root.traverse((o) => { if (o.isGroup) o.renderOrder = inside ? 10 : 0; }); }   // 화면을 다 채우는 배경이므로 이어버드는 그 뒤에 그립니다
     if (!inside) return false;

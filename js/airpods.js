@@ -648,7 +648,7 @@ function frame(dt) {
   show.classList.toggle('is-shut', after > 0);
   const din = here ? smooth(span(s, near1, at.city + 0.9 * H)) * (1 - smooth(span(mute, 0.1, 0.62))) : 0;
   const open = Math.min(span(s, at.city - 0.4 * H, at.city + 0.5 * H), 1 - span(mute, 0.02, 0.5));   // 그물 너머에서는 먹먹하고, 고요가 지나가면 높은 소리부터 사라집니다
-  if (after > 0) { score.city.set(0.5 * smooth(span(after, 0.4, 2.8)), 320 * 62.5 ** (0.2 + 0.55 * smooth(span(after, 0.4, 3.6)))); if (!calm) echo(); } else score.city.set(din, 320 * 62.5 ** open);
+  if (after > 0) { score.city.set(0.5 * smooth(span(after, 0.4, 2.8)), 320 * 62.5 ** (0.2 + 0.55 * smooth(span(after, 0.4, 3.6)))); if (!calm) echo(); } else score.city.set(din * towns.share, 320 * 62.5 ** open);
   Object.assign(pins.u.uNight, { value: night ? 1 : 0 });
   pins.u.uRise.value = night ? c.rise : 0;
   pins.u.uGlint.value = c.glint;
