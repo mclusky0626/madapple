@@ -11,6 +11,7 @@
      fleet.iris(0, 2.8);                  메인 카메라 조리개 (f/1.48 – f/4)
      fleet.apart(0, 1);                   메인 카메라의 부품이 축을 따라 벌어진 정도 (0 – 1)
      fleet.commit();
+     fleet.cast(camera);                  카메라가 정해진 뒤에 부르면, 화면에 보이는 휴대폰과 거기에 그림자를 드리우는 휴대폰만 셈합니다
 
    원점은 몸체 한가운데, 화면은 +z를 봅니다. 단위는 미터.
    ===================================================================== */
@@ -77,10 +78,10 @@ const vec = (a, n) => `vec${n}(${a.slice(0, n).map(num).join(',')})`;
 
 /* ---------- 셰이더 덧대기 ----------
    iFin  = (색 번호, –, –, 조리개 각도)
-   iMore = (보이는 정도, 카메라가 벌어진 정도, –, –)  보이는 정도가 1보다 작으면 종이 바탕으로 스며듭니다 */
+   iMore = (보이는 정도, 카메라가 벌어진 정도, 그림자를 드리우는 휴대폰들, –)  보이는 정도가 1보다 작으면 종이 바탕으로 스며듭니다 */
 const VERT_HEAD = `
 attribute vec4 iFin; attribute vec4 iMore;
-varying float vShow; varying vec3 vWorld; flat varying int vF; flat varying int vId;
+varying float vShow; varying vec3 vWorld; flat varying int vF; flat varying int vCasts;
 #if defined(F_LAYER) || defined(F_PANE)
   attribute vec2 fuv; varying vec2 vFuv;
 #endif
@@ -117,25 +118,24 @@ vShow = iMore.x; vF = int(iFin.x + .5);
     vAo = mix(vAo, 1., vOut.x);
   #endif
 #endif
-vWorld = (instanceMatrix * vec4(transformed, 1.)).xyz; vId = gl_InstanceID;
+vWorld = (instanceMatrix * vec4(transformed, 1.)).xyz; vCasts = int(iMore.z + .5);
 `;
 const FRAG_HEAD = `
-varying float vShow; varying vec3 vWorld; flat varying int vF; flat varying int vId;
-uniform float uGain[4]; uniform mat4 uInv[PHONES]; uniform vec3 uSun;
+varying float vShow; varying vec3 vWorld; flat varying int vF; flat varying int vCasts;
+uniform float uGain[4]; uniform vec4 uCast[PHONES * 4];
 float gShade = 1.;
 /* 다른 휴대폰이 드리운 그림자. 휴대폰을 모서리가 둥근 판으로 보고, 빛 쪽으로 쏜 선이 판의 가장자리에서
-   얼마나 떨어져 지나는지로 셈합니다. 멀리서 드리운 그림자일수록 번집니다. 그림자 지도를 쓰지 않아 얼룩이 없습니다 */
+   얼마나 떨어져 지나는지로 셈합니다. 멀리서 드리운 그림자일수록 번집니다. 그림자 지도를 쓰지 않아 얼룩이 없습니다.
+   uCast = 휴대폰마다 네 줄: 판까지의 거리와, 판에 닿는 자리의 x와 y를 내는 식, (휴대폰의 배율, 그림자의 세기).
+   vCasts = 이 휴대폰에 그림자를 드리우는 것들의 번호를 네 비트씩 이은 수 */
 float others() {
-  float lit = 1.;
-  for (int k = 0; k < PHONES; k++) {
-    if (k == vId) continue;
-    vec3 p = (uInv[k] * vec4(vWorld, 1.)).xyz, l = mat3(uInv[k]) * uSun;
-    float t = -p.z / l.z;
+  float lit = 1.; vec4 at = vec4(vWorld, 1.);
+  for (int m = vCasts; m > 0; m >>= 4) {
+    int k = (m & 15) * 4 - 4; float t = dot(uCast[k], at);
     if (t <= 0. || t > 2.) continue;
-    vec2 h = abs(p.xy + l.xy * t) - vec2(HALF_W, HALF_H) + .0118;
-    float d = length(max(h, 0.)) + min(max(h.x, h.y), 0.) - .0118;
-    float n = length(l), w = (.0025 + .17 * t) * n;
-    lit *= mix(1., smoothstep(-w, w, d), smoothstep(.04, .3, abs(l.z) / n));
+    vec2 h = abs(vec2(dot(uCast[k + 1], at), dot(uCast[k + 2], at))) - vec2(HALF_W, HALF_H) + .0118, o = uCast[k + 3].xy;
+    float d = length(max(h, 0.)) + min(max(h.x, h.y), 0.) - .0118, w = (.0025 + .17 * t) * o.x;
+    lit *= mix(1., smoothstep(-w, w, d), o.y);
   }
   return lit;
 }
@@ -334,6 +334,7 @@ const Q = new T.Quaternion();
 const P = new T.Vector3();
 const S = new T.Vector3();
 const I = new T.Matrix4();
+const HALF = Math.hypot(PHONE.w, PHONE.h, PHONE.d) / 2;
 
 class Fleet {
   constructor(model, tex, count, flow, app) {
@@ -343,11 +344,13 @@ class Fleet {
     this.iMat = new T.InstancedBufferAttribute(new Float32Array(count * 16), 16);
     this.iFin = new T.InstancedBufferAttribute(new Float32Array(count * 4), 4);
     this.iMore = new T.InstancedBufferAttribute(new Float32Array(count * 4), 4);
-    for (const a of [this.iMat, this.iFin, this.iMore]) a.setUsage(T.DynamicDrawUsage);
+    this.sent = [this.iMat, this.iFin, this.iMore].map((a) => a.clone().setUsage(T.DynamicDrawUsage));   // 그래픽카드에 올리는 것. 보이는 휴대폰만 앞에서부터 채웁니다
+    this.parts = [];
     for (let i = 0; i < count; i++) { this.iFin.setXYZW(i, 0, 0, 0, 0); this.iMore.setX(i, 1); }
     const uTable = { value: table() };
     this.uInv = { value: Array.from({ length: count }, () => new T.Matrix4()) };
-    this.uSun = { value: new T.Vector3(-0.35, 0.75, 0.9).normalize() };
+    this.uCast = { value: Array.from({ length: count * 4 }, () => new T.Vector4()) };
+    this.toSun = new T.Vector3(-0.35, 0.75, 0.9).normalize();
     this.screens = [];
     model.updateMatrixWorld(true);
     const meshes = {};
@@ -356,7 +359,7 @@ class Fleet {
       const g = unpack(mesh);
       if (name === 'screen') { this.screenGeo = g; continue; }
       const mat = mesh.material.clone(); // 작은 부품끼리는 재질 하나를 나눠 씁니다
-      const uniforms = { uInv: this.uInv, uSun: this.uSun };
+      const uniforms = { uCast: this.uCast };
       const defines = {};
       if (solo[name]) {
         if (tex[name]) {
@@ -382,7 +385,7 @@ class Fleet {
       this.add(g, mat, name);
     }
     const key = new T.DirectionalLight(0xffffff, 1.1);
-    key.position.copy(this.uSun.value);
+    key.position.copy(this.toSun);
     this.root.add(key, key.target);
     for (let i = 0; i < count; i++) {
       const m = new T.Mesh(this.screenGeo, screenMaterial(1, 0.22, false, flow, app));
@@ -396,10 +399,11 @@ class Fleet {
     }
   }
   add(g, mat, name) {
-    g.setAttribute('iFin', this.iFin);
-    g.setAttribute('iMore', this.iMore);
+    g.setAttribute('iFin', this.sent[1]);
+    g.setAttribute('iMore', this.sent[2]);
     const m = new T.InstancedMesh(g, mat, this.count);
-    m.instanceMatrix = this.iMat;
+    m.instanceMatrix = this.sent[0];
+    this.parts.push(m);
     m.frustumCulled = false;
     m.name = name;
     m.renderOrder = mat.transparent ? 2 : 0;
@@ -464,7 +468,61 @@ class Fleet {
   }
   /** 방의 밝기 (0 – 1) */
   dim(v) { GAIN.value = EVEN.map((g) => g * v); }
-  commit() { this.iMat.needsUpdate = this.iFin.needsUpdate = this.iMore.needsUpdate = true; }
+  commit() { this.cast(); }
+  /** 화면에 보이는 휴대폰만 그리고, 거기에 그림자를 드리울 수 있는 휴대폰만 추립니다. 비켜서 있는 것까지 그리고 재면 그것만으로 값이 곱절이 됩니다 */
+  cast(cam) {
+    const s = this.toSun;
+    const all = this.balls ||= Array.from({ length: this.count }, () => ({ at: new T.Vector3(), r: 0, seen: false }));
+    all.forEach((b, i) => {
+      b.r = this.iMore.array[i * 4] > 0.001 ? HALF * S.setFromMatrixScale(this.matrices[i]).x : 0;
+      b.at.setFromMatrixPosition(this.matrices[i]);
+      b.seen = b.r > 0;
+      if (!cam || !b.seen) return;
+      P.copy(b.at).applyMatrix4(cam.matrixWorldInverse);
+      const e = cam.projectionMatrix.elements;
+      const w = -P.z;
+      b.seen = w > -b.r && Math.abs(e[0] * P.x + e[8] * P.z) < w + b.r * (e[0] + 1.5) && Math.abs(e[5] * P.y + e[9] * P.z) < w + b.r * (e[5] + 1.5);
+    });
+    let drawn = 0;
+    all.forEach((b, i) => {
+      if (b.seen) b.slot = drawn++;
+      this.screens[i].visible = b.seen;
+      if (b.seen) [this.iMat, this.iFin, this.iMore].forEach((a, k) => { for (let c = 0; c < a.itemSize; c++) this.sent[k].array[b.slot * a.itemSize + c] = a.array[i * a.itemSize + c]; });
+    });
+    for (const a of this.sent) a.needsUpdate = true;
+    for (const m of this.parts) m.count = drawn;
+    // 휴대폰마다 빛 쪽으로 쏜 선이 그 판에 닿는 거리 T와 자리 (X, Y)를 내는 식
+    all.forEach((c, i) => {
+      if (!c.r) return;
+      const m = this.uInv.value[i].elements;
+      const l = P.copy(s).transformDirection(this.uInv.value[i]);       // 길이는 1로 맞춰 나옵니다
+      const tilt = clamp((Math.abs(l.z) - 0.04) / 0.26);
+      const size = HALF / c.r;
+      const [T0, X0, Y0, O] = c.rows ||= this.uCast.value.slice(i * 4, i * 4 + 4);
+      T0.set(m[2], m[6], m[10], m[14]).multiplyScalar(-1 / ((l.z || 1e-6) * size));
+      X0.set(m[0], m[4], m[8], m[12]).addScaledVector(T0, l.x * size);
+      Y0.set(m[1], m[5], m[9], m[13]).addScaledVector(T0, l.y * size);
+      O.set(size, tilt * tilt * (3 - 2 * tilt), 0, 0);
+    });
+    // 보이는 휴대폰마다, 그 상자의 어딘가에 그림자를 드리우는 휴대폰의 번호를 가까운 것부터 여섯까지 한 수에 담습니다
+    all.forEach((b, k) => {
+      if (!b.seen) return;
+      const e = this.matrices[k].elements;
+      const mid = (r) => r.x * e[12] + r.y * e[13] + r.z * e[14] + r.w;
+      const half = (r) => [PHONE.w, PHONE.h, PHONE.d].reduce((sum, d, a) => sum + Math.abs(r.x * e[a * 4] + r.y * e[a * 4 + 1] + r.z * e[a * 4 + 2]) * d / 2, 0);
+      const list = [];
+      all.forEach((c, i) => {
+        if (i === k || !c.r || !c.rows[3].y) return;
+        const [T0, X0, Y0, O] = c.rows;
+        const t = mid(T0);
+        const far = Math.min(2, t + half(T0));
+        if (far <= 0 || t - half(T0) > 2) return;
+        const w = (0.0025 + 0.17 * far) * O.x;
+        if (Math.abs(mid(X0)) - half(X0) - PHONE.w / 2 < w && Math.abs(mid(Y0)) - half(Y0) - PHONE.h / 2 < w) list.push([t, i]);
+      });
+      this.sent[2].array[b.slot * 4 + 2] = list.sort((a, c) => a[0] - c[0]).slice(0, 6).reduce((sum, [, i], n) => sum + (i + 1) * 16 ** n, 0);
+    });
+  }
 }
 
 /* ---------- 잠금 화면: 색마다 다른 배경화면 위에 지금 시각 ---------- */

@@ -438,7 +438,7 @@ function frame(dt, t) {
       p.roll = near(from.roll, p.roll);
       p = mix(from, p, k);
     } else p.show = 1;
-    if (j === MUSIC && i !== front && away >= 1) p.show = 0;
+    if ((j === MUSIC && i !== front && away >= 1) || ((j === DIVE || j === LENSES) && t01 >= 1 && i !== BACK)) p.show = 0;   // 화면 밖에 비켜서 있습니다
     let color = FINISH[i % 4];
     if (i === front || i === BACK) {
       laps[i] = lapOf(p.yaw);
@@ -726,7 +726,7 @@ stage.start(async (s) => {
 }).then((s) => {
   cross.start();
   s.onframe = frame;
-  s.onaim = () => pool.aim(s);
+  s.onaim = () => { pool.aim(s); fleet.cast(s.cam); };
   if (reduced()) flip.forEach((f) => f.jump(0)); else setTimeout(() => ripple(0, 80), cross.in < 1 ? 1350 : 350);
   setTimeout(() => night.load(s.gl), 2500); // 밤 사진과 나머지 앱 화면은 첫 장면이 자리를 잡은 뒤에 미리 받아 둡니다
   setTimeout(() => feed.rest(), 3200);
