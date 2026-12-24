@@ -12,6 +12,7 @@ import { Pins } from './pins.js';
 import { Rings } from './rings.js';
 import { Liquid } from './liquid.js';
 import { Score } from './score.js';
+import { Cross } from './cross.js';
 import { ink, tint, flat } from './site.js';
 
 const $ = (q, el = document) => el.querySelector(q);
@@ -181,6 +182,7 @@ function layout() {
   at.open = 0.5 * H;
   at.corner = Math.hypot(stage.w, stage.h) / 2 / stage.h; // 가운데에서 구석까지 (화면 높이를 1로)
   narrow = stage.w <= 760 || stage.w / stage.h < 0.8;
+  cross.measure();
   const n = narrow;
   const asp = stage.w / stage.h;
   const vh = H / stage.h;
@@ -528,6 +530,8 @@ function listen(dt, calm) {
 /* ---------- 매 프레임 ---------- */
 const scroll = new Spring(scrollY, 260, 32);
 const watch = new Watch();
+const cross = new Cross(stage, { come: 1.5, go: 0.95 }); // 뚜껑의 이음새 한 줄에서 부풀고, 떠날 때는 다시 그 한 줄로 눕습니다
+const SEAM = [3.24, 6.2];      // 이음새의 높이와 너비 (cm)
 const V3 = new T.Vector3();
 const sat = {};                // 케이스에 앉아 있는지
 const PAPER = new T.Color('#f5f5f7');
@@ -535,6 +539,19 @@ const byte = (v) => Math.round(255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** 
 let stir = 1;                  // 바닥이 아직 움직이는 시간
 let shade = '';
 let was = false;
+let puff = 1;                  // 0 선 – 1 케이스
+
+/** 선이 부풀어 케이스가 됩니다. 똑바로 마주 본 케이스는 납작한 그림이나 마찬가지라, 그림을 이음새에서부터 세로로 폅니다 */
+function swell() {
+  const { in: a, out: b } = cross;
+  const k = a < 1 ? 1 - Math.exp(-7.5 * a) * Math.cos(8.6 * a) : 1 - smoother(span(b, 0.46, 0.9));
+  if (k === puff) return;
+  if (a < 1 && puff < 0.86 && k >= 0.86 && a > 0) strike(0.6);   // 다 부푼 순간 글자가 들썩입니다
+  puff = k;
+  stage.canvas.style.transformOrigin = `50% ${stage.project(0, SEAM[0], 1.09)[1].toFixed(1)}px`;
+  stage.canvas.style.transform = k === 1 ? '' : `scaleY(${Math.max(1e-4, k).toFixed(4)})`;
+  cross.show(a < 1 ? 1 - smooth(span(a, 0.02, 0.14)) : smooth(span(b, 0.7, 0.88)));
+}
 
 function frame(dt) {
   const calm = reduced();
@@ -544,6 +561,7 @@ function frame(dt) {
   if (leap) scroll.jump(raw); else scroll.step(dt);
   const s = at.s = scroll.v;
   const { H, open: O } = at;
+  cross.step(dt);
   score.step(dt);
   clock += dt;
   const due = todo.filter(([t]) => t <= clock);
@@ -562,9 +580,15 @@ function frame(dt) {
   glint += dt;
   led += ((flip.open || flip.t < 2.4 ? 1 : 0) - led) * (calm ? 1 : Math.min(1, dt * (flip.open ? 7 : 2.2)));
 
-  // 카메라
+  // 카메라. 선에서 열릴 때와 떠날 때는 케이스를 똑바로 마주 봅니다
   const eye = eyeAt(s);
   const v = stage.view;
+  const edge = Math.max(1 - smoother(span(cross.in, 0.26, 1)), smoother(span(cross.out, 0, 0.58)));
+  if (edge > 0) {
+    const { x, y, w } = cross.goal;
+    const to = { az: 360 * Math.round(eye.az / 360), el: 0, d: Math.log(SEAM[1] / ((w / stage.h) * 2 * Math.tan((eye.fov * RAD) / 2))), x: 0, y: SEAM[0], z: 0, cx: x / stage.w, cy: (y + Math.max(0, scrollY - at.end)) / H };
+    for (const k in to) eye[k] = lerp(eye[k], to[k], edge);
+  }
   const d = Math.exp(eye.d) * (1 + 0.012 * kick.v);
   const [az, el] = [eye.az * RAD, eye.el * RAD];
   Object.assign(v, { fov: eye.fov, tx: eye.x, ty: eye.y, tz: eye.z });
@@ -575,6 +599,7 @@ function frame(dt) {
   v.sy = (eye.cy - 0.5) * H - (stage.h - H) / 2 - Math.max(0, scrollY - at.end);
   stage.cam.near = clamp(d * 0.04, 0.008, 0.5);
   stage.aim();
+  swell();
 
   // 케이스
   const { box, left, right, shared, rig } = pods;
@@ -683,7 +708,7 @@ function frame(dt) {
   if (narrow) for (const n of steps) { const y = n.offsetTop + n.parentNode.offsetTop - s; n.style.opacity = smooth(span(y / H, -0.36, -0.2)).toFixed(3); }
 
   // 바닥
-  const moved = watch.moved([v.x, v.y, v.z, v.tx, v.ty, v.tz, v.sx, v.sy, v.fov, deg, rock.v, led, lamp, wide, quiet.t, c.rise, c.glint, tune.dim, pins.u.uTurn.value, mould, cast.bare]);
+  const moved = watch.moved([v.x, v.y, v.z, v.tx, v.ty, v.tz, v.sx, v.sy, v.fov, deg, rock.v, led, lamp, wide, quiet.t, c.rise, c.glint, tune.dim, pins.u.uTurn.value, mould, cast.bare, cross.in, cross.out]);
   pods.update(free);
   pins.u.uCase.value.set(0, 0, 0, box.visible ? cast.bare : 0);
   pins.mesh.visible = lamp > 0;
@@ -737,10 +762,11 @@ stage.start(async (s) => {
   pins.step(0.016);
   pins.sky.visible = rings.mesh.visible = liquid.mesh.visible = pins.mesh.visible = true; // 셰이더를 미리 만들도록 모두 켭니다
 }).then((s) => {
+  cross.start();
   s.onframe = frame;
   document.documentElement.dataset.ready = '';
   window.__ready = true;
 }).catch((e) => { console.error(e); flat(show, 'airpods', 1400, 1050); });
 /** 살펴볼 때: 그리지 않고 시간을 앞으로 돌립니다 */
 const tick = (n = 60, h = 1 / 60) => { for (let i = 0; i < n; i++) frame(h); stage.draw(); };
-Object.assign(window, { __page: { tick, frame, stage, score, at, flip, layout, scroll, LIGHTS, T, voice, snap, quiet, streets, tune, talk, covers, get pods() { return pods; }, get pins() { return pins; }, get rings() { return rings; }, get liquid() { return liquid; }, get eye() { return eyeAt(at.s); } } });
+Object.assign(window, { __page: { tick, frame, stage, score, at, flip, layout, scroll, cross, LIGHTS, T, voice, snap, quiet, streets, tune, talk, covers, get pods() { return pods; }, get pins() { return pins; }, get rings() { return rings; }, get liquid() { return liquid; }, get eye() { return eyeAt(at.s); } } });

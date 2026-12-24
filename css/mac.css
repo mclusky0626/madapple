@@ -2,6 +2,7 @@
 .show { background: #000; }
 .room { position: fixed; z-index: -1; inset: 0; background: #000; overflow: hidden; }
 .dawn { position: absolute; left: 0; top: 0; width: 900px; height: 900px; border-radius: 50%; background: radial-gradient(closest-side, #f5f5f7 58%, #fff3e6 64%, #ffd2a1 70%, #ff9a6b 76%, #f2608f 83%, rgb(142 82 255 / .72) 90%, rgb(60 90 255 / .28) 95.5%, transparent); transform: scale(0); transform-origin: 50% 50%; will-change: transform; }
+.flood { position: fixed; z-index: 1; left: 0; right: 0; height: 100px; margin-top: -50px; background: linear-gradient(transparent, rgb(60 90 255 / .28) 4%, rgb(142 82 255 / .72) 9%, #f2608f 15%, #ff9a6b 21%, #ffd2a1 26%, #fff3e6 30%, #f5f5f7 34% 66%, #fff3e6 70%, #ffd2a1 74%, #ff9a6b 79%, #f2608f 85%, rgb(142 82 255 / .72) 91%, rgb(60 90 255 / .28) 96%, transparent); transform: scaleY(0); will-change: transform; pointer-events: none; } /* 떠날 때 틈에서 쏟아지는 빛 */
 .part { position: relative; transition: color .35s; }
 .show.is-night .part { color: #fff; }
 .is-split { color: transparent !important; background: radial-gradient(circle var(--edge), var(--ink) calc(100% - 3px), var(--pale, #fff)); -webkit-background-clip: text; background-clip: text; }

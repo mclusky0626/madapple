@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="ko">
+<html lang="ko" data-seam style="--fold: 57.6vh">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>AirPods Pro · madapple</title>
 <meta name="description" content="뚜껑이 열리면 노래가 들어오고, 닫히면 세상이 돌아옵니다. 소음은 도시가 되고, 고요는 흰 바닥이 되고, 노래는 물결이 됩니다.">
 <meta name="theme-color" content="#f5f5f7">
-<style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } } /* 페이지를 옮길 때 앞 장면이 스며듭니다 */</style>
+<style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } } /* 페이지를 옮길 때 앞 장면이 선으로 접힙니다(css/site.css) */</style>
 <link rel="preload" as="fetch" href="assets/airpods/airpods.glb" crossorigin>
 <link rel="preload" as="fetch" href="assets/airpods/sound.json" crossorigin>
 <link rel="modulepreload" href="vendor/three.min.js">
@@ -26,6 +26,7 @@
 </header>
 
 <main id="main" class="show">
+  <div class="seam seam--airpods" aria-hidden="true"><i></i></div>
   <div class="show__stage" id="stage"></div>
 
   <section class="part s-hero">
@@ -65,7 +66,7 @@
     <div class="pin under"><h2 class="title shut__words">다시, <br>세상</h2></div>
     <div class="pin pin--two over"><div class="text shut__text">
       <p class="lead">경적도 사이렌도, <br>줄곧 거기 있었습니다.</p>
-      <a class="btn" href="iphone.html">iPhone 보러 가기</a>
+      <a class="btn" href="iphone.html" data-cross="airpods">iPhone 보러 가기</a>
     </div></div>
   </section>
 </main>

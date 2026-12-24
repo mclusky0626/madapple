@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="ko">
+<html lang="ko" data-seam style="--fold: 70.5vh">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>iPhone 18 Pro · madapple</title>
 <meta name="description" content="네 가지 색, 열두 대의 iPhone 18 Pro. 노래를 틀면 화면 열두 장이 한 폭으로 이어지고, 벽은 조리개처럼 여닫히며 색을 바꿉니다.">
 <meta name="theme-color" content="#f5f5f7">
-<style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } } /* 페이지를 옮길 때 앞 장면이 스며듭니다 */</style>
+<style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } } /* 페이지를 옮길 때 앞 장면이 선으로 접힙니다(css/site.css) */</style>
 <link rel="preload" as="fetch" href="assets/iphone/iphone.glb" crossorigin>
 <link rel="modulepreload" href="vendor/three.min.js">
 <link rel="preconnect" href="https://is1-ssl.mzstatic.com">
@@ -27,6 +27,7 @@
 </header>
 
 <main id="main" class="show">
+  <div class="seam seam--iphone" aria-hidden="true"><i></i></div>
   <div class="show__stage" id="stage"></div>
 
   <section class="scene hero" data-scene="hero">
@@ -92,7 +93,7 @@
   <section class="scene bloom" data-scene="bloom">
     <div class="bloom__pin over"><div class="bloom__text">
       <h2>한 바퀴만 더</h2>
-      <a class="btn" href="ipad.html">iPad 보러 가기</a>
+      <a class="btn" href="ipad.html" data-cross="ipad">iPad 보러 가기</a>
     </div></div>
   </section>
 </main>

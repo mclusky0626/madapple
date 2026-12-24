@@ -63,6 +63,36 @@ button { font: inherit; }
 .is-passing { -webkit-mask-image: linear-gradient(transparent var(--bar), #000 calc(var(--bar) + var(--deep))); mask-image: linear-gradient(transparent var(--bar), #000 calc(var(--bar) + var(--deep))); -webkit-mask-clip: no-clip; mask-clip: no-clip; }
 .show.is-turning, .show.is-turning * { cursor: grabbing !important; user-select: none; -webkit-user-select: none; }
 
+/* ---------- 선 ----------
+   페이지는 모두 가로선 하나에서 열립니다. 3D를 읽는 동안 이 선만 서 있고, 다 읽으면 선이 기기가 됩니다.
+   떠날 때는 기기가 다음 페이지의 선이 됩니다(js/cross.js). 자리는 화면 한가운데에서의 가로선 한 줄로 적습니다 */
+.seam { position: absolute; z-index: 0; left: 50%; top: var(--y); width: var(--w); height: var(--h); translate: -50% -50%; border-radius: 99px; background: var(--seam); pointer-events: none; view-transition-name: seam; }
+.seam.is-out { position: fixed; z-index: 2; }
+.seam:not(.is-out) + .show__stage .stage__gl { transition-duration: .28s; }
+.seam i { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; }
+.seam i::after { content: ""; position: absolute; inset: 0; width: 30%; background: linear-gradient(90deg, transparent, var(--run, #fff), transparent); opacity: .8; animation: run 1.7s .25s cubic-bezier(.45, 0, .55, 1) infinite both; } /* 읽는 동안 선을 따라 달리는 빛 */
+@keyframes run { from { transform: translateX(-100%); } 70%, to { transform: translateX(434%); } }
+.seam--iphone { --w: 100vw; --h: 4px; --y: 70.5vh; --y: 70.5svh; --seam: linear-gradient(90deg, #6a2f3b 25%, #b9caf2 25% 50%, #dcdcdf 50% 75%, #2b2b2e 75%) 0 0 / calc(100% / 3) 100%; }
+.seam--ipad { --w: calc((100vw - 2 * var(--gutter)) * .968); --h: calc(var(--w) * .019); --y: 61.5vh; --y: 61.5svh; --seam: linear-gradient(#58585c, #2c2c2f 22% 78%, #161618); --run: rgb(255 255 255 / .7); }
+.seam--mac { z-index: 2; --w: calc((100vw - 2 * var(--gutter)) * .975); --h: 3px; --y: 60vh; --y: 60svh; --seam: linear-gradient(90deg, #ff8a2a, #ff5a4a, #ff3d8f, #9a52ff, #4a6dff, #28b8ff); }
+.seam--mac::before { content: ""; position: absolute; inset: -26px 0 -42px; background: inherit; filter: blur(26px); opacity: .5; } /* 틈에서 번지는 빛 */
+.seam--airpods { --w: min(58.3vh, 42.1vw); --h: 2px; --y: 57.6vh; --y: 57.6svh; --seam: #c3c3c8; }
+@media (max-width: 760px), (max-aspect-ratio: 4/5) {
+  .seam--iphone { --y: 69vh; --y: 69svh; }
+  .seam--airpods { --w: min(58.3vh, 70.5vw); }
+}
+/* 떠나는 동안 글은 비켜 줍니다 */
+.show.is-leaving :is(.over, .under), .show.is-leaving ~ .foot { opacity: 0 !important; transition: opacity .22s; pointer-events: none; }
+.show.is-leaving :is(.over, .under) * { pointer-events: none; }
+
+/* 페이지를 건널 때: 앞 페이지는 선으로 접히고, 그 밑에 다음 페이지가 이미 펼쳐져 있습니다 */
+.nav { view-transition-name: nav; }
+::view-transition-group(seam) { z-index: 2; animation-duration: .42s; animation-timing-function: cubic-bezier(.6, 0, .2, 1); }
+::view-transition-group(nav) { z-index: 3; }
+[data-seam]::view-transition-old(root) { z-index: 1; mix-blend-mode: normal; transform-origin: 50% var(--fold); animation: fold .42s cubic-bezier(.6, 0, .7, .3) both; }
+[data-seam]::view-transition-new(root) { mix-blend-mode: normal; animation: none; }
+@keyframes fold { to { transform: scaleY(.003); } }
+
 .title { font-size: clamp(44px, min(1.1rem + 6.9vw, 17.2vh - 34px), 124px); line-height: 1.02; font-weight: 800; letter-spacing: -.055em; }
 .headline { font-size: clamp(36px, 1.2rem + 3.7vw, 72px); line-height: 1.08; font-weight: 750; letter-spacing: -.045em; }
 .lead { font-size: clamp(17px, .92rem + .32vw, 21px); line-height: 1.5; font-weight: 500; letter-spacing: -.02em; text-wrap: pretty; }
@@ -76,5 +106,6 @@ button { font: inherit; }
 .flat img { display: block; width: min(100%, 860px); height: auto; margin: 3vh auto 0; -webkit-mask: linear-gradient(#000 95%, transparent), linear-gradient(90deg, transparent, #000 8% 92%, transparent); -webkit-mask-composite: source-in; mask: linear-gradient(#000 95%, transparent), linear-gradient(90deg, transparent, #000 8% 92%, transparent); mask-composite: intersect; }
 
 @media (prefers-reduced-motion: reduce) {
+  .seam { display: none; }
   *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }

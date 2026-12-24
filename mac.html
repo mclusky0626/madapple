@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="ko">
+<html lang="ko" data-seam style="--fold: 60vh">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MacBook Pro · madapple</title>
 <meta name="description" content="덮개를 열면 방이 밝아지고, 창이 화면 밖으로 넘치고, 화면 속 iPhone이 두께를 얻어 걸어 나옵니다.">
 <meta name="theme-color" content="#f5f5f7">
-<style>html, body { background: #000; } @media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } } /* 페이지를 옮길 때 앞 장면이 스며듭니다 */</style>
+<style>html, body { background: #000; } @media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } } /* 페이지를 옮길 때 앞 장면이 선으로 접힙니다(css/site.css) */</style>
 <link rel="preload" as="fetch" href="assets/mac/mac.glb" crossorigin>
 <link rel="modulepreload" href="vendor/three.min.js">
 <link rel="preconnect" href="https://is1-ssl.mzstatic.com">
@@ -31,6 +31,7 @@
 </header>
 
 <main id="main" class="show is-night">
+  <div class="seam seam--mac" aria-hidden="true"><i></i></div>
   <div class="show__stage" id="stage"></div>
 
   <section class="part s-shut">
@@ -85,7 +86,7 @@
   <section class="part s-end">
     <div class="pin over"><div class="text">
       <h2 class="headline">덮으면, 밤</h2>
-      <a class="btn" href="airpods.html">AirPods 보러 가기</a>
+      <a class="btn" href="airpods.html" data-cross="mac">AirPods 보러 가기</a>
     </div></div>
   </section>
 </main>

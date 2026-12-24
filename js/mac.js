@@ -11,6 +11,7 @@ import { loadMac, shared, seam, sunset, SCREEN, PT, BODY, KEYS } from './laptop.
 import { Panes, U } from './panes.js';
 import { Mirror } from './mirror.js';
 import { loadFleet, RES, PHONE, SCREEN as GLASS } from './fleet.js';
+import { Cross } from './cross.js';
 import { ink, tint, sound, flat, Voices } from './site.js';
 import { Desk } from '../apps/mac.js';
 import { Finder } from '../apps/finder.js';
@@ -111,6 +112,7 @@ function aimAt(o) {
   v.sx = (o.cx - 0.5) * stage.w;
   v.sy = (o.cy - 0.5) * at.H - (stage.h - at.H) / 2 - Math.max(0, scrollY - at.end); // 바닥글이 올라오면 무대도 함께 밀려납니다
 }
+const SLIT = 0.0038;                       // 덮은 맥에서 덮개와 몸통 사이의 높이
 const CAM = ['az', 'el', 'd', 'ty', 'tz', 'cx', 'cy'];
 const eyeAt = (s) => Object.fromEntries(CAM.map((k) => [k, read(k, s)]));
 
@@ -125,6 +127,7 @@ function layout() {
   const words = $('.out__words');
   Object.assign(at, { sky: (words.offsetHeight + pad(words, 'paddingTop')) / H, phoneTop: head('.s-phone'), codeTop: head('.s-code') });
   narrow = stage.w <= 760 || stage.w / stage.h < 0.8;
+  cross.measure();
   const asp = stage.w / stage.h;
   const vh = H / stage.h;
   // 너비 w가 화면의 fw만큼, 높이 h가 fh만큼을 넘지 않는 거리
@@ -190,7 +193,9 @@ const pry = new Spring(0, 60, 14);         // 코드로 벌린 정도와 원래 
 const thud = new Spring(0, 260, 13);       // 다 합쳐지는 순간의 떨림
 const poke = [new Spring(0, 90, 16), new Spring(0, 90, 16), new Spring(0, 40, 11)]; // 떠오른 키캡 밑의 손끝: 자리와 세기
 const scroll = new Spring(scrollY, 260, 32);
-const hello = new Spring(0, 5, 4.4);       // 처음 한 번, 틈의 빛이 켜집니다
+const cross = new Cross(stage, { come: 1.9, go: 1.15 }); // 빛 한 줄에서 열리고, 떠날 때는 다시 그 한 줄이 됩니다
+const flood = Object.assign(document.createElement('div'), { className: 'flood', hidden: true, ariaHidden: 'true', k: 0 }); // 떠날 때 틈에서 쏟아져 방을 채우는 빛
+show.append(flood);
 const by = { lid: null, turn: null, apart: null };      // 코드에서 정한 값
 const watch = new Watch();
 let time = 0;
@@ -215,7 +220,7 @@ function frame(dt) {
   clock += dt * 1000;
   todo = todo.filter(([t, fn]) => { if (t > clock) return true; fn(); return false; });
   for (const x of [spin, tip, near, peek, bend, face, pry, thud, stoop, ...poke, ...look]) x.step(dt);
-  if (calm) hello.jump(1); else hello.step(dt);
+  cross.step(dt);
   voices.step(dt);
   needles((i) => voices.at(i));
 
@@ -226,7 +231,10 @@ function frame(dt) {
   // 덮개와 방
   const lid0 = read('lid', s);
   if (by.lid !== null) bend.to = by.lid - lid0;
-  const lid = clamp(lid0 + bend.v + peek.v, 0, 130);
+  // 선: 맥을 옆에서 본 덮개의 틈. 열릴 때와 떠날 때 모두 여기를 지납니다
+  const edge = Math.max(1 - smoother(cross.in), smoother(span(cross.out, 0.08, 0.6)));
+  const gasp = smooth(span(cross.out, 0, 0.2)) * (1 - smooth(span(cross.out, 0.24, 0.58)));   // 떠나기 전에 덮개가 한 번 들썩입니다
+  const lid = lerp(clamp(lid0 + bend.v + peek.v, 0, 130), 0.16, edge) + 2.6 * gasp;
   mac.open(lid);
   // 벌어진 맥은 방을 밝히지 못합니다. 다 합쳐지는 순간 다시 새벽이 옵니다
   const apart0 = read('apart', s);
@@ -260,6 +268,14 @@ function frame(dt) {
     const to = { az: 0, el: lid - 90, d: narrow ? fit(SCREEN.w * 0.54, 1) : fit(SCREEN.w, 0.985, SCREEN.h, 0.88), ty: vA.y, tz: vA.z, cx: 0.5, cy: narrow ? 0.5 : 0.53 };
     for (const k of CAM) eye[k] = lerp(eye[k], to[k], n);
   }
+  if (edge > 0) {
+    const { x, y, w } = cross.goal;
+    const to = { az: 360 * Math.round(eye.az / 360), el: 0, d: fit(BODY.w, w / stage.w / 0.975) + BODY.d / 2, ty: SLIT, tz: 0, cx: x / stage.w, cy: (y + Math.max(0, raw - at.end)) / H };
+    for (const k of CAM) eye[k] = lerp(eye[k], to[k], edge);
+    cross.show(cross.out > 0 ? smooth(span(cross.out, 0.3, 0.58)) : 1 - smooth(span(cross.in, 0.1, 0.5)));
+  }
+  const pour = span(cross.out, 0.56, 1) ** 2.2;
+  if (pour !== flood.k) { flood.k = pour; flood.hidden = !pour; flood.style.top = `${cross.goal.y}px`; flood.style.transform = `scaleY(${(pour * H * 0.042).toFixed(3)})`; }
   aimAt(eye);
   if (n > 0 && narrow) stage.view.sx += pan.v * n;
   stage.aim();
@@ -273,7 +289,7 @@ function frame(dt) {
   if (mode === 'dawn') dawn.style.transform = `translate(${(cx - 450).toFixed(1)}px, ${(cy - 450).toFixed(1)}px) scale(${k.toFixed(4)})`;
   const reach = 0.86 * 450 * k; // 이 안에서는 검은 글자가, 밖에서는 흰 글자가 읽힙니다
   const lit = (x, y) => mode === 'day' || (mode === 'dawn' && reach > Math.hypot(x - cx, y - cy));
-  const bright = lit(stage.w - 60, 26);
+  const bright = lit(stage.w - 60, 26) || (pour > 0 && pour * H * 0.66 > cross.goal.y);
   ink(!bright);
   tint(bright ? '' : '#000');
   cut(mode === 'dawn' && PRINT[scene] ? PRINT[scene] : NONE, cx, cy, reach);
@@ -292,10 +308,10 @@ function frame(dt) {
   const beat = voices.level * (0.5 * voices.at(0) + 0.3 * voices.at(2));
   const drift = calm ? 0 : 0.9 * Math.sin(time * 0.34);
   seam.uSeam.value.forEach((c, i) => sunset(c, i * 0.84 + 0.4 + drift));
-  seam.uLeak.value = hello.v * smooth(span(lid, 0.15, 3)) * (1 - smooth(span(lid, 16, 52))) * (0.9 + 0.7 * beat + (calm ? 0 : 0.06 * Math.sin(time * 1.1)));
+  seam.uLeak.value = smooth(span(lid, 0.15, 3)) * (1 - smooth(span(lid, 16, 52))) * (0.9 + 0.7 * beat + (calm ? 0 : 0.06 * Math.sin(time * 1.1)));
   const vivid = 1 - smooth(span(lid, 30, 70));
   lamps.forEach((c, i) => sunset(c, ((i % 4) + 0.5) * 1.3 + drift * 0.7).lerp(WALL[i], 1 - vivid));
-  mac.shine(lamps, desk.light * hello.v * lerp(0.95 + 0.7 * beat, 0.05, day) * (1 + 7 * dusk), smooth(span(lid, 9, 15)));
+  mac.shine(lamps, desk.light * lerp(0.95 + 0.7 * beat, 0.05, day) * (1 + 7 * dusk), smooth(span(lid, 9, 15)));
   at.room = [day, (1 - day) * smooth(span(lid, 8, 24)), 0.34 * dusk];
   mac.room(...at.room);
 
@@ -330,7 +346,7 @@ function frame(dt) {
 
   const down = mac.step(dt);
   const v = stage.view;
-  const moved3 = watch.moved([v.x, v.y, v.z, v.tx, v.ty, v.tz, v.sx, v.sy, lid, near.v, hello.v, desk.light, apart, thud.v]);
+  const moved3 = watch.moved([v.x, v.y, v.z, v.tx, v.ty, v.tz, v.sx, v.sy, lid, near.v, desk.light, apart, thud.v, cross.in, cross.out]);
   const flowing = !calm && (seam.uLeak.value > 0.004 || apart > 0 || (day < 1 && voices.level > 0));
   return moved3 || busy || down || flowing || touched() ? true : false;
 }
@@ -856,8 +872,7 @@ stage.start(async (s) => {
   mac.root.updateMatrixWorld(true);
   for (const o of [mac.haze, mac.beams, mac.halo, mac.belly, wet.mesh, fleet.root, ...panes.list.map((p) => p.group)]) o.visible = true; // 셰이더를 미리 만들도록 모두 켭니다
 }).then((s) => {
-  hello.to = 1;
-  if (scrollY > 40) hello.jump(1);
+  cross.start();
   s.onframe = frame;
   $('[data-slide="volume"]', desk.center).closest('.cc').hidden = !music.loud; // iPhone과 iPad에서는 웹이 음량을 바꿀 수 없습니다
   desk.sync({ volume: 1 });
@@ -867,4 +882,4 @@ stage.start(async (s) => {
 }).catch((e) => { console.error(e); flat(show, 'mac', 1400, 616); });
 /** 살펴볼 때: 그리지 않고 시간을 앞으로 돌립니다 */
 const tick = (n = 60, h = 1 / 60) => { for (let i = 0; i < n; i++) frame(h); stage.draw(); };
-Object.assign(window, { __page: { tick, stage, desk, apps, pocket, at, tr, by, spin, tip, near, peek, look, bend, face, pry, poke, scroll, hello, voices, open, hide, gravity, paint, write, setAwake, act, handoff, layout, T, keys: KEYS, get panes() { return panes; }, get mac() { return mac; }, get wet() { return wet; }, get fleet() { return fleet; }, get scene() { return scene; }, get awake() { return awake; }, get speaker() { return speaker; } } });
+Object.assign(window, { __page: { tick, stage, desk, apps, pocket, at, tr, by, spin, tip, near, peek, look, bend, face, pry, poke, scroll, cross, voices, open, hide, gravity, paint, write, setAwake, act, handoff, layout, T, keys: KEYS, get panes() { return panes; }, get mac() { return mac; }, get wet() { return wet; }, get fleet() { return fleet; }, get scene() { return scene; }, get awake() { return awake; }, get speaker() { return speaker; } } });

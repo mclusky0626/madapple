@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="ko">
+<html lang="ko" data-seam style="--fold: 61.5vh">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>iPad Pro · madapple</title>
 <meta name="description" content="5.1mm의 수평선에서 화면이 떠오르고, 키보드 위에서 노래가 춤추고, 커피 99잔이 화면을 뚫습니다.">
 <meta name="theme-color" content="#f5f5f7">
-<style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } } /* 페이지를 옮길 때 앞 장면이 스며듭니다 */</style>
+<style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } } /* 페이지를 옮길 때 앞 장면이 선으로 접힙니다(css/site.css) */</style>
 <link rel="preload" as="fetch" href="assets/ipad/ipad.glb" crossorigin>
 <link rel="modulepreload" href="vendor/three.min.js">
 <link rel="preconnect" href="https://is1-ssl.mzstatic.com">
@@ -30,6 +30,7 @@
 </header>
 
 <main id="main" class="show">
+  <div class="seam seam--ipad" aria-hidden="true"><i></i></div>
   <div class="show__stage" id="stage"></div>
 
   <section class="part s-line">
@@ -85,7 +86,7 @@
   <section class="part s-end">
     <div class="pin over"><div class="text">
       <h2 class="headline">다시, 수평선</h2>
-      <a class="btn" href="mac.html">Mac 보러 가기</a>
+      <a class="btn" href="mac.html" data-cross="mac">Mac 보러 가기</a>
     </div></div>
   </section>
 </main>
