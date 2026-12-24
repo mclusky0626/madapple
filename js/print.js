@@ -6,6 +6,7 @@
 
      const prints = new Prints(stage);
      const map = await prints.load('music');            T.Texture. { srgb: true }면 조명을 받는 재질에 쓸 색으로 읽습니다
+                                                        { slow: true }면 넘기는 중에도 끊기지 않게 한 프레임에 몇 줄씩 나누어 올립니다
      prints.step();                                     프레임마다. 새로 채운 것이 있으면 true
 
    앨범 표지는 저장소에 담지 않습니다. 그림에는 표지 자리가 뚫려 있고, 표지는 Apple 서버에서 받는 대로 한 프레임에 한 칸씩 끼웁니다.
@@ -68,34 +69,41 @@ export function plain(img, srgb = false) {
   return t;
 }
 
+/** 크기만 잡아 둔 빈 그림. 내용은 한 조각씩 채웁니다 */
+function empty(w, h, srgb) {
+  const t = new T.FramebufferTexture(w, h);
+  if (srgb) t.colorSpace = T.SRGBColorSpace;
+  t.magFilter = T.LinearFilter;
+  t.minFilter = T.LinearMipmapLinearFilter;
+  t.flipY = false;
+  t.anisotropy = 8;
+  return t;
+}
+
 let slots = null;
 const O = new T.Vector2();
+const ROWS = 256;                     // 나누어 올릴 때 한 번에 올리는 줄 수
 
 export class Prints {
   constructor(stage) { this.stage = stage; this.todo = []; }
   /** 그림 속 표지와 값의 자리 (tools/screens가 적은 slots.json). load가 끝난 뒤에 읽습니다 */
   page(name) { return this.book[name]; }
-  async load(name, { srgb = false } = {}) {
+  async load(name, { srgb = false, slow = false } = {}) {
     slots = slots || fetch(asset('assets/screens/slots.json')).then((r) => r.json());
-    const [img, book] = await Promise.all([picture(`assets/screens/${name}.webp`), slots]);
+    const src = `assets/screens/${name}.webp`;
+    const [img, book] = await Promise.all([slow ? fetch(asset(src)).then((r) => r.blob()).then((b) => createImageBitmap(b)) : picture(src), slots]);
     this.book = book;
     const page = book[name];
     if (!page || !page.slots.length) { const t = plain(img, srgb); this.stage.gl.initTexture(t); return t; }
     // 표지가 오기 전에는 그 앨범의 색을 깔아 둡니다
-    const [W, H] = [img.naturalWidth, img.naturalHeight];
-    const c = canvas(W, H);
-    const x = c.getContext('2d');
+    const [W, H] = [img.naturalWidth || img.width, img.naturalHeight || img.height];
     const k = W / page.w;
     const box = page.slots.map(([id, l, t, w, h]) => {
       const [x0, y0] = [Math.max(0, Math.floor(l * k)), Math.max(0, Math.floor(t * k))];
       const [x1, y1] = [Math.min(W, Math.ceil((l + w) * k)), Math.min(H, Math.ceil((t + h) * k))];
-      x.fillStyle = owner(id).tint;
-      x.fillRect(x0, y0, x1 - x0, y1 - y0);
       return { id, small: w * k < 130, at: [x0, y0, x1 - x0, y1 - y0], put: [l * k - x0, t * k - y0, w * k, h * k] };
     });
-    x.drawImage(img, 0, 0);
-    const map = plain(c, srgb);
-    this.stage.gl.initTexture(map);
+    const map = await (slow ? this.pour(img, box, W, H, srgb) : this.whole(img, box, W, H, srgb));
     for (const b of box) if (b.at[2] > 0 && b.at[3] > 0) cover(b.id, b.small).then((art) => this.todo.push(() => {
       const [sx, sy, w, h] = b.at;
       const p = canvas(w, h);
@@ -105,9 +113,39 @@ export class Prints {
       const patch = plain(p, srgb);
       this.stage.gl.copyTextureToTexture(patch, map, null, O.set(sx, sy));
       patch.dispose();
+      return true;
     }));
     return map;
   }
+  /** 한 번에 올립니다 */
+  whole(img, box, W, H, srgb) {
+    const c = canvas(W, H);
+    const x = c.getContext('2d');
+    for (const b of box) { x.fillStyle = owner(b.id).tint; x.fillRect(...b.at); }
+    x.drawImage(img, 0, 0);
+    const map = plain(c, srgb);
+    this.stage.gl.initTexture(map);
+    return map;
+  }
+  /** 위에서부터 한 프레임에 ROWS줄씩 올립니다. 다 올린 뒤에 돌려줍니다 */
+  pour(img, box, W, H, srgb) {
+    const { gl } = this.stage;
+    const c = canvas(W, ROWS);
+    const x = c.getContext('2d', { willReadFrequently: true });
+    const strip = plain(c, srgb);
+    const map = empty(W, H, srgb);
+    this.todo.push(() => { gl.initTexture(map); });
+    return new Promise((ok) => {
+      for (let y = 0; y < H; y += ROWS) this.todo.push(() => {
+        const h = Math.min(ROWS, H - y);
+        for (const b of box) if (b.at[1] < y + h && b.at[1] + b.at[3] > y) { x.fillStyle = owner(b.id).tint; x.fillRect(b.at[0], b.at[1] - y, b.at[2], b.at[3]); }
+        x.drawImage(img, 0, y, W, h, 0, 0, W, h);
+        map.generateMipmaps = y + h >= H;                // 작은 그림들은 마지막 조각을 올릴 때 한 번만 만듭니다
+        gl.copyTextureToTexture(strip, map, { min: { x: 0, y: 0 }, max: { x: W, y: h } }, O.set(0, y));
+        if (y + h >= H) ok(map);
+      });
+    });
+  }
   /** 받아 둔 것을 하나 끼웁니다 */
-  step() { const f = this.todo.shift(); if (f) f(); return !!f; }
+  step() { const f = this.todo.shift(); return f ? !!f() : false; }
 }
