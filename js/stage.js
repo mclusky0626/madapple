@@ -185,14 +185,15 @@ export class Stage {
 
   /* 셰이더는 미리 만들어 두어도, 처음 그리는 순간에야 그래픽카드가 마저 다듬습니다. 그때마다 화면이 0.2초씩 멈춥니다.
      그래서 보이기 전에 화면 한구석의 몇 픽셀에 모든 것을 한 번씩 그려 두고, 다 될 때까지 기다립니다.
-     따로 그리는 그림이 있거나 나중에야 나오는 것이 있는 페이지는 onwarm에서 미리 꺼내 둡니다 */
+     따로 그리는 그림이 있거나 나중에야 나오는 것이 있는 페이지는 onwarm에서 미리 꺼내 둡니다.
+     셰이더 하나라도 처음 지나는 갈림길에서는 또 멈추므로, onwarm이 돌려준 함수마다 모습을 바꿔 한 번씩 더 그립니다 */
   async warm() {
     const { gl, scene, cam } = this;
     const all = [];
     scene.traverse((o) => { all.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
-    if (this.onwarm) this.onwarm(gl, cam);
+    const looks = (this.onwarm && this.onwarm(gl, cam)) || [];
     gl.setViewport(0, 0, 4, 4);
-    gl.render(scene, cam);
+    for (const look of [() => {}, ...looks]) { look(); gl.render(scene, cam); }
     gl.setViewport(0, 0, this.w, this.h);
     for (const [o, visible, culled] of all) { o.visible = visible; o.frustumCulled = culled; }
     const x = gl.getContext();
