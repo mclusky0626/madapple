@@ -1,7 +1,7 @@
 /* Mac 페이지. 방은 검은 데서 시작합니다. 덮개가 열리면 화면에서 새벽이 번져 나와 종이가 됩니다 */
 .show { background: #000; }
 .room { position: fixed; z-index: -1; inset: 0; background: #000; overflow: hidden; }
-.dawn { position: absolute; left: 0; top: 0; width: 900px; height: 900px; border-radius: 50%; background: radial-gradient(closest-side, #f5f5f7 58%, #fff3e6 64%, #ffd2a1 70%, #ff9a6b 76%, #f2608f 83%, rgb(142 82 255 / .72) 90%, rgb(60 90 255 / .28) 95.5%, transparent); transform-origin: 50% 50%; will-change: transform; }
+.dawn { position: absolute; left: 0; top: 0; width: 900px; height: 900px; border-radius: 50%; background: radial-gradient(closest-side, #f5f5f7 58%, #fff3e6 64%, #ffd2a1 70%, #ff9a6b 76%, #f2608f 83%, rgb(142 82 255 / .72) 90%, rgb(60 90 255 / .28) 95.5%, transparent); transform: scale(0); transform-origin: 50% 50%; will-change: transform; }
 .part { position: relative; transition: color .35s; }
 .show.is-night .part { color: #fff; }
 .is-split { color: transparent !important; background: radial-gradient(circle var(--edge), var(--ink) calc(100% - 3px), var(--pale, #fff)); -webkit-background-clip: text; background-clip: text; }

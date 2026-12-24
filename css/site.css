@@ -53,6 +53,7 @@ button { font: inherit; }
 .stage > * { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .stage__gl { opacity: 0; transition: opacity .5s; }
 .stage.is-3d .stage__gl { opacity: 1; }
+.stage:not(.is-3d) :is(.stage__dom, .stage__front) { visibility: hidden; } /* 화면 속 앱은 3D가 제자리에 놓아 준 뒤에 보입니다 */
 .stage__poster { object-fit: cover; }
 .stage.is-3d .stage__poster { display: none; }
 .scene { position: relative; }
