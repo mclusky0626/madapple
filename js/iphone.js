@@ -295,8 +295,8 @@ function part(i, t) {
 function rise(p, i, t) {
   if (i !== front && i !== BACK) return { ...p, show: 0 };
   const side = i === front ? 1 : -1;
-  const k = smoother((t - (i === front ? 0.02 : 0.14)) / 0.84);
-  return { ...mix({ ...p, x: p.x + side * 0.05, y: p.y - v.H * 1.2, z: p.z + 0.16, yaw: p.yaw + side * 170, pitch: p.pitch + 34, roll: p.roll - side * 16 }, p, k), show: 1 };
+  const k = 1 - (1 - clamp((t - (i === front ? 0 : 0.1)) / 0.9)) ** 2.8;
+  return { ...mix({ ...p, x: p.x + side * 0.05, y: p.y - v.H * 1.15, z: p.z + 0.16, yaw: p.yaw + side * 200, pitch: p.pitch + 38, roll: p.roll - side * 18 }, p, k), show: 1 };
 }
 
 /* ---------- 카메라 속으로 ----------
