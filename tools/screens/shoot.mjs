@@ -22,7 +22,7 @@ const OUT = resolve(import.meta.dirname, '../../assets/screens');
 const [from = '.', ...only] = process.argv.slice(2);
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
-/* 찍을 것. el: 겹쳐 찍을 요소들, w × h: 크기(pt), k: 배율, prep: 찍기 전에 할 일, crop: 그 가운데 남길 네모, mark: 함께 적어 둘 자리, q: webp 품질 */
+/* 찍을 것. el: 겹쳐 찍을 요소들, w × h: 크기(pt), k: 배율, clear: 바탕이 비치는 그대로 둘지, prep: 찍기 전에 할 일, crop: 그 가운데 남길 네모, mark: 함께 적어 둘 자리, q: webp 품질 */
 const WIN = (id) => `document.querySelector('.win--${id}')`;
 const DOTS = "for (const id of ['music', 'pages', 'photo', 'code', 'phone']) __page.stage && document.querySelectorAll('.dk').forEach((n) => { if (n.dataset.app === id) n.classList.add('is-on'); })";
 const MENU = (id) => `${DOTS}; __page.desk.front('${id}')`;
@@ -58,7 +58,16 @@ const PAD = {
     mark: "return [...document.querySelectorAll('.device > div')].map((n) => { const g = document.createRange(); g.selectNodeContents(n); return +g.getBoundingClientRect().width.toFixed(1); });" },
   sheet: { el: ['.device'], w: 1376, h: 1032, k: 2, q: 0.92, prep: `${OPEN('numbers')}; numbers.fill(); numbers.el.setAttribute('data-deep', ''); numbers.el.querySelectorAll('.is-on').forEach((n) => n.classList.remove('is-on')); ${HIDE('.tb__sel, .num [id$="-1"].c:not(.c--h) > *')}` },
 };
-const PAGES = { 'mac.html': MAC, 'ipad.html': PAD };
+/* iPhone. feed는 아래 막대와 상태 막대를 뺀 음악 앱을 끝까지 길게 편 것입니다. 넘기는 만큼 화면 속에서 흘러갑니다.
+   bars는 유리에 얹힐 아이콘과 상태 막대만 비치는 바탕에 남긴 것입니다. 유리는 3D에서 만들고(js/pool.js), 곡의 이름은 그때그때 적습니다 */
+const FEED = (h, open = '') => `const { app } = __page; ${open}; document.querySelector('.device').style.height = '${h}px';
+  document.head.insertAdjacentHTML('beforeend', '<style>.mapp__bars, .mapp__status, .mapp__edge, .mapp__back, .device__wake, .device__casts { display: none !important; }</style>'); app.el.classList.remove('is-idle')`;
+const PHONE = {
+  'feed-home': { el: ['.device'], w: 375, h: 1682, k: 3, prep: FEED(1682), q: 0.9 },
+  ...Object.fromEntries([['oshi', 1193], ['night', 1249], ['anime', 1379]].map(([id, h]) => [`feed-${id}`, { el: ['.device'], w: 375, h, k: 3, prep: FEED(h, `app.visit('list:${id}')`), q: 0.9 }])),
+  bars: { el: ['.device'], w: 375, h: 812, k: 3, q: 0.92, clear: true, prep: `document.head.insertAdjacentHTML('beforeend', '<style>.device__app, .mapp { background: none !important; } .mapp__fit, .mapp__nav, .mapp__edge, .mapp__back, .device__wake, .device__casts, .gk, .tb__cap, glass-mini-player > * { display: none !important; }</style>')` },
+};
+const PAGES = { 'mac.html': MAC, 'ipad.html': PAD, 'iphone.html': PHONE };
 
 /* ---------- 작은 서버와 Chrome ---------- */
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.glb': 'model/gltf-binary', '.m4a': 'audio/mp4', '.woff2': 'font/woff2' };
@@ -100,7 +109,7 @@ async function shoot(page, id, o) {
   const s = (m, p) => send(m, p, sessionId);
   const run = async (expression) => { const r = await s('Runtime.evaluate', { expression: `(async () => { ${expression} })()`, awaitPromise: true, returnByValue: true }); if (r.exceptionDetails) throw new Error(`${id}: ${r.exceptionDetails.exception?.description}`); return r.result.value; };
   await s('Page.enable');
-  await s('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1040, deviceScaleFactor: 1, mobile: false });
+  await s('Emulation.setDeviceMetricsOverride', { width: 1440, height: Math.max(1040, o.h), deviceScaleFactor: 1, mobile: false });
   await s('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
   await s('Page.addScriptToEvaluateOnNewDocument', { source: CLOCK });
   await s('Page.navigate', { url: url + page });
@@ -145,7 +154,7 @@ async function shoot(page, id, o) {
       const gap = Math.max(b.data[i] - a.data[i], b.data[i + 1] - a.data[i + 1], b.data[i + 2] - a.data[i + 2]);
       const k = 1 - gap / 255;
       if (gap > 1) for (let c = 0; c < 3; c++) a.data[i + c] = k > 0 ? Math.min(255, a.data[i + c] / k) : 0;
-      a.data[i + 3] = gap > 1 ? Math.round(k * 255) : 255;
+      if (${!o.clear}) a.data[i + 3] = gap > 1 ? Math.round(k * 255) : 255;
     }
     const c = new OffscreenCanvas(a.width, a.height);
     c.getContext('2d').putImageData(a, 0, 0);
