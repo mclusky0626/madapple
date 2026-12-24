@@ -8,6 +8,7 @@
      walls.at(x, y);                      그 점을 덮은 색의 번호
      walls.hang(x, y, w, h, edge, dim);   마지막 벽에 인화한 밤 사진의 자리 (js/night.js)
      walls.porthole(geometry);            그 사진이 내다보이는 창. 카메라 맨 안쪽에 냅니다 (js/optics.js)
+     walls.picture(gl, target, 1);        첫 번째 색까지 닫힌 벽을 그림 한 장에 담습니다 (js/pool.js)
 
    층마다 진행도 t(0 열림 – 1 닫힘)를 따로 가집니다. 빠르게 넘기면 여러 층이 한꺼번에 돌며 겹치고,
    되돌아가면 같은 길을 거꾸로 밟아 열립니다.
@@ -171,10 +172,21 @@ export class Walls {
     m.frustumCulled = false;
     return m;
   }
-  /** want번째 색까지 닫습니다. 움직이는 동안 true */
-  step(dt, want, calm) {
+  picture(gl, target, n) {
+    const was = [this.layers.map((l) => l.t), this.drift, this.push, gl.getRenderTarget()];
+    this.drift = this.push = 0;
+    this.jump(n);
+    gl.setRenderTarget(target);
+    gl.render(this.root, new T.PerspectiveCamera());
+    gl.setRenderTarget(was[3]);
+    [this.drift, this.push] = [was[1], was[2]];
+    this.layers.forEach((l, i) => { l.t = was[0][i]; });
+    this.pose(false);
+  }
+  /** want번째 색까지 닫습니다. 움직이는 동안 true. 벽이 다른 것에 가려져 있으면(hidden) 곧바로 닫거나 엽니다 */
+  step(dt, want, calm, hidden = false) {
     const pace = dt / (calm ? 0.28 : TIME);
-    let covered = false;
+    let covered = hidden;
     let moving = false;
     for (let k = this.layers.length; k >= 1; k--) {
       const l = this.layers[k - 1];

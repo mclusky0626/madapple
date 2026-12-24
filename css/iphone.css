@@ -12,7 +12,8 @@
 /* 글은 휴대폰 옆에 머물러 있다가, 다음 글이 올라오면 자리를 내줍니다 */
 .card { --rest: max(calc(var(--nav) + 8px), calc(50vh - 200px)); width: min(520px, 40vw); min-height: 130vh; padding-top: var(--rest); }
 .card__text { position: sticky; top: var(--rest); }
-#card-glass { min-height: 150vh; }
+#card-glass { min-height: 470vh; }   /* 유리 속을 지나 벽 앞에 떠오를 때까지 (js/pool.js의 END) */
+@media (prefers-reduced-motion: reduce) { #card-glass { min-height: 150vh; } }
 .card .lead { margin-top: 20px; color: var(--ink-2); max-width: 27em; }
 .picks { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
 .pick { display: flex; align-items: center; gap: 12px; padding: 7px 20px 7px 7px; border: 0; border-radius: 999px; background: rgb(0 0 0 / .06); color: var(--ink); font-size: 16px; font-weight: 600; letter-spacing: -.02em; cursor: pointer; transition: background .2s; }
@@ -20,26 +21,10 @@
 .pick img { width: 40px; height: 40px; border-radius: 50%; }
 .pick.is-on { background: var(--ink); color: #fff; }
 /* 뒤에 선 세 대는 휴대폰 자체가 단추입니다. 글자로 된 단추는 자판 초점이 닿았을 때만 나타납니다 */
-.can-call { cursor: pointer; }
+.can-call, .can-tap { cursor: pointer; }
 .calls { position: absolute; display: flex; gap: 8px; margin-top: 14px; opacity: 0; pointer-events: none; }
 .calls:focus-within { opacity: 1; }
 .calls button { min-height: 44px; padding: 0 18px; border: 0; border-radius: 22px; background: var(--ink); color: #fff; font-size: 15px; font-weight: 600; letter-spacing: -.02em; white-space: nowrap; }
-
-/* 화면 속 앱 */
-.device { position: absolute; left: 0; top: 0; width: 375px; height: 812px; transform-origin: 0 0; }
-.device__app { position: absolute; inset: 0; border-radius: 58px; opacity: .999; }
-.device .scroller { overscroll-behavior: auto; }
-.device.is-live { pointer-events: auto; }
-.device__wake { position: absolute; z-index: 60; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 58px; background: none; cursor: pointer; touch-action: pan-y; -webkit-tap-highlight-color: transparent; }
-.device__wake[hidden] { display: none; }
-.device__wake:focus-visible { outline: 5px solid var(--blue); outline-offset: -9px; }
-.float { position: absolute; left: 0; top: 0; width: 375px; height: 812px; transform-origin: 0 0; opacity: .999; --top: 0px; container-type: inline-size; }
-.device__casts { position: absolute; inset: 0; border-radius: 58px; overflow: hidden; pointer-events: none; }
-.device__casts[hidden] { display: none; }
-.device__casts i { position: absolute; border-radius: 999px; background: rgb(0 0 0 / .3); filter: blur(13px); transform: translateY(var(--drop, 0)); }
-.device.is-apart .device__app .mapp__nav, .device.is-apart .device__app .mapp__bars { opacity: 0; visibility: hidden; }
-.stage.is-moving .gk:not(.lg-mirror-on, .lg-mirror *) { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
-.stage.is-moving .gk:not(.lg-mirror-on, .lg-mirror *)::before { background: color-mix(in srgb, var(--g-face) 93%, transparent); transition: none; }
 
 /* ---------- 색 벽 ----------
    벽과 큰 글자는 캔버스가 그립니다(js/walls.js). 여기에는 한 줄 설명과 색 단추만 있습니다 */

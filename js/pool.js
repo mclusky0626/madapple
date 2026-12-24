@@ -178,8 +178,8 @@ const FRAG = `
       col = mix(col, mix(mist, uPaper, .62) , uLook.x * smoothstep(1.02, .35, 1. - n.z + .0) * .9);
     }
     col += vec3(.05, .055, .06) * smoothstep(.25, .9, 1. - n.z) * (1. - uDusk);                       // 모서리는 빛을 조금 머금습니다
-    vec3 r = reflect(rd, n); float lit = lamps(r);
-    vec3 shell = uDusk > 0. ? mix(vec3(.55) + lit * 3.5, world(r, 1.2) + lit * .8 * uWallTone, uDusk) : vec3(.55) + lit * 3.5;
+    vec3 to = reflect(rd, n); float lit = lamps(to);
+    vec3 shell = uDusk > 0. ? mix(vec3(.55) + lit * 3.5, world(to, 1.2) + lit * .8 * uWallTone, uDusk) : vec3(.55) + lit * 3.5;
     col = mix(col, shell, mirror);
     if (uLook.y > 0. && n.z > .3) { // 윗면에 얹힌 글과 아이콘
       float bar = step(${(TABS.y - TABS.h - 4).toFixed(1)}, p.y), y0 = mix(${(MINI.y - MINI.h - STRIP.mini[0]).toFixed(1)}, ${(TABS.y - TABS.h - STRIP.tabs[0]).toFixed(1)}, bar);

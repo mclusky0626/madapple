@@ -6,7 +6,7 @@
      fleet.set(0, { x, y, z, yaw, pitch, roll, scale, show });    ax·ay·az를 주면 그 점이 (x, y, z)에 옵니다
      fleet.paint(0, 'glacier');           색 바꾸기
      fleet.screen(0, texture);            화면 그림. null이면 꺼진 화면
-     fleet.screen(0, texture, 1);         그림을 걷어 구멍을 내면 밑에 깔린 진짜 앱이 보입니다
+     fleet.app(0, 1);                     잠금 화면이 걷히고 앱이 보이는 정도 (js/feed.js)
      fleet.lit(0, 0.5);                   잠금 화면 위로 흐르는 빛 (js/flow.js)
      fleet.iris(0, 2.8);                  메인 카메라 조리개 (f/1.48 – f/4)
      fleet.apart(0, 1);                   메인 카메라의 부품이 축을 따라 벌어진 정도 (0 – 1)
@@ -287,13 +287,14 @@ export function screenMaterial(gain = 1, clear = 1, pond = false, flow = null, a
   m.blending = T.NoBlending;
   if (pond) { m.defines = { ...m.defines, F_POND: 1 }; u.uDrops = { value: Array.from({ length: 8 }, () => new T.Vector4(0.5, 0.5, 99, 0)) }; u.uMirror = { value: blank }; }
   if (flow) { m.defines = { ...m.defines, F_FLOW: 1 }; u.uLit = { value: 0 }; }
+  if (app) u.uUp = { value: 0 };
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u, flow ? flow.uniforms : null, app ? app.uniforms : null);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vS;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvS = uv;');
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying vec2 vS; uniform sampler2D uA, uB; uniform float uOn, uShow, uGain, uClear, uMix, uSpin, uHole; uniform vec2 uRes;\n' + SPIN + (pond ? POND : '') + (flow ? `uniform float uLit;${FLOW}` : '') + (app ? app.head : ''))
       .replace('#include <opaque_fragment>', `
-        vec3 glare = outgoingLight * uGain * mix(1., uClear, uHole);
+        vec3 glare = outgoingLight * uGain * mix(1., uClear, ${flow && app ? 'uUp' : 'uHole'});
         glare /= 1. + 2.2 * max(glare.r, max(glare.g, glare.b)); // 비스듬히 볼 때 화면이 하얗게 날아가지 않게
         vec2 at = vS;
         #ifdef F_POND
@@ -321,11 +322,11 @@ export function screenMaterial(gain = 1, clear = 1, pond = false, flow = null, a
 }
 
 /** flow를 주면 화면마다 그 빛의 한 조각이 흐릅니다 */
-export async function loadFleet(count, { file = 'assets/iphone/iphone.glb', flow = null } = {}) {
+export async function loadFleet(count, { file = 'assets/iphone/iphone.glb', flow = null, app = null } = {}) {
   const [gltf, bands, ports, flash] = await Promise.all([
     glb(file), ...['bands', 'ports', 'flash'].map((n) => picture(`assets/iphone/${n}.webp`)),
   ]);
-  return new Fleet(gltf.scene, { bands: layers(bands), ports: layers(ports), flash: layers(flash) }, count, flow);
+  return new Fleet(gltf.scene, { bands: layers(bands), ports: layers(ports), flash: layers(flash) }, count, flow, app);
 }
 
 const E = new T.Euler(0, 0, 0, 'YXZ');
@@ -335,7 +336,7 @@ const S = new T.Vector3();
 const I = new T.Matrix4();
 
 class Fleet {
-  constructor(model, tex, count, flow) {
+  constructor(model, tex, count, flow, app) {
     this.count = count;
     this.root = new T.Group();
     this.matrices = Array.from({ length: count }, () => new T.Matrix4());
@@ -384,7 +385,7 @@ class Fleet {
     key.position.copy(this.uSun.value);
     this.root.add(key, key.target);
     for (let i = 0; i < count; i++) {
-      const m = new T.Mesh(this.screenGeo, screenMaterial(1, 0.22, false, flow));
+      const m = new T.Mesh(this.screenGeo, screenMaterial(1, 0.22, false, flow, app));
       m.matrixAutoUpdate = false;
       m.frustumCulled = false;
       m.matrix = m.matrixWorld = this.matrices[i];
@@ -432,6 +433,8 @@ class Fleet {
     u.uA.value = picture || blank;
     u.uHole.value = hole;
   }
+  /** 앱이 보이는 정도 (0 – 1) */
+  app(i, on) { this.screens[i].material.userData.u.uUp.value = on; }
   /** 잠금 화면 위로 흐르는 빛의 정도 (0 – 1) */
   lit(i, on) { this.screens[i].material.userData.u.uLit.value = on; }
   /** 화면 밝기 0 – 1 */
