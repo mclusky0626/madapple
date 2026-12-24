@@ -54,7 +54,9 @@ export const DROP = /* glsl */`
   ${SEOUL}${LENS}
   const vec3 LEFT = vec3(1., .56, .24), RIGHT = vec3(.34, .56, 1.);        // 등 뒤의 조명. 왼쪽은 도시의 주황, 오른쪽은 다리의 파랑
   void main() {
-    float tail = vIs.x, soft = vIs.y, d = length(vQ), R = 1. + soft;
+    float tail = vIs.x, soft = vIs.y, R = 1. + soft;
+    vec2 q = vec2(vQ.x, vQ.y > 0. ? vQ.y / (1. + min(tail * .05, .32)) : vQ.y);      // 빠를 때는 방울도 지나온 쪽으로 조금 늘어집니다
+    float d = length(q);
     // 흐려진 만큼 넓게 번지고, 번진 만큼 옅어집니다
     float thin = min(1., 1.35 / (R * R) + .02), cover = soft < .35 ? 1. - smoothstep(1. - soft, R, d) : (1. - smoothstep(max(R - 1.6, 0.) , R, d)) * thin;
     // 셔터가 닫히는 순간의 방울은 또렷하고, 그때까지 지나온 길은 옅은 자국으로 남습니다. 멀리 온 것일수록 가늘고 흐립니다
@@ -68,7 +70,7 @@ export const DROP = /* glsl */`
     }
     if (cover > .002) {
       float e = min(d / (1. + soft * .6), .995), up = sqrt(1. - e * e), dull = smoothstep(.3, 1.3, soft);      // 초점에서 멀면 속은 사라지고 고른 원만 남습니다
-      vec2 n = d > 1e-3 ? vQ / d * e * (1. - dull) : vec2(0.);
+      vec2 n = d > 1e-3 ? q / d * e * (1. - dull) : vec2(0.);
       n = vec2(vAim.w, -vAim.z) * n.x + vAim.zw * n.y;                     // 비스듬히 날아도 도시는 바로 봅니다
       // 구슬을 지난 빛: 뒤의 도시가 상하좌우로 뒤집힙니다
       float bend = 13. + 19. * e * e, lod = clamp(log2(bend * 21. * vIs.z * ZOOM) + dull * 3., 0., 7.);
