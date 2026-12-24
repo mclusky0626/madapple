@@ -320,7 +320,7 @@ const pinFragment = (n) => /* glsl */`
   uniform vec4 uCase;            // 케이스의 자리(x, z), 바닥에서 뜬 높이, 있는지
   uniform vec4 uHorn[${HORNS}];
   uniform vec3 uHue[${HORNS}];
-  uniform float uNight, uHush, uTime, uTint, uCoverSize, uTurn, uAmbient, uFar, uGlowUp, uGloss, uClearTo, uLamp;
+  uniform float uNight, uHush, uTime, uTint, uCoverSize, uTurn, uAmbient, uFar, uGlowUp, uGloss, uClearTo, uLamp, uEven1;
   uniform vec2 uVivid;
   uniform sampler2D uWords;
   uniform vec4 uWordBox, uInk;   // 활자의 자리와, 솟은 활자에 묻는 먹
@@ -406,7 +406,7 @@ const pinFragment = (n) => /* glsl */`
     vec3 c = vec3(0.);
     if (dark < 1.) {
       float much;
-      vec3 hue = paint(spot(vCell), much);
+      vec3 hue = paint(mix(spot(vCell), p, uEven1), much);      // 케이스가 설 때는 칸 없이 매끈한 그림이 됩니다
       vec3 base = mix(uPaper, hue, much);
       float ink = 0.;
       if (uInk.w > 0.) {
@@ -598,7 +598,7 @@ export class Pins {
     const zero = () => new T.Vector4(0, 0, 0, 0);
     const u = this.u = {
       uPitch: { value: pitch }, uTown: { value: plan }, uState: { value: null }, uLit: { value: this.lite.texture }, uPast: { value: null },
-      uDt: { value: 0.016 }, uTime: { value: 0 }, uRise: { value: 0 }, uHush: { value: 0 }, uDin: { value: 0 }, uSong: { value: 0 }, uRelief: { value: 0 }, uMould: { value: 0 },
+      uDt: { value: 0.016 }, uTime: { value: 0 }, uRise: { value: 0 }, uHush: { value: 0 }, uDin: { value: 0 }, uSong: { value: 0 }, uRelief: { value: 0 }, uEven1: { value: 0 }, uMould: { value: 0 },
       uHeart: { value: new T.Vector3(0, 8, 0) }, uRipple: { value: list(WAVES, zero) }, uHorn: { value: list(HORNS, zero) }, uHue: { value: list(HORNS, () => new T.Vector3(1, 0.5, 0.2)) },
       uSay: { value: list(SAY, () => 0) }, uWords: { value: blank(0, 0, 0) }, uWordBox: { value: new T.Vector4(0, 0, 1, 1) }, uInk: { value: zero() }, uHistory: { value: this.history },
       uCoverA: { value: blank(245, 245, 247, true) }, uCoverB: { value: blank(245, 245, 247, true) }, uCoverSize: { value: 48 }, uTurn: { value: 0 }, uVivid: { value: new T.Vector2(0, 0) }, uTint: { value: 0 }, uGlowUp: { value: 0.3 },

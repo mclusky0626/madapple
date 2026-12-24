@@ -10,6 +10,7 @@ import { T, Stage, Spring, Watch, RAD, asset, clamp, lerp, smooth, smoother, spa
 import { loadPods, mirror, BASE, HEART, HOVER, PANELS } from './pods.js';
 import { Pins } from './pins.js';
 import { Rings } from './rings.js';
+import { Liquid } from './liquid.js';
 import { Score } from './score.js';
 import { ink, tint, flat } from './site.js';
 
@@ -26,6 +27,7 @@ let narrow = false;
 let pods;
 let pins;
 let rings;
+let liquid;
 
 /* ---------- 길 ----------
    점들을 잇는 부드러운 곡선. 같은 값이 이어지면 멈춰 있고, 점 사이에서 값이 넘치지 않습니다 */
@@ -329,19 +331,18 @@ function snap(open, deg, quick) {
   const { time } = flip;
   if (open) {
     score.snap('open');
-    strike(0.8, 1);
+    strike(0.8);
     rock.s += 26;
     glint = 0;
-    later(time, () => { pins.knock(0, 0, 0.35); rock.s -= 74; });
+    later(time, () => { liquid.strike(0.4); rock.s -= 74; });
   } else {
     score.snap('shut', time);
-    later(time, () => { strike(1.25, 1.5); rock.s += 46; glint = 0; });
+    later(time, () => { strike(1.25); rock.s += 46; glint = 0; });
   }
 }
-/** 부딪힌 순간: 바닥이 물결치고, 유리 고리가 퍼지고, 글자가 차례로 들썩입니다 */
-function strike(power, light) {
-  pins.knock(0, 0, power);
-  [[0, 0.34, 25], [0.075, 0.22, 21], [0.17, 0.13, 17]].forEach(([delay, wide, to]) => rings.fire({ at: [0, 4.35, 0], from: 2.6, to, wide: wide * power ** 0.5, life: 1.15, ease: 2.1, light: Math.min(1, light), delay }));
+/** 부딪힌 순간: 케이스를 둘러싼 액체 유리가 밀려나고, 글자가 차례로 들썩입니다 */
+function strike(power) {
+  liquid.strike(power);
   kick.s -= 5 * power;
   nudge(power);
 }
@@ -380,7 +381,7 @@ let heard = 0;
 /** 돌아온 도시에서 경적이 울릴 때마다 흰 바닥 저쪽에서 잔물결이 옵니다 */
 function echo() {
   const { t } = score.city;
-  for (const e of score.note.city.events) if (e.n === 'horn' && e.t > heard && e.t <= t) pins.knock(e.at[0], e.at[1], 0.2);
+  for (const e of score.note.city.events) if (e.n === 'horn' && e.t > heard && e.t <= t) liquid.drop(e.at[0], e.at[1], 260, 1.4);
   heard = t;
 }
 function streets(level) {
@@ -464,7 +465,7 @@ function cover(view, title, leap) {
   Object.assign(tune, { last: leap ? view : tune.view, view, title, t: leap ? 9 : 0, mean: 0 });
   names.forEach((n, i) => { n.classList.toggle('is-on', i === title); n.classList.toggle('is-past', i < title); });
   show.classList.toggle('is-singing', view >= 0);
-  if (!leap) pins.knock(0, 0, view < 0 ? 0.3 : 0.95);
+  if (!leap && title < names.length) pins.knock(0, 0, view < 0 ? 0.3 : 0.95); // 뚜껑이 닫힐 때의 물결은 액체 유리의 몫입니다
 }
 
 /* ---------- 목소리 ----------
@@ -508,8 +509,9 @@ function listen(dt, calm) {
   history.needsUpdate = true;
   tune.low += (trail[0] - tune.low) * (1 - Math.exp(-dt * (trail[0] > tune.low ? 16 : 3.4)));
   const flat = smooth(span(at.s, at.back + 0.12 * at.H, at.back + 0.5 * at.H));        // 케이스가 설 자리에서는 그림이 평평해집니다
-  u.uSong.value = calm ? 0.0001 : Math.max(tune.dim * (1 - 0.55 * flat), talk.on ? 0.05 : 0.0001);
+  u.uSong.value = calm ? 0.0001 : Math.max(tune.dim * (1 - flat), talk.on ? 0.05 : 0.0001);
   u.uRelief.value = 0.75 * tune.dim * (1 - flat);
+  u.uEven1.value = flat;
   // 박자가 크게 들어올 때마다 노즐에서 유리 고리가 흘러나옵니다
   tune.since += dt;
   const hit = trail[0] > tune.mean * 1.18 + 0.1 && trail[0] > trail[4 * 6];
@@ -579,7 +581,7 @@ function frame(dt) {
   pods.open(deg);
   // 두 번째에는 바닥이 먼저 케이스만 한 덩어리로 솟고, 그 덩어리가 무너지면 케이스가 서 있습니다
   const mould = s > at.cast || s < at.back ? 0 : smooth(span(s, at.back + 0.42 * H, at.back + 0.76 * H));
-  if (mould !== cast.mould) { if (!mould && cast.mould > 0.9 && !leap && s > at.cast) { pins.knock(0, 0, 0.5); glint = 0; } stir = Math.max(stir, 0.8); cast.mould = mould; }
+  if (mould !== cast.mould) { if (!mould && cast.mould > 0.9 && !leap && s > at.cast) { liquid.strike(0.6); glint = 0; } stir = Math.max(stir, 0.8); cast.mould = mould; }
   pins.u.uMould.value = mould;
   box.visible = s < at.near || s > at.back + 0.8 * H;
   const bare = s < at.near || s > at.cast ? 1 : 0;
@@ -686,13 +688,15 @@ function frame(dt) {
   pins.u.uCase.value.set(0, 0, 0, box.visible ? cast.bare : 0);
   pins.mesh.visible = lamp > 0;
   const flying = rings.step(dt);
+  if (leap || calm || night || !box.visible) { if (liquid.left > 0) liquid.clear(); }
+  const wet = liquid.step(dt, rock.s, box.visible);
   const waves = pins.u.uRipple.value.some((r) => r.w > 0);
   stir = waves ? 0.6 : stir - dt;
   if (night !== was) { was = night; stir = Math.max(stir, 0.6); if (!night) pins.clear(); }
   if (stir > 0 || alive || ((night || tune.dim > 0) && moved)) pins.step(dt);
   pins.sky.visible = night || pins.u.uSpot.value.w > 0 || tune.dim > 0;
 
-  return moved || flying || alive || stir > 0 || glint < 0.6;
+  return moved || flying || wet || alive || stir > 0 || glint < 0.6;
 }
 
 /* ---------- 소리 켜기 ---------- */
@@ -720,17 +724,18 @@ stage.start(async (s) => {
   pods = p;
   pins = new Pins(s.gl, pods.rig);
   rings = new Rings(pods.shared);
+  liquid = new Liquid(s.gl, pods.shared);
   pins.u.uCast.value = pods.cast;
   pods.shared.uFloor.value = pins.patch.texture;
   pods.shared.uFloorIs.value.set(100, 1);
   s.cam.far = 400;
-  s.scene.add(pods.root, pins.mesh, pins.sky, rings.mesh);
+  s.scene.add(pods.root, pins.mesh, pins.sky, rings.mesh, liquid.mesh);
   blankPage = pins.u.uCoverA.value;
   layout();
   scroll.jump(scrollY);
   frame(0.001);
   pins.step(0.016);
-  pins.sky.visible = rings.mesh.visible = pins.mesh.visible = true; // 셰이더를 미리 만들도록 모두 켭니다
+  pins.sky.visible = rings.mesh.visible = liquid.mesh.visible = pins.mesh.visible = true; // 셰이더를 미리 만들도록 모두 켭니다
 }).then((s) => {
   s.onframe = frame;
   document.documentElement.dataset.ready = '';
@@ -738,4 +743,4 @@ stage.start(async (s) => {
 }).catch((e) => { console.error(e); flat(show, 'airpods', 1400, 1050); });
 /** 살펴볼 때: 그리지 않고 시간을 앞으로 돌립니다 */
 const tick = (n = 60, h = 1 / 60) => { for (let i = 0; i < n; i++) frame(h); stage.draw(); };
-Object.assign(window, { __page: { tick, frame, stage, score, at, flip, layout, scroll, LIGHTS, T, voice, snap, quiet, streets, tune, talk, covers, get pods() { return pods; }, get pins() { return pins; }, get rings() { return rings; }, get eye() { return eyeAt(at.s); } } });
+Object.assign(window, { __page: { tick, frame, stage, score, at, flip, layout, scroll, LIGHTS, T, voice, snap, quiet, streets, tune, talk, covers, get pods() { return pods; }, get pins() { return pins; }, get rings() { return rings; }, get liquid() { return liquid; }, get eye() { return eyeAt(at.s); } } });
