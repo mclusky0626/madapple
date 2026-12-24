@@ -30,6 +30,7 @@ export class Towns {
     this.made = {};           // 다 만든 장면
     this.making = {};         // 만들고 있는 장면
     this.loading = true;
+    this.drawn = 0;           // 마지막으로 그린 때
     this.lit = 0;             // 그림을 다 받은 뒤 떠오르는 정도
     this.front = { t: 9, back: false };
     this.sung = false;        // 노래가 시작되었는지
@@ -61,7 +62,10 @@ export class Towns {
     for (const t of scene.textures) stage.gl.initTexture(t);
     scene.group.visible = true;
     if (stage.gl.compileAsync) { await stage.gl.compileAsync(scene.group, stage.cam); if (scene.warm) await scene.warm(stage.gl); }
-    scene.render(stage.gl, stage.cam);
+    // 그래픽카드는 셰이더를 처음 쓰는 순간에야 마저 다듬느라 멈춥니다. 화면이 쉴 때 구석의 몇 점에 한 번 그려 두어, 도시가 나올 때 멈추지 않게 합니다
+    for (let i = 0; i < 25 && performance.now() - this.drawn < 200 && !this.inside; i++) await wait(100);
+    this.fresh = scene;
+    stage.draw();
     scene.group.visible = false;
     scene.group.renderOrder = 5;
     stage.scene.add(scene.group);
@@ -132,7 +136,7 @@ export class Towns {
     if (!live) return;
     const rate = clamp(alt.rate, 0.02, 1);
     rain.pace(rate);
-    rain.set(0.95 * smooth(span(s, at.T0 - 0.6 * at.H, at.T0 + 0.5 * at.H)) * rate ** 0.7 * Math.exp(-2.4 * alt.drop), 320 * 62.5 ** Math.min(span(s, at.T0 - 0.4 * at.H, at.T0 + 0.4 * at.H), 0.25 + rate));
+    rain.set(0.95 * smooth(span(s, at.T0 - 0.6 * at.H, at.T0 + 0.5 * at.H)) * rate ** 0.7 * smooth(span(rate, 0.02, 0.15)) * Math.exp(-2.4 * alt.drop), 320 * 62.5 ** Math.min(span(s, at.T0 - 0.4 * at.H, at.T0 + 0.4 * at.H), 0.25 + rate));
   }
   /** 노래가 시작되거나 되돌아갈 때, 가운데에서 바깥으로 번지며 장면을 여닫습니다 */
   turn(back, leap) { this.front = { t: leap ? 9 : 0, back }; this.sung = !back; }
@@ -160,5 +164,17 @@ export class Towns {
     alt.step(calm ? 0 : dt, { ...this.hear(), s, still, calm, fade: this.lit * smooth(span(s, at.cutTo, at.T0 + 0.32 * at.H)), open: passing ? Math.max(open, 0.01) : 0, back: front.back, gone });
     return true;
   }
-  render(gl, cam) { if (this.alt && this.alt.group.visible) this.alt.render(gl, cam); }
+  /** 본 장면을 그리기 직전에 */
+  render(gl, cam) {
+    const { alt, fresh, stage } = this;
+    this.drawn = performance.now();
+    if (fresh) {
+      this.fresh = null;
+      fresh.render(gl, cam);
+      gl.setViewport(0, 0, 4, 4);
+      gl.render(fresh.group, cam);
+      gl.setViewport(0, 0, stage.w, stage.h);
+    }
+    if (alt && alt.group.visible) alt.render(gl, cam);
+  }
 }

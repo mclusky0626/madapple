@@ -40,7 +40,7 @@
 .is-hushed .hush { opacity: 1; transition: opacity .5s .25s; } /* 흰빛이 다 지나간 뒤에 남는 말 */
 .hush .headline { font-size: clamp(40px, 8.4vw, 132px); line-height: 1; }
 .hush .lead { position: absolute; left: 0; right: 0; bottom: max(9vh, 48px); }
-[data-town="river"] .hush .headline { transform: translateY(-35.5vh); } /* 다리의 주탑 위, 하늘 */
+[data-town="river"] .hush .headline { font-size: min(clamp(40px, 8.4vw, 132px), 11.5vh); transform: translateY(-34.8vh); } /* 다리의 주탑 위, 하늘 */
 [data-town="river"] .hush .lead { text-shadow: 0 0 18px rgb(0 0 0 / .8); }
 
 /* 도시를 바꿔 보는 단추. 도시와 고요에서만 나타납니다 */
