@@ -53,11 +53,10 @@ export const FILM = /* glsl */`
     vec3 N = normalize(vec3(-s.x, 1., -s.y)), M = reflect(d, N);
     M.y = abs(M.y);
     vec2 b = where(M);
-    float wide = min(2. * sqrt(loose) * 57.29578, 16.), fine = log2(1. + wide * ${(0.62 * 21.3 * 0.5).toFixed(2)});
-    vec3 c = vec3(0.);
-    for (int i = 0; i < 4; i++) { float k = float(i) / 1.5 - 1.; c += lens(vec2(b.x, abs(b.y + k * wide)) * ZOOM, fine) * (i == 1 || i == 2 ? .32 : .18); }
+    float wide = min(2. * sqrt(loose) * 57.29578, 16.), fine = log2(1. + wide * ${(0.62 * 21.3 * 0.6).toFixed(2)});
+    vec3 c = lens(vec2(b.x, abs(b.y - wide * .5)) * ZOOM, fine) + lens(vec2(b.x, b.y + wide * .5) * ZOOM, fine);
     float F = .02 + .98 * pow(1. - clamp(dot(-d, N), 0., 1.), 5.);
-    return c * mix(F, 1., .1) * 1.15 + lens(vec2(b.x * ZOOM, 3.), 7.) * .03;       // 바닥이 머금은 옅은 불빛까지
+    return c * mix(F, 1., .1) * .575 + vec3(.0062, .0046, .0052);                  // 바닥이 머금은 옅은 불빛까지
   }`;
 
 const [AT, UP] = [new T.Vector3(), new T.Vector3(0, 1, 0)];
@@ -110,9 +109,8 @@ export class Puddle {
     crowns.end();
   }
   render(gl) {
-    const back = gl.getRenderTarget();
     gl.setRenderTarget(this.map);
     gl.render(this.scene, this.cam);
-    gl.setRenderTarget(back);
+    gl.setRenderTarget(null);
   }
 }

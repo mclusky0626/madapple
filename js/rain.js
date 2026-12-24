@@ -23,6 +23,7 @@ const ROUND = 3.2;                  // 한 차례의 길이 (비의 시계)
 const STEPS = 60;                   // 방울의 빠르기를 나눈 단계. 지나온 길을 되풀이되는 길이로 접어 두려고 씁니다
 const LEAD = 0.8;                   // 그 가운데 떨어지고 있는 동안
 const BEST = 0.36;                  // 터지고 나서 가장 볼만한 때
+const DOTS = 6.5e5;                   // 뒤의 도시와 바닥을 그리는 화소의 수. 거의 다 초점에서 벗어나 있어, 큰 화면에서는 성기게 그려 늘려도 달라 보이지 않습니다
 
 const BACK = /* glsl */`
   precision highp float;
@@ -39,11 +40,17 @@ const BACK = /* glsl */`
       float t = cameraPosition.y / max(-d.y, 1e-4);
       vec2 p = cameraPosition.xz + d.xz * t;
       c = puddle(d, p, t) + uFlash * exp(d.y * 9.) * .7;
-      c = mix(c, lens(where(d) * ZOOM, 0.) * .82, smoothstep(-.06, -.008, d.y));          // 수평선도 초점에서 벗어나 있어 부드럽게 번집니다
+      if (d.y > -.06) c = mix(c, lens(where(d) * ZOOM, 0.) * .82, smoothstep(-.06, -.008, d.y));          // 수평선도 초점에서 벗어나 있어 부드럽게 번집니다
       if (uOpen.x > 0.) { float w = .5 + uOpen.x * .03; keep = smoothstep(uOpen.x - w, uOpen.x + w, length(p)); keep = uOpen.y > .5 ? max(1. - keep, 1. - uGone) : keep * (1. - uGone); }
     }
     color = vec4(max(develop(c * uFade) + grain(gl_FragCoord.xy) / 255., 0.), 1.) * keep;
   }`;
+const COPY = /* glsl */`
+  precision highp float;
+  uniform sampler2D uSky; uniform vec2 uSize;
+  out vec4 color;
+  float grain(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))) - .5; }
+  void main() { color = texture(uSky, gl_FragCoord.xy / uSize); color.rgb = max(color.rgb + grain(gl_FragCoord.xy) / 255. * color.a, 0.); }`;
 const VIEW = 'out vec3 vRay; void main() { vec4 v = inverse(projectionMatrix) * vec4(position.xy, 1., 1.); vRay = transpose(mat3(viewMatrix)) * (v.xyz / v.w); gl_Position = vec4(position.xy, .9999, 1.); }';
 
 const spin = (yaw, pitch = 0, roll = 0) => new T.Quaternion().setFromEuler(new T.Euler(pitch * RAD, yaw * RAD, roll * RAD, 'YXZ'));
@@ -80,12 +87,18 @@ export class Rain {
       uPixel: { value: 0.001 }, uFocus: { value: 16 }, uWobble: { value: 0 }, uIris: { value: 0.2 }, uShut: { value: 0 }, uRun: { value: new T.Vector3(0, -SPEED, 0) }, uWay: { value: new T.Vector3() }, uFilm: { value: null }, uAhead: { value: new T.Vector3(0, 0, -1) }, uBall: { value: pods.balls }, uClock: { value: 0 }, uFall: { value: 0 }, uMid: { value: new T.Vector3(0, 5, 0) }, uPod: { value: [new T.Matrix4(), new T.Matrix4()] }, uWet: { value: 0 },
     };
     const mesh = (g, vertexShader, fragmentShader, more, order) => { const m = new T.Mesh(g, new T.ShaderMaterial({ glslVersion: '300 es', uniforms: u, vertexShader, fragmentShader, ...more })); m.frustumCulled = false; m.renderOrder = order; this.group.add(m); return m; };
+    // 뒤의 도시와 젖은 바닥은 따로 한 장에 그린 다음 화면에 폅니다
     const g = new T.BufferGeometry();
     g.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
-    mesh(g, VIEW, BACK, { depthTest: false, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor }, -3);
+    this.sky = new T.Scene();
+    this.seen = new T.WebGLRenderTarget(4, 4, { depthBuffer: false });
+    this.back = { ...u, uPixel: { value: 0.001 } };
+    this.sky.add(mesh(g, VIEW, BACK, { uniforms: this.back, depthTest: false, depthWrite: false, blending: T.NoBlending }, -3));
     this.cars = new Traffic(34, 0.62);
     this.cars.mesh.renderOrder = -2;
-    this.group.add(this.cars.mesh);
+    this.sky.add(this.cars.mesh);
+    this.copy = { uSky: { value: this.seen.texture }, uSize: { value: new T.Vector2(1, 1) } };
+    mesh(g, 'void main() { gl_Position = vec4(position.xy, .9999, 1.); }', COPY, { uniforms: this.copy, depthTest: false, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor }, -3);
 
     let seed = 77;
     const rnd = () => { seed = (seed * 48271) % 2147483647; return seed / 2147483647; };
@@ -121,7 +134,15 @@ export class Rain {
     this.u.uLens.value = this.u.uTown.value = this.u.uSmear.value = t;
     return this;
   }
-  size(w, h) { this.cars.u.uSize.value.set(w, h); this.tall = h; }
+  size(w, h) {
+    this.cars.u.uSize.value.set(w, h);
+    this.copy.uSize.value.set(w, h);
+    this.tall = h;
+    this.sparse = Math.max(1, Math.sqrt((w * h) / DOTS));                      // 화면의 화소 몇 개가 한 칸인지
+    this.seen.setSize(Math.ceil(w / this.sparse), Math.ceil(h / this.sparse));
+  }
+  /** 화면 밖에 그리는 것들의 셰이더도 미리 만들어 둡니다 */
+  async warm(gl) { await Promise.all([gl.compileAsync(this.floor.scene, this.floor.cam), gl.compileAsync(this.sky, this.stage.cam)]); }
 
   /** 도시 구간의 길. 비 속으로 다가가면 이어버드가 내려앉고, 고요에서는 멈춘 물방울 사이를 돌아 나옵니다 */
   keys(at) {
@@ -239,5 +260,9 @@ export class Rain {
     u.uAhead.value.set(dx, v.ty - v.y, dz).normalize();
     this.floor.step(this.clock, v, u.uAhead.value, u.uFocus.value, 1, this.lean);
     this.floor.render(gl);
+    this.back.uPixel.value = u.uPixel.value * this.sparse;
+    gl.setRenderTarget(this.seen);
+    gl.render(this.sky, cam);
+    gl.setRenderTarget(null);
   }
 }
