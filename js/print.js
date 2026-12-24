@@ -41,6 +41,17 @@ export function record(id, n) {
   for (const [r, k] of [[0.31, accent], [0.04, tint]]) { x.fillStyle = k; x.beginPath(); x.arc(n / 2, n / 2, n * r, 0, 7); x.fill(); }
   return c;
 }
+/** 모서리를 미리 둥글린 작은 표지의 주소. CSS로 둥글리면 브라우저가 그 그림을 처음 칠하는 순간에 0.1초 멈춥니다 */
+export async function chip(id, round) {
+  const img = await cover(id, true);
+  const c = canvas(128, 128);
+  const x = c.getContext('2d');
+  x.beginPath();
+  x.roundRect(0, 0, 128, 128, 128 * round);
+  x.clip();
+  fill(x, img, 0, 0, 128, 128);
+  return c.toDataURL();
+}
 /** 네모 (x, y, w, h)에 그림을 넘치지 않게 채웁니다 */
 export function fill(c, img, x, y, w, h) {
   const [iw, ih] = [img.naturalWidth || img.width, img.naturalHeight || img.height];

@@ -7,6 +7,7 @@
      set.pad / set.pencil            따로 움직이는 묶음 (T.Group). dockPad()·dockPencil()이 붙는 자리를 알려 줍니다
      set.press('KeyA', true);        실제 자판을 1mm 누릅니다
      set.dance((x, z) => 0–1)        자판마다 불을 켜고 그만큼 띄웁니다. x는 왼쪽 0 – 오른쪽 1, z는 아랫줄 0 – 윗줄 1
+     set.hue([a, b], [c, d], r)        불빛의 빛깔: 왼쪽 a에서 오른쪽 b로. 화면 밑에서 r(m)까지는 다음 빛깔 c, d로 물듭니다
 
    원점은 책상 위 자판 한가운데, 화면은 +z를 봅니다. 단위는 미터.
    ===================================================================== */
@@ -20,13 +21,14 @@ export const PAD = { x: -0.13173, y: 0.099035, z: 0.0001, w: 0.26346, h: 0.19807
 export const PT = { w: 1376, h: 1032 };
 export const BODY = { w: 0.2808, h: 0.2158, d: 0.0053 };
 export const FLOOR = -0.0081;   // 자판이 놓인 바닥의 높이
+export const WELL = [-0.137, -0.0735, 0.274, 0.106]; // 글쇠가 놓인 네모: 왼쪽, 뒤쪽, 너비, 깊이
 const H1 = [0, -0.00332, -0.113255];
-const KEY_TOP = -0.00342;
+export const KEY_TOP = -0.00342;
 const TRAVEL = 0.0011;
 const RISE = 0.0048;
 const TILT = 30; // 다 펼쳤을 때 화면이 뒤로 기운 각도
 
-const shared = { uFold: { value: 0 }, uKey: { value: Array.from({ length: 80 }, () => new T.Vector2()) }, uKeyA: { value: new T.Color(1, 1, 1) }, uKeyB: { value: new T.Color(1, 1, 1) }, uScreen: { value: new T.Vector4(0, 0, 0, 0) }, uTint: { value: new T.Color(1, 1, 1) }, uDim: { value: 1 }, uBackA: { value: new T.Color() }, uBackB: { value: new T.Color() }, uBack: { value: 0 } };
+export const shared = { uFold: { value: 0 }, uKey: { value: Array.from({ length: 80 }, () => new T.Vector2()) }, uKeyA: { value: new T.Color(1, 1, 1) }, uKeyB: { value: new T.Color(1, 1, 1) }, uKeyC: { value: new T.Color(1, 1, 1) }, uKeyD: { value: new T.Color(1, 1, 1) }, uFront: { value: -1 }, uScreen: { value: new T.Vector4(0, 0, 0, 0) }, uTint: { value: new T.Color(1, 1, 1) }, uDim: { value: 1 }, uBackA: { value: new T.Color() }, uBackB: { value: new T.Color() }, uBack: { value: 0 } };
 
 /* 화면이 자판에 비추는 빛과 자판 뒷불빛은 재질마다 같은 조각을 끼워 넣어 그립니다 */
 const LIGHT = `
@@ -96,13 +98,15 @@ const BEND = { // 덮개 가죽: 아래 판에 붙은 쪽은 그대로, 위 판�
 };
 /* 자판 하나에 값 둘: 높낮이(미터)와 불빛 */
 const DOWN = {
-  head: 'attribute float _key; uniform vec2 uKey[80]; varying vec3 vCap;',
-  vert: 'vec2 mine = uKey[int(_key + .5)]; vCap = vec3(transformed.x, transformed.y, mine.y); transformed.y += mine.x;',
+  head: 'attribute float _key; uniform vec2 uKey[80]; varying vec4 vCap;',
+  vert: 'vec2 mine = uKey[int(_key + .5)]; vCap = vec4(transformed.xz, transformed.y, mine.y); transformed.y += mine.x;',
 };
-const HUE = 'uniform vec3 uKeyA, uKeyB; vec3 hue(float x) { return mix(uKeyA, uKeyB, smoothstep(-.115, .115, x)); }';
+/** 자리 p(x, z)에서의 불빛. 다음 빛깔은 화면 밑(z -0.08)에서 둥글게 번져 옵니다 */
+export const HUE = `uniform vec3 uKeyA, uKeyB, uKeyC, uKeyD; uniform float uFront;
+  vec3 hue(vec2 p) { float x = smoothstep(-.115, .115, p.x); return mix(mix(uKeyA, uKeyB, x), mix(uKeyC, uKeyD, x), 1. - smoothstep(uFront - .035, uFront, length(p + vec2(0., .08)))); }`;
 
-/** pond를 켜면 화면에 물결이 지고, 위에 선 것이 비칩니다 (첫 페이지) */
-export async function loadTablet({ pond = false } = {}) {
+/** pond를 켜면 화면에 물결이 지고, 위에 선 것이 비칩니다 (첫 페이지). app은 화면에 앱을 그리는 셰이더 조각입니다 (js/screen.js) */
+export async function loadTablet({ pond = false, app = null } = {}) {
   const [gltf, portrait, landscape] = await Promise.all([glb('assets/ipad/ipad.glb'), picture('assets/ipad/wall-portrait.webp'), picture('assets/ipad/wall-landscape.webp')]);
   // 세로 배경화면은 누운 화면에 맞춰 미리 돌려 둡니다
   const c = document.createElement('canvas');
@@ -111,12 +115,12 @@ export async function loadTablet({ pond = false } = {}) {
   x.translate(0, c.height);
   x.rotate(-Math.PI / 2);
   x.drawImage(portrait, 0, 0);
-  return new Tablet(gltf.scene, { portrait: texture(c), landscape: texture(landscape) }, pond);
+  return new Tablet(gltf.scene, { portrait: texture(c), landscape: texture(landscape) }, pond, app);
 }
 
 /* 자판 밑: 어두운 바닥과, 자판 틈으로 새어 나오는 불빛. 자리마다 가장 가까운 자판 둘을 미리 적어 둡니다 */
 function well() {
-  const [x0, z0, w, d] = [-0.137, -0.0735, 0.274, 0.106];
+  const [x0, z0, w, d] = WELL;
   const [W, H] = [548, 212];
   const map = new Uint8Array(W * H * 4);
   for (let j = 0; j < H; j++) {
@@ -135,19 +139,19 @@ function well() {
   const flat = (y, mat) => { const m = new T.Mesh(new T.PlaneGeometry(w, d), mat); m.rotation.x = -Math.PI / 2; m.position.set(x0 + w / 2, y, z0 + d / 2); m.frustumCulled = false; return m; };
   const floor = flat(-0.0058, new T.MeshBasicMaterial({ color: 0x050506 }));
   const glow = flat(-0.0044, new T.ShaderMaterial({
-    uniforms: { uMap: { value: t }, uKey: shared.uKey, uKeyA: shared.uKeyA, uKeyB: shared.uKeyB },
-    vertexShader: 'varying vec2 vUv; varying float vX; void main() { vUv = vec2(uv.x, 1. - uv.y); vX = position.x; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    fragmentShader: `uniform sampler2D uMap; uniform vec2 uKey[80]; varying vec2 vUv; varying float vX; ${HUE}
+    uniforms: { uMap: { value: t }, ...shared },
+    vertexShader: `varying vec2 vUv, vP; void main() { vUv = vec2(uv.x, 1. - uv.y); vP = vec2(${x0}, ${z0}) + vUv * vec2(${w}, ${d}); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
+    fragmentShader: `uniform sampler2D uMap; uniform vec2 uKey[80]; varying vec2 vUv, vP; ${HUE}
       void main() {
         vec4 m = texture2D(uMap, vUv) * 255.;
         float g = uKey[int(m.r + .5)].y * m.g / 255. + uKey[int(m.b + .5)].y * m.a / 255.;
-        gl_FragColor = vec4(hue(vX) * g * .95, 0.);
+        gl_FragColor = vec4(hue(vP) * g * .95, 0.);
         #include <colorspace_fragment>
         gl_FragColor.a = 0.;
       }`,
     transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor,
   }));
-  return [floor, glow];
+  return { map: t, meshes: [floor, glow] };
 }
 
 /* ---------- 바닥: 밝은 방에서는 그림자, 어두운 방에서는 새어 나온 빛 ---------- */
@@ -177,9 +181,10 @@ export function makeFloor() {
 class Tablet {
   spark = 0;   // 누른 자판이 스스로 내는 빛
   rise = 1;    // 떠오르는 정도
-  constructor(model, walls, pond) {
+  constructor(model, walls, pond, app) {
     this.walls = walls;
     this.pond = pond;
+    this.app = app;
     this.root = new T.Group();
     this.kit = new T.Group();       // 자판 쪽
     this.pad = new T.Group();       // iPad
@@ -201,7 +206,9 @@ class Tablet {
     for (const o of [...new Set(list)]) this.dress(o);
     for (const o of [...pad.children]) this.pad.add(o);
     for (const o of [...pen.children]) this.pencil.add(o);
-    this.kit.add(...well());
+    const pit = well();
+    this.kit.add(...pit.meshes);
+    this.pit = pit.map;                 // 글쇠가 놓인 네모를 내려다본 그림. 칸마다 가까운 글쇠 둘의 번호와 거리입니다
     this.down = new Float32Array(80);   // 손가락이 누른 만큼 (0–1)
     this.push = new Float32Array(80);
     this.lit = new Float32Array(80);    // 음악이 들어 올린 만큼 (0–1)
@@ -220,7 +227,7 @@ class Tablet {
       const uv = new Float32Array(p.count * 2);
       for (let i = 0; i < p.count; i++) { uv[i * 2] = (p.getX(i) - PAD.x) / PAD.w; uv[i * 2 + 1] = (PAD.y - p.getY(i)) / PAD.h; }
       g.setAttribute('uv', new T.BufferAttribute(uv, 2));
-      o.material = screenMaterial(1, 1, this.pond);
+      o.material = screenMaterial(1, 1, this.pond, null, this.app);
       o.material.envMapIntensity = 0.3;
       o.material.userData.u.uA.value = this.walls.landscape;
       o.material.userData.u.uB.value = this.walls.portrait;
@@ -237,10 +244,10 @@ class Tablet {
       if (name === 'shell') patch(m, { frag: BITS.frag, head: BITS.head + BEND.head, body: BEND.body, vert: BITS.vert + BEND.vert, key: 'shell' });
     } else if (name === 'keys') {
       // 불빛은 자판 옆면을 타고 올라옵니다
-      patch(m, { ...DOWN, key: 'keys', frag: [`varying vec3 vCap; ${HUE}`, ['#include <emissivemap_fragment>', 'totalEmissiveRadiance += hue(vCap.x) * vCap.z * (1. - smoothstep(-.0049, -.00352, vCap.y)) * 1.5;']] });
+      patch(m, { ...DOWN, key: 'keys', frag: [`varying vec4 vCap; ${HUE}`, ['#include <emissivemap_fragment>', 'totalEmissiveRadiance += hue(vCap.xy) * vCap.w * (1. - smoothstep(-.0049, -.00352, vCap.z)) * 1.5;']] });
     } else if (name === 'legends') {
       m.color.setScalar(0.5);
-      patch(m, { ...DOWN, key: 'legends', frag: [`varying vec3 vCap; ${HUE}`, ['#include <emissivemap_fragment>', 'totalEmissiveRadiance += mix(hue(vCap.x), vec3(1.), .45) * vCap.z * 2.4;']] });
+      patch(m, { ...DOWN, key: 'legends', frag: [`varying vec4 vCap; ${HUE}`, ['#include <emissivemap_fragment>', 'totalEmissiveRadiance += mix(hue(vCap.xy), vec3(1.), .45) * vCap.w * 2.4;']] });
     } else {
       if (m.transparent) m.depthWrite = false;
       if (name === 'glass') m.envMapIntensity = 0.3; // 비스듬히 볼 때 테두리 유리가 하얗게 뜨지 않게
@@ -272,11 +279,12 @@ class Tablet {
   key(code) { return KEYS.findIndex((k) => k[0] === code); }
   press(code, on) { const i = typeof code === 'number' ? code : this.key(code); if (i >= 0) this.push[i] = on ? 1 : 0; }
   /** level(x, z)가 돌려주는 값만큼 자판에 불을 켜고 띄웁니다 */
-  dance(level, a, b, rise = 1) {
+  dance(level, rise = 1) {
     this.rise = rise;
     for (let i = 0; i < KEYS.length; i++) this.lit[i] = level ? level(clamp((KEYS[i][1] + 0.12) / 0.24), clamp((0.0245 - KEYS[i][2]) / 0.0905), i) : 0;
-    if (a) { shared.uKeyA.value.copy(a); shared.uKeyB.value.copy(b); }
   }
+  /** 불빛의 빛깔. 앞의 빛깔 둘과, 화면 밑에서 r(m)까지 번진 다음 빛깔 둘 */
+  hue([a, b], [c, d] = [a, b], r = -1) { shared.uKeyA.value.copy(a); shared.uKeyB.value.copy(b); shared.uKeyC.value.copy(c); shared.uKeyD.value.copy(d); shared.uFront.value = r; }
   /** 눌리고 떠오르는 자판을 부드럽게 움직입니다. 움직이는 동안 true */
   step(dt) {
     let busy = false;

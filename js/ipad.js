@@ -1,23 +1,26 @@
 /* =====================================================================
    iPad 페이지. 스크롤 하나가 iPad 한 벌을 일곱 장면에 데려갑니다.
 
-     수평선 → 배경화면의 빛 → 허공에 긋기 → 자석으로 붙기 → 음악(자판이 춤춤) → Numbers(막대가 자람) → 덮으면 다시 수평선
+     수평선 → 배경화면의 빛 → 허공에 긋기 → 자석으로 붙기 → 음악(카메라가 자판 위를 낮게 낢) → Numbers(막대가 자람) → 덮으면 다시 수평선
 
    움직이는 값마다 [스크롤 위치, 값] 표가 하나씩 있고, 프레임마다 그 사이를 읽습니다.
+   화면 속 앱은 웹 요소가 아니라 화면의 셰이더가 그립니다 (js/screen.js). 음악 장면의 카메라와 앨범 표지의 길은 js/gig.js에 있습니다.
    ===================================================================== */
-import { T, Stage, Spring, Watch, RAD, clamp, lerp, smooth, smoother, span, track, reduced, wait } from './stage.js';
+import { T, Stage, Spring, Watch, RAD, clamp, lerp, smooth, smoother, span, track, reduced } from './stage.js';
 import { RES } from './fleet.js';
-import { loadTablet, makeFloor, FLOOR, PAD, PT, BODY, KEYS } from './tablet.js';
+import { loadTablet, makeFloor, FLOOR, KEY_TOP, PAD, BODY, KEYS } from './tablet.js';
 import { Mirror } from './mirror.js';
 import { Aurora } from './aurora.js';
 import { Sketch } from './sketch.js';
 import { Veil } from './veil.js';
 import { Bars } from './bars.js';
 import { Cross } from './cross.js';
+import { Prints, chip } from './print.js';
+import { loadScreen, SONGS, CUPS, FRI } from './screen.js';
+import { Gig, END } from './gig.js';
+import { Haze } from './haze.js';
+import { Song } from './song.js';
 import { ink, tint, sound, flat, Voices } from './site.js';
-import { Pad } from '../apps/pad.js';
-import { PadMusic } from '../apps/music.js';
-import { Numbers } from '../apps/numbers.js';
 
 const $ = (q, el = document) => el.querySelector(q);
 const show = $('#main');
@@ -27,24 +30,10 @@ const room = document.createElement('div');
 room.className = 'room';
 show.prepend(room);
 
-/* ---------- 화면 속 앱 ---------- */
-const device = document.createElement('div');
-device.className = 'device';
-device.innerHTML = '<div></div><button class="device__wake" type="button"></button>';
-stage.back.append(device);
-const wake = $('.device__wake', device);
-const pad = new Pad(device.firstChild, { music: PadMusic, numbers: Numbers }, { wallpaper: 'assets/ipad/wall-landscape.webp' });
-const { music, numbers } = pad.apps;
-pad.el.inert = true;
-pad.el.classList.add('is-asleep');
-const plane = stage.plane({ el: device, w: PT.w, h: PT.h, matrix: null, rect: PAD, on: false });
-pad.local = (e) => stage.local(plane, e.clientX, e.clientY);
-const voices = new Voices(music);
-const needles = sound(music);
-music.queue = ['value', 'idol', 'kickback', 'mayonaka', 'bling', 'usseewa', 'nightdancer', 'specialz', 'newgenesis', 'gurenge', 'irisout', 'plastic'];
-music.at = 0;
-music.showTrack();
-music.openNow('notes');
+/* ---------- 노래 ---------- */
+const song = new Song(show, SONGS[0]);
+const voices = new Voices(song);
+const needles = sound(song);
 
 /* ---------- 치수와 스크롤 자리 ---------- */
 const at = {};
@@ -52,7 +41,6 @@ const tr = {};
 let narrow = false;
 const FOV = 22;
 const tan = Math.tan((FOV * RAD) / 2);
-const ZOOM = { music: PAD.w / 2, num: 0.17 };           // 좁은 화면에서 앱을 가까이 볼 때 화면 너비에 담을 길이. 세로로 세운 태블릿에는 거의 다 담습니다
 const AWAY = 146;                                      // 허공에 다 긋고 떠날 때 카메라가 선 방향
 const CORNER = 0.018;                                  // iPad 모서리의 둥근 반지름
 const SLIT = -0.0027;                                   // 덮은 iPad와 자판 사이의 높이
@@ -76,11 +64,11 @@ function layout() {
   const n = narrow;
   const t = n ? span(asp, 0.52, 0.74) : 0;          // 0 휴대폰 – 1 세로로 세운 태블릿
   const m = (a, b) => lerp(a, b, t);
-  ZOOM.music = m(PAD.w / 2, PAD.w * 1.03);
-  ZOOM.num = m(0.17, BODY.w * 1.04);
-  // 좁은 화면에서는 글이 기기 위를 지나가지 않도록, 장면이 끝나면 글을 먼저 거둡니다
+  // 좁은 화면에서는 글이 기기 위를 지나가지 않도록, 장면이 끝나면 글을 먼저 거둡니다. 음악 장면의 글은 카메라가 떠날 때 물러납니다
   for (const p of at.pins || []) p.el.style.opacity = '';
-  at.pins = n ? [...document.querySelectorAll('.part:not(.s-end)')].filter((p) => $('.pin.over', p)).map((p) => ({ el: $('.pin.over', p), end: p.getBoundingClientRect().bottom - zero - H, v: 1 })) : [];
+  const fly = !reduced();
+  at.pins = n ? [...document.querySelectorAll('.part:not(.s-end)')].filter((p) => $('.pin.over', p) && !(fly && p.matches('.s-music'))).map((p) => ({ el: $('.pin.over', p), end: p.getBoundingClientRect().bottom - zero - H, v: 1 })) : [];
+  if (fly) at.pins.push(...[...document.querySelectorAll('.s-music .pin')].map((el) => ({ el, end: M + 0.1 * H, v: 1 })));
   const full = 1 - (2 * parseFloat(getComputedStyle(nav).paddingLeft)) / stage.w;   // 선은 글과 같은 여백에 맞춰 화면을 가로지릅니다
   Object.assign(tr, {
     az: [[0, 0], [L + 0.75 * H, 0], [L + 1.3 * H, -28, smoother], [P - 0.5 * H, 22], [P + 1.8 * H, AWAY, (t) => t], [D - 0.95 * H, AWAY + 8, (t) => t], [D, 218, smoother], [D + 0.6 * H, 292], [D + 1.45 * H, 345], [M, 360], [N - 0.9 * H, 360], [N - 0.1 * H, n ? 344 : 333, smoother], [E - 0.9 * H, n ? 344 : 333], [E, 360, smoother]],
@@ -100,6 +88,11 @@ function layout() {
     gap: [[D + 0.18 * H, 1], [D + 0.72 * H, 0, magnet]],
     kit: [[D - 0.85 * H, 0], [D - 0.15 * H, 1]],
     fold: [[D - 0.55 * H, 0], [D + 0.4 * H, 1, (t) => clamp(t)], [E - 0.8 * H, 1], [E - 0.08 * H, 0, (t) => clamp(t)]],
+    home: [[M - 0.75 * H, 0], [M - 0.52 * H, 1]],
+    open: [[M - 0.46 * H, 0], [M - 0.14 * H, 1, smoother], [N - 0.78 * H, 1], [N - 0.54 * H, 0, smoother], [N - 0.48 * H, 0], [N - 0.18 * H, 1, smoother]],
+    ui: [[M + 0.3 * H, 1], [M + 0.62 * H, 0], [M + (END - 0.25) * H, 0], [M + (END + 0.02) * H, 1]],
+    fill: [[N - 0.05 * H, 0], [N + 0.95 * H, CUPS.length, (t) => t]],
+    big: [[N + 1.2 * H, 0], [N + 1.32 * H, 1]],
     pen: [[D + 0.72 * H, 0], [D + 1.25 * H, 1, magnet]],
     dark: [[L * 0.34, 0], [L * 0.86, 1], [N - 0.78 * H, 1], [N - 0.3 * H, 0]],
     dim: [[L * 0.4, 1], [L * 0.95, 0.6], [L + 1.2 * H, 0.4], [P - 0.3 * H, 0.4], [P + 0.2 * H, 0.3], [P + 2.1 * H, 0.3], [D - 0.2 * H, 1], [D + 0.6 * H, 1], [D + 1.3 * H, 0.6], [M, 0.17], [N - 0.78 * H, 0.17], [N - 0.3 * H, 1]],
@@ -124,27 +117,27 @@ let veil;
 let bars;
 let floor;
 let wet;
+let screen;
+let gig;
+let haze;
+let bulb;
 const spin = new Spring(0, 60, 12);     // 손으로 돌린 각도
 const tip = new Spring(0, 60, 12);
-const near = new Spring(0, 52, 15);     // 앱 가까이
 const thud = new Spring(0, 220, 14);    // 자석이 붙는 순간의 떨림
 const back = new Spring(0, 40, 13);     // 막대가 높이 솟으면 한 걸음 물러섭니다
 const turned = new Spring(0, 90, 17);   // 화면 속 그림이 도는 정도
-const pan = new Spring(0, 90, 18);      // 좁은 화면에서 앱을 옆으로 민 거리 (px)
+const disc = new Spring(0.878, 130, 17); // 앨범 표지의 크기. 멈추면 한 걸음 물러납니다
 const sway = new Spring(1, 5, 4.4);      // 허공에 긋는 장면에서 카메라가 좌우로 도는 정도. 손이 긋는 동안은 멈춥니다
 const cross = new Cross(stage, { come: 2.1, go: 0.95 }); // 선에서 열리고, 떠날 때는 맥의 틈에서 새는 빛 한 줄이 됩니다
 const scroll = new Spring(scrollY, 260, 32);
-const lamp = [new T.Color('#7fb4ff'), new T.Color('#ffffff'), new T.Color('#ffffff')];
-const goal = lamp.map(() => new T.Color());
-const tone = new T.Color();
+const lamp = [new T.Color('#7fb4ff'), new T.Color('#ffffff'), new T.Color('#ffffff')]; // 무대에 오른 곡의 빛깔 셋
+const swap = { from: 0, k: 1 };          // 곡을 고르면 앞 곡의 빛깔 위로 새 빛깔이 번집니다
+let stay = 0;                            // 무대에 오른 곡과 나오는 노래가 다른 채로 지난 때
 const ripples = [];
 let time = 0;
 const watch = new Watch();
-let still = 0;
-const CHROMIUM = !!navigator.userAgentData; // 움직이는 동안 흐림을 꺼 두어야 하는 쪽
 let scene = 'line';
 let snapped = [0, 0];
-let linger = 0;                          // 앱을 닫는 동안은 화면을 켜 둡니다
 const open1 = new T.Matrix4();           // 다 펼친 자판에 iPad가 붙는 자리
 
 const mA = new T.Matrix4();
@@ -152,8 +145,9 @@ const mB = new T.Matrix4();
 const mC = new T.Matrix4();
 const e1 = new T.Euler(0, 0, 0, 'YXZ');
 const [pA, pB, sA] = [new T.Vector3(), new T.Vector3(), new T.Vector3()];
-const [qA, qB] = [new T.Quaternion(), new T.Quaternion()];
+const [qA, qB, qC] = [new T.Quaternion(), new T.Quaternion(), new T.Quaternion()];
 const ONE = new T.Vector3(1, 1, 1);
+const UP = new T.Vector3(0, 1, 0);
 const at3 = (m, x, y, z, rx = 0, ry = 0, rz = 0) => m.compose(pA.set(x, y, z), qA.setFromEuler(e1.set(rx * RAD, ry * RAD, rz * RAD)), ONE);
 
 /* 네 음역가 자판 맨 앞줄에 낮은 음부터 나란히 서서 물결을 내보냅니다. 멀리 있는 글쇠일수록 조금 늦게 듣습니다 */
@@ -167,6 +161,7 @@ function level(x, z, i) {
     v = smooth(span(v * (1 - z * 0.18), 0.2, 1));
   }
   v += (1 - voices.level) * (0.3 + 0.16 * Math.sin(x * 7 - time * 1.1 + z * 2.4));
+  if (at.show > 0) v = lerp(v, Math.max(v * 0.8, 0.95 * gig.wave(KEYS[i][1], KEYS[i][2], at.u)), at.show); // 카메라가 나는 동안에는 스크롤이 물결을 밀어 보냅니다
   for (const r of ripples) {
     const age = time - r.t;
     const far = Math.hypot(KEYS[i][1] - r.x, KEYS[i][2] - r.z);
@@ -187,7 +182,8 @@ function frame(dt) {
   const s = at.s = scroll.v;
   const { H, L, P, D, M, N, E, fit } = at;
   if (!calm) time += dt;
-  for (const x of [spin, tip, near, thud, back, turned, pan, sway]) x.step(dt);
+  disc.to = song.playing ? 1 : 0.878;
+  for (const x of [spin, tip, thud, back, turned, disc, sway]) x.step(dt);
   cross.step(dt);
   const wink = Math.sin(Math.PI * smooth(cross.in));       // 선이 iPad로 열려 화면을 보였다가 다시 선이 됩니다
   const go = smoother(span(cross.out, 0, 0.8));             // 떠나며 다음 페이지의 자리로 내려가는 정도
@@ -199,7 +195,6 @@ function frame(dt) {
   // 장면
   const now = s < L - H * 0.3 ? 'line' : s < P - H * 0.42 ? 'lamp' : s < D - H * 0.72 ? 'draw' : s < M - H * 0.62 ? 'dock' : s < N - H * 0.6 ? 'music' : s < E - H * 0.8 ? 'num' : 'end';
   if (now !== scene) enter(now);
-  if (awake && ((scene !== 'music' && scene !== 'num') || Math.abs(raw - woke) > H * 0.16)) setAwake(false);
 
   // 방의 불
   const dark = Math.max(read('dark', s), night);
@@ -249,26 +244,36 @@ function frame(dt) {
   if (calm) turned.jump(turned.to);
 
   // 카메라
-  const n = smooth(near.v);
-  const face = scene === 'num'
-    ? { az: 360, el: narrow ? 42 : 39, d: narrow ? fit(ZOOM.num, 1) : fit(BODY.w, 0.8, 0.3, 0.97), ty: narrow ? 0.05 : 0.074, tz: narrow ? -0.06 : -0.078, cx: 0.5, cy: narrow ? 0.575 : 0.535 }
-    : { az: 360, el: 30, d: narrow ? fit(ZOOM.music, 1) : fit(PAD.w, 0.985, PAD.h, 0.9), ty: 0.1087, tz: -0.1324, cx: 0.5, cy: narrow ? 0.5 : 0.527 };
-  const get = (k) => (n > 0 ? lerp(read(k, s), face[k], n) : read(k, s));
   const docked = join === 1;
   const drift = calm ? 0 : 7 * Math.sin(time * 0.42) * sway.v * span(s, P - 0.3 * H, P + 0.3 * H) * (1 - span(s, P + 1.6 * H, P + 2.1 * H));
-  const az = (get('az') + drift - (docked ? spin.v : 0)) * RAD;
-  const el = clamp(get('el') + (docked ? tip.v : 0), -8, 74) * RAD;
-  const d = get('d') + back.v * (1 - n) + 0.14 * wink;
+  const az = (read('az', s) + drift - (docked ? spin.v : 0)) * RAD;
+  const el = clamp(read('el', s) + (docked ? tip.v : 0), -8, 74) * RAD;
+  const d = read('d', s) + back.v + 0.14 * wink;
   const v = stage.view;
-  Object.assign(v, { tx: 0, ty: lerp(get('ty') + lift, SLIT, go), tz: get('tz') });
+  Object.assign(v, { tx: 0, ty: lerp(read('ty', s) + lift, SLIT, go), tz: read('tz', s), q: null, near: 0.02, fov: FOV });
   Object.assign(v, { x: v.tx + d * Math.sin(az) * Math.cos(el), y: v.ty + d * Math.sin(el), z: v.tz + d * Math.cos(az) * Math.cos(el) });
-  v.sx = (get('cx') - 0.5) * stage.w + pan.v * n;
-  v.sy = (get('cy') - 0.5) * H - (stage.h - H) / 2 - Math.max(0, raw - at.end); // 바닥글이 올라오면 무대도 함께 밀려납니다
+  v.sx = (read('cx', s) - 0.5) * stage.w;
+  v.sy = (read('cy', s) - 0.5) * H - (stage.h - H) / 2 - Math.max(0, raw - at.end); // 바닥글이 올라오면 무대도 함께 밀려납니다
   if (go > 0) { const y = v.sy; v.sy = lerp(y, cross.goal.y - stage.h / 2, go); cross.show(smooth(span(cross.out, 0.24, 0.8)), v.sy - cross.goal.y + stage.h / 2); }
+  // 음악 장면의 카메라: 자판 위를 낮게 날다가 돌아옵니다
+  const u = at.u = (s - M) / H;
+  const fly = at.show = calm ? 0 : gig.dive(u);
+  if (fly > 0) {
+    const asp = stage.w / stage.h;
+    const [x, y, z, tx, ty, tz, tilt, fov] = gig.view(u, asp);
+    const open = Math.tan((fov * RAD) / 2) * (asp < 1 ? Math.min(1.45, asp ** -0.5) : 1);     // 세로로 긴 화면에서는 더 넓게 봅니다
+    pA.set(x, y, z);
+    pB.set(tx, ty, tz);
+    qC.setFromRotationMatrix(mC.lookAt(pA, pB, UP)).multiply(qA.setFromAxisAngle(sA.set(0, 0, 1), tilt * RAD));
+    stage.rush(fly, pB, qC, 2 * pA.distanceTo(pB) * open * asp, (2 * Math.atan(open)) / RAD, KEY_TOP + 0.01);
+  }
+  nav.classList.toggle('is-away', fly > 0.35);
 
   for (const p of at.pins) {
     const o = 1 - smooth(span(s, p.end, p.end + 0.2 * H));
-    if (o !== p.v) p.el.style.opacity = p.v = o;
+    if (o === p.v) continue;
+    p.el.style.opacity = p.v = o;
+    p.el.style.visibility = o ? '' : 'hidden';
   }
 
   // 빛
@@ -278,14 +283,32 @@ function frame(dt) {
   const dim = at.dim = read('dim', s) * (1 - 0.985 * night);
   const glow = read('glow', s);
   const keys = read('keys', s);
-  Kit.data.ALBUMS[Kit.data.TRACKS[music.track].album].tones.slice(1).forEach((x, i) => { goal[i].set(x); lamp[i].lerp(goal[i], Math.min(1, dt * 4)); });
-  set.room(dim, glow * (0.7 + 0.5 * voices.level * voices.at(1)), scene === 'music' ? lamp[0] : 0x8fb6e8);
+  // 무대에 오른 곡. 스크롤이 넘기거나, 곡을 고르면 그 곡부터 다시 셉니다
+  const [turn, spread] = calm ? [0, 0] : gig.turn(u);
+  let [a, b, k] = [gig.list[turn], gig.list[turn + 1], spread];
+  if (swap.k < 1) {
+    swap.k = turn || spread || calm ? 1 : Math.min(1, swap.k + dt / 0.9);
+    if (swap.k < 1) [a, b, k] = [swap.from, gig.list[0], smooth(swap.k)];
+  }
+  at.on = k > 0.5 ? b : a;
+  const due = SONGS[swap.k < 1 ? gig.list[0] : at.on];
+  if (due === song.track) stay = 0; else if (!song.playing) song.track = due; else if ((stay += dt) > 0.3) song.play(due); // 스크롤이 지나쳐 가는 곡은 틀지 않습니다
+  const [ta, tb] = [screen.tones[a], screen.tones[b]];
+  lamp.forEach((x, i) => x.lerpColors(ta[i + 1], tb[i + 1], smooth(k)));
+  screen.song(a, b, k);
+  screen.play(dt, song, voices, calm);
+  screen.set({ home: read('home', s), open: read('open', s), app: s < N - 0.51 * H ? 'music' : 'sheet', ui: calm ? 1 : read('ui', s) });
+  screen.table(read('fill', s), read('big', s));
+  gig.set(calm ? 0 : u, disc.v, lamp);
+  screen.art(disc.v, gig.mesh.visible ? 0 : 1, u * 560 + screen.time * 16);
+  set.hue([ta[1], ta[2]], [tb[1], tb[2]], k > 0 ? k * 0.25 : -1);
+  bulb.intensity = 0.8 * (1 - fly);                            // 무대에서는 방의 등을 끕니다. 화면에 흰 점으로 비칩니다
+  set.room(dim, glow * (0.7 + 0.5 * voices.level * voices.at(1)) * (1 + 0.6 * fly), scene === 'music' ? lamp[0] : 0x8fb6e8);
   const inks = sketch.step(dt, calm ? 0 : time, v, { fly: read('fly', s), draw: read('draw', s), off: read('off', s) });
   while (ripples.length && time - ripples[0].t > 2.2) ripples.shift();
   set.spark = keys * 1.2;
-  set.dance(keys > 0 ? level : null, lamp[0], lamp[1], voices.level);
-  const live = plane.on = docked && (s > M - H * 0.62 || performance.now() < linger);
-  set.show(turned.v, live, lerp(1, 0.5, dark));
+  set.dance(keys > 0 ? level : null, Math.max(voices.level, 0.8 * fly));
+  set.show(turned.v, false, lerp(1, 0.5, dark));
   const fu = floor.userData.u;
   floor.visible = kit > 0.9 && night < 1;
   fu.uShade.value = (1 - dark) * span(kit, 0.98, 1);
@@ -306,42 +329,37 @@ function frame(dt) {
   set.back(curtain * (0.8 + 0.6 * voices.level), lamp[0], lamp[1]);
 
   // 막대
-  const deep = scene === 'num' && pad.app === 'numbers' && s > N - H * 0.22;
-  if (deep !== at.deep) { at.deep = deep; numbers.el.toggleAttribute('data-deep', deep); }
+  const deep = scene === 'num' && s > N - H * 0.22;
+  const [fill, big] = [Math.round(read('fill', s)), read('big', s) > 0.5];
+  if (at.bars !== fill + big * 10) {
+    at.bars = fill + big * 10;
+    bars.set(CUPS.map((v, i) => { const n = big && i === FRI.row ? FRI.big : v; return { x: 536 + 109.43 * (i + 0.5), w: 65.7, base: 902, v: n, h: i < fill ? 105 * (n > 6 ? 6 * (1 + 0.44 * Math.log(n / 6)) : n) : 0, none: i >= fill, on: i === (big ? FRI.row : fill - 1) }; }));
+  }
   const grow = bars.step(dt, deep);
   back.to = deep ? bars.over * 1.15 : 0;
   const down = set.step(dt);
 
   // 달라진 것이 없으면 그리지 않습니다
-  const moved3 = watch.moved([v.x, v.y, v.z, v.ty, v.tz, v.sx, v.sy, pen, fold, kit, dim, glow, turned.v, dark, thud.v, curtain, at.wet, cross.in, cross.out], set.pad.matrix.elements, set.pencil.matrix.elements);
-  still = moved3 ? 0 : still + dt;
-  stage.host.classList.toggle('is-moving', CHROMIUM && still < 0.12);
-  if (!moved3 && !grow && !down && !((aur > 0 || inks) && !calm) && !(keys > 0 && !calm)) return false;
+  const moved3 = watch.moved([v.x, v.y, v.z, v.ty, v.tz, v.sx, v.sy, pen, fold, kit, dim, glow, turned.v, dark, thud.v, curtain, at.wet, cross.in, cross.out, read('home', s), read('open', s), read('fill', s), read('big', s), disc.v, k], set.pad.matrix.elements, set.pencil.matrix.elements);
+  if (!moved3 && !grow && !down && !at.fresh && !((aur > 0 || inks) && !calm) && !(keys > 0 && !calm)) return false;
+  at.fresh = false;
   set.root.updateMatrixWorld(true);
   set.update();
   return true;
 }
 
 /* ---------- 젖은 바닥에 비칠 모습 ----------
-   바닥 자신과, 따로 비춰 둔 커튼과, 유리에 비친 띠는 빼고 그립니다. 화면 속 앱은 DOM이라 비칠 수 없으니 앨범의 빛깔로 대신합니다 */
-const hues = new T.DataTexture(new Uint8Array(12), 3, 1);
-hues.colorSpace = T.SRGBColorSpace;
-hues.minFilter = hues.magFilter = T.LinearFilter;
+   바닥 자신과, 따로 비춰 둔 커튼과, 유리에 비친 띠는 빼고 그립니다 */
 let kept;
-function swap(on, eye, gl) {
+function reflect(on, eye, gl) {
   const u = set.screen.material.userData.u;
   if (on) {
-    kept = [floor.visible, veil.root.visible, u.uHole.value, u.uA.value, u.uMix.value];
+    kept = [floor.visible, veil.root.visible, haze.mesh.visible];
     u.uOn.value = 1.9;                                                  // 화면은 그림의 흰색보다 밝습니다
     aurora.render(gl, eye, set.pad.matrixWorld, [], aurora.low);
-    if (u.uHole.value) {
-      lamp.forEach((c, i) => { const b = tone.copy(c).convertLinearToSRGB(); hues.image.data.set([b.r * 255, b.g * 255, b.b * 255, 255], i * 4); });
-      hues.needsUpdate = true;
-      [u.uHole.value, u.uA.value, u.uMix.value] = [0, hues, 0];
-    }
-    floor.visible = veil.root.visible = false;
+    floor.visible = veil.root.visible = haze.mesh.visible = false;
     set.room(at.dim * 0.25);                                            // 바닥을 보는 쪽에는 방의 불빛이 들지 않습니다
-  } else [floor.visible, veil.root.visible, u.uHole.value, u.uA.value, u.uMix.value] = kept;
+  } else [floor.visible, veil.root.visible, haze.mesh.visible] = kept;
   if (!on) { set.room(at.dim); u.uOn.value = 1; }
   sketch.mirrored(on);
 }
@@ -367,64 +385,14 @@ function tag() {
 }
 
 /* ---------- 장면이 바뀔 때 ---------- */
-let opening = 0;
 function enter(now) {
-  const was = scene;
   scene = now;
   spin.to = tip.to = 0;
   spin.v = ((spin.v + 180) % 360 + 360) % 360 - 180;
-  const app = { music: 'music', num: 'numbers', end: 'numbers' }[now] || '';
-  pad.el.classList.toggle('is-asleep', !app);
   show.classList.toggle('is-drawing', now === 'draw');
-  clearTimeout(opening);
-  if (!app) { linger = pad.app ? performance.now() + 700 : 0; pad.home(!linger); pad.lock(true); } else if (pad.app !== app) {
-    pad.lock(!pad.app);
-    pad.home();
-    setTimeout(() => pad.lock(false), 60);
-    opening = setTimeout(() => pad.open(app, null, reduced()), was === 'dock' || was === 'end' ? 620 : 460);
-  }
-  wake.setAttribute('aria-label', app === 'numbers' ? 'Numbers 가까이 보기' : '음악 앱 가까이 보기');
-  if (now === 'num' && !typed) start(); else if (now !== 'num') halt();
 }
 
-/* ---------- 앱 가까이 가기 ---------- */
-const leave = $('#leave');
-const toGrid = () => $('.tb__grid', numbers.el).focus({ preventScroll: true });
-/** 좁은 화면에서 옆으로 밀 수 있는 거리 */
-const reach = () => Math.max(0, (stage.w * ((scene === 'num' ? BODY.w : PAD.w) / ZOOM[scene] - 1)) / 2 + 8);
-let awake = false;
-let woke = 0;
-function setAwake(on, x, y) {
-  if (on === awake) return;
-  awake = on;
-  woke = scrollY;
-  near.to = on ? 1 : 0;
-  if (reduced()) near.jump(near.to);
-  spin.to = tip.to = 0;
-  pad.el.inert = !on;
-  wake.hidden = on;
-  leave.hidden = !on;
-  show.classList.toggle('is-near', on);
-  if (!on) { if (pad.el.contains(document.activeElement)) document.activeElement.blur(); return; }
-  if (narrow) pan.jump(clamp((0.5 - (x == null ? 0.25 : stage.local(plane, x, y)[0] / PT.w)) * PAD.w / ZOOM[scene] * stage.w, -reach(), reach()));
-  if (scene === 'num') { halt(); toGrid(); }
-  if (x == null) return;
-  // 켜는 데 쓴 첫 누름도 그 자리의 단추나 칸에 전합니다
-  const hit = document.elementFromPoint(x, y);
-  if (!hit || !pad.el.contains(hit)) return;
-  const b = hit.closest('button');
-  if (b) b.click(); else for (const k of ['pointerdown', 'pointerup']) hit.dispatchEvent(new PointerEvent(k, { bubbles: true, clientX: x, clientY: y, pointerId: 1 }));
-}
-wake.addEventListener('click', (e) => { if (!moved) setAwake(true, e.detail ? e.clientX : null, e.clientY); });
-leave.addEventListener('click', () => { setAwake(false); wake.focus({ preventScroll: true }); });
-pad.el.addEventListener('pad-app', (e) => { if (awake && scene === 'num' && e.detail.app === 'numbers') toGrid(); });
-numbers.el.addEventListener('click', (e) => { if (awake && e.detail) toGrid(); }); // 단추를 누른 뒤에도 글쇠는 표로 갑니다
-music.el.addEventListener('click', (e) => { const b = e.detail && e.target.closest('button'); if (b) b.blur(); }); // 스페이스가 방금 누른 단추 대신 재생을 맡습니다
-
-/* ---------- 자판: 진짜 자판, 3D 자판, 저절로 치는 손이 모두 이리로 옵니다 ---------- */
-let typed = false;     // 견본을 치기 시작했는지
-let half = false;      // 아직 치는 중인지
-let ghost = 0;         // 저절로 치는 손의 번호. 바뀌면 멈춥니다
+/* ---------- 자판: 진짜 자판과 3D 자판이 모두 이리로 옵니다 ---------- */
 function down(code) {
   const i = set.key(code);
   if (i < 0) return;
@@ -432,55 +400,9 @@ function down(code) {
   if (scene === 'music') { ripples.push({ x: KEYS[i][1], z: KEYS[i][2], t: time }); if (ripples.length > 6) ripples.shift(); }
 }
 const up = (code) => set.press(code, false);
-async function type(codes, gap) {
-  const id = ++ghost;
-  for (const code of codes) {
-    if (id !== ghost) return false;
-    down(code);
-    numbers.key({ code });
-    await wait(gap * 0.55);
-    up(code);
-    await wait(gap * (0.35 + Math.random() * 0.5) + (code === 'Tab' || code === 'Enter' ? gap * 0.5 : 0));
-  }
-  return id === ghost;
-}
-async function start() {
-  typed = true;
-  numbers.clear();
-  if (reduced()) { numbers.fill(); return; }
-  half = true;
-  const id = ++ghost;
-  await wait(1250);
-  if (id === ghost && await type(Numbers.script(), 104)) { half = false; numbers.fill(); }
-}
-/** 저절로 치던 손을 멈춥니다. 덜 쳤으면 나머지를 채웁니다 */
-function halt() { ghost++; if (half) { half = false; KEYS.forEach((k, i) => set.press(i, false)); numbers.fill(); } }
-
-let script = '';
 addEventListener('keydown', (e) => {
-  if (!set || e.isComposing) return;
-  const code = e.key === 'HangulMode' ? 'Lang1' : e.code;
-  const field = e.target.matches && e.target.matches('input:not([type="range"]), textarea');
-  const here = scene === 'music' || scene === 'num';
-  if (here && !e.repeat) down(code === 'Lang1' ? 'CapsLock' : code);
-  if (here && field && code === 'Escape') e.target.blur();
-  if (!here || field) return;
-  const meta = e.metaKey || e.ctrlKey;
-  if (code === 'Escape' && awake) {
-    if (scene === 'num' ? !numbers.key({ code }) : !music.escape()) { setAwake(false); wake.focus({ preventScroll: true }); }
-    e.preventDefault();
-    return;
-  }
-  // 쓰던 입력 언어를 따라갑니다
-  const kind = /[ㄱ-ㅎㅏ-ㅣ가-힣]/.test(e.key) ? 'ko' : /^[a-z]$/i.test(e.key) ? 'en' : '';
-  if (scene === 'num' && kind && kind !== script && !meta) { if (script || kind !== numbers.lang) numbers.setLang(kind, !script); script = kind; }
-  if (scene === 'num' && pad.app === 'numbers' && !e.altKey) {
-    if (!awake && (meta || !/^(Key[A-Z]|Digit\d|Numpad.+|Equal|Minus|Period)$/.test(code))) return;
-    const b = e.target.closest && e.target.closest('button');
-    if (b && (b === leave || code === 'Space' || code === 'Enter')) return;
-    halt();
-    if (numbers.key({ code, shift: e.shiftKey, meta, caps: e.getModifierState && e.getModifierState('CapsLock') })) { e.preventDefault(); if (!awake) setAwake(true); }
-  } else if (scene === 'music' && awake && !meta && !e.altKey && !(e.target.closest && e.target.closest('button') && (code === 'Space' || code === 'Enter'))) { if (music.key({ code })) e.preventDefault(); }
+  if (!set || e.isComposing || e.repeat || (scene !== 'music' && scene !== 'num')) return;
+  down(e.key === 'HangulMode' || e.code === 'Lang1' ? 'CapsLock' : e.code);
 });
 addEventListener('keyup', (e) => { if (set) up(e.key === 'HangulMode' || e.code === 'Lang1' ? 'CapsLock' : e.code); });
 addEventListener('blur', () => { if (set) KEYS.forEach((k, i) => set.press(i, false)); });
@@ -490,23 +412,20 @@ let hand = null;
 let moved = false;
 show.addEventListener('pointerdown', (e) => {
   moved = false;
-  const inside = device.contains(e.target);
-  if (e.button || !set || (!inside && e.target.closest('a, button, input'))) return;
-  if (awake && inside && (!narrow || e.target.closest('[data-bar], .o, .np__grab, .pad__home, input'))) return;
-  hand = { id: e.pointerId, x: e.clientX, y: e.clientY, spin: spin.v, tip: tip.v, key: -1, mouse: e.pointerType === 'mouse', pan: awake && narrow ? pan.v : null };
+  if (e.button || !set || e.target.closest('a, button, input')) return;
+  hand = { id: e.pointerId, x: e.clientX, y: e.clientY, spin: spin.v, tip: tip.v, key: -1, mouse: e.pointerType === 'mouse' };
   if (scene === 'draw') { hand.draw = sketch.on; if (hand.draw && hand.mouse) e.preventDefault(); return; }
-  if ((scene === 'music' || scene === 'num') && !device.contains(e.target)) {
+  if (scene === 'music' || scene === 'num') {
     const i = set.pickKey(stage.ray(e.clientX, e.clientY));
     if (i >= 0) {
       hand.key = i;
       const code = KEYS[i][0];
       down(code);
-      if (scene === 'num' && pad.app === 'numbers') { halt(); numbers.key({ code, shift: held }); held = /^Shift/.test(code) ? !held : false; } else if (scene === 'music') music.key({ code });
+      if (code === 'Space' && scene === 'music') song.toggle();
       e.preventDefault();
     }
   }
 });
-let held = false;   // 3D 자판의 Shift는 한 번 누르면 다음 글자까지 갑니다
 addEventListener('pointermove', (e) => {
   if (!hand || e.pointerId !== hand.id || hand.key >= 0) return;
   const [dx, dy] = [e.clientX - hand.x, e.clientY - hand.y];
@@ -517,11 +436,6 @@ addEventListener('pointermove', (e) => {
     if (hand.draw) sketch.begin(stage.ray(hand.x, hand.y)); else show.classList.add('is-turning');
   }
   if (hand.draw) { sketch.move(stage.ray(e.clientX, e.clientY), e.pointerType === 'pen' ? e.pressure : 0); return; }
-  if (hand.pan !== null) { // 가까이 본 앱은 옆으로 밉니다
-    pan.v = pan.to = clamp(hand.pan + dx, -reach() - 30, reach() + 30);
-    pan.s = 0;
-    return;
-  }
   const free = scene === 'line' || scene === 'lamp' || scene === 'dock';
   const soft = (x, m) => m * Math.tanh(x / m);
   spin.v = spin.to = hand.spin + (free ? dx * 0.42 : soft(dx * 0.2, 62));
@@ -535,7 +449,6 @@ function release(e) {
   if (moved) {
     spin.v = ((spin.v + 180) % 360 + 360) % 360 - 180;
     spin.to = tip.to = 0;
-    if (hand.pan !== null) pan.to = clamp(pan.v, -reach(), reach());
     addEventListener('click', (c) => { if (show.contains(c.target)) { c.stopPropagation(); c.preventDefault(); } }, { capture: true, once: true });
     setTimeout(() => { moved = false; }, 60);
   }
@@ -547,36 +460,35 @@ addEventListener('pointercancel', release);
 
 /* ---------- 단추 ---------- */
 const play = $('#play');
-play.addEventListener('click', () => music.toggle());
+play.addEventListener('click', () => song.toggle());
 const picks = [...document.querySelectorAll('.songs-pick button')];
-for (const b of picks) $('img', b).src = Kit.cover(Kit.data.TRACKS[b.dataset.track].album, true);
-for (const b of picks) b.addEventListener('click', () => { if (music.track === b.dataset.track && music.playing) music.pause(); else if (music.track === b.dataset.track) music.start(); else music.play(b.dataset.track); });
-music.el.addEventListener('app-play', (e) => {
+for (const b of picks) {
+  const { track } = b.dataset;
+  chip(Kit.data.TRACKS[track].album, 12 / 64).then((src) => { $('img', b).src = src; });
+  b.addEventListener('click', () => {
+    if (song.track === track) { song.toggle(); return; }
+    const i = SONGS.indexOf(track);
+    Object.assign(swap, { from: at.on, k: 0 });
+    gig.list = SONGS.map((_, n) => (i + n) % SONGS.length); // 고른 곡이 먼저 오르고, 나머지가 차례로 뒤를 잇습니다
+    song.play(track);
+  });
+}
+show.addEventListener('app-play', (e) => {
   const { playing, track } = e.detail;
   $('span', play).textContent = playing ? '멈추기' : '노래 틀기';
   $('path', play).setAttribute('d', playing ? 'M3 1h2.6v12H3zM8.4 1H11v12H8.4z' : 'M2.5 1.2v11.6a.8.8 0 0 0 1.2.7l9-5.8a.8.8 0 0 0 0-1.4l-9-5.8a.8.8 0 0 0-1.2.7z');
   for (const b of picks) { b.classList.toggle('is-on', playing && b.dataset.track === track); b.setAttribute('aria-pressed', playing && b.dataset.track === track); }
 });
-const burst = $('#burst');
-burst.addEventListener('click', async () => {
-  if (pad.app !== 'numbers') return;
-  halt();
-  if (numbers.n !== 0) { numbers.commit(); numbers.n = 0; numbers.build(); }
-  numbers.select(5, 1);
-  numbers.from = 1;
-  const big = Number(numbers.raw(5, 1)) >= 99;
-  await type([...(big ? ['Digit5'] : ['Digit9', 'Digit9']), 'Enter'], 230);
-});
-numbers.el.addEventListener('num-change', () => { if (bars) { bars.set(numbers.bars); burst.textContent = Number(numbers.raw(5, 1)) >= 99 ? '금요일을 5잔으로 되돌리기' : '금요일에 99잔 넣기'; } });
 
 /* ---------- 시작 ---------- */
-stage.onratio = (w, h) => { RES.value.set(w, h); if (aurora) { aurora.size(w, h); wet.size(w, h); } };
+stage.onratio = (w, h) => { RES.value.set(w, h); if (aurora) { aurora.size(w, h); wet.size(w, h); haze.size(w, h); } };
 stage.onresize = () => { if (set) layout(); };
 stage.onaim = tag;
 addEventListener('resize', () => { if (set) layout(); });
 document.fonts.ready.then(() => { if (set) layout(); });
 stage.start(async (s) => {
-  set = await loadTablet();
+  screen = await loadScreen(new Prints(s));
+  set = await loadTablet({ app: screen.part });
   for (const g of [set.pad, set.pencil]) g.matrixAutoUpdate = false;
   aurora = new Aurora(set.walls.landscape);
   sketch = new Sketch(set);
@@ -584,26 +496,37 @@ stage.start(async (s) => {
   bars = new Bars();
   floor = makeFloor();
   wet = new Mirror({ y: FLOOR });
+  gig = new Gig(s, set, screen);
+  haze = new Haze(set);
   set.pad.add(bars.group);
   // 반사의 세기를 재질마다 달리하려면 환경맵을 재질에 직접 물려야 합니다
   set.root.traverse((o) => { if (o.isMesh && o.material.envMapIntensity !== undefined && o.material.envMapIntensity !== 1) o.material.envMap = s.scene.environment; });
-  const key = new T.DirectionalLight(0xffffff, 0.8);
-  key.position.set(-0.4, 0.85, 0.7);
-  s.scene.add(set.root, aurora.mesh, sketch.root, veil.root, floor, wet.mesh, key);
-  s.onrender = (gl, cam) => { wet.draw(gl, cam, s.scene, at.wet, (on, eye) => swap(on, eye, gl)); aurora.render(gl, cam, set.pad.matrixWorld); };
-  plane.matrix = set.pad.matrixWorld;
+  bulb = new T.DirectionalLight(0xffffff, 0.8);
+  bulb.position.set(-0.4, 0.85, 0.7);
+  s.scene.add(set.root, aurora.mesh, sketch.root, veil.root, floor, wet.mesh, gig.mesh, haze.mesh, bulb);
+  s.onrender = (gl, cam) => {
+    wet.draw(gl, cam, s.scene, at.wet, (on, eye) => reflect(on, eye, gl));
+    aurora.render(gl, cam, set.pad.matrixWorld);
+    haze.draw(gl, cam, at.show, screen.time, gig.mesh.visible ? gig.slab : null);
+  };
+  // 따로 그리는 그림들도 보이기 전에 한 번씩 그려 둡니다
+  s.onwarm = (gl, cam) => {
+    aurora.u.uOn.value = 1;
+    wet.draw(gl, cam, s.scene, 1, (on, eye) => reflect(on, eye, gl));
+    aurora.render(gl, cam, set.pad.matrixWorld);
+    haze.draw(gl, cam, 1, 0, null);
+  };
+  screen.load(() => { at.fresh = true; });
   set.fold(1);
   set.dockPad(open1);
-  bars.set(numbers.bars);
   layout();
   scroll.jump(scrollY);
   frame(0.001);
   set.root.updateMatrixWorld(true);
-  for (const o of [aurora.mesh, sketch.root, sketch.auto.root, sketch.tip.mesh, veil.root, bars.group, floor, wet.mesh, set.kit, set.pencil]) o.visible = true; // 셰이더를 미리 만들도록 모두 켭니다
 }).then((s) => {
   cross.start();
   s.onframe = frame;
   document.documentElement.dataset.ready = '';
   window.__ready = true;
 }).catch((e) => { console.error(e); flat(show, 'ipad', 940, 970); });
-Object.assign(window, { __page: { KEYS, stage, pad, music, numbers, spin, tip, near, pan, at, tr, voices, setAwake, cross, type, get set() { return set; }, get bars() { return bars; }, get scene() { return scene; }, get aurora() { return aurora; }, get sketch() { return sketch; }, get veil() { return veil; }, get wet() { return wet; }, frame, tick(n = 1) { let on; for (let i = 0; i < n; i++) on = frame(1 / 60); stage.draw(); return on; } } });
+Object.assign(window, { __page: { KEYS, stage, song, spin, tip, at, tr, voices, cross, get set() { return set; }, get screen() { return screen; }, get gig() { return gig; }, get haze() { return haze; }, get bars() { return bars; }, get scene() { return scene; }, get aurora() { return aurora; }, get sketch() { return sketch; }, get veil() { return veil; }, get wet() { return wet; }, frame, tick(n = 1) { let on; for (let i = 0; i < n; i++) on = frame(1 / 60); stage.draw(); return on; } } });

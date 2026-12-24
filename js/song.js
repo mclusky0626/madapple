@@ -3,6 +3,7 @@
 
      const song = new Song(el, 'idol');
      song.toggle();
+     song.play('value');               다른 곡으로 바꿔 틉니다
      song.playing, song.track, song.audio
 
    틀고 멈출 때마다 el에서 app-play를 알립니다. 위쪽 막대의 단추(js/site.js)와 소리에 맞춘 빛이 이것을 듣습니다.
@@ -30,6 +31,7 @@ export class Song {
     }
   }
   pause() { this.audio.pause(); this.tell(false); }
+  play(track) { if (track !== this.track) { this.track = track; this.playing = false; } this.start(); }
   toggle() { if (this.playing) this.pause(); else this.start(); }
   tell(on) {
     if (on === this.playing) return;

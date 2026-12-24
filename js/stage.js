@@ -132,6 +132,8 @@ const layer = (cls, tag = 'div') => { const n = document.createElement(tag); n.c
 const M = new T.Matrix4();
 const M2 = new T.Matrix4();
 const V = new T.Vector3();
+const [AT, X, Y, Z] = Array.from({ length: 4 }, () => new T.Vector3());
+const Q = new T.Quaternion();
 
 export class Stage {
   constructor(host, { fov = 22 } = {}) {
@@ -244,6 +246,30 @@ export class Stage {
       this.draw();
     };
     this._raf = requestAnimationFrame(step);
+  }
+  /** 카메라를 지금 보는 자리(k = 0)에서 과녁(k = 1)으로 끌고 갑니다. 과녁은 보는 곳 at, 방향 q, 가로로 보이는 너비 wide1 (m), 화각 fov이고, floor보다 낮게는 내려가지 않습니다.
+      보이는 너비가 같은 비율로 줄어들고 보는 곳은 그만큼만 옮겨 가므로, 어디서 출발하든 과녁을 향해 곧장 빨려 듭니다 */
+  rush(k, at, q, wide1, fov, floor = -1e3) {
+    const v = this.view;
+    const asp = this.w / this.h;
+    AT.set(v.tx, v.ty, v.tz);
+    Z.set(v.x, v.y, v.z).sub(AT);
+    const wide0 = Z.length() * 2 * Math.tan((v.fov * RAD) / 2) * asp;
+    X.set(0, 1, 0).cross(Z).normalize();
+    Q.setFromRotationMatrix(M.makeBasis(X, Y.copy(Z).cross(X).normalize(), Z.normalize()));
+    const wide = Math.exp(lerp(Math.log(wide0), Math.log(wide1), k));
+    AT.lerp(at, wide0 > wide1 ? (wide0 - wide) / (wide0 - wide1) : k);
+    v.fov = lerp(v.fov, fov, k);
+    v.q = Q.slerp(q, k);
+    Z.set(0, 0, 1).applyQuaternion(Q);
+    // 바닥에 닿기 전에 멈춥니다
+    const room = Z.y < -1e-3 ? (AT.y - floor) / -Z.y : 1e3;
+    const d = (1 / ((wide / (2 * Math.tan((v.fov * RAD) / 2) * asp)) ** -8 + Math.max(room, 0.01) ** -8)) ** (1 / 8);
+    [v.tx, v.ty, v.tz] = AT.toArray();
+    [v.x, v.y, v.z] = AT.addScaledVector(Z, d).toArray();
+    v.sx *= 1 - k;
+    v.sy *= 1 - k;
+    v.near = clamp(d * 0.05, 0.0012, 0.02);
   }
   aim() {
     const { cam, view: v, w, h } = this;

@@ -275,8 +275,9 @@ const POND = `
     }
     return sum;
   }`;
-/** gain: 유리에 비치는 빛의 세기, clear: 진짜 앱이 보이는 자리에 남길 반사의 비율, pond: 물결과 비침을 쓸지, flow: 노래가 나올 때 흐를 빛 */
-export function screenMaterial(gain = 1, clear = 1, pond = false, flow = null) {
+/** gain: 유리에 비치는 빛의 세기, clear: 진짜 앱이 보이는 자리에 남길 반사의 비율, pond: 물결과 비침을 쓸지, flow: 노래가 나올 때 흐를 빛,
+    app: 그림 위에 앱을 그리는 셰이더 조각 { key, uniforms, head, body }. body는 자리 at(0 – 1)에서 빛의 양 pic을 고칩니다 */
+export function screenMaterial(gain = 1, clear = 1, pond = false, flow = null, app = null) {
   const u = { uA: { value: null }, uB: { value: null }, uOn: { value: 1 }, uHole: { value: 0 }, uShow: { value: 1 }, uGain: { value: gain }, uClear: { value: clear }, uMix: { value: -1 }, uSpin: { value: 0 }, uRes: RES };
   const blank = new T.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
   blank.needsUpdate = true;
@@ -287,10 +288,10 @@ export function screenMaterial(gain = 1, clear = 1, pond = false, flow = null) {
   if (pond) { m.defines = { ...m.defines, F_POND: 1 }; u.uDrops = { value: Array.from({ length: 8 }, () => new T.Vector4(0.5, 0.5, 99, 0)) }; u.uMirror = { value: blank }; }
   if (flow) { m.defines = { ...m.defines, F_FLOW: 1 }; u.uLit = { value: 0 }; }
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, u, flow ? flow.uniforms : null);
+    Object.assign(s.uniforms, u, flow ? flow.uniforms : null, app ? app.uniforms : null);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vS;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvS = uv;');
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec2 vS; uniform sampler2D uA, uB; uniform float uOn, uShow, uGain, uClear, uMix, uSpin, uHole; uniform vec2 uRes;\n' + SPIN + (pond ? POND : '') + (flow ? `uniform float uLit;${FLOW}` : ''))
+      .replace('#include <common>', '#include <common>\nvarying vec2 vS; uniform sampler2D uA, uB; uniform float uOn, uShow, uGain, uClear, uMix, uSpin, uHole; uniform vec2 uRes;\n' + SPIN + (pond ? POND : '') + (flow ? `uniform float uLit;${FLOW}` : '') + (app ? app.head : ''))
       .replace('#include <opaque_fragment>', `
         vec3 glare = outgoingLight * uGain * mix(1., uClear, uHole);
         glare /= 1. + 2.2 * max(glare.r, max(glare.g, glare.b)); // 비스듬히 볼 때 화면이 하얗게 날아가지 않게
@@ -306,6 +307,7 @@ export function screenMaterial(gain = 1, clear = 1, pond = false, flow = null) {
           if (uLit > 0.) pic = mix(pic, flow((gl_FragCoord.xy - .5 * uRes) / uRes.y), uLit);
           glare *= 1. - .8 * uLit;                               // 화면이 밝아지면 유리에 비친 방은 묻힙니다
         #endif
+        ${app ? app.body : ''}
         pic *= uOn * (1. - uHole);
         gl_FragColor = vec4(glare + pic * (1. - dot(glare, vec3(.333))), 1.);`)
       .replace('#include <dithering_fragment>', `
@@ -313,7 +315,7 @@ export function screenMaterial(gain = 1, clear = 1, pond = false, flow = null) {
         gl_FragColor.a = mix(1., veil, uHole);
         gl_FragColor *= uShow;`);
   };
-  m.customProgramCacheKey = () => (pond ? 'screen-pond' : flow ? 'screen-flow' : 'screen');
+  m.customProgramCacheKey = () => (app ? `screen-${app.key}` : pond ? 'screen-pond' : flow ? 'screen-flow' : 'screen');
   m.userData = { u, blank };
   return m;
 }

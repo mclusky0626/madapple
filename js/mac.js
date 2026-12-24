@@ -93,34 +93,11 @@ function aimAt(o) {
   v.sx = (o.cx - 0.5) * stage.w;
   v.sy = (o.cy - 0.5) * at.H - (stage.h - at.H) / 2 - Math.max(0, scrollY - at.end); // 바닥글이 올라오면 무대도 함께 밀려납니다
 }
-const [qW, qP] = [new T.Quaternion(), new T.Quaternion()];
-const [tW, tP, eX, eY, eZ] = Array.from({ length: 5 }, () => new T.Vector3());
+const qP = new T.Quaternion();
+const [tP, eX, eY, eZ] = Array.from({ length: 4 }, () => new T.Vector3());
 const mB = new T.Matrix4();
-/** 카메라를 책상 앞(k = 0)에서 과녁(k = 1)으로 끌고 갑니다. 과녁은 보는 곳 tP, 방향 qP, 가로로 보이는 너비 wide1 (m), 화각 fov입니다.
-    보이는 너비가 같은 비율로 줄어들고 보는 곳은 그만큼만 옮겨 가므로, 어디서 출발하든 과녁을 향해 곧장 빨려 듭니다 */
-function rush(k, wide1, fov) {
-  const v = stage.view;
-  const asp = stage.w / stage.h;
-  const flat = 2 * tan * asp;
-  tW.set(v.tx, v.ty, v.tz);
-  eZ.set(v.x, v.y, v.z).sub(tW);
-  const wide0 = eZ.length() * flat;
-  eX.set(0, 1, 0).cross(eZ).normalize();
-  qW.setFromRotationMatrix(mB.makeBasis(eX, eY.copy(eZ).cross(eX).normalize(), eZ.normalize()));
-  const wide = Math.exp(lerp(Math.log(wide0), Math.log(wide1), k));
-  tW.lerp(tP, wide0 > wide1 ? (wide0 - wide) / (wide0 - wide1) : k);
-  v.fov = lerp(FOV, fov, k);
-  v.q = qW.slerp(qP, k);
-  eZ.set(0, 0, 1).applyQuaternion(qW);
-  // 자판 속으로 들어가지 않게, 몸통에 닿기 전에 멈춥니다
-  const room = eZ.y < -1e-3 ? (tW.y - mac.root.position.y - BODY.deck - 0.012) / -eZ.y : 1e3;
-  const d = (1 / ((wide / (2 * Math.tan((v.fov * RAD) / 2) * asp)) ** -8 + Math.max(room, 0.01) ** -8)) ** (1 / 8);
-  [v.tx, v.ty, v.tz] = tW.toArray();
-  [v.x, v.y, v.z] = tW.addScaledVector(eZ, d).toArray();
-  v.sx *= 1 - k;
-  v.sy *= 1 - k;
-  v.near = clamp(d * 0.05, 0.0012, 0.02);
-}
+/** 보는 곳 tP, 방향 qP로 날아듭니다. 몸통에 닿기 전에 멈춥니다 */
+const rush = (k, wide, fov) => stage.rush(k, tP, qP, wide, fov, mac.root.position.y + BODY.deck + 0.012);
 /** 창 속으로. to는 창 위의 보는 곳(x, y, z pt), 가로와 세로로 적어도 보일 만큼(pt), 방위각과 고도와 기울기, 화각입니다 */
 function plunge(k, p, to) {
   const asp = stage.w / stage.h;

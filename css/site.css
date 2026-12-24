@@ -23,8 +23,10 @@ button { font: inherit; }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* ---------- 위쪽 막대 ---------- */
-.nav { position: fixed; z-index: 30; inset: 0 0 auto; display: flex; align-items: center; gap: 26px; height: var(--nav); padding: var(--safe) var(--gutter) 0; font-size: 15px; font-weight: 600; letter-spacing: -.01em; color: var(--ink); pointer-events: none; transition: color .25s; }
+.nav { position: fixed; z-index: 30; inset: 0 0 auto; display: flex; align-items: center; gap: 26px; height: var(--nav); padding: var(--safe) var(--gutter) 0; font-size: 15px; font-weight: 600; letter-spacing: -.01em; color: var(--ink); pointer-events: none; transition: color .25s, opacity .35s; }
 .nav.is-light { color: #fff; }
+.nav.is-away:not(:hover, :focus-within) { opacity: 0; } /* 카메라가 나는 동안에는 비켜 줍니다 */
+.nav { will-change: opacity; }
 .nav a { display: grid; align-items: center; min-height: 44px; text-decoration: none; pointer-events: auto; }
 .nav nav { display: flex; gap: 22px; margin-left: auto; }
 .nav nav a { opacity: .62; }

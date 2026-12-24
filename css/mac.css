@@ -38,9 +38,7 @@
 .show ~ .foot { color: rgb(255 255 255 / .55); }
 
 /* 종이 속에 있는 동안 위쪽 막대는 물러나 있다가, 손이나 초점이 닿으면 돌아옵니다 */
-.nav { transition: color .25s, opacity .35s; }
-.nav.is-away:not(:hover, :focus-within) { opacity: 0; }
-.nav, .pin.over .text { will-change: opacity; } /* 카메라가 나는 동안 흐려지고 돌아오는 것들. 층을 미리 나눠 두어 그 순간에 멈추지 않습니다 */
+.pin.over .text { will-change: opacity; } /* 카메라가 나는 동안 흐려지고 돌아오는 글. 층을 미리 나눠 두어 그 순간에 멈추지 않습니다 */
 /* 가까이 보기: 글은 비켜 줍니다 */
 .over, .under { transition: opacity .35s; }
 .show.is-near :is(.over, .under) { opacity: 0 !important; visibility: hidden; transition: opacity .25s, visibility 0s .25s; }

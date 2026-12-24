@@ -43,7 +43,22 @@ const MAC = {
   digits: { el: ['.win--code'], w: 640, h: 488, k: 4, prep: `${CODE(false)}; const n = c.at.turn; n.textContent = '0123456789\u2212'; n.style.width = 'max-content'`, crop: 'const n = __page.apps.code.at.turn, g = document.createRange(); g.selectNodeContents(n); const [b, p] = [g, n].map((x) => x.getBoundingClientRect()); return [b.left, p.top + 1, b.width, p.height - 2];', mark: 'return {};' },
   phone: { el: ['.device'], w: 375, h: 812, k: 3 },
 };
-const PAGES = { 'mac.html': MAC };
+/* iPad. now는 음악 앱에서 검은 바탕에 흰 단추만, words는 곡마다의 제목과 감상 노트만 남긴 것입니다. 밝은 만큼 흰색을 얹습니다. 바탕과 표지는 3D에서 그립니다.
+   sheet는 숫자를 비운 표와 막대를 뺀 그래프입니다 */
+const OPEN = (app) => `const { pad, music, numbers } = __page; pad.el.inert = false; pad.el.classList.remove('is-asleep'); pad.lock(false); pad.home(true); ${app ? `pad.open('${app}', null, true);` : ''}
+  document.querySelector('.device__wake').style.display = 'none'`;
+const HIDE = (q) => `document.head.insertAdjacentHTML('beforeend', '<style>${q} { visibility: hidden !important; opacity: 0 !important; }</style>')`;
+const MASK = (at, q) => `${OPEN('music')}; music.at = ${at}; music.showTrack(); music.openNow('notes'); ${HIDE(`.pad__desk, .mus__main, .mus__side, .mus__bar, .np__bg, .np__art, ${q}`)}; document.head.insertAdjacentHTML('beforeend', '<style>.pad, .pad__win, .mus, .np { background: #000 !important; } .np__notes button { opacity: 1 !important; }</style>')`;
+const PAD = {
+  home: { el: ['.device'], w: 1376, h: 1032, k: 1.5, prep: OPEN(''), q: 0.9 },
+  now: { el: ['.device'], w: 1376, h: 1032, k: 1.5, q: 0.92, prep: MASK(0, '.np__name, .np__notes, .np__time, .np__clock span:not(:nth-child(2)), .np__ctl .big') },
+  ...Object.fromEntries(['value', 'idol', 'kickback', 'mayonaka'].map((id, i) => [`words-${id}`, { el: ['.device'], w: 1376, h: 1032, k: 1.5, q: 0.92, prep: MASK(i, '.np > :not(.np__left, .np__notes), .np__left > :not(.np__name), .pad__status, .pad__home') }])),
+  // 공연 동안 화면을 가로지르는 큰 제목. 한 줄이 128pt입니다
+  title: { el: ['.device'], w: 1024, h: 512, k: 2, q: 0.92, prep: `const d = document.querySelector('.device'); d.style.cssText = 'width:1024px;height:512px;background:#000;color:#fff'; d.innerHTML = [['Value', 158], ['Idol', 158], ['KICK BACK', 158], ['Mayonaka no Door', 112]].map(([t, n]) => '<div style="height:128px;line-height:128px;padding-left:8px;white-space:nowrap;font:900 ' + n + 'px/124px \\'Kit Inter\\';letter-spacing:-.05em">' + t + '</div>').join('')`,
+    mark: "return [...document.querySelectorAll('.device > div')].map((n) => { const g = document.createRange(); g.selectNodeContents(n); return +g.getBoundingClientRect().width.toFixed(1); });" },
+  sheet: { el: ['.device'], w: 1376, h: 1032, k: 2, q: 0.92, prep: `${OPEN('numbers')}; numbers.fill(); numbers.el.setAttribute('data-deep', ''); numbers.el.querySelectorAll('.is-on').forEach((n) => n.classList.remove('is-on')); ${HIDE('.tb__sel, .num [id$="-1"].c:not(.c--h) > *')}` },
+};
+const PAGES = { 'mac.html': MAC, 'ipad.html': PAD };
 
 /* ---------- 작은 서버와 Chrome ---------- */
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.glb': 'model/gltf-binary', '.m4a': 'audio/mp4', '.woff2': 'font/woff2' };
