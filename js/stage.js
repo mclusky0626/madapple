@@ -292,7 +292,9 @@ export class Stage {
       const dt = Math.min(0.05, gap / 1000);
       this.time += dt;
       this._raf = requestAnimationFrame(step);
-      if (this.onframe && this.onframe(dt, this.time) === false) return; // 달라진 것이 없으면 그리지 않습니다
+      const still = this.onframe && this.onframe(dt, this.time) === false;
+      if (still && this.shown) return; // 달라진 것이 없으면 그리지 않습니다. 맨 처음 한 장은 꼭 그립니다
+      this.shown = true;
       this.beat(gap);
       this.draw();
     };
