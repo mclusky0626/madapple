@@ -467,7 +467,7 @@ function frame(dt, t) {
   if (swapping && carrier === front && seat[front].t.v > 0.985) swapping = false;
   // 떨어져 나와 녹는 유리와, 그 속으로 들어가는 카메라
   pool.at(fleet.matrices[carrier]);
-  pool.set(u, { rest: y < at.lock && (swim || facing(fleet.matrices[carrier])) ? live : 0, calm, dt, beat: voices.at(0) * voices.level, drift: walls.drift / stage.w });
+  pool.set(u, { rest: y < at.lock && (swim || facing(fleet.matrices[carrier])) ? live : 0, calm, dt, beat: flow.breath[0] * flow.on.v, drift: walls.drift / stage.w });
   if (swim) pool.view(stage, u);
   // 벌어진 카메라와 그 사이의 유리알. 맨 안쪽의 창이 화면을 다 덮으면 휴대폰은 등 뒤로 지나간 셈입니다
   const apart = j === DIVE ? dive.apart : 0;
