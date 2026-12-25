@@ -18,6 +18,12 @@ const show = $('#main');
 const stage = new Stage($('#stage'));
 const room = Object.assign(document.createElement('div'), { className: 'room' });
 show.prepend(room);
+/* 이름은 한 줄이 화면의 절반이라 통째로 옅어지면 허전합니다. 막대 밑으로 들어간 윗부분만 방의 색으로 덮습니다. 덮개는 넘긴 만큼 내려옵니다 */
+const brow = Object.assign(document.createElement('div'), { className: 'home__brow' });
+show.querySelector('.home__name').after(brow);
+const lower = () => { brow.style.transform = `translateY(${Math.min(68, scrollY)}px)`; };
+addEventListener('scroll', lower, { passive: true });
+lower();
 
 const N = 4;
 const RING = 0.064;      // 휴대폰이 선 자리의 반지름
@@ -133,7 +139,8 @@ function layout() {
   at.narrow = stage.w <= 760 || asp < 0.8;
   const low = at.narrow ? 0 : span(asp, 1.5, 1.95); // 낮고 넓은 창에서는 조금 물러나 아래쪽이 잘리지 않게 합니다
   at.d = Math.max(0.37 / ((at.narrow ? 0.96 : 0.66) * asp), at.narrow ? 0.39 : lerp(0.39, 0.372, low)) / (2 * tan);
-  at.cy = lerp(at.narrow ? 0.55 : 0.54, 0.51, low) - (stage.h - innerHeight) / 2 / stage.h;
+  at.cy = lerp(at.narrow ? 0.55 : 0.54, 0.51, low) - (stage.h - stage.low) / 2 / stage.h;
+  if (at.narrow) at.cy = Math.min(at.cy, (stage.low - stage.h * 0.05 - 124 - stage.w * 0.32) / stage.h); // 낮은 휴대폰에서는 아래쪽 글에 닿지 않을 만큼 더 올립니다
 }
 
 /* ---------- 매 프레임 ---------- */
@@ -169,7 +176,7 @@ function frame(dt) {
 
   // 방의 불
   const c = `rgb(${[245, 245, 247].map((v) => Math.round(v * (1 - dark) ** 1.6)).join()})`;
-  if (c !== room.__c) room.style.background = room.__c = c;
+  if (c !== room.__c) { room.style.background = room.__c = c; brow.style.setProperty('--room', c); }
   ink(dark > 0.4);
   tint(dark > 0.5 ? '#000' : '');
   show.classList.toggle('is-dark', dark > 0.4);
@@ -231,7 +238,7 @@ function frame(dt) {
   const d = at.d * lerp(1, 1.11, open);
   const v = stage.view;
   Object.assign(v, { tx: 0, ty: 0.058, tz: 0, x: 0, y: 0.058 + d * Math.sin(el), z: d * Math.cos(el) });
-  v.sy = (at.cy - 0.5) * stage.h - Math.max(0, scrollY - (show.offsetHeight - innerHeight));
+  v.sy = (at.cy - 0.5) * stage.h - Math.max(0, scrollY - (show.offsetHeight - stage.h));
   stage.aim();
   mac.mist(stage.cam);
 
@@ -364,7 +371,6 @@ stage.onratio = (w, h) => {
   if (mirror) mirror.setSize(Math.ceil(w / 2), Math.ceil(h / 2));
 };
 stage.onresize = () => { if (fleet) layout(); };
-addEventListener('resize', () => { if (fleet) layout(); });
 stage.start(async (s) => {
   [fleet, set, mac, pods] = await Promise.all([loadFleet(N), loadTablet({ pond: true }), loadMac({ shut: true }), loadPods()]);
   const locks = await Promise.all(FINISH.map(lockScreen));
@@ -390,6 +396,8 @@ stage.start(async (s) => {
     reflect(gl, cam);
     aurora.render(gl, cam, set.pad.matrixWorld, [...fleet.matrices, core]);
   };
+  // 유리에 비친 모습과 오로라도 여는 동안 한 번 그려 둡니다. 첫 프레임에 맡기면 셰이더를 만드느라 1초 넘게 멎습니다
+  s.onwarm = (gl, cam) => { aurora.u.uOn.value = 1; s.onrender(gl, cam); };
   layout();
   if (!reduced()) wheel.w = 210;
   frame(0.001);

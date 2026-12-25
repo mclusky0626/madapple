@@ -321,6 +321,8 @@ class Mac {
     colors.forEach((c, i) => shared.uLampC.value[i].copy(c).multiplyScalar(power));
     if (this.screen) this.screen.material.userData.u.uOn.value = on;
   }
+  /** 바탕 화면의 그림과, 맨 앞에 있는 앱의 메뉴 막대 */
+  show(desk, bar) { const { u } = this.screen.material.userData; if (desk) u.uDesk.value = desk; if (bar) u.uBar.value = bar; }
   /** 자리가 정해진 뒤에 부릅니다: 빛 여덟 개와 덮개·본체의 그림자 자리 */
   update() {
     this.root.updateMatrixWorld(true);
@@ -359,25 +361,29 @@ const LID = new T.Matrix4().makeTranslation(0, 0.1078, -0.002);
 const BASE = new T.Matrix4().makeRotationX(-Math.PI / 2).setPosition(0, -0.003, 0);
 
 /* ---------- 화면 ----------
-   켜지면 캔버스를 비워 밑에 깔린 바탕 화면을 보이고, 유리의 반사와 떠 있는 창의 그림자만 얹습니다 */
+   찍어 둔 바탕 화면 한 장을 그대로 내보내고, 유리의 반사와 떠 있는 창의 그림자를 얹습니다. 메뉴 막대의 왼쪽(BAR)은 맨 앞에 있는 앱의 것으로 바뀝니다 */
+const BAR = [520, 37];
 function screen(wall) {
   const m = new T.MeshStandardMaterial({ color: 0, roughness: 0.12, metalness: 0, envMapIntensity: 0.3 });
-  const u = { uOn: { value: 1 }, uGlare: { value: 1 }, uWall: { value: wall }, uMirrored: MIRRORED };
+  const u = { uOn: { value: 1 }, uGlare: { value: 1 }, uWall: { value: wall }, uDesk: { value: null }, uBar: { value: null }, uMirrored: MIRRORED };
   m.toneMapped = false;
   m.blending = T.NoBlending;
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u, shared);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWorld; varying vec2 vS;').replace('#include <begin_vertex>', `#include <begin_vertex>\nvWorld = (modelMatrix * vec4(transformed, 1.)).xyz; vS = vec2(transformed.x - (${SCREEN.x}), ${SCREEN.y} - transformed.y) / vec2(${SCREEN.w}, ${SCREEN.h});`);
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vWorld; varying vec2 vS; uniform float uOn, uGlare, uMirrored; uniform sampler2D uWall;\n${SHADE}`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vWorld; varying vec2 vS; uniform float uOn, uGlare, uMirrored; uniform sampler2D uWall, uDesk, uBar;\n${SHADE}`)
       .replace('#include <opaque_fragment>', `
         vec3 glare = outgoingLight * uGlare * mix(1., .07, uOn);
         glare /= 1. + 2.6 * max(glare.r, max(glare.g, glare.b));
         gl_FragColor = vec4(glare, 1.);`)
       .replace('#include <dithering_fragment>', `
         float veil = clamp(max(gl_FragColor.r, max(gl_FragColor.g, gl_FragColor.b)), 0., 1.);
-        gl_FragColor.a = 1. - uOn * (1. - veil) * shade(vWorld, 0);
-        if (uMirrored > .5) gl_FragColor = vec4(texture2D(uWall, vS).rgb * uOn * 2.4, 1.);   // 바탕 화면은 DOM이라 바닥에 비칠 수 없으니 배경화면으로 대신합니다`);
+        vec2 bar = vS * vec2(${(PT.w / BAR[0]).toFixed(5)}, ${(PT.h / BAR[1]).toFixed(5)});
+        vec3 pic = mix(texture2D(uDesk, vS, -.5).rgb, texture2D(uBar, bar, -.5).rgb, step(max(bar.x, bar.y), 1.));
+        gl_FragColor.rgb += pic * uOn * (1. - veil) * shade(vWorld, 0);
+        gl_FragColor.a = 1.;
+        if (uMirrored > .5) gl_FragColor = vec4(texture2D(uWall, vS).rgb * uOn * 2.4, 1.);   // 젖은 바닥에는 창 없이 배경화면만 비칩니다`);
   };
   m.customProgramCacheKey = () => 'mac-screen';
   m.userData = { u };

@@ -68,24 +68,29 @@ const FORM = /* glsl */`
     ivec2 c = ivec2(gl_FragCoord.xy);
     mid = texelFetch(uPast, c, 0).r;
     float a = high(c + ivec2(1, 0)), b = high(c - ivec2(1, 0)), d = high(c + ivec2(0, 1)), e = high(c - ivec2(0, 1));
-    color = vec4(mid, (a - b) / (2. * CELL), (d - e) / (2. * CELL), (a + b + d + e - 4. * mid) / (CELL * CELL));
+    float round1 = a + b + d + e + high(c + ivec2(1, 1)) + high(c + ivec2(-1, 1)) + high(c + ivec2(1, -1)) + high(c + ivec2(-1, -1));   // 둘레 여덟 칸으로 고르게 재서, 그대로 읽어도 칸의 모서리가 비치지 않습니다
+    color = vec4(mid, (a - b) / (2. * CELL), (d - e) / (2. * CELL), (round1 - 8. * mid) / (3. * CELL * CELL));
   }`;
 
 const vertex = /* glsl */`
   uniform sampler2D uForm;
-  out vec3 vW;
+  uniform mat4 uOnto;
+  out vec3 vW, vStill;           // 잔잔한 물에 비칠 조명은 자리마다 조금씩만 달라, 그물의 점에서만 셈합니다
+  ${LIGHT}
   ${PLACE}
   void main() {
     float h = textureLod(uForm, position.xz / SIZE + .5, 0.).r;
     vW = vec3(position.x, max(DEEP + h, .02), position.z);
-    gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.);
+    vec3 V = normalize(cameraPosition - vW);
+    vStill = film(studio(vec3(-V.x, V.y, -V.z), .3));
+    gl_Position = uOnto * vec4(vW, 1.);
   }`;
 
 const fragment = /* glsl */`
   precision highp float;
-  in vec3 vW;
+  in vec3 vW, vStill;
   out vec4 color;
-  uniform mat4 projectionMatrix;
+  uniform mat4 uOnto;            // 세상의 자리를 화면으로 옮깁니다
   uniform sampler2D uForm, uSeen;
   uniform float uSolid;
   ${LIGHT}
@@ -97,12 +102,12 @@ const fragment = /* glsl */`
     vec2 s = a + b, t = c + d, u = (i - .5 + b / s) / ${N.toFixed(1)}, v = (i + 1.5 + d / t) / ${N.toFixed(1)};
     return (textureLod(uForm, u, 0.) * s.x + textureLod(uForm, vec2(v.x, u.y), 0.) * t.x) * s.y + (textureLod(uForm, vec2(u.x, v.y), 0.) * s.x + textureLod(uForm, v, 0.) * t.x) * t.y;
   }
-  vec2 onto(vec3 p) { vec4 q = projectionMatrix * viewMatrix * vec4(p, 1.); return q.xy / q.w * .5 + .5; }
+  vec2 onto(vec3 p) { vec4 q = uOnto * vec4(p, 1.); return q.xy / q.w * .5 + .5; }
   void main() {
     vec4 s = form(vW.xz);
     float there = 1. - exp(-(s.r * s.r * 260. + dot(s.gb, s.gb) * 90.));   // 출렁이는 곳에만 물이 있습니다
     there *= smoothstep(${(SIZE * 0.49).toFixed(1)}, ${(SIZE * 0.36).toFixed(1)}, length(vW.xz));
-    if (there < .004) discard;
+    if (there < .012) discard;
     vec2 at = gl_FragCoord.xy / vec2(textureSize(uSeen, 0));
     vec3 V = normalize(cameraPosition - vW), n = normalize(vec3(-s.g, 1., -s.b));
     if (dot(n, V) < .03) n = normalize(n + V * (.03 - dot(n, V)));
@@ -119,7 +124,7 @@ const fragment = /* glsl */`
       vec4 b = textureLod(uSeen, clamp(at + (onto(ground + vec3(off.x, 0., off.z) * (1.8 * clear * clear) / (1. + .5 * length(off.xz))) - from) * there, .001, .999), 0.);
       c[k] = b[k];
       a += b.a / 3.;
-      lens[k] = -form(vW.xz + s.gb * (.1 + .55 * float(k) * clear)).a;
+      lens[k] = -textureLod(uForm, (vW.xz + s.gb * (.1 + .55 * float(k) * clear)) / SIZE + .5, 0.).a;
     }
     // 볼록한 물은 렌즈처럼 빛을 모으고, 그 곁은 어두워집니다
     lens = clamp(lens * .1, -.6, .16) * there * clear;
@@ -130,13 +135,14 @@ const fragment = /* glsl */`
     // 비치는 것: 스튜디오의 조명과, 곁에 선 케이스. 잔잔한 물은 바닥만큼 밝고, 기울면 밝거나 어두워집니다
     vec3 d = reflect(-V, n);
     d.y = abs(d.y);
-    vec3 still = film(studio(vec3(-V.x, V.y, -V.z), .3)), lit = film(studio(d, .03));
+    vec3 lit = film(studio(d, .03));
     float level = max(c.r, max(c.g, c.b)) + (1. - a);
-    vec3 mirror = lit * mix(1., clamp(level / max(max(still.r, max(still.g, still.b)), .05), 0., 2.), .8);
+    vec3 mirror = lit * mix(1., clamp(level / max(max(vStill.r, max(vStill.g, vStill.b)), .05), 0., 2.), .8);
     float solid = 1.;
-    if (uSolid > .5) {
+    float run = max(length(d.xz), .001);
+    if (uSolid > .5 && dot(vW.xz, d.xz) < 0. && abs(vW.x * d.z - vW.z * d.x) < 3.1 * run) {   // 비친 시선이 케이스 쪽으로 갈 때만 따라가 봅니다
       float t = .05, near = 1.;
-      for (int i = 0; i < 9; i++) { near = pill(vW.xz + d.xz * t); if (near < .03 || t > 24.) break; t += max(near, .04) / max(length(d.xz), .05); }
+      for (int i = 0; i < 9; i++) { near = pill(vW.xz + d.xz * t); if (near < .03 || t > 24.) break; t += max(near, .04) / max(run, .05); }
       vec3 hit = vW + d * t;
       float on = smoothstep(.12, .03, near) * smoothstep(5.1, 4.3, hit.y) * exp(-t * .3);
       if (on > 0.) { vec4 b = textureLod(uSeen, clamp(onto(hit), .001, .999), 0.); mirror = mix(mirror, b.rgb, on); solid = mix(1., b.a, on); }
@@ -160,13 +166,13 @@ export class Liquid {
       ...shared,
       uPast: { value: null }, uForm: { value: this.form.texture }, uSeen: { value: null },
       uDrop: { value: Array.from({ length: DROPS }, () => new T.Vector4(0, 0, 1, 0)) },
-      uPush: { value: new T.Vector2() }, uSolid: { value: 1 },
+      uPush: { value: new T.Vector2() }, uSolid: { value: 1 }, uOnto: { value: new T.Matrix4() },
     };
     this.flow = new Pass(FLOW, this.u);
     this.shape = new Pass(FORM, this.u);
 
     // 가운데가 촘촘하고 바깥이 성긴 둥근 그물
-    const [rows, around] = [230, 288];
+    const [rows, around] = [96, 144];
     const P = new Float32Array((rows + 1) * around * 3);
     const I = new Uint32Array(rows * around * 6);
     for (let i = 0, k = 0; i <= rows; i++) for (let j = 0; j < around; j++) {
@@ -184,7 +190,8 @@ export class Liquid {
     this.mesh = new T.Mesh(g, new T.ShaderMaterial({ glslVersion: '300 es', vertexShader: vertex, fragmentShader: fragment, uniforms: this.u, transparent: true, side: T.DoubleSide, blending: T.NoBlending }));
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 4;
-    this.mesh.onBeforeRender = (r) => { // 물을 그리기 직전의 화면을 떠 둡니다
+    this.mesh.onBeforeRender = (r, scene, cam) => { // 물을 그리기 직전의 화면을 떠 둡니다
+      this.u.uOnto.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
       const { width, height } = r.domElement;
       let t = this.u.uSeen.value;
       if (!t || t.image.width !== width || t.image.height !== height) {

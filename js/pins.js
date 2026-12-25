@@ -5,6 +5,10 @@
    기둥마다의 높이와 빠르기는 작은 그림 한 장에 담아 GPU에서 셈하고,
    그늘과 그림자도 기둥 단위의 그림으로 한 번에 구한 뒤 기둥을 세울 때 읽어 씁니다.
    그래서 기둥이 4만 개여도 셈은 가로세로 200칸짜리 그림 몇 장으로 끝납니다.
+
+   그리는 셰이더는 셋입니다. 가만히 있는 흰 바닥, 노래와 목소리에 솟는 기둥, 밤의 도시.
+   적힌 것이 많은 셰이더는 만드는 데도 오래 걸리고 점마다 느려서, 그때 쓰는 것만 담습니다.
+   가만히 있는 바닥은 기둥도 세우지 않습니다. 네모 한 장에 그늘만 셈합니다.
    ===================================================================== */
 import { T } from './stage.js';
 import { LIGHT } from './pods.js';
@@ -278,6 +282,40 @@ export const SKY = /* glsl */`
     return c * uGlint;
   }`;
 
+/* 바닥에 드리우는 그늘. 떠 있는 둥근 덩어리들과, 바닥에 선 케이스 */
+const UNDER = /* glsl */`
+  uniform vec4 uCast[8];         // 떠 있는 덩어리 (자리, 반지름)
+  uniform vec4 uCase;            // 케이스의 자리(x, z), 바닥에서 뜬 높이, 있는지
+  /* 위에서 보면 알약 모양이고, 밑면은 둥글어 가운데만 바닥에 닿습니다 */
+  float pill(vec2 p) { p -= uCase.xy; return length(vec2(max(abs(p.x) - 2.01, 0.), p.y)) - 1.09; }
+  float inset(float y) { float u = max(.95 - y, 0.); return .95 - sqrt(max(.9025 - u * u, 0.)); }
+  /* 자리 at의 면 n에서 보이는 하늘의 몫(x)과 햇빛의 몫(y) */
+  vec2 under(vec3 at, vec3 n) {
+    float lost = 0., shade = 1.;
+    for (int i = 0; i < 8; i++) if (uCast[i].w > 0.) {
+      vec3 d = uCast[i].xyz - at; float l = length(d), r = uCast[i].w;
+      lost += min(r * r / (l * l), 1.) * max(0., dot(n, d) / l) * .9;
+      float b = dot(d, uSun), m = sqrt(max(dot(d, d) - b * b, 0.));       // 해를 향한 선이 공을 얼마나 비껴가는지
+      shade *= 1. - .85 * step(0., b) * smoothstep(r + .1 + b * .16, max(r - .1 - b * .16, 0.), m) * min(1., r * r / (b * b * .0256 + r * r * .5));
+    }
+    if (uCase.w > 0.) {
+      float s = pill(at.xz), lift = uCase.z;
+      float near1 = s > 0. ? .5 * (1. - s / sqrt(s * s + 7.)) / (1. + s * .14) : mix(.5, .97, pow(clamp(-s / .9, 0., 1.), .7));
+      lost += uCase.w * near1 * exp(-lift * .5);
+      vec2 back = uSun.xz / uSun.y;
+      float dark = 0.;
+      if (s < 7. + lift) for (int i = 0; i < 9; i++) {
+        float h = 4.45 * float(i) / 8., y = lift + h, w = .07 + y * .15;
+        float r = max(inset(h), inset(4.45 - h));
+        dark = max(dark, smoothstep(w, -w, pill(at.xz + back * y) + r) * (1. - y * .035));
+      }
+      shade *= 1. - dark * uCase.w * .82;
+    }
+    return vec2(clamp(1. - lost, 0., 1.), shade);
+  }
+  /* 흰 종이는 새하얗게 타지 않습니다 */
+  vec3 paper(vec3 c) { return mix(c, .95 + .05 * (1. - exp(-(c - .95) / .05)), step(.95, c)); }`;
+
 const pinVertex = (n) => /* glsl */`
   ${GRID(n)}
   uniform sampler2D uState, uTown;
@@ -316,8 +354,6 @@ const pinFragment = (n) => /* glsl */`
   out vec4 color;
   uniform sampler2D uLit, uCoverA, uCoverB, uSigns;
   uniform vec3 uSun, uPaper, uPaperInk, uHeart;
-  uniform vec4 uCast[8];         // 떠 있는 덩어리 (자리, 반지름)
-  uniform vec4 uCase;            // 케이스의 자리(x, z), 바닥에서 뜬 높이, 있는지
   uniform vec4 uHorn[${HORNS}];
   uniform vec3 uHue[${HORNS}];
   uniform float uNight, uHush, uTime, uTint, uCoverSize, uTurn, uAmbient, uFar, uGlowUp, uGloss, uClearTo, uLamp, uEven1;
@@ -331,10 +367,7 @@ const pinFragment = (n) => /* glsl */`
   ${SPOT}
   ${MOOD}
   ${NIGHT}
-
-  /* 바닥에 선 케이스: 위에서 보면 알약 모양이고, 밑면은 둥글어 가운데만 바닥에 닿습니다 */
-  float pill(vec2 p) { p -= uCase.xy; return length(vec2(max(abs(p.x) - 2.01, 0.), p.y)) - 1.09; }
-  float inset(float y) { float u = max(.95 - y, 0.); return .95 - sqrt(max(.9025 - u * u, 0.)); }
+  ${UNDER}
 
   vec3 paint(vec2 p, out float much) {
     vec2 uv = p / uCoverSize + .5, o = max(abs(uv - .5) - .5, 0.);
@@ -376,34 +409,18 @@ const pinFragment = (n) => /* glsl */`
       sun = smoothstep(-.08, .08, vW.y - front.g);
     }
 
-    // 떠 있는 것들의 그림자
-    float lost = 0., shade = 1.;
-    for (int i = 0; i < 8; i++) if (uCast[i].w > 0.) {
-      vec3 d = uCast[i].xyz - vW; float l = length(d), r = uCast[i].w;
-      lost += min(r * r / (l * l), 1.) * max(0., dot(n, d) / l) * .9;
-      float b = dot(d, uSun), m = sqrt(max(dot(d, d) - b * b, 0.));       // 해를 향한 선이 공을 얼마나 비껴가는지
-      shade *= 1. - .85 * step(0., b) * smoothstep(r + .1 + b * .16, max(r - .1 - b * .16, 0.), m) * min(1., r * r / (b * b * .0256 + r * r * .5));
-    }
-    if (uCase.w > 0.) {
-      float s = pill(p), lift = uCase.z;
-      float near1 = s > 0. ? .5 * (1. - s / sqrt(s * s + 7.)) / (1. + s * .14) : mix(.5, .97, pow(clamp(-s / .9, 0., 1.), .7));
-      lost += uCase.w * near1 * exp(-lift * .5);
-      vec2 back = uSun.xz / uSun.y;
-      float dark = 0.;
-      for (int i = 0; i < 9; i++) {
-        float h = 4.45 * float(i) / 8., y = lift + h, w = .07 + y * .15;
-        float r = max(inset(h), inset(4.45 - h));
-        dark = max(dark, smoothstep(w, -w, pill(p + back * y) + r) * (1. - y * .035));
-      }
-      shade *= 1. - dark * uCase.w * .82;
-    }
-    vis *= clamp(1. - lost, 0., 1.);
-    sun *= shade;
+    vec2 drop1 = under(vW, n);
+    vis *= drop1.x;
+    sun *= drop1.y;
 
+    vec3 c = vec3(0.);
+    #if CITY
     float edge1 = uHush > 0. ? distance(vW, uHeart) - uHush : 1e3;
     float quiet = smoothstep(.25, -.25, edge1);
     float dark = uNight * (1. - quiet);
-    vec3 c = vec3(0.);
+    #else
+    const float dark = 0.;
+    #endif
     if (dark < 1.) {
       float much;
       vec3 hue = paint(mix(spot(vCell), p, uEven1), much);      // 케이스가 설 때는 칸 없이 매끈한 그림이 됩니다
@@ -429,9 +446,9 @@ const pinFragment = (n) => /* glsl */`
         day += (studio(reflect(-V, n), mix(.32, .12, ink)) - uPaper * uLamp * (1. - ink)) * (.02 + .3 * f) * shiny * vis;
       }
       if (uMood.w > 0.) day = mix(day, air(0.), (1. - exp(-max(far - 10., 0.) * .016)) * pow(1. - abs(V.y), 3.) * uMood.w);   // 낮게 볼수록 멀리는 그 빛이 섞인 공기에 잠깁니다
-      day = mix(day, .95 + .05 * (1. - exp(-(day - .95) / .05)), step(.95, day));
-      c += (1. - dark) * spotted() * encode(day);
+      c += (1. - dark) * spotted() * encode(paper(day));
     }
+    #if CITY
     if (dark > 0.) {
       float road = vPlan.b, up = vHigh.y;
       vec3 gl = vec3(0.);
@@ -495,14 +512,37 @@ const pinFragment = (n) => /* glsl */`
       if (edge1 < 9.) k += vec3(.92, .96, 1.) * (exp(-max(edge1, 0.) * .55) * .34 + exp(-edge1 * edge1 * 2.4) * .8);   // 밀려오는 고요의 빛
       c += dark * film(k);
     }
+    #endif
     // 바닥의 끝은 낮에는 종이로, 밤에는 하늘로 녹아듭니다
     float a = smoothstep(uFar, uFar * .72, length(p));
-    float white = uNight > 0. ? milk(through(cameraPosition, -V, far)) : 0.;
-    if (a < 1. && uNight > 0.) { c = mix(film(night(-V, 0.)), c, a); a = 1.; }
-    else if (a < 1. && uSpot.w > 0.) { c = mix(uPaperInk * spotted(), c, a); a = 1.; }
+    #if CITY
+    if (a < 1.) { c = mix(film(night(-V, 0.)), c, a); a = 1.; }
+    c = mix(c, uPaperInk, milk(through(cameraPosition, -V, far)));
+    #else
+    if (a < 1. && uSpot.w > 0.) { c = mix(uPaperInk * spotted(), c, a); a = 1.; }
     else if (a < 1. && uMood.w > 0.) { c = mix(encode(air(-V.y)), c, a); a = mix(a, 1., veil()); }
-    c = mix(c, uPaperInk, white);
+    #endif
     c += (rnd(gl_FragCoord.xy * .013 + .7) - .5) / 255.;
+    color = vec4(c, 1.) * a;
+  }`;
+
+/* 가만히 있는 흰 바닥. 솟은 기둥이 하나도 없을 때의 위 셰이더와 같은 값이 나옵니다 */
+const stillFragment = /* glsl */`
+  precision highp float;
+  in vec3 vW;
+  out vec4 color;
+  uniform vec3 uSun, uPaper, uPaperInk;
+  uniform float uAmbient, uFar, uLamp;
+  ${SPOT}
+  ${MOOD}
+  ${UNDER}
+  float grain(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+  void main() {
+    vec2 g = under(vW, vec3(0., 1., 0.));
+    vec3 c = spotted() * encode(paper(uPaper * (uAmbient * g.x + (1. - uAmbient) * g.y) * uLamp));
+    float a = smoothstep(uFar, uFar * .72, length(vW.xz));
+    if (uSpot.w > 0.) { c = mix(uPaperInk * spotted(), c, a); a = 1.; }
+    c += (grain(gl_FragCoord.xy * .013 + .7) - .5) / 255.;
     color = vec4(c, 1.) * a;
   }`;
 
@@ -520,9 +560,15 @@ const skyFragment = /* glsl */`
   ${MOOD}
   void main() {
     vec3 d = normalize(vD);
-    vec3 c = uNight > 0. ? mix(film(night(d, 0.)), uPaperInk, milk(through(cameraPosition, d, 1e4))) : uMood.w > 0. ? encode(air(d.y)) : uPaperInk * spotted();
+    #if CITY
+    vec3 c = mix(film(night(d, 0.)), uPaperInk, milk(through(cameraPosition, d, 1e4)));
+    float a = 1.;
+    #else
+    vec3 c = uMood.w > 0. ? encode(air(d.y)) : uPaperInk * spotted();
+    float a = uSpot.w > 0. ? 1. : veil();
+    #endif
     c += (grain(gl_FragCoord.xy * .013 + .7) - .5) / 255.;
-    color = vec4(c, 1.) * (uNight > 0. || uSpot.w > 0. ? 1. : veil());
+    color = vec4(c, 1.) * a;
   }`;
 
 const PATCH = (n) => /* glsl */`
@@ -624,22 +670,56 @@ export class Pins {
     g.setAttribute('normal', new T.Float32BufferAttribute(N, 3));
     g.setIndex(I);
     g.instanceCount = n * n;
-    this.mesh = new T.Mesh(g, new T.ShaderMaterial({ glslVersion: '300 es', vertexShader: pinVertex(n), fragmentShader: pinFragment(n), uniforms: u, blending: T.NoBlending }));
-    this.mesh.frustumCulled = false;
-    this.mesh.renderOrder = 1;
-
     const s = new T.BufferGeometry();
     s.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
-    this.sky = new T.Mesh(s, new T.ShaderMaterial({
-      glslVersion: '300 es',
+    const q = new T.BufferGeometry();
+    const e = u.uFar.value;
+    q.setAttribute('position', new T.Float32BufferAttribute([-e, 0, e, e, 0, e, e, 0, -e, -e, 0, e, e, 0, -e, -e, 0, -e], 3));
+    const make = (form, order, more) => Object.assign(new T.Mesh(form, new T.ShaderMaterial({ glslVersion: '300 es', uniforms: u, blending: T.NoBlending, ...more })), { frustumCulled: false, renderOrder: order });
+    const floor = (city) => make(g, 1, { vertexShader: pinVertex(n), fragmentShader: pinFragment(n), defines: { CITY: city } });
+    const beyond = (city) => make(s, 2, {
       vertexShader: 'out vec3 vD; void main() { vec4 a = inverse(projectionMatrix) * vec4(position.xy, 1., 1.); vD = mat3(inverse(viewMatrix)) * (a.xyz / a.w); gl_Position = vec4(position.xy, .999999, 1.); }',
-      fragmentShader: skyFragment, uniforms: u, depthWrite: false, blending: T.NoBlending,
-    }));
-    this.sky.frustumCulled = false;
-    this.sky.renderOrder = 2;
-    this.sky.visible = false;
+      fragmentShader: skyFragment, depthWrite: false, defines: { CITY: city },
+    });
+    this.root = new T.Group();
+    this.still = make(q, 1, { vertexShader: 'out vec3 vW; void main() { vW = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }', fragmentShader: stillFragment });
+    this.mesh = floor(0);
+    this.sky = beyond(0);
+    this.root.add(this.still, this.mesh, this.sky);
+    this.build = () => { const town = new T.Group(); town.add(floor(1), beyond(1)); return town; };
+    this.town = null;                      // 밤의 도시는 고른 사람에게만 필요해서, 그때 만듭니다
     this.next = 0;
     this.clear();
+  }
+
+  /** 밤의 도시를 만듭니다. cam을 주면 셰이더가 다 될 때까지 기다렸다가 넣고, 처음 한 번은 구석의 몇 점에 그려 둡니다 */
+  raise(cam) {
+    return (this.raising ||= (async () => {
+      const town = this.build();
+      if (cam) { await this.gl.compileAsync(town, cam); this.fresh = town; }
+      this.root.add(town);
+      this.town = town;
+    })());
+  }
+  /** 본 장면을 그리기 직전에 */
+  render(gl, cam, w, h) {
+    const { fresh } = this;
+    if (!fresh) return;
+    this.fresh = null;
+    fresh.visible = true;
+    gl.setViewport(0, 0, 4, 4);
+    gl.render(fresh, cam);
+    gl.setViewport(0, 0, w, h);
+    fresh.visible = false;
+  }
+  /** 이번 프레임에 그릴 것을 고릅니다: 바닥이 보이는지, 그 너머가 보이는지, 밤인지, 솟은 것 없이 가만히 있는지 */
+  show(floor, sky, night, still) {
+    this.still.visible = floor && still;
+    this.mesh.visible = floor && !still && !night;
+    this.sky.visible = sky && !night;
+    if (!this.town) return;
+    this.town.visible = night;
+    this.town.children[0].visible = floor;
   }
 
   clear() {
@@ -708,6 +788,5 @@ export class Pins {
     u.uState.value = to.texture;
     this.light.run(gl, this.lite);
     this.map.run(gl, this.patch);
-    this.sky.visible = u.uNight.value > 0 || u.uSpot.value.w > 0 || u.uMood.value.w > 0;
   }
 }

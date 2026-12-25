@@ -19,12 +19,12 @@ import { ink, tint, flat } from './site.js';
 const $ = (q, el = document) => el.querySelector(q);
 const $$ = (q, el = document) => [...el.querySelectorAll(q)];
 const show = $('#main');
-const stage = new Stage($('#stage'));
+const stage = new Stage($('#stage'), { lit: false });
 stage.fine = 1.5; // 이음새와 그물이 가늘어, 화소가 큰 화면에서도 한 단계 촘촘하게 그립니다
 const room = Object.assign(document.createElement('div'), { className: 'room' });
 show.prepend(room);
 const score = new Score();
-const at = { H: innerHeight };
+const at = { H: stage.h };
 let narrow = false;
 let pods;
 let pins;
@@ -169,7 +169,7 @@ let lights;
 let city;
 
 function layout() {
-  const H = innerHeight;
+  const H = stage.h;
   const zero = show.getBoundingClientRect().top;
   const top = (q) => { const n = $(q); return n ? n.getBoundingClientRect().top - zero : 1e7; };
   Object.assign(at, { H, near: top('.s-near'), city: top('.s-city'), hush: top('.s-hush'), song: top('.s-song'), end: show.offsetHeight - H });
@@ -187,9 +187,8 @@ function layout() {
   cross.measure();
   const n = narrow;
   const asp = stage.w / stage.h;
-  const vh = H / stage.h;
   // 너비 w cm가 화면의 너비에, 높이 h cm가 화면의 높이에 다 들어오는 거리. 자릿수가 크게 달라져도 고르게 다가가도록 로그로 잇습니다
-  const see = (o) => { const k = 2 * Math.tan((o.fov * RAD) / 2); return Math.log(Math.max(o.w / (k * asp), o.h / (k * vh))); };
+  const see = (o) => { const k = 2 * Math.tan((o.fov * RAD) / 2); return Math.log(Math.max(o.w / (k * asp), o.h / k)); };
   const shots = (list) => { let last = { ...FIRST, w: 14, h: 10 }; return list.map(([s, o]) => { last = { ...last, ...o }; return [s, { ...last, d: see(last) }]; }); };
   const { open: O, near: N, city: T0, quiet: K } = at;
   const cutTo = T0 - 0.05 * H;     // 그물 속의 어둠에서 도시의 어둠으로 넘어가는 자리
@@ -233,8 +232,8 @@ function layout() {
   /** a에서 b까지 카메라에 태웁니다. from과 to는 카메라 앞의 자리 */
   const ride = (a, b, from, to) => Array.from({ length: 5 }, (_, i) => { const [s, x] = [lerp(a, b, i / 4), i / 4]; return [s, before(eyeAt(s), ...from.map((v, k) => lerp(v, to[k], x)))]; });
   eyeAt = path(shots([
-    [0, { az: -26, el: 7, w: n ? 8.6 : 14.4, h: 10.4, x: 0, y: 2.5, z: 0, fov: 22, cx: 0.5, cy: n ? 0.6 : 0.63 }],
-    [O, { az: -15, el: 9, w: n ? 8.4 : 13, h: 9.6, y: 2.7 }],
+    [0, { az: -26, el: 7, w: n ? 8.6 : 14.4, h: 10.4, x: 0, y: 2.5, z: 0, fov: 22, cx: 0.5, cy: ((n ? 0.6 : 0.63) * stage.low) / H }],
+    [O, { az: -15, el: 9, w: n ? 8.4 : 13, h: 9.6, y: 2.7, cy: n ? 0.6 : 0.63 }],
     [O + 0.42 * H, { az: -9, el: 11, w: n ? 8.6 : 14, h: 11, y: 4, cy: 0.58 }],
     [O + 1.05 * H, { az: 6, el: 6, w: n ? 9 : 13, h: 10, y: 6.6, cy: 0.52 }],
     [N - 0.42 * H, { az: 9, el: 4, w: n ? 9 : 13, h: 9.4, x: 0, y: 11, cy: 0.5 }],
@@ -442,6 +441,18 @@ const linear = (hex) => new T.Color(hex).toArray();
 const picture = (source) => { const t = new T.CanvasTexture(source); Object.assign(t, { colorSpace: T.SRGBColorSpace, flipY: false, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter }); return t; };
 const PALE = [[0.6, 0.6, 0.62], [1, 1, 1], [1, 1, 1], [1, 1, 1]];
 const tones = (k) => (k < 0 ? PALE : covers[k].tones);
+/** 앨범 표지. 가장자리의 흰 테두리는 조금 잘라 냅니다. 그림을 풀고 줄이는 일은 브라우저가 뒤에서 하도록 맡깁니다.
+    캔버스에 그려 줄이면 받는 순간마다 화면이 멈춥니다 */
+async function sleeve(album) {
+  const file = await (await fetch(Kit.cover(album))).blob();
+  const whole = await createImageBitmap(file);
+  const part = [whole.width * 0.034, whole.height * 0.034, whole.width * 0.932, whole.height * 0.932].map(Math.round);
+  try { return await createImageBitmap(file, ...part, { resizeWidth: 512, resizeHeight: 512, resizeQuality: 'high' }); } catch (e) { // 풀면서 줄이지 못하는 브라우저
+    const c = Object.assign(document.createElement('canvas'), { width: 512, height: 512 });
+    c.getContext('2d', { willReadFrequently: true }).drawImage(whole, ...part, 0, 0, 512, 512);
+    return c;
+  }
+}
 /** 노래의 표지와 세기를 받습니다. 표지가 오기 전에는 그 노래의 빛깔을 번져 둡니다 */
 function prepare() {
   asked = true;
@@ -449,22 +460,17 @@ function prepare() {
     const album = Kit.data.TRACKS[name].album;
     const hex = Kit.data.ALBUMS[album].tones;
     const c = Object.assign(document.createElement('canvas'), { width: 256, height: 256 });
-    const g = c.getContext('2d');
+    const g = c.getContext('2d', { willReadFrequently: true });
     g.fillStyle = hex[0];
     g.fillRect(0, 0, 256, 256);
     [[70, 90, 150, hex[1]], [200, 150, 130, hex[2]], [120, 220, 90, hex[3]]].forEach(([x, y, r, q]) => { const l = g.createRadialGradient(x, y, 0, x, y, r); l.addColorStop(0, q); l.addColorStop(1, `${q}00`); g.fillStyle = l; g.fillRect(0, 0, 256, 256); });
     covers[k] = { tones: hex.map(linear), map: picture(c) };
-    const i = new Image();
-    i.crossOrigin = 'anonymous';
-    i.onload = () => { // 가장자리의 흰 테두리는 조금 잘라 냅니다
-      const d = Object.assign(document.createElement('canvas'), { width: 512, height: 512 });
-      d.getContext('2d').drawImage(i, i.width * 0.034, i.height * 0.034, i.width * 0.932, i.height * 0.932, 0, 0, 512, 512);
+    sleeve(album).then((art) => {
       covers[k].map.dispose();
-      covers[k].map = picture(d);
+      covers[k].map = picture(art);
       covers[k].real = true;
       stir = Math.max(stir, 0.3);
-    };
-    i.src = Kit.cover(album);
+    }).catch(() => {});
   });
   fetch(asset('assets/music/bands.json')).then((r) => r.json()).then((b) => SONGS.forEach((k) => score.bands(k, b[k]))).catch(() => {});
 }
@@ -542,7 +548,7 @@ const V3 = new T.Vector3();
 const sat = {};                // 케이스에 앉아 있는지
 const PAPER = new T.Color('#f5f5f7');
 const byte = (v) => Math.round(255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055));
-let stir = 1;                  // 바닥이 아직 움직이는 시간
+let stir = 0.1;                // 바닥이 아직 움직이는 시간
 let shade = '';
 let was = false;
 let hid = false;               // 바닥이 바꿔 끼운 도시에 가려져 있는지
@@ -603,7 +609,7 @@ function frame(dt) {
   v.y = v.ty + d * Math.sin(el);
   v.z = v.tz + d * Math.cos(az) * Math.cos(el);
   v.sx = (eye.cx - 0.5) * stage.w;
-  v.sy = (eye.cy - 0.5) * H - (stage.h - H) / 2 - Math.max(0, scrollY - at.end);
+  v.sy = (eye.cy - 0.5) * H - Math.max(0, scrollY - at.end);
   stage.cam.near = v.near = clamp(d * 0.04, 0.008, 0.5);
   stage.aim();
   swell();
@@ -641,7 +647,7 @@ function frame(dt) {
   quiet.t = clamp(quiet.t + (quiet.on ? dt : -1.4 * dt), 0, hushed);
   const mute = (quiet.t * HUSHED) / hushed;     // 소리가 물러나는 때는 고요가 번지는 빠르기를 따릅니다
   const c = city(s);
-  const night = !alt && c.night > 0.5 && quiet.t < HUSHED;
+  const night = !alt && !!pins.town && c.night > 0.5 && quiet.t < HUSHED;
   const near1 = at.city - 0.6 * H;
   const after = !flip.open && s > at.shut - slack ? flip.t - flip.time : -1;           // 뚜껑이 닫힌 뒤 흐른 시간
   const here = (s > near1 && s < at.quiet + 1.2 * H) || after > 0.3;
@@ -723,7 +729,6 @@ function frame(dt) {
   const moved = watch.moved([v.x, v.y, v.z, v.tx, v.ty, v.tz, v.sx, v.sy, v.fov, deg, rock.v, led, lamp, wide, quiet.t, c.rise, c.glint, tune.dim, pins.u.uTurn.value, mould, cast.bare, cross.in, cross.out]);
   pods.update(free);
   pins.u.uCase.value.set(0, 0, 0, box.visible ? cast.bare : 0);
-  pins.mesh.visible = lamp > 0 || tune.dim > 0;
   const flying = rings.step(dt);
   if (leap || calm || night || lent || !box.visible) { if (liquid.left > 0) liquid.clear(); }
   const wet = liquid.step(dt, rock.s, box.visible);
@@ -733,7 +738,7 @@ function frame(dt) {
   const under = lent && lamp <= 0 && tune.dim <= 0;                // 바꿔 끼운 도시가 다 가린 바닥은 움직이지 않습니다
   if (under !== hid) { hid = under; stir = Math.max(stir, 0.6); if (under) { pins.clear(); for (const r of pins.u.uRipple.value) r.w = 0; } }
   if (!under && (stir > 0 || alive || ((night || tune.dim > 0) && moved))) pins.step(dt);
-  pins.sky.visible = night || pins.u.uSpot.value.w > 0 || tune.dim > 0;
+  pins.show(lamp > 0 || tune.dim > 0, night || pins.u.uSpot.value.w > 0 || tune.dim > 0, night, !(stir > 0 || night || turning || talk.on || tune.dim > 0 || mould));
 
   return moved || flying || wet || alive || stir > 0 || glint < 0.6;
 }
@@ -756,7 +761,6 @@ document.addEventListener('visibilitychange', () => score.rest(document.hidden))
 
 /* ---------- 시작 ---------- */
 stage.onresize = () => { if (pods) layout(); };
-addEventListener('resize', () => { if (pods) layout(); });
 document.fonts.ready.then(() => { if (pods) layout(); });
 stage.start(async (s) => {
   const [p] = await Promise.all([loadPods(), score.load()]);
@@ -768,18 +772,22 @@ stage.start(async (s) => {
   pods.shared.uFloor.value = pins.patch.texture;
   pods.shared.uFloorIs.value.set(100, 1);
   s.cam.far = 400;
-  s.scene.add(pods.root, pins.mesh, pins.sky, rings.mesh, liquid.mesh);
+  s.scene.add(pods.root, pins.root, rings.mesh, liquid.mesh);
   blankPage = pins.u.uCoverA.value;
   towns = new Towns(s, pods, score, $('#towns'), layout);
+  towns.old = () => pins.raise(s.ready && s.cam);
+  if (towns.name === 'city') towns.old();
+  // 바닥에 이는 물은 케이스가 처음 흔들릴 때에야 흐르므로, 여는 동안 한 번 흘려 봅니다
+  s.onwarm = (gl) => { liquid.flow.run(gl, liquid.state[1]); liquid.shape.run(gl, liquid.form); };
   layout();
   scroll.jump(scrollY);
   frame(0.001);
   pins.step(0.016);
-  pins.sky.visible = rings.mesh.visible = liquid.mesh.visible = pins.mesh.visible = true; // 셰이더를 미리 만들도록 모두 켭니다
 }).then((s) => {
+  liquid.clear();
   cross.start();
   s.onframe = frame;
-  s.onrender = (gl, cam) => towns.render(gl, cam);
+  s.onrender = (gl, cam) => { pins.render(gl, cam, s.w, s.h); towns.render(gl, cam); };
   s.onratio = (w, h) => towns.size(w, h);
   towns.start();
   document.documentElement.dataset.ready = '';

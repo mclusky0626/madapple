@@ -172,13 +172,8 @@ export class River {
     };
   }
   async load() { [this.u.uTown.value, this.u.uSmear.value] = await Promise.all([town('seoul', true), town('seoul-water')]); return this; }
-  /** 이어버드의 비친 모습은 다른 곳에 그리므로, 그 셰이더도 미리 만들어 둡니다 */
-  async warm(gl) {
-    gl.setRenderTarget(this.seen);
-    const ready = gl.compileAsync(this.pods.root, this.stage.cam);
-    gl.setRenderTarget(null);
-    await ready;
-  }
+  /** 그리는 것 모두: 무엇을, 어느 카메라로, 어디에 (null이면 화면) */
+  get shots() { return [[this.sea.scene, this.sea.cam, this.slope], [this.pods.root, this.eye, this.seen], [this.group, this.stage.cam, null]]; }
   size(w, h) {
     this.u.uRes.value.set(w, h);
     for (const t of [this.cars, this.glare]) t.u.uSize.value.set(w, h);

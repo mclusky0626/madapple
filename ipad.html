@@ -13,11 +13,7 @@
 <link rel="preconnect" href="https://audio-ssl.itunes.apple.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400..800&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="kit/kit.css">
 <link rel="stylesheet" href="css/site.css">
-<link rel="stylesheet" href="apps/pad.css">
-<link rel="stylesheet" href="apps/music.css">
-<link rel="stylesheet" href="apps/numbers.css">
 <link rel="stylesheet" href="css/ipad.css">
 </head>
 <body>
@@ -25,7 +21,6 @@
 <header class="nav" id="nav">
   <a class="nav__home" href="./">madapple</a>
   <nav aria-label="기기"><a href="iphone.html">iPhone</a><a href="ipad.html" aria-current="page">iPad</a><a href="mac.html">Mac</a><a href="airpods.html">AirPods</a></nav>
-  <button class="leave" id="leave" type="button" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg><span>물러나기</span></button>
   <button class="nav__sound" id="sound" type="button" aria-label="음악 멈추기" hidden><i aria-hidden="true"><b></b><b></b><b></b><b></b></i></button>
 </header>
 
@@ -63,7 +58,7 @@
     <div class="pin under"><h2 class="title music__words">무대는 <br>키보드 위</h2></div>
     <div class="pin pin--two over">
       <div class="text">
-        <p class="lead">낮은 음은 왼쪽, 높은 음은 오른쪽. 노래가 지나는 자리마다 키캡이 떠오릅니다. 화면을 누르면 앱이 가까이 옵니다.</p>
+        <p class="lead">낮은 음은 왼쪽, 높은 음은 오른쪽. 노래가 지나는 자리마다 키캡이 떠오르고, 그 틈에서 앨범의 빛깔이 솟습니다.</p>
         <button class="btn" type="button" id="play"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 1.2v11.6a.8.8 0 0 0 1.2.7l9-5.8a.8.8 0 0 0 0-1.4l-9-5.8a.8.8 0 0 0-1.2.7z"/></svg><span>노래 틀기</span></button>
       </div>
       <div class="songs-pick" role="group" aria-label="곡 고르기">
@@ -78,8 +73,11 @@
   <section class="part s-num">
     <div class="pin over"><div class="text">
       <h2 class="headline">커피 99잔이면<br>화면을 뚫습니다</h2>
-      <p class="lead"><span class="for-keys">지금 손 아래 있는 키보드가 화면 속 키보드입니다. 숫자를 치고 Enter를 누르면 막대가 그만큼 자랍니다.</span><span class="for-hand">화면을 눌러 가까이 간 다음, 3D 키를 손가락으로 쳐 보세요. 넣은 숫자만큼 막대가 자랍니다.</span></p>
-      <button class="btn" type="button" id="burst">금요일에 99잔 넣기</button>
+      <p class="lead">월요일부터 일요일까지 마신 커피를 적으면 막대가 자랍니다. 눈금은 여섯 잔까지인데, 금요일에는 조금 많이 마셨습니다.</p>
+    </div></div>
+    <div class="pin over num__sum"><div class="text">
+      <p class="headline">99잔은<br>1.99m</p>
+      <p class="lead">화면에 그려진 눈금 그대로 쌓은 높이입니다.</p>
     </div></div>
   </section>
 
@@ -95,7 +93,6 @@
   <p>노래는 iTunes에서 제공하는 30초 미리듣기입니다. 노래와 앨범 표지, 아티스트 사진의 저작권은 각 아티스트와 음반사에, iPad와 Magic Keyboard, Apple Pencil 모델과 배경화면의 저작권은 Apple에 있습니다. 이 페이지는 Apple과 관련이 없는 개인 작업이며, 출처는 <a href="https://github.com/mclusky0626/madapple#출처">저장소</a>에 적었습니다.</p>
 </footer>
 
-<script src="kit/icons.js"></script>
 <script src="kit/data.js"></script>
 <script type="module" src="js/ipad.js"></script>
 </body>

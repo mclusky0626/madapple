@@ -9,7 +9,9 @@
   --safe: env(safe-area-inset-top, 0px);
   --gutter: max(clamp(20px, 4.4vw, 60px), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); /* 눕힌 iPhone의 카메라 자리를 비킵니다 */
   --nav: calc(52px + var(--safe));
+  --bar: 0px; /* 휴대폰에서 주소창이 나와 있을 때 화면 아래를 가리는 높이. 페이지가 열릴 때 바닥에 붙은 글과 단추를 이만큼 올립니다 */
 }
+@supports (height: 1svh) { :root { --bar: calc(100lvh - 100svh); } }
 *, *::before, *::after { box-sizing: border-box; }
 html { background: var(--paper); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body { margin: 0; font-family: var(--font); color: var(--ink); background: var(--paper); word-break: keep-all; overflow-wrap: break-word; -webkit-font-smoothing: antialiased; overflow-x: clip; }
@@ -23,8 +25,10 @@ button { font: inherit; }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* ---------- 위쪽 막대 ---------- */
-.nav { position: fixed; z-index: 30; inset: 0 0 auto; display: flex; align-items: center; gap: 26px; height: var(--nav); padding: var(--safe) var(--gutter) 0; font-size: 15px; font-weight: 600; letter-spacing: -.01em; color: var(--ink); pointer-events: none; transition: color .25s; }
+.nav { position: fixed; z-index: 30; inset: 0 0 auto; display: flex; align-items: center; gap: 26px; height: var(--nav); padding: var(--safe) var(--gutter) 0; font-size: 15px; font-weight: 600; letter-spacing: -.01em; color: var(--ink); pointer-events: none; transition: color .25s, opacity .35s; }
 .nav.is-light { color: #fff; }
+.nav.is-away:not(:hover, :focus-within) { opacity: 0; } /* 카메라가 나는 동안에는 비켜 줍니다 */
+.nav { will-change: opacity; }
 .nav a { display: grid; align-items: center; min-height: 44px; text-decoration: none; pointer-events: auto; }
 .nav nav { display: flex; gap: 22px; margin-left: auto; }
 .nav nav a { opacity: .62; }
@@ -49,7 +53,7 @@ button { font: inherit; }
    무대는 화면에 붙어 있고, 장면(section)들이 그 밑으로 지나갑니다.
    아래에서 위로: 벽과 큰 글자(0) → 화면 속 앱 → 3D → 떠오른 유리(여기까지 1) → 읽을 글과 단추(2) */
 .show { position: relative; isolation: isolate; touch-action: pan-y; }
-.show__stage { position: sticky; z-index: 1; top: 0; height: 100vh; height: 100lvh; margin-bottom: -100vh; margin-bottom: -100lvh; pointer-events: none; overflow: clip; }
+.show__stage { position: sticky; z-index: 1; top: 0; height: 100vh; height: 100lvh; min-height: 100svh; /* 크기는 그대로입니다. js/stage.js가 첫 장면의 구도를 잡을 때 읽습니다 */ margin-bottom: -100vh; margin-bottom: -100lvh; pointer-events: none; overflow: clip; }
 .stage > * { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .stage__gl { opacity: 0; transition: opacity .5s; }
 .stage.is-3d .stage__gl { opacity: 1; }
@@ -59,8 +63,7 @@ button { font: inherit; }
 .scene { position: relative; }
 .over { position: relative; z-index: 2; }
 .under { position: relative; z-index: 0; }
-/* 위쪽 막대로 올라가는 글(js/site.js). 옆으로 넘친 단추는 잘리지 않습니다 */
-.is-passing { -webkit-mask-image: linear-gradient(transparent var(--bar), #000 calc(var(--bar) + var(--deep))); mask-image: linear-gradient(transparent var(--bar), #000 calc(var(--bar) + var(--deep))); -webkit-mask-clip: no-clip; mask-clip: no-clip; }
+.is-passing { will-change: opacity; transition: none !important; } /* 위쪽 막대로 올라가며 옅어지는 글(js/site.js) */
 .show.is-turning, .show.is-turning * { cursor: grabbing !important; user-select: none; -webkit-user-select: none; }
 
 /* ---------- 선 ----------
@@ -78,7 +81,7 @@ button { font: inherit; }
 .seam--mac::before { content: ""; position: absolute; inset: -26px 0 -42px; background: inherit; filter: blur(26px); opacity: .5; } /* 틈에서 번지는 빛 */
 .seam--airpods { --w: min(58.3vh, 42.1vw); --h: 2px; --y: 57.6vh; --y: 57.6svh; --seam: #c3c3c8; }
 @media (max-width: 760px), (max-aspect-ratio: 4/5) {
-  .seam--iphone { --y: 69vh; --y: 69svh; }
+  .seam--iphone { --y: max(69vh, 456px); --y: max(69svh, 456px); } /* 작은 휴대폰에서는 위의 글 밑으로 내려섭니다. js/iphone.js의 첫 자리와 같은 값입니다 */
   .seam--airpods { --w: min(58.3vh, 70.5vw); }
 }
 /* 떠나는 동안 글은 비켜 줍니다 */
@@ -92,6 +95,12 @@ button { font: inherit; }
 [data-seam]::view-transition-old(root) { z-index: 1; mix-blend-mode: normal; transform-origin: 50% var(--fold); animation: fold .42s cubic-bezier(.6, 0, .7, .3) both; }
 [data-seam]::view-transition-new(root) { mix-blend-mode: normal; animation: none; }
 @keyframes fold { to { transform: scaleY(.003); } }
+
+/* 나중에야 나오는 글과 단추를 여는 동안 한 번 그려 둡니다 (js/stage.js의 warm). 브라우저가 처음 그리는 모양은 0.1초씩 멈추게 합니다 */
+.is-warming [data-warm] { visibility: visible !important; opacity: .01 !important; will-change: opacity; }
+.is-warming [data-warm], .is-warmed :not(.stage__gl), .is-warmed ::before, .is-warmed ::after { transition: none !important; }
+.is-warming .nav { opacity: .99; } /* 반투명한 것을 겹치는 일도 처음 한 번은 멈춥니다 */
+.is-warming [data-warm="far"] { position: fixed !important; left: 0; bottom: 0; } /* 한참 밑에 있는 것은 그동안 화면 안으로 옮겨 둡니다 */
 
 .title { font-size: clamp(44px, min(1.1rem + 6.9vw, 17.2vh - 34px), 124px); line-height: 1.02; font-weight: 800; letter-spacing: -.055em; }
 .headline { font-size: clamp(36px, 1.2rem + 3.7vw, 72px); line-height: 1.08; font-weight: 750; letter-spacing: -.045em; }

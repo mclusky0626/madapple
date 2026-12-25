@@ -10,7 +10,8 @@
      night.set(u);                0(활짝 연 조리개) – 3(다 조인 조리개)
      night.uniforms, NIGHT        사진을 그릴 셰이더에 넣는 값과 함수
    ===================================================================== */
-import { T, asset, clamp } from './stage.js';
+import { T, asset, clamp, sip } from './stage.js';
+import { empty, strips } from './print.js';
 
 /* 장면은 그림 세 장에 바둑판처럼 놓여 있습니다. 크게 번진 앞쪽은 절반 크기로도 충분합니다 */
 export const SHEETS = [
@@ -45,17 +46,19 @@ export const NIGHT = `
   // 크게 늘려도 각이 지지 않게 이웃 네 칸을 곡선으로 잇습니다. 흐린 장면은 더 매끄럽게, 또렷한 장면은 더 또렷하게
   vec3 grain4(sampler2D t, vec4 cell, vec3 kind, vec2 at) {
     vec2 px = vec2(textureSize(t, 0)), p = cell.xy + clamp(at * cell.zw, vec2(1.5), cell.zw - 1.5);
-    vec2 i = floor(p - .5) + .5, f = p - i, g = 1. - f;
+    vec2 i = floor(p - .5) + .5, f = p - i, g = 1. - f; vec3 o;
     if (kind.z > .5) {
       vec2 w0 = g * g * g / 6., w3 = f * f * f / 6., w1 = 2. / 3. - f * f * (2. - f) * .5, w2 = 1. - w0 - w1 - w3;
       vec2 a = w0 + w1, b = w2 + w3, u = i - 1. + w1 / a, v = i + 1. + w3 / b;
-      return texture2D(t, u / px).rgb * a.x * a.y + texture2D(t, vec2(v.x, u.y) / px).rgb * b.x * a.y + texture2D(t, vec2(u.x, v.y) / px).rgb * a.x * b.y + texture2D(t, v / px).rgb * b.x * b.y;
+      o = texture2D(t, u / px).rgb * a.x * a.y + texture2D(t, vec2(v.x, u.y) / px).rgb * b.x * a.y + texture2D(t, vec2(u.x, v.y) / px).rgb * a.x * b.y + texture2D(t, v / px).rgb * b.x * b.y;
+    } else {
+      vec2 w0 = f * (-.5 + f * (1. - .5 * f)), w1 = 1. + f * f * (-2.5 + 1.5 * f), w2 = f * (.5 + f * (2. - 1.5 * f)), w3 = f * f * (-.5 + .5 * f), w = w1 + w2;
+      vec2 a = i - 1., b = i + w2 / w, c = i + 2.;
+      vec4 s = vec4(texture2D(t, vec2(b.x, a.y) / px).rgb, 1.) * w.x * w0.y + vec4(texture2D(t, vec2(a.x, b.y) / px).rgb, 1.) * w0.x * w.y + vec4(texture2D(t, b / px).rgb, 1.) * w.x * w.y
+        + vec4(texture2D(t, vec2(c.x, b.y) / px).rgb, 1.) * w3.x * w.y + vec4(texture2D(t, vec2(b.x, c.y) / px).rgb, 1.) * w.x * w3.y;
+      o = clamp(s.rgb / s.a, 0., 1.);
     }
-    vec2 w0 = f * (-.5 + f * (1. - .5 * f)), w1 = 1. + f * f * (-2.5 + 1.5 * f), w2 = f * (.5 + f * (2. - 1.5 * f)), w3 = f * f * (-.5 + .5 * f), w = w1 + w2;
-    vec2 a = i - 1., b = i + w2 / w, c = i + 2.;
-    vec4 s = vec4(texture2D(t, vec2(b.x, a.y) / px).rgb, 1.) * w.x * w0.y + vec4(texture2D(t, vec2(a.x, b.y) / px).rgb, 1.) * w0.x * w.y + vec4(texture2D(t, b / px).rgb, 1.) * w.x * w.y
-      + vec4(texture2D(t, vec2(c.x, b.y) / px).rgb, 1.) * w3.x * w.y + vec4(texture2D(t, vec2(b.x, c.y) / px).rgb, 1.) * w.x * w3.y;
-    return clamp(s.rgb / s.a, 0., 1.);
+    return o;
   }
   vec3 night(vec2 at) {
     vec3 c = mix(grain4(uNightA, uCellA, uKindA, at), grain4(uNightB, uCellB, uKindB, at), uNightMix);
@@ -77,24 +80,16 @@ export class Night {
     this.ready = false;
     this.u = 0;
   }
-  /** 그림을 받아 하나씩 GPU에 올립니다. 한꺼번에 올리면 화면이 잠깐 멎습니다 */
+  /** 그림을 받아 몇 줄씩 GPU에 올립니다. 한꺼번에 올리면 화면이 잠깐 멎습니다 */
   load(gl) {
     if (!this._load) {
       this._load = Promise.all(SHEETS.map(async (s) => {
         const r = await fetch(asset(`assets/iphone/${s.file}`));
-        const img = await createImageBitmap(await r.blob());
-        const t = new T.Texture(img);
-        t.flipY = false;
-        t.generateMipmaps = false;
-        t.minFilter = t.magFilter = T.LinearFilter;
-        t.needsUpdate = true;
-        return t;
+        return createImageBitmap(await r.blob());
       })).then(async (list) => {
-        for (const t of list) {
-          await new Promise((ok) => (window.requestIdleCallback ? requestIdleCallback(ok, { timeout: 300 }) : setTimeout(ok, 60)));
-          gl.initTexture(t);
-        }
-        this.sheets = list;
+        const sheets = list.map((img) => empty(img.width, img.height));
+        for (let i = 0; i < list.length; i++) { await sip(strips(gl, list[i], sheets[i]), 2); list[i].close(); }
+        this.sheets = sheets;
         this.ready = true;
         this.set(this.u);
       }).catch(() => { this._load = null; });

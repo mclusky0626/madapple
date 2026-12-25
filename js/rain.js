@@ -6,7 +6,7 @@
    물방울은 네모 한 장에 식으로 그린 구슬입니다. 뒤의 도시가 뒤집혀 비치고, 초점에서 멀수록 조리개만큼 흐려집니다.
    이어버드에 닿은 방울은 왕관처럼 터집니다(js/splash.js). 그것도 같은 시계를 보므로, 멈추면 터지던 모양 그대로 허공에 걸립니다.
    ===================================================================== */
-import { T, RAD, clamp, lerp, smooth, span, track } from './stage.js';
+import { T, RAD, clamp, lerp, sip, smooth, span, track } from './stage.js';
 import { HOVER, mirror } from './pods.js';
 import { SEOUL, Traffic, town } from './seoul.js';
 import { FALL as SPEED, LEAD, LENS, STAND, DROP, PREMUL, Splash, bloom, pick, quads } from './splash.js';
@@ -71,17 +71,18 @@ function curve(p, n, skin) {
   return new T.Matrix3().set(mix(0, 0), mix(0, 1), mix(0, 2), mix(1, 0), mix(1, 1), mix(1, 2), mix(2, 0), mix(2, 1), mix(2, 2));
 }
 /** 비를 맞는 자리. 위에서 내려다보아 가리지 않은 면에서 고르게 뽑고, 옆으로 나누어 한꺼번에 떨어지는 방울들이 서로 떨어진 곳에 닿게 합니다 */
-function targets(mesh, pose, rnd) {
+function* targets(mesh, pose, rnd) {
   const P = mesh.geometry.getAttribute('position');
   const v = new T.Vector3();
-  const cell = (q) => `${Math.floor(q.x * 14)},${Math.floor(q.z * 14)}`;
+  const cell = (q) => Math.floor(q.x * 14) * 4096 + Math.floor(q.z * 14);
   const roof = new Map();
-  for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyQuaternion(pose); const k = cell(v); roof.set(k, Math.max(roof.get(k) ?? -9, v.y)); }
-  const skin = dots(mesh, pose, 1500, () => true, rnd);
-  const list = dots(mesh, pose, 320, (n) => n.y > 0.6, rnd).filter(([p]) => { v.copy(p).applyQuaternion(pose); return v.y > 0.1 && v.y > roof.get(cell(v)) - 0.12; });
+  for (let i = 0; i < P.count; i++) { if (!(i & 1023)) yield; v.fromBufferAttribute(P, i).applyQuaternion(pose); const k = cell(v); roof.set(k, Math.max(roof.get(k) ?? -9, v.y)); }
+  const skin = yield* dots(mesh, pose, 1500, () => true, rnd);
+  const list = (yield* dots(mesh, pose, 320, (n) => n.y > 0.6, rnd)).filter(([p]) => { v.copy(p).applyQuaternion(pose); return v.y > 0.1 && v.y > roof.get(cell(v)) - 0.12; });
   const across = ([p]) => v.copy(p).applyQuaternion(pose).x;
   list.sort((a, b) => across(a) - across(b));
-  const spots = list.map(([p, n]) => ({ p, n, curve: curve(p, n, skin) }));
+  const spots = [];
+  for (const [p, n] of list) { yield; spots.push({ p, n, curve: curve(p, n, skin) }); }
   return Array.from({ length: TURNS }, (_, i) => spots.slice(Math.floor((i * spots.length) / TURNS), Math.floor(((i + 1) * spots.length) / TURNS)));
 }
 const [AT, UP, E1, E2, BACK3, TMP] = [new T.Vector3(), new T.Vector3(), new T.Vector3(), new T.Vector3(), new T.Matrix3(), new T.Vector3()];
@@ -133,21 +134,28 @@ export class Rain {
         stand(p, r, uRun * v * uShut, r * (.8 + 1.6 * sin(uClock * (11. - 80. * r) + aDrop.x * 40.)), show * step(0., p.y), 0.);
       }`, DROP, PREMUL, 6);
 
-    // 부딪혀 터지는 물
+    this.rnd = rnd;
+    this.group.visible = false;
+  }
+  /** 부딪혀 터지는 물. 이어버드의 겉면을 재어 물이 닿고 맺히고 흐를 자리를 정합니다. 오래 걸려서 조금씩 나누어 합니다 */
+  *water() {
+    const { pods, u, rnd } = this;
     const [left, right] = [pods.left, pods.right].map((b) => b.children[0].children[0]);
-    this.spots = targets(left, HOVER, rnd);
+    this.spots = yield* targets(left, HOVER, rnd);
+    yield;
     this.burst = new Splash({ ...pods.rig.uniforms, ...u }, TURNS * 2 + 2);
-    this.drip = new Drip(this.burst.u, left, HOVER, rnd);
-    this.skin = new Wet(this.burst.u, TURNS * 2 + 2, [[left, HOVER], [right, HOVER]], rnd, (p, room) => this.drip.near(p, room));
+    this.drip = yield* Drip.make(this.burst.u, left, HOVER, rnd);
+    this.skin = yield* Wet.make(this.burst.u, TURNS * 2 + 2, [[left, HOVER], [right, HOVER]], rnd, (p, room) => this.drip.near(p, room));
+    yield;
     [...this.burst.meshes, ...this.skin.meshes, ...this.drip.meshes].forEach((m) => this.group.add(m));
     this.floor = new Puddle(u, pods.rig.uniforms);
     this.floor.crowns.meshes.forEach((m) => { m.renderOrder -= 4; this.group.add(m); });
-    this.group.visible = false;
   }
   get textures() { return [this.u.uLens.value]; }
-  async load() {
+  async load(hurry) {
     const t = await town('seoul-lens', true);
     this.u.uLens.value = this.u.uTown.value = this.u.uSmear.value = t;
+    await sip(this.water(), hurry ? 40 : 3);
     return this;
   }
   size(w, h) {
@@ -157,8 +165,8 @@ export class Rain {
     this.sparse = Math.max(1, Math.sqrt((w * h) / DOTS));                      // 화면의 화소 몇 개가 한 칸인지
     this.seen.setSize(Math.ceil(w / this.sparse), Math.ceil(h / this.sparse));
   }
-  /** 화면 밖에 그리는 것들의 셰이더도 미리 만들어 둡니다 */
-  async warm(gl) { await Promise.all([gl.compileAsync(this.floor.scene, this.floor.cam), gl.compileAsync(this.sky, this.stage.cam)]); }
+  /** 그리는 것 모두: 무엇을, 어느 카메라로, 어디에 (null이면 화면) */
+  get shots() { const { floor, stage: { cam } } = this; return [[floor.scene, floor.cam, floor.map], [this.sky, cam, this.seen], [this.group, cam, null]]; }
 
   /** 도시 구간의 길. 비 속으로 다가가면 이어버드가 내려앉고, 고요에서는 멈춘 물방울 사이를 돌아 나옵니다 */
   keys(at) {
