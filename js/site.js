@@ -29,7 +29,7 @@ export function sound(app) {
 
 /* 지나간 글은 위쪽 막대에 닿기 전에 옅어져 사라집니다. 멈춰 읽는 글은 건드리지 않고, 제자리를 떠난 것만 한 줄씩 물러납니다.
    가리개(mask)로 녹이면 처음 씌우는 순간 0.1초 넘게 멈추고 지나는 내내 화면만 한 그림을 다시 그리므로, 진하기만 바꿉니다 */
-const lines = [...document.querySelectorAll('.show :is(.over, .under):not(.card, .shades__ui), .card__text')].map((el) => ({ el, on: false, rows: [] }));
+const lines = [...document.querySelectorAll('.show :is(.over, .under):not(.card, .shades__ui, .home__name), .card__text')].map((el) => ({ el, on: false, rows: [] }));
 /** 큰 제목은 줄마다, 이미 한 글자씩 나눈 제목은 글자마다, 나머지는 문단과 단추마다 따로 옅어집니다 */
 function rows(n) {
   if (n.matches('.title')) {

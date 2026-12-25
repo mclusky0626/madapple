@@ -4,6 +4,7 @@
 .home.is-over { cursor: pointer; }
 .home.is-dark { color: #fff; }
 .home__name { position: absolute; left: 0; right: 0; top: calc(var(--nav) + 3vh); margin: 0; text-align: center; font-size: min(20.6vw, 50vh); text-indent: -.06em; line-height: .86; font-weight: 800; letter-spacing: -.065em; white-space: nowrap; color: var(--ink); -webkit-user-select: none; user-select: none; }
+.home__brow { position: fixed; z-index: 0; inset: -68px 0 auto; height: calc(var(--nav) + 68px); background: linear-gradient(var(--room, var(--paper)) 30%, transparent); pointer-events: none; }
 .home__name .key { position: relative; display: inline-block; text-indent: 0; }
 .home__name .key--start { width: 0; letter-spacing: 0; }
 .home__name .key--start::before { content: "\200b"; }

@@ -18,6 +18,12 @@ const show = $('#main');
 const stage = new Stage($('#stage'));
 const room = Object.assign(document.createElement('div'), { className: 'room' });
 show.prepend(room);
+/* 이름은 한 줄이 화면의 절반이라 통째로 옅어지면 허전합니다. 막대 밑으로 들어간 윗부분만 방의 색으로 덮습니다. 덮개는 넘긴 만큼 내려옵니다 */
+const brow = Object.assign(document.createElement('div'), { className: 'home__brow' });
+show.querySelector('.home__name').after(brow);
+const lower = () => { brow.style.transform = `translateY(${Math.min(68, scrollY)}px)`; };
+addEventListener('scroll', lower, { passive: true });
+lower();
 
 const N = 4;
 const RING = 0.064;      // 휴대폰이 선 자리의 반지름
@@ -169,7 +175,7 @@ function frame(dt) {
 
   // 방의 불
   const c = `rgb(${[245, 245, 247].map((v) => Math.round(v * (1 - dark) ** 1.6)).join()})`;
-  if (c !== room.__c) room.style.background = room.__c = c;
+  if (c !== room.__c) { room.style.background = room.__c = c; brow.style.setProperty('--room', c); }
   ink(dark > 0.4);
   tint(dark > 0.5 ? '#000' : '');
   show.classList.toggle('is-dark', dark > 0.4);
