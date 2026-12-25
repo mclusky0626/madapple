@@ -655,7 +655,7 @@ stage.start(async (s) => {
   wet.foot(0, 0, BODY.w / 2, BODY.d / 2, 0);
   s.onrender = (gl, cam) => { poster.draw(gl, cam); wet.draw(gl, cam, s.scene, at.wet, swap); };
   s.linger = 240;
-  s.onwarm = (gl, cam) => { covers.set(2.3, cam); covers.u = null; poster.set(0); poster.draw(gl, cam); wet.draw(gl, cam, s.scene, 1, swap); cut(PRINT.shut, 0, 0, 40); }; // 갈라지는 글자도 처음 그릴 때 멈추므로 미리 한 번 갈라 둡니다
+  s.onwarm = (gl, cam) => { seam.uLeak.value = 1; covers.set(2.3, cam); covers.u = null; poster.set(0); poster.draw(gl, cam); wet.draw(gl, cam, s.scene, 1, swap); cut(PRINT.shut, 0, 0, 40); }; // 갈라지는 글자도 처음 그릴 때 멈추므로 미리 한 번 갈라 둡니다
   s.scene.add(dawn.mesh, mac.root, mac.desk, mac.haze, wet.mesh, panes.group, covers.group, fleet.root, key);
   layout();
   scroll.jump(scrollY);
