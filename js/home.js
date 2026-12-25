@@ -390,6 +390,8 @@ stage.start(async (s) => {
     reflect(gl, cam);
     aurora.render(gl, cam, set.pad.matrixWorld, [...fleet.matrices, core]);
   };
+  // 유리에 비친 모습과 오로라도 여는 동안 한 번 그려 둡니다. 첫 프레임에 맡기면 셰이더를 만드느라 1초 넘게 멎습니다
+  s.onwarm = (gl, cam) => { aurora.u.uOn.value = 1; s.onrender(gl, cam); };
   layout();
   if (!reduced()) wheel.w = 210;
   frame(0.001);
