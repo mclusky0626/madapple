@@ -493,7 +493,11 @@ function lay(p, x, y) { // 잡은 창이 손끝을 따라갑니다. 화면 안�
   if (!meet(x, y, vB)) return;
   p.held.pos.copy(vB).add(h.grip);
 }
-const hits = (x, y) => (lidOpen() && !at.dive ? panes.pick(stage.ray(x, y)) : null);
+/** 손끝에 닿은 창. 화면을 떠나 떠 있는 창은 덮개를 접거나 몸통을 벌린 동안에도 만질 수 있습니다. 그래야 코드로 접은 덮개를 코드로 다시 엽니다 */
+function hits(x, y) {
+  const hit = at.dive ? null : panes.pick(stage.ray(x, y));
+  return hit && (hit.p.free === 1 || lidOpen()) ? hit : null;
+}
 show.addEventListener('pointerdown', (e) => {
   moved = false;
   if (e.button || !mac || hand || e.target.closest('a, button')) return;

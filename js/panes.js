@@ -352,7 +352,7 @@ export class Panes {
 
     for (const p of this.list) {
       const v = p.show.v;
-      const on = this.on && (v > 0.02 || p.show.to > 0);
+      const on = (this.on || p.free === 1) && (v > 0.02 || p.show.to > 0);   // 덮개를 닫아도 공중에 떠 있는 창은 남습니다
       let s = Math.max(0.0001, p.from ? 0.05 + 0.95 * clamp(v, 0, 1.06) : clamp(v, 0, 1.06));
       let z = s;
       p.free = p.falling || p.pin ? 1 : p.stuck ? 0 : clamp((A.copy(p.pos).applyMatrix4(this.lid.inv).z - SCREEN.z - 0.004) / 0.03); // 화면에서 얼마나 떠났는지
