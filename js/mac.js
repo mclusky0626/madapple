@@ -19,7 +19,7 @@ import { loadEditor, NUM } from './editor.js';
 import { Song } from './song.js';
 import { loadPoster, Poster, END } from './poster.js';
 import { Covers, END as LAST } from './covers.js';
-import { ink, tint, sound, flat, Voices } from './site.js';
+import { ink, tint, sound, flat, unclick, Voices } from './site.js';
 
 const $ = (q, el = document) => el.querySelector(q);
 const show = $('#main');
@@ -583,7 +583,7 @@ function release(e) {
       p.held = null;
       if (panes.heavy) panes.drop(p);
     } else spin.to = tip.to = 0;
-    addEventListener('click', (c) => { if (show.contains(c.target)) { c.stopPropagation(); c.preventDefault(); } }, { capture: true, once: true });
+    unclick(show);
     setTimeout(() => { moved = false; }, 60);
   } else if (e.type === 'pointerup' && key < 0) {
     if (val) { if (!NUM[val]) write(val); }

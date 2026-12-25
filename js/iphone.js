@@ -19,7 +19,7 @@ import { Song } from './song.js';
 import { Feed, WIDE, TALL } from './feed.js';
 import { Pool, END, DEEP } from './pool.js';
 import { Cross } from './cross.js';
-import { ink, tint, sound, flat, Voices } from './site.js';
+import { ink, tint, sound, flat, unclick, Voices } from './site.js';
 
 const $ = (q, el = document) => el.querySelector(q);
 const N = 12;
@@ -598,7 +598,7 @@ function release(e) {
   if (moved) {
     if (scene === RING && e.timeStamp - hand.t > 90) wheel.speed = 0;
     if (scene === WALL) turn.to = 180 * Math.round(turn.v / 180); else if (scene !== WAVE) turn.to = 0;
-    addEventListener('click', (c) => { if (show.contains(c.target)) { c.stopPropagation(); c.preventDefault(); } }, { capture: true, once: true });
+    unclick(show);
     setTimeout(() => { moved = false; }, 60);
   } else if (scene === WAVE && e.type === 'pointerup') face(hand.i, other(hand.i));
   else if (scene === MUSIC && e.type === 'pointerup' && hand.i < 4) { if (hand.i === front) tap(e.clientX, e.clientY); else call(hand.i); }

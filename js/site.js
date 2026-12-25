@@ -73,6 +73,13 @@ addEventListener('resize', settle);
 addEventListener('load', settle);
 settle();
 
+/** 끌던 손을 떼는 순간 따라오는 누름은 버립니다. 손가락으로 끌면 누름이 따라오지 않으므로 곧 거둡니다. 거두지 않으면 다음에 진짜로 누른 단추가 듣지 않습니다 */
+export function unclick(show) {
+  const stop = (e) => { if (show.contains(e.target)) { e.stopPropagation(); e.preventDefault(); } };
+  addEventListener('click', stop, { capture: true, once: true });
+  setTimeout(() => removeEventListener('click', stop, { capture: true }), 60);
+}
+
 /** 3D를 켤 수 없는 브라우저에서는 정지 그림과 까닭을 대신 보입니다 */
 export function flat(show, name, width, height) {
   const title = [...show.querySelectorAll('h1')].pop(); // 앞의 것들은 화면 속 앱의 제목입니다

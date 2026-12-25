@@ -21,7 +21,7 @@ import { Cups, END as TOP } from './cups.js';
 import { loadDigits } from './digits.js';
 import { Haze } from './haze.js';
 import { Song } from './song.js';
-import { ink, tint, sound, flat, Voices } from './site.js';
+import { ink, tint, sound, flat, unclick, Voices } from './site.js';
 
 const $ = (q, el = document) => el.querySelector(q);
 const show = $('#main');
@@ -455,7 +455,7 @@ function release(e) {
   if (moved) {
     spin.v = ((spin.v + 180) % 360 + 360) % 360 - 180;
     spin.to = tip.to = 0;
-    addEventListener('click', (c) => { if (show.contains(c.target)) { c.stopPropagation(); c.preventDefault(); } }, { capture: true, once: true });
+    unclick(show);
     setTimeout(() => { moved = false; }, 60);
   }
   hand = null;
