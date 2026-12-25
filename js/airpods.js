@@ -779,11 +779,14 @@ stage.start(async (s) => {
   towns = new Towns(s, pods, score, $('#towns'), layout);
   towns.old = () => pins.raise(s.ready && s.cam);
   if (towns.name === 'city') towns.old();
+  // 바닥에 이는 물은 케이스가 처음 흔들릴 때에야 흐르므로, 여는 동안 한 번 흘려 봅니다
+  s.onwarm = (gl) => { liquid.flow.run(gl, liquid.state[1]); liquid.shape.run(gl, liquid.form); };
   layout();
   scroll.jump(scrollY);
   frame(0.001);
   pins.step(0.016);
 }).then((s) => {
+  liquid.clear();
   cross.start();
   s.onframe = frame;
   s.onrender = (gl, cam) => { pins.render(gl, cam, s.w, s.h); towns.render(gl, cam); };
