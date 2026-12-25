@@ -11,6 +11,7 @@
 
    음악 앱의 바탕은 앨범의 네 빛깔이 서로 말려 드는 액체입니다. 공연 동안에는 글과 단추가 물러나고, 곡의 제목이 유리처럼 액체를 휘며 지나갑니다.
    글과 단추는 tools/screens가 찍은 흰 그림이고, 다섯 장을 그림 두 장의 빨강, 초록, 파랑에 나눠 담아 씁니다.
+   큰 제목은 색 대신 윤곽까지의 거리를 적은 그림이라, 카메라가 바짝 다가가도 가장자리가 매끈합니다 (tools/screens/title.mjs).
    ===================================================================== */
 import { T, clamp, picture } from './stage.js';
 import { FONT, cover, letters, plain } from './print.js';
@@ -23,6 +24,7 @@ export const ART = { x: 329, y: 388, h: 230 };
 const ICON = { music: [636, 951], sheet: [740, 951] };        // Dock 속 아이콘의 한가운데 (pt)
 const [W, H] = [2064, 1548];                                   // 글을 담는 그림의 크기. 1pt에 한 칸 반
 const LINE = 256;                                              // 큰 제목 한 줄의 높이 (칸)
+const TITLE = [2048, 1024];                                    // 큰 제목을 담은 그림의 크기
 const CLOCK = { y: 1060, w: 120, h: 40 };                      // 재생 시각을 적어 둔 자리와 한 칸의 크기
 /** 하루에 마신 커피. 금요일은 나중에 99잔이 됩니다 */
 export const CUPS = [3, 2, 4, 3, 5, 1, 2];
@@ -48,12 +50,11 @@ function pack(list) {
   });
   return out;
 }
-/** 큰 제목 네 줄과, 0:00부터 0:30까지의 시각과, 표에 적을 수 */
-function lines(title) {
+/** 0:00부터 0:30까지의 시각과, 표에 적을 수 */
+function lines() {
   const c = canvas(W, H);
   const x = c.getContext('2d');
   x.fillRect(0, 0, W, H);
-  x.drawImage(title, 0, 0);
   x.fillStyle = '#fff';
   x.font = `500 19px ${FONT}`;
   x.textBaseline = 'middle';
@@ -72,7 +73,7 @@ function lines(title) {
 }
 
 const HEAD = `
-  uniform sampler2D uHome, uWords, uMore, uArtA, uArtB, uSheet;
+  uniform sampler2D uHome, uWords, uMore, uTitle, uArtA, uArtB, uSheet;
   uniform vec4 uApp;                    // 홈 화면, 앱이 열린 정도, 앱 (0 음악, 1 표), 음악 앱의 글과 단추
   uniform vec4 uWhoA, uWhoB, uRow;      // 앞 곡과 다음 곡의 글, 큰 제목: 앞 곡의 줄과 너비, 다음 곡의 줄과 너비 (칸)
   uniform vec3 uTone[8];                // 앞 곡의 네 빛깔과 다음 곡의 네 빛깔
@@ -92,12 +93,12 @@ const HEAD = `
     float w = q.x * .62 + q.y * .5; fold = 1. - abs(2. * fract(w) - 1.); fold *= fold; fold *= fold; fold *= fold;
     return col;
   }
-  /* 큰 제목 한 줄: 화면의 자리 p에서 글자가 덮인 만큼 */
-  float title(vec2 p, vec2 row, float lod) {
+  /* 큰 제목 한 줄: 화면의 자리 p에서 윤곽까지의 거리 (칸, 안쪽이 +)와 부드럽게 흐린 글자 */
+  vec2 title(vec2 p, vec2 row) {
     float s = 2.05, lap = row.y + 150.;                          // 한 칸이 몇 pt인지, 되풀이되는 너비
     vec2 q = vec2(mod(p.x / s + uTurn.w, lap), (p.y - 330.) / s);
     vec2 in2 = step(vec2(0.), q) * step(q, vec2(row.y, ${LINE - 2}.));
-    return textureLod(uMore, (q + vec2(0., row.x * ${LINE}.)) / vec2(${W}., ${H}.), lod).b * in2.x * in2.y;
+    return in2.x * in2.y > 0. ? (textureLod(uTitle, (q + vec2(0., row.x * ${LINE}.)) / vec2(${TITLE}), 0.).rg - vec2(.5, 0.)) * vec2(16., 1.) : vec2(-8., 0.);
   }
   vec3 music(vec2 p) {
     vec2 from = p - vec2(688., 1080.); float r = length(from);
@@ -108,11 +109,11 @@ const HEAD = `
     c *= mix(.3, 1.25, show) * (1. + .35 * uBeat.y);
     c += fold * mix(uTone[2], uTone[6], on) * mix(.05, .5, show);
     if (show > 0.) { // 유리로 된 큰 제목
-      float w = mix(title(p, uRow.xy, 0.), title(p, uRow.zw, 0.), on), px = clamp(fwidth(w) * .8, .02, .5);
-      w = smoothstep(.5 - px, .5 + px, w) * smoothstep(.15, .75, show);
+      float w = mix(title(p, uRow.xy).x, title(p, uRow.zw).x, on), px = clamp(length(vec2(dFdx(w), dFdy(w))) * .75, .02, 4.);
+      w = smoothstep(-px, px, w) * smoothstep(.15, .75, show);
       if (w > .001) {
         vec2 row = on > .5 ? uRow.zw : uRow.xy; const float e = 9.;
-        vec2 g = vec2(title(p + vec2(e, 0.), row, 3.6) - title(p - vec2(e, 0.), row, 3.6), title(p + vec2(0., e), row, 3.6) - title(p - vec2(0., e), row, 3.6));
+        vec2 g = vec2(title(p + vec2(e, 0.), row).y - title(p - vec2(e, 0.), row).y, title(p + vec2(0., e), row).y - title(p - vec2(0., e), row).y);
         float f; vec3 in1 = liquid(p + vec2(210., -140.) - g * 420., on, f);
         float edge = length(g);
         in1 = in1 * 1.7 + f * mix(uTone[2], uTone[6], on) * .8 + vec3(.9) * smoothstep(.18, .75, edge) * (.35 + .65 * smoothstep(-.3, .5, -g.y - g.x * .4));
@@ -184,12 +185,15 @@ const BODY = `
     }
   }`;
 
+/** 거리를 적은 그림은 줄여 둔 그림을 쓰지 않습니다 */
+const sharp = (img) => Object.assign(plain(img), { minFilter: T.LinearFilter, generateMipmaps: false });
+
 export async function loadScreen(prints) {
   const [, home, sheet, now, title, ...words] = await Promise.all([
     letters(), prints.load('home', { srgb: true }), prints.load('sheet', { srgb: true }), ...['now', 'title', ...SONGS.map((s) => `words-${s}`)].map((n) => picture(`assets/screens/${n}.webp`)),
   ]);
   const book = prints.page('title').marks;
-  return new Screen(prints.stage, { home, sheet, words: plain(pack(words.slice(0, 3))), more: plain(pack([words[3], now, lines(title)])) }, book);
+  return new Screen(prints.stage, { home, sheet, words: plain(pack(words.slice(0, 3))), more: plain(pack([words[3], now, lines()])), title: sharp(title) }, book);
 }
 
 class Screen {
@@ -206,14 +210,14 @@ class Screen {
     this.tones = SONGS.map((s) => Kit.data.ALBUMS[Kit.data.TRACKS[s].album].tones.map((c) => new T.Color(c)));
     const four = () => ({ value: new T.Vector4() });
     const u = this.u = {
-      uHome: { value: maps.home }, uSheet: { value: maps.sheet }, uWords: { value: maps.words }, uMore: { value: maps.more }, uArtA: { value: this.arts[0] }, uArtB: { value: this.arts[0] },
+      uHome: { value: maps.home }, uSheet: { value: maps.sheet }, uWords: { value: maps.words }, uMore: { value: maps.more }, uTitle: { value: maps.title }, uArtA: { value: this.arts[0] }, uArtB: { value: this.arts[0] },
       uApp: four(), uWhoA: four(), uWhoB: four(), uRow: four(), uTurn: { value: new T.Vector4(0, 1, 1, 0) }, uBeat: four(), uOver: four(), uIcon: four(), uPlay: { value: new T.Vector2() }, uTable: { value: new T.Vector2() },
       uTone: { value: Array.from({ length: 8 }, () => new T.Color()) },
     };
     this.part = { key: 'apps', uniforms: u, head: HEAD, body: BODY };
     this.time = 0;
     this.level = 0;
-    for (const t of [maps.words, maps.more]) stage.gl.initTexture(t);
+    for (const t of [maps.words, maps.more, maps.title]) stage.gl.initTexture(t);
     this.song(0, 0, 0);
   }
   /** 표지를 Apple 서버에서 받습니다 */

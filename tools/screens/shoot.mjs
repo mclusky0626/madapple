@@ -53,9 +53,7 @@ const PAD = {
   home: { el: ['.device'], w: 1376, h: 1032, k: 1.5, prep: OPEN(''), q: 0.9 },
   now: { el: ['.device'], w: 1376, h: 1032, k: 1.5, q: 0.92, prep: MASK(0, '.np__name, .np__notes, .np__time, .np__clock span:not(:nth-child(2)), .np__ctl .big') },
   ...Object.fromEntries(['value', 'idol', 'kickback', 'mayonaka'].map((id, i) => [`words-${id}`, { el: ['.device'], w: 1376, h: 1032, k: 1.5, q: 0.92, prep: MASK(i, '.np > :not(.np__left, .np__notes), .np__left > :not(.np__name), .pad__status, .pad__home') }])),
-  // 공연 동안 화면을 가로지르는 큰 제목. 한 줄이 128pt입니다
-  title: { el: ['.device'], w: 1024, h: 512, k: 2, q: 0.92, prep: `const d = document.querySelector('.device'); d.style.cssText = 'width:1024px;height:512px;background:#000;color:#fff'; d.innerHTML = [['Value', 158], ['Idol', 158], ['KICK BACK', 158], ['Mayonaka no Door', 112]].map(([t, n]) => '<div style="height:128px;line-height:128px;padding-left:8px;white-space:nowrap;font:900 ' + n + 'px/124px \\'Kit Inter\\';letter-spacing:-.05em">' + t + '</div>').join('')`,
-    mark: "return [...document.querySelectorAll('.device > div')].map((n) => { const g = document.createRange(); g.selectNodeContents(n); return +g.getBoundingClientRect().width.toFixed(1); });" },
+  // 공연 동안 화면을 가로지르는 큰 제목(title)은 tools/screens/title.mjs가 따로 만듭니다
   sheet: { el: ['.device'], w: 1376, h: 1032, k: 2, q: 0.92, prep: `${OPEN('numbers')}; numbers.fill(); numbers.el.setAttribute('data-deep', ''); numbers.el.querySelectorAll('.is-on').forEach((n) => n.classList.remove('is-on')); ${HIDE('.tb__sel, .num [id$="-1"].c:not(.c--h) > *')}` },
 };
 /* iPhone. feed는 아래 막대와 상태 막대를 뺀 음악 앱을 끝까지 길게 편 것입니다. 넘기는 만큼 화면 속에서 흘러갑니다.
