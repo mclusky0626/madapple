@@ -76,7 +76,7 @@ const SPREAD = [
 function anchor(out, x, y, d, yaw = 0, pitch = 0, roll = 0) {
   const c = stage.cam;
   c.getWorldDirection(vB);
-  vA.set(x * 2 - 1, 1 - (y * at.H * 2) / stage.h, 0.5).unproject(c).sub(c.position);
+  vA.set(x * 2 - 1, 1 - y * 2, 0.5).unproject(c).sub(c.position);
   out.pos.copy(c.position).addScaledVector(vA, d / vA.dot(vB));
   out.rot.copy(c.quaternion).multiply(qA.setFromEuler(eA.set(pitch * RAD, yaw * RAD, roll * RAD)));
   return out;
@@ -91,7 +91,7 @@ function aimAt(o) {
   v.y = v.ty + o.d * Math.sin(el);
   v.z = v.tz + o.d * Math.cos(az) * Math.cos(el);
   v.sx = (o.cx - 0.5) * stage.w;
-  v.sy = (o.cy - 0.5) * at.H - (stage.h - at.H) / 2 - Math.max(0, scrollY - at.end); // 바닥글이 올라오면 무대도 함께 밀려납니다
+  v.sy = (o.cy - 0.5) * stage.h - Math.max(0, scrollY - at.end); // 바닥글이 올라오면 무대도 함께 밀려납니다
 }
 const qP = new T.Quaternion();
 const [tP, eX, eY, eZ] = Array.from({ length: 4 }, () => new T.Vector3());
@@ -122,7 +122,7 @@ const CAM = ['az', 'el', 'd', 'ty', 'tz', 'cx', 'cy'];
 const eyeAt = (s) => Object.fromEntries(CAM.map((k) => [k, read(k, s)]));
 
 function layout() {
-  const H = innerHeight;
+  const H = stage.h;
   const zero = show.getBoundingClientRect().top;
   const [D, W, O, P, C, A, E] = ['.s-desk', '.s-type', '.s-out', '.s-phone', '.s-code', '.s-apart', '.s-end'].map((q) => $(q).getBoundingClientRect().top - zero);
   Object.assign(at, { H, D, W, O, P, C, A, E, end: show.offsetHeight - H });
@@ -134,9 +134,8 @@ function layout() {
   narrow = stage.w <= 760 || stage.w / stage.h < 0.8;
   cross.measure();
   const asp = stage.w / stage.h;
-  const vh = H / stage.h;
   // 너비 w가 화면의 fw만큼, 높이 h가 fh만큼을 넘지 않는 거리
-  const fit = (w, fw, h = 0, fh = 1) => Math.max(w / (fw * 2 * tan * asp), h / (fh * vh * 2 * tan));
+  const fit = (w, fw, h = 0, fh = 1) => Math.max(w / (fw * 2 * tan * asp), h / (fh * 2 * tan));
   at.fit = fit;
   const n = narrow;
   const [w, z] = [BODY.w, 0.24];
@@ -151,7 +150,7 @@ function layout() {
     ty: [[0, 0], [0.4 * H, 0.03], [D, 0.092], [D + 0.9 * H, 0.092], [turn, 0.075], [O - 0.95 * H, 0.075], [O, 0.092], [A - 0.6 * H, 0.092], [A + 0.55 * H, 0.158], [E - 1.4 * H, 0.158], [E - 0.4 * H, 0.092], [E - 0.2 * H, 0.092], [end, 0]],
     tz: [[0, 0], [D, -0.04], [D + 0.9 * H, -0.04], [turn, 0], [O - 0.95 * H, 0], [O, -0.04], [E - 0.2 * H, -0.04], [end, 0]],
     cx: [[0, n ? 0.5 : 0.56], [D, n ? 0.5 : 0.65], [D + 0.9 * H, n ? 0.5 : 0.65], [turn, n ? 0.5 : 0.655], [O - 0.95 * H, n ? 0.5 : 0.655], [O, 0.5], [P - 0.9 * H, 0.5], [P, n ? 0.5 : asp > 1.75 ? 0.6 : 0.53], [C - 0.95 * H, n ? 0.5 : asp > 1.75 ? 0.6 : 0.53], [C, n ? 0.5 : 0.7], [A - 0.8 * H, n ? 0.5 : 0.7], [A + 0.4 * H, n ? 0.5 : 0.62], [E - 1.0 * H, n ? 0.5 : 0.62], [end, 0.5]],
-    cy: [[0, 0.6], [D, n ? 0.36 : 0.53], [D + 0.9 * H, n ? 0.36 : 0.53], [turn, n ? 0.4 : 0.555], [O - 0.95 * H, n ? 0.4 : 0.555], [O, 0.66], [P - 0.9 * H, 0.66], [P, n ? 0.3 : 0.43], [C - 0.95 * H, n ? 0.3 : 0.43], [C, n ? 0.3 : 0.44], [A - 0.8 * H, n ? 0.3 : 0.44], [A + 0.55 * H, n ? 0.36 : 0.49], [E - 1.2 * H, n ? 0.36 : 0.49], [end, 0.72]],
+    cy: [[0, (0.6 * stage.low) / H], [D, n ? 0.36 : 0.53], [D + 0.9 * H, n ? 0.36 : 0.53], [turn, n ? 0.4 : 0.555], [O - 0.95 * H, n ? 0.4 : 0.555], [O, 0.66], [P - 0.9 * H, 0.66], [P, n ? 0.3 : 0.43], [C - 0.95 * H, n ? 0.3 : 0.43], [C, n ? 0.3 : 0.44], [A - 0.8 * H, n ? 0.3 : 0.44], [A + 0.55 * H, n ? 0.36 : 0.49], [E - 1.2 * H, n ? 0.36 : 0.49], [end, 0.72]],
   });
   // 좁은 화면에서는 글이 기기 위를 지나가지 않도록 장면마다, 넓은 화면에서는 코드 창 밑으로 들어가는 글만 먼저 거둡니다: 끝나는 자리와 사라지는 길이
   for (const p of at.pins || []) p.el.style.opacity = '';
@@ -163,7 +162,7 @@ function layout() {
   // 코드 창은 위쪽 막대와 글 사이에 다 들어오게
   const [bar, room] = [nav.offsetHeight / H, at.codeTop - 0.03];
   at.codeD = fit(panes.code.W, 0.42, panes.code.H, room - bar);
-  const half = panes.code.H / (at.codeD * 2 * tan * vh) / 2;
+  const half = panes.code.H / (at.codeD * 2 * tan) / 2;
   at.codeY = clamp(0.38, bar + half, Math.max(bar + half, room - half));
   // 창이 뜰 자리는 그 장면의 카메라에서 본 자리로 정합니다. 그래서 화면 비율이 달라도 구도가 지켜집니다
   aimAt(eyeAt(O + 0.4 * H));
@@ -626,7 +625,6 @@ pass.addEventListener('click', () => { if (player.playing) handoff(); else { spe
 /* ---------- 시작 ---------- */
 stage.onratio = (w, h) => { RES.value.set(w, h); if (wet) wet.size(w, h); };
 stage.onresize = () => { if (mac) layout(); };
-addEventListener('resize', () => { if (mac) layout(); });
 document.fonts.ready.then(() => { if (mac) layout(); });
 stage.start(async (s) => {
   const names = Object.keys(DOCK);

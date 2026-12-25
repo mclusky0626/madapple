@@ -257,12 +257,15 @@ export class Stage {
     await seen;
   }
 
+  /* 휴대폰의 주소창은 아래로 넘기면 접히고 거꾸로 넘기면 다시 나옵니다. 그때마다 달라지는 innerHeight로 자리를 재면 장면이 앞뒤로 튑니다.
+     그래서 넘긴 거리와 구도는 주소창이 접혔을 때의 높이 h로 재고, 주소창이 나온 채로 열리는 첫 장면만 그때의 높이 low에 맞춥니다. 둘 다 주소창을 따라 바뀌지 않고, 컴퓨터에서는 서로 같습니다 */
   measure() {
     const w = this.host.clientWidth;
     const h = this.host.clientHeight;
     if (!w || !h || (w === this.w && h === this.h)) return false;
     this.w = w;
     this.h = h;
+    this.low = Math.min(h, parseFloat(getComputedStyle(this.host).minHeight) || h);
     if (this.onresize) this.onresize(w, h);
     return true;
   }

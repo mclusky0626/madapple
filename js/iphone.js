@@ -51,7 +51,7 @@ let pool;
 const at = {};            // 스크롤 위치 (px)
 const v = {};             // 무대 치수 (미터)
 function layout() {
-  const H = innerHeight;
+  const H = stage.h;
   const zero = show.getBoundingClientRect().top;
   const top = (q) => (typeof q === 'string' ? $(q) : q).getBoundingClientRect().top - zero;
   const w0 = top('.shades');
@@ -65,7 +65,6 @@ function layout() {
   at.hold = [[-1, H * 0.22], [at.music - H * 0.08, at.lock], [w0 - H * 0.14, w0 + H * 3.62], [at.dive - H * 0.06, at.camera - H * 0.84], [at.camera + H * 0.02, at.bloom - H * 1.02], [at.bloom - H * 0.2, Infinity]];
   v.W = stage.height(1) * (stage.w / stage.h);
   v.H = stage.height(1);
-  v.up = (stage.h - H) / 2 / stage.h * v.H; // 주소창이 접히는 만큼 가운데를 올립니다
   v.narrow = stage.w <= 760 || stage.w / stage.h < 0.8;
   cross.measure();
   at.end = show.offsetHeight - H;
@@ -95,7 +94,7 @@ function layout() {
   at.words = [[$('#card-app'), from(at.music), Infinity], [$('#card-glass'), from(at.glass), calm ? w0 - H * 1.02 : at.glass + H * 0.78], [$('.dive__text'), from(at.dive), at.dive + H * 1.2], [$('.camera__text'), -Infinity, at.bloom - H * 0.98]];
 }
 const X = (f) => (f - 0.5) * v.W;
-const Y = (f) => (0.5 - f) * v.H + v.up;
+const Y = (f) => (0.5 - f) * v.H;
 
 /* ---------- 움직이는 값 ---------- */
 const flip = Array.from({ length: N }, () => new Spring(1, 40, 11));    // 물결: 0 뒷면, 1 앞면
@@ -172,7 +171,7 @@ const FORM = [
     const dx = Math.max(0.0315 * sc, v.W / 10.9);
     const a = n * 0.56 + time * 0.55;
     const f = flip[i].v;
-    return { x: (n - 5.5) * dx, y: Y(v.narrow ? 0.69 : 0.705) + 0.017 * sc * Math.sin(a), z: 0.016 * Math.sin(Math.PI * clamp(f)), yaw: 218 + 104 * f, pitch: 0, roll: 1.6 * Math.cos(a), scale: sc };
+    return { x: (n - 5.5) * dx, y: Y(((v.narrow ? 0.69 : 0.705) * stage.low) / stage.h) + 0.017 * sc * Math.sin(a), z: 0.016 * Math.sin(Math.PI * clamp(f)), yaw: 218 + 104 * f, pitch: 0, roll: 1.6 * Math.cos(a), scale: sc };
   },
   /* 음악 앱: 한 대가 앞으로, 세 대가 뒤에. 뒤의 것을 부르면 자리를 바꿔 앉습니다 */
   (i) => {
@@ -704,7 +703,6 @@ marks.forEach((m, i) => m.addEventListener('click', () => setStop(i, true)));
 
 /* ---------- 시작 ---------- */
 stage.onresize = () => { if (walls) layout(); };
-addEventListener('resize', () => { if (walls) layout(); });
 document.fonts.ready.then(() => { if (walls) layout(); });
 stage.start(async (s) => {
   const files = Promise.all([loadFleet(N, { flow, app: feed.part }), feed.load()]);

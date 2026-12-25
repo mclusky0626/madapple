@@ -139,7 +139,7 @@ function layout() {
   at.narrow = stage.w <= 760 || asp < 0.8;
   const low = at.narrow ? 0 : span(asp, 1.5, 1.95); // 낮고 넓은 창에서는 조금 물러나 아래쪽이 잘리지 않게 합니다
   at.d = Math.max(0.37 / ((at.narrow ? 0.96 : 0.66) * asp), at.narrow ? 0.39 : lerp(0.39, 0.372, low)) / (2 * tan);
-  at.cy = lerp(at.narrow ? 0.55 : 0.54, 0.51, low) - (stage.h - innerHeight) / 2 / stage.h;
+  at.cy = lerp(at.narrow ? 0.55 : 0.54, 0.51, low) - (stage.h - stage.low) / 2 / stage.h;
 }
 
 /* ---------- 매 프레임 ---------- */
@@ -237,7 +237,7 @@ function frame(dt) {
   const d = at.d * lerp(1, 1.11, open);
   const v = stage.view;
   Object.assign(v, { tx: 0, ty: 0.058, tz: 0, x: 0, y: 0.058 + d * Math.sin(el), z: d * Math.cos(el) });
-  v.sy = (at.cy - 0.5) * stage.h - Math.max(0, scrollY - (show.offsetHeight - innerHeight));
+  v.sy = (at.cy - 0.5) * stage.h - Math.max(0, scrollY - (show.offsetHeight - stage.h));
   stage.aim();
   mac.mist(stage.cam);
 
@@ -370,7 +370,6 @@ stage.onratio = (w, h) => {
   if (mirror) mirror.setSize(Math.ceil(w / 2), Math.ceil(h / 2));
 };
 stage.onresize = () => { if (fleet) layout(); };
-addEventListener('resize', () => { if (fleet) layout(); });
 stage.start(async (s) => {
   [fleet, set, mac, pods] = await Promise.all([loadFleet(N), loadTablet({ pond: true }), loadMac({ shut: true }), loadPods()]);
   const locks = await Promise.all(FINISH.map(lockScreen));

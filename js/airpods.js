@@ -24,7 +24,7 @@ stage.fine = 1.5; // 이음새와 그물이 가늘어, 화소가 큰 화면에�
 const room = Object.assign(document.createElement('div'), { className: 'room' });
 show.prepend(room);
 const score = new Score();
-const at = { H: innerHeight };
+const at = { H: stage.h };
 let narrow = false;
 let pods;
 let pins;
@@ -169,7 +169,7 @@ let lights;
 let city;
 
 function layout() {
-  const H = innerHeight;
+  const H = stage.h;
   const zero = show.getBoundingClientRect().top;
   const top = (q) => { const n = $(q); return n ? n.getBoundingClientRect().top - zero : 1e7; };
   Object.assign(at, { H, near: top('.s-near'), city: top('.s-city'), hush: top('.s-hush'), song: top('.s-song'), end: show.offsetHeight - H });
@@ -187,9 +187,8 @@ function layout() {
   cross.measure();
   const n = narrow;
   const asp = stage.w / stage.h;
-  const vh = H / stage.h;
   // 너비 w cm가 화면의 너비에, 높이 h cm가 화면의 높이에 다 들어오는 거리. 자릿수가 크게 달라져도 고르게 다가가도록 로그로 잇습니다
-  const see = (o) => { const k = 2 * Math.tan((o.fov * RAD) / 2); return Math.log(Math.max(o.w / (k * asp), o.h / (k * vh))); };
+  const see = (o) => { const k = 2 * Math.tan((o.fov * RAD) / 2); return Math.log(Math.max(o.w / (k * asp), o.h / k)); };
   const shots = (list) => { let last = { ...FIRST, w: 14, h: 10 }; return list.map(([s, o]) => { last = { ...last, ...o }; return [s, { ...last, d: see(last) }]; }); };
   const { open: O, near: N, city: T0, quiet: K } = at;
   const cutTo = T0 - 0.05 * H;     // 그물 속의 어둠에서 도시의 어둠으로 넘어가는 자리
@@ -233,8 +232,8 @@ function layout() {
   /** a에서 b까지 카메라에 태웁니다. from과 to는 카메라 앞의 자리 */
   const ride = (a, b, from, to) => Array.from({ length: 5 }, (_, i) => { const [s, x] = [lerp(a, b, i / 4), i / 4]; return [s, before(eyeAt(s), ...from.map((v, k) => lerp(v, to[k], x)))]; });
   eyeAt = path(shots([
-    [0, { az: -26, el: 7, w: n ? 8.6 : 14.4, h: 10.4, x: 0, y: 2.5, z: 0, fov: 22, cx: 0.5, cy: n ? 0.6 : 0.63 }],
-    [O, { az: -15, el: 9, w: n ? 8.4 : 13, h: 9.6, y: 2.7 }],
+    [0, { az: -26, el: 7, w: n ? 8.6 : 14.4, h: 10.4, x: 0, y: 2.5, z: 0, fov: 22, cx: 0.5, cy: ((n ? 0.6 : 0.63) * stage.low) / H }],
+    [O, { az: -15, el: 9, w: n ? 8.4 : 13, h: 9.6, y: 2.7, cy: n ? 0.6 : 0.63 }],
     [O + 0.42 * H, { az: -9, el: 11, w: n ? 8.6 : 14, h: 11, y: 4, cy: 0.58 }],
     [O + 1.05 * H, { az: 6, el: 6, w: n ? 9 : 13, h: 10, y: 6.6, cy: 0.52 }],
     [N - 0.42 * H, { az: 9, el: 4, w: n ? 9 : 13, h: 9.4, x: 0, y: 11, cy: 0.5 }],
@@ -610,7 +609,7 @@ function frame(dt) {
   v.y = v.ty + d * Math.sin(el);
   v.z = v.tz + d * Math.cos(az) * Math.cos(el);
   v.sx = (eye.cx - 0.5) * stage.w;
-  v.sy = (eye.cy - 0.5) * H - (stage.h - H) / 2 - Math.max(0, scrollY - at.end);
+  v.sy = (eye.cy - 0.5) * H - Math.max(0, scrollY - at.end);
   stage.cam.near = v.near = clamp(d * 0.04, 0.008, 0.5);
   stage.aim();
   swell();
@@ -762,7 +761,6 @@ document.addEventListener('visibilitychange', () => score.rest(document.hidden))
 
 /* ---------- 시작 ---------- */
 stage.onresize = () => { if (pods) layout(); };
-addEventListener('resize', () => { if (pods) layout(); });
 document.fonts.ready.then(() => { if (pods) layout(); });
 stage.start(async (s) => {
   const [p] = await Promise.all([loadPods(), score.load()]);

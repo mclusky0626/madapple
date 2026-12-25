@@ -51,16 +51,15 @@ const read = (k, s) => track(tr[k], s);
 const magnet = (t) => { t = clamp(t); return t * t * t * (0.35 + 0.65 * t); };
 
 function layout() {
-  const H = innerHeight;
+  const H = stage.h;
   const zero = show.getBoundingClientRect().top;
   const [L, P, D, M, N, E] = ['.s-lamp', '.s-draw', '.s-dock', '.s-music', '.s-num', '.s-end'].map((q) => $(q).getBoundingClientRect().top - zero);
   Object.assign(at, { H, L, P, D, M, N, E, end: show.offsetHeight - H });
   narrow = stage.w <= 760 || stage.w / stage.h < 0.8;
   cross.measure();
   const asp = stage.w / stage.h;
-  const vh = H / stage.h;
   // 너비 w가 화면의 fw만큼, 높이 h가 fh만큼을 넘지 않는 거리
-  const fit = (w, fw, h = 0, fh = 1) => Math.max(w / (fw * 2 * tan * asp), h / (fh * vh * 2 * tan));
+  const fit = (w, fw, h = 0, fh = 1) => Math.max(w / (fw * 2 * tan * asp), h / (fh * 2 * tan));
   at.fit = fit;
   const n = narrow;
   const t = n ? span(asp, 0.52, 0.74) : 0;          // 0 휴대폰 – 1 세로로 세운 태블릿
@@ -83,7 +82,7 @@ function layout() {
     ty: [[0, P0 - 0.0026], [L * 0.8, P0], [P - 0.6 * H, P0], [P + 0.3 * H, 0.13], [P + 1.5 * H, 0.185], [D - H, 0.18], [D, 0.12], [D + 0.6 * H, 0.115], [D + 1.2 * H, 0.075], [M - 0.2 * H, 0.066], [E - 0.9 * H, 0.066], [E, 0]],
     tz: [[D - H, 0], [D, -0.075], [D + 1.4 * H, -0.06], [M, -0.045], [E - 0.9 * H, -0.05], [E, 0]],
     cx: [[0, 0.5], [L, n ? 0.5 : 0.655], [L + 1.2 * H, n ? 0.5 : 0.63], [D - H, n ? 0.5 : 0.64], [D, n ? 0.5 : 0.36], [D + 0.6 * H, n ? 0.5 : 0.37], [D + 1.4 * H, n ? 0.5 : 0.4], [M, 0.5], [N - 0.9 * H, 0.5], [N - 0.1 * H, n ? 0.5 : 0.655], [E - 0.9 * H, n ? 0.5 : 0.655], [E, 0.5]],
-    cy: [[0, 0.615], [L, n ? 0.36 : 0.41], [L + 0.21 * H, n ? 0.36 : 0.47], [L + 0.45 * H, n ? 0.36 : 0.43], [L + 0.8 * H, n ? 0.36 : 0.43], [L + 1.3 * H, n ? 0.38 : 0.57], [P - 0.6 * H, n ? 0.38 : 0.57], [P + 0.2 * H, n ? 0.38 : 0.51], [D - H, n ? 0.36 : 0.5], [D, n ? 0.4 : 0.51], [D + 1.4 * H, n ? 0.4 : 0.53], [M, n ? m(0.48, 0.488) : 0.63], [N - 0.9 * H, n ? m(0.48, 0.488) : 0.63], [N - 0.1 * H, n ? m(0.36, 0.43) : 0.62], [E - 0.9 * H, n ? m(0.36, 0.43) : 0.62], [E, 0.4]],
+    cy: [[0, (0.615 * stage.low) / H], [L, n ? 0.36 : 0.41], [L + 0.21 * H, n ? 0.36 : 0.47], [L + 0.45 * H, n ? 0.36 : 0.43], [L + 0.8 * H, n ? 0.36 : 0.43], [L + 1.3 * H, n ? 0.38 : 0.57], [P - 0.6 * H, n ? 0.38 : 0.57], [P + 0.2 * H, n ? 0.38 : 0.51], [D - H, n ? 0.36 : 0.5], [D, n ? 0.4 : 0.51], [D + 1.4 * H, n ? 0.4 : 0.53], [M, n ? m(0.48, 0.488) : 0.63], [N - 0.9 * H, n ? m(0.48, 0.488) : 0.63], [N - 0.1 * H, n ? m(0.36, 0.43) : 0.62], [E - 0.9 * H, n ? m(0.36, 0.43) : 0.62], [E, 0.4]],
     pitch: [[0.04 * H, -90], [L * 0.82, 0, smoother], [L + 0.8 * H, 0], [L + 1.3 * H, -78, smoother], [P - 0.6 * H, -78], [P + 0.1 * H, -90], [D - 0.95 * H, -90], [D - 0.35 * H, -24]],
     roll: [[L + 0.02 * H, 0], [L + 0.4 * H, -90, smoother], [L + 0.68 * H, -90], [L + 1.12 * H, 0, smoother]],
     fy: [[0, 0], [L + 0.8 * H, 0], [L + 1.3 * H, -0.03], [P - 0.5 * H, -0.03], [P + 0.2 * H, -0.05], [D - 0.95 * H, -0.05], [D - 0.35 * H, 0.05]],
@@ -269,7 +268,7 @@ function frame(dt) {
   Object.assign(v, { tx: 0, ty: lerp(read('ty', s) + lift, SLIT, go), tz: read('tz', s), q: null, near: 0.02, fov: FOV });
   Object.assign(v, { x: v.tx + d * Math.sin(az) * Math.cos(el), y: v.ty + d * Math.sin(el), z: v.tz + d * Math.cos(az) * Math.cos(el) });
   v.sx = (read('cx', s) - 0.5) * stage.w;
-  v.sy = (read('cy', s) - 0.5) * H - (stage.h - H) / 2 - Math.max(0, raw - at.end); // 바닥글이 올라오면 무대도 함께 밀려납니다
+  v.sy = (read('cy', s) - 0.5) * H - Math.max(0, raw - at.end); // 바닥글이 올라오면 무대도 함께 밀려납니다
   if (go > 0) { const y = v.sy; v.sy = lerp(y, cross.goal.y - stage.h / 2, go); cross.show(smooth(span(cross.out, 0.24, 0.8)), v.sy - cross.goal.y + stage.h / 2); }
   // 음악 장면의 카메라: 자판 위를 낮게 날다가 돌아옵니다
   const u = at.u = (s - M) / H;
@@ -489,7 +488,6 @@ show.addEventListener('app-play', (e) => {
 /* ---------- 시작 ---------- */
 stage.onratio = (w, h) => { RES.value.set(w, h); if (aurora) { aurora.size(w, h); wet.size(w, h); haze.size(w, h); } };
 stage.onresize = () => { if (set) layout(); };
-addEventListener('resize', () => { if (set) layout(); });
 document.fonts.ready.then(() => { if (set) layout(); });
 stage.start(async (s) => {
   const [files, digits] = [tabletFiles(), loadDigits()];

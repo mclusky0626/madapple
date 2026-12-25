@@ -51,7 +51,7 @@ button { font: inherit; }
    무대는 화면에 붙어 있고, 장면(section)들이 그 밑으로 지나갑니다.
    아래에서 위로: 벽과 큰 글자(0) → 화면 속 앱 → 3D → 떠오른 유리(여기까지 1) → 읽을 글과 단추(2) */
 .show { position: relative; isolation: isolate; touch-action: pan-y; }
-.show__stage { position: sticky; z-index: 1; top: 0; height: 100vh; height: 100lvh; margin-bottom: -100vh; margin-bottom: -100lvh; pointer-events: none; overflow: clip; }
+.show__stage { position: sticky; z-index: 1; top: 0; height: 100vh; height: 100lvh; min-height: 100svh; /* 크기는 그대로입니다. js/stage.js가 첫 장면의 구도를 잡을 때 읽습니다 */ margin-bottom: -100vh; margin-bottom: -100lvh; pointer-events: none; overflow: clip; }
 .stage > * { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .stage__gl { opacity: 0; transition: opacity .5s; }
 .stage.is-3d .stage__gl { opacity: 1; }
