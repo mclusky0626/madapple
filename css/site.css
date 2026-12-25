@@ -81,7 +81,7 @@ button { font: inherit; }
 .seam--mac::before { content: ""; position: absolute; inset: -26px 0 -42px; background: inherit; filter: blur(26px); opacity: .5; } /* 틈에서 번지는 빛 */
 .seam--airpods { --w: min(58.3vh, 42.1vw); --h: 2px; --y: 57.6vh; --y: 57.6svh; --seam: #c3c3c8; }
 @media (max-width: 760px), (max-aspect-ratio: 4/5) {
-  .seam--iphone { --y: 69vh; --y: 69svh; }
+  .seam--iphone { --y: max(69vh, 456px); --y: max(69svh, 456px); } /* 작은 휴대폰에서는 위의 글 밑으로 내려섭니다. js/iphone.js의 첫 자리와 같은 값입니다 */
   .seam--airpods { --w: min(58.3vh, 70.5vw); }
 }
 /* 떠나는 동안 글은 비켜 줍니다 */

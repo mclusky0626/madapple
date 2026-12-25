@@ -67,7 +67,7 @@
 .tune { position: absolute; left: 0; bottom: 0; visibility: hidden; transition: visibility 0s .6s; }
 .tune.is-on { visibility: visible; transition-delay: 0s; }
 .tune > * { overflow: clip; padding-bottom: .16em; margin-bottom: -.16em; white-space: nowrap; }
-.tune__name { font-size: clamp(46px, 1.4rem + 5.4vw, 108px); font-weight: 700; line-height: 1.04; letter-spacing: -.045em; }
+.tune__name { font-size: clamp(min(46px, 12.4vw), 1.4rem + 5.4vw, 108px); font-weight: 700; line-height: 1.04; letter-spacing: -.045em; }
 .tune .lead { margin-top: 6px; }
 .tune .tune__text { margin: 10px 0 0; max-width: 34em; font-size: var(--lead, 19px); font-weight: 500; line-height: 1.5; white-space: normal; opacity: 0; transition: opacity .3s; }
 .tune.is-on .tune__text { opacity: 1; transition: opacity .5s .5s; }

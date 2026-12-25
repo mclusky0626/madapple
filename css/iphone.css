@@ -22,7 +22,7 @@
 .pick.is-on { background: var(--ink); color: #fff; }
 /* 뒤에 선 세 대는 휴대폰 자체가 단추입니다. 글자로 된 단추는 자판 초점이 닿았을 때만 나타납니다 */
 .can-call, .can-tap { cursor: pointer; }
-.calls { position: absolute; display: flex; gap: 8px; margin-top: 14px; opacity: 0; pointer-events: none; }
+.calls { position: absolute; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; opacity: 0; pointer-events: none; }
 .calls:focus-within { opacity: 1; }
 .calls button { min-height: 44px; padding: 0 18px; border: 0; border-radius: 22px; background: var(--ink); color: #fff; font-size: 15px; font-weight: 600; letter-spacing: -.02em; white-space: nowrap; }
 

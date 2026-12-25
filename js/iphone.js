@@ -171,7 +171,7 @@ const FORM = [
     const dx = Math.max(0.0315 * sc, v.W / 10.9);
     const a = n * 0.56 + time * 0.55;
     const f = flip[i].v;
-    return { x: (n - 5.5) * dx, y: Y(((v.narrow ? 0.69 : 0.705) * stage.low) / stage.h) + 0.017 * sc * Math.sin(a), z: 0.016 * Math.sin(Math.PI * clamp(f)), yaw: 218 + 104 * f, pitch: 0, roll: 1.6 * Math.cos(a), scale: sc };
+    return { x: (n - 5.5) * dx, y: Y((v.narrow ? Math.max(0.69 * stage.low, 456) : 0.705 * stage.low) / stage.h) + 0.017 * sc * Math.sin(a), z: 0.016 * Math.sin(Math.PI * clamp(f)), yaw: 218 + 104 * f, pitch: 0, roll: 1.6 * Math.cos(a), scale: sc };
   },
   /* 음악 앱: 한 대가 앞으로, 세 대가 뒤에. 뒤의 것을 부르면 자리를 바꿔 앉습니다 */
   (i) => {
