@@ -141,8 +141,8 @@ const FILM_F = (hits) => /* glsl */`
       if (!(far < 1.) || above > .6) continue;                              // 부딪힌 면보다 솟아 있는 다른 면으로는 번지지 않습니다
       o -= G * b.z;                                                        // 비탈에서는 낮은 쪽으로 흘러내리며 길어집니다
       o -= G * max(dot(o, G), 0.) * b.w;
-      o -= B * dot(o, B);
-      float r = max(length(o), 1e-3); o /= r;
+      float r = max(length(o), 1e-3);
+      o -= B * dot(o, B); o /= max(length(o), 1e-3);                       // 거리는 곧장 재고, 방향은 면을 따라 잽니다
       vec2 e = normalize(vec2(dot(o, E), dot(o, cross(U, E))) + 1e-4), e2 = vec2(e.x * e.x - e.y * e.y, 2. * e.x * e.y), e3 = vec2(e2.x * e.x - e2.y * e.y, e2.x * e.y + e2.y * e.x), e5 = vec2(e2.x * e3.x - e2.y * e3.y, e2.x * e3.y + e2.y * e3.x);
       float q = r - a.x * (1. + .08 * dot(e2, t.xy) + .06 * dot(e3, t.zw) + .05 * dot(e5, t.yx)), z = q / a.w;
       if (q > .4) continue;

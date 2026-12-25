@@ -251,10 +251,11 @@ const SHEET_F = /* glsl */`
     tilt.x += (sin(th * 53. + s) + sin(th * 83. - s * 3.)) * .06 * smoothstep(.45, 0., u) * smoothstep(1.8, .5, fwidth(th) * 53.);
     vec3 V = normalize(cameraPosition - vP), B = normalize(vN), N = normalize(B + vS * tilt.x + cross(B, vS) * tilt.y);
     if (dot(N, V) < 0.) N = -N;
-    float nv = dot(N, V), F = .02 + .5 * pow(1. - nv, 5.);                  // 얇은 막은 늘 조금씩 일렁여서 거울처럼 다 되비치지는 않습니다
+    // 비스듬할수록 많이 되비칩니다. 잔물결마다 따지면 가는 금이 생기므로 막이 놓인 방향으로 재고, 늘 일렁이는 막이라 거울처럼 다 되비치지는 않습니다
+    float nv = abs(dot(B, V)), F = .02 + .5 * pow(1. - nv, 5.);
     // 두꺼운 곳: 테두리 바로 밑, 구멍의 둘레, 밑동, 비스듬히 겹쳐 보이는 곳
     float thick = clamp(smoothstep(.35, 1., u) * smoothstep(.35, 1., u) * .55 + smoothstep(.12, 0., hold) * .45 + smoothstep(.2, 0., u) * .3 + .35 * pow(1. - nv, 2.) + .12 + tilt.y * .5, .05, .9);
-    vec3 seen = shine(reflect(-V, N), 3., .2), Q = N - V * nv;
+    vec3 seen = shine(reflect(-V, N), 5., .2), Q = N - V * dot(N, V);
     vec2 at = where(-V) + vec2(dot(Q, normalize(cross(V, vec3(0., 1., 0.)))) * -14., Q.y * -10.);
     vec3 through = lens(at * ZOOM, 4.5) * mix(.95, .75, thick) + vec3(.06, .057, .055) * (.6 + u);
     float glass = thick * mix(.12, .62, vSky), glint = min(F * 1.1 + .006 + thick * .02, .9);
