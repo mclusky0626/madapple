@@ -166,6 +166,8 @@ export class Stage {
     this.time = 0;
     this.linger = 0;
     this._late = 0;
+    this.tick = 16.7;
+    this._rests = [];
     this.planes = [];
     this.measure();
     new ResizeObserver(() => { if (this.measure() && this.gl) { this.resolve(true); this.draw(); } }).observe(host);
@@ -177,6 +179,9 @@ export class Stage {
   async start(build) {
     const page = document.documentElement;
     page.classList.add('is-warming');
+    let last = 0;
+    const listen = (t) => { if (last) this.hear(t - last); last = t; if (page.classList.contains('is-warming')) requestAnimationFrame(listen); };
+    requestAnimationFrame(listen);
     try { return await this.open(build); } finally {
       // 옅게 보여 둔 글과 단추가 서서히 사라지면 그 움직임이 페이지가 열리는 순간을 0.1초 붙듭니다. 두 프레임 동안은 곧바로 거둡니다
       page.classList.replace('is-warming', 'is-warmed');
@@ -263,20 +268,29 @@ export class Stage {
   }
 
   /* ---------- 느린 기기 ----------
-     프레임이 계속 늦으면 한 단계씩 가볍게 그립니다. 앱은 DOM이라 언제나 선명합니다.
+     프레임이 계속 늦으면 한 단계씩 성기게 그립니다. 화면 속 앱의 글도 3D가 그리므로, 화면이 작은 기기에서는 글이 읽히는 데까지만 낮춥니다.
      캔버스 크기를 바꾸는 순간 WebKit은 그림을 한 장 비우므로, 낮춘 해상도는 되돌리지 않습니다 */
   resolve(force) {
-    const full = Math.min(2, Math.max(devicePixelRatio || 1, this.fine || 1), Math.sqrt(5.6e6 / (this.w * this.h)));
-    const k = Math.min(full, [2, 1.5, 1.2, 1][this.grade]);
+    const px = this.w * this.h;
+    const full = Math.min(2, Math.max(devicePixelRatio || 1, this.fine || 1), Math.sqrt(5.6e6 / px));
+    const k = Math.min(full, Math.max([2, 1.5, 1.2, 1][this.grade], Math.sqrt(7.5e5 / px)));
     if (!force && k === this._ratio) return;
     this._ratio = k;
     this.gl.setPixelRatio(k);
     this.gl.setSize(this.w, this.h, false);
     if (this.onratio) this.onratio(this.canvas.width, this.canvas.height);
   }
+  /** 그리지 않을 때의 간격을 모아 브라우저의 박자를 압니다. iPhone의 저전력 모드나 배터리를 아끼는 Chrome은 할 일이 없어도 1초에 30번만 부르는데,
+      그것을 늦은 것으로 세면 빠른 기기의 그림까지 흐려집니다. 마흔 번 가운데 다섯 번도 그보다 빠르지 않았으면 그런 때로 봅니다 */
+  hear(gap) {
+    const all = this._rests;
+    all.push(gap);
+    if (all.length > 40) all.shift();
+    if (all.length > 12) this.tick = [...all].sort((a, b) => a - b)[all.length >> 3] > 25 ? 33.4 : 16.7;
+  }
   beat(gap) {
     if (gap > 400 || this.pinned) return; // 탭을 옮겼다 온 경우는 세지 않습니다
-    this._late = Math.max(0, this._late + (gap > 24 ? 1 : -0.4));
+    this._late = Math.max(0, this._late + (gap > this.tick * 1.44 ? 1 : -0.4));
     if (this._late > 14 && this.grade < 3) { this.grade++; this._late = 0; this.resolve(); }
   }
 
@@ -287,13 +301,13 @@ export class Stage {
     const step = (t) => {
       this._raf = 0;
       if (!this.seen || document.hidden || !this.gl) return;
-      const gap = this._last ? t - this._last : 16;
+      const gap = this._last ? t - this._last : 0;
       this._last = t;
-      const dt = Math.min(0.05, gap / 1000);
+      const dt = Math.min(0.05, (gap || 16) / 1000);
       this.time += dt;
       this._raf = requestAnimationFrame(step);
       const still = this.onframe && this.onframe(dt, this.time) === false;
-      if (still && this.shown) return; // 달라진 것이 없으면 그리지 않습니다. 맨 처음 한 장은 꼭 그립니다
+      if (still && this.shown) { if (gap) this.hear(gap); return; } // 달라진 것이 없으면 그리지 않습니다. 맨 처음 한 장은 꼭 그립니다
       this.shown = true;
       this.beat(gap);
       this.draw();
