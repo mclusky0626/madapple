@@ -6,13 +6,12 @@
    지도는 사방으로 이어지므로 끝없는 바닥에 되풀이해 깔리고, 왕관은 초점 둘레의 것만 세웁니다.
    ===================================================================== */
 import { T, smooth, span } from './stage.js';
-import { LIFE, Splash, pace, pick } from './splash.js';
+import { LEAD, SPAN, Splash, bloom, pick } from './splash.js';
 
 const TILE = 26;                    // 지도 한 장의 너비 (cm)
 const SIZE = 384;
 const MANY = 150;                   // 지도 한 장에 떨어지는 자리
 const ROUND = 3.4;                  // 한 자리에 다시 떨어지기까지 (비의 시계)
-const LEAD = 0.35;                  // 그 가운데 떨어지고 있는 동안
 const CROWNS = 34;                  // 한꺼번에 세우는 왕관
 const NEAR = 0.55;                  // 초점까지의 거리에 견주어 이보다 앞에는 세우지 않습니다. 도형은 흐려지지 못합니다
 
@@ -83,9 +82,9 @@ export class Puddle {
     this.crowns = new Splash({ ...light, ...u }, CROWNS, false, NEAR);
     this.phase = Array.from({ length: MANY }, (_, i) => pick(i, 41));
   }
-  /** 비의 시계가 clock일 때의 바닥. eye는 카메라, ahead는 보는 쪽, focus는 초점까지의 거리, lean은 바람에 쏠리는 정도,
+  /** 비의 시계가 clock일 때의 바닥. eye는 카메라, ahead는 보는 쪽, focus는 초점까지의 거리,
       words는 왼쪽에 글이 떠 있는 정도, edge는 그 글의 오른쪽 끝 (보는 쪽에서 벌어진 각도의 탄젠트), open은 노래의 바닥이 번진 반지름, back은 거꾸로 돌아가는 중인지 */
-  step(clock, eye, ahead, focus, { lean, words = 0, edge = 0, open = 0, back = false }) {
+  step(clock, eye, ahead, focus, { words = 0, edge = 0, open = 0, back = false }) {
     const { rings, crowns, phase } = this;
     const live = [];
     const [cx, cz] = [eye.x + ahead.x * focus, eye.z + ahead.z * focus];
@@ -95,22 +94,21 @@ export class Puddle {
       const n = Math.floor(q);
       const age = (q - n) * ROUND - LEAD;
       const [x, z, k] = [pick(i, n), pick(n + 0.5, i), pick(i + 0.25, n + 0.75)];
-      const size = 0.17 + 0.14 * k + 0.42 * k ** 4;                            // 잔 것이 많고 큰 것은 드뭅니다
-      rings.setXYZW(i, x, z, age, 0.35 + 1.1 * size);
-      const old = age < 0 ? age : age / pace(size);
-      if (old > LIFE) continue;
+      const wide = 0.06 + 0.06 * k + 0.07 * k ** 4;                            // 빗방울의 지름. 잔 것이 많고 큰 것은 드뭅니다
+      rings.setXYZW(i, x, z, age, 0.3 + 2.5 * wide);
+      if (age > SPAN) continue;
       const [wx, wz] = [x * TILE + Math.round((cx - x * TILE) / TILE) * TILE, z * TILE + Math.round((cz - z * TILE) / TILE) * TILE];
       if (open > 0 && (Math.hypot(wx, wz) < open) !== back) continue;           // 노래의 바닥으로 바뀐 자리에는 튀지 않습니다
       const [dx, dz] = [wx - eye.x, wz - eye.z];
       const far = dx * ahead.x + dz * ahead.z - eye.y * ahead.y;
       // 글 뒤에서는 왕관이 낮게 튀어 글을 가리지 않습니다
       const side = words > 0 ? (dz * ahead.x - dx * ahead.z) / flat / far : 0;
-      if (far > focus * NEAR && far < focus * 2.3) live.push([far, wx, wz, old, size * (1 - 0.72 * words * smooth(span(side, edge + 0.08, edge - 0.04))), k]);
+      if (far > focus * NEAR && far < focus * 2.3) live.push([far, wx, wz, age, wide, k, 1 - 0.75 * words * smooth(span(side, edge + 0.08, edge - 0.04))]);
     }
     rings.needsUpdate = true;
     live.sort((a, b) => b[0] - a[0]);
     crowns.begin();
-    for (const [, x, z, old, size, k] of live.slice(-CROWNS)) crowns.put(AT.set(x, 0, z), UP, old, size, k, 0, lean.x, lean.z);
+    for (const [, x, z, age, wide, k, high] of live.slice(-CROWNS)) crowns.put(AT.set(x, 0, z), UP, bloom(age, wide), wide, k, 1.3 * high);      // 고인 물에서는 왕관이 더 높이 솟습니다
     crowns.end();
   }
   render(gl) {
