@@ -52,13 +52,20 @@ export function record(id, n) {
   for (const [r, k] of [[0.31, accent], [0.04, tint]]) { x.fillStyle = k; x.beginPath(); x.arc(n / 2, n / 2, n * r, 0, 7); x.fill(); }
   return c;
 }
+/** 모서리가 둥근 네모를 그을 길에 더합니다. Safari 15에는 roundRect가 없습니다 */
+export function round(x, l, t, w, h, r) {
+  if (x.roundRect) { x.roundRect(l, t, w, h, r); return; }
+  x.moveTo(l + r, t);
+  for (const [a, b, c, d] of [[l + w, t, l + w, t + h], [l + w, t + h, l, t + h], [l, t + h, l, t], [l, t, l + w, t]]) x.arcTo(a, b, c, d, r);
+  x.closePath();
+}
 /** 모서리를 미리 둥글린 작은 표지의 주소. CSS로 둥글리면 브라우저가 그 그림을 처음 칠하는 순간에 0.1초 멈춥니다 */
-export async function chip(id, round) {
+export async function chip(id, curve) {
   const img = await cover(id, true);
   const c = canvas(128, 128);
   const x = brush(c);
   x.beginPath();
-  x.roundRect(0, 0, 128, 128, 128 * round);
+  round(x, 0, 0, 128, 128, 128 * curve);
   x.clip();
   fill(x, img, 0, 0, 128, 128);
   return c.toDataURL();

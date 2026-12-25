@@ -14,7 +14,7 @@
    아래 막대는 내용 위에 떠 있는 유리라서 여기에 없습니다. js/pool.js가 만들고, 그 위에 얹힐 글과 아이콘만 여기서 준비합니다.
    ===================================================================== */
 import { T, clamp, picture } from './stage.js';
-import { FONT, cover, letters, plain } from './print.js';
+import { FONT, cover, letters, plain, round } from './print.js';
 
 const Kit = window.Kit;
 const K = 3;                                          // 1pt에 세 칸
@@ -163,7 +163,7 @@ export class Feed {
     x.fillText(artist, 75.5, 36.2, 178);
     x.fillStyle = '#f00';
     x.beginPath();
-    if (playing) { x.roundRect(276, 15.4, 5.6, 17.4, 1.6); x.roundRect(286, 15.4, 5.6, 17.4, 1.6); }
+    if (playing) { round(x, 276, 15.4, 5.6, 17.4, 1.6); round(x, 286, 15.4, 5.6, 17.4, 1.6); }
     else { x.moveTo(277, 16.6); x.quadraticCurveTo(277, 14.4, 279, 15.4); x.lineTo(292.4, 22.6); x.quadraticCurveTo(294.4, 24, 292.4, 25.4); x.lineTo(279, 32.6); x.quadraticCurveTo(277, 33.6, 277, 31.4); }
     x.fill();
     for (const l of [316, 327.6]) { x.beginPath(); x.moveTo(l, 17.4); x.quadraticCurveTo(l, 15.8, l + 1.5, 16.6); x.lineTo(l + 11, 22.9); x.quadraticCurveTo(l + 12.4, 24, l + 11, 25.1); x.lineTo(l + 1.5, 31.4); x.quadraticCurveTo(l, 32.2, l, 30.6); x.fill(); }
