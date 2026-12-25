@@ -94,8 +94,8 @@ export class Puddle {
       const n = Math.floor(q);
       const age = (q - n) * ROUND - LEAD;
       const [x, z, k] = [pick(i, n), pick(n + 0.5, i), pick(i + 0.25, n + 0.75)];
-      const wide = 0.05 + 0.05 * k + 0.06 * k ** 4;                            // 빗방울의 지름. 잔 것이 많고 큰 것은 드뭅니다
-      rings.setXYZW(i, x, z, age, 0.3 + 3 * wide);
+      const wide = 0.06 + 0.06 * k + 0.07 * k ** 4;                            // 빗방울의 지름. 잔 것이 많고 큰 것은 드뭅니다
+      rings.setXYZW(i, x, z, age, 0.3 + 2.5 * wide);
       if (age > SPAN) continue;
       const [wx, wz] = [x * TILE + Math.round((cx - x * TILE) / TILE) * TILE, z * TILE + Math.round((cz - z * TILE) / TILE) * TILE];
       if (open > 0 && (Math.hypot(wx, wz) < open) !== back) continue;           // 노래의 바닥으로 바뀐 자리에는 튀지 않습니다
