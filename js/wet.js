@@ -7,7 +7,7 @@
    ===================================================================== */
 import { T, clamp, smooth, span } from './stage.js';
 import { LIGHT } from './pods.js';
-import { PREMUL, WATER } from './splash.js';
+import { PREMUL, WATER, pace } from './splash.js';
 
 const BEADS = [95, 360];            // 이어버드 한 쪽에 맺힌 굵은 방울과 잔 방울
 
@@ -74,11 +74,11 @@ const BEAD_V = (hits) => /* glsl */`
     float r = aIs.y * smoothstep(aIs.z, aIs.z + .12, uWet * 1.12), shake = 0.;
     // 빗방울이 부딪힌 자리의 방울은 물막에 쓸려 갔다가 다시 맺히고, 그 곁의 방울은 물결이 닿을 때 떱니다
     for (int i = 0; i < ${hits}; i++) {
-      float x = uHitA[i].w, R = uHitB[i].w, d = distance(uHitA[i].xyz, at) / R;
-      if (x <= 0. || d > 3.) continue;
-      float front = .25 + 1.05 * (1. - exp(-2.6 * x)), late = x - d * .12;
-      r *= 1. - smoothstep(front + .06, front - .06, d) * (1. - smoothstep(1.6, 2.4, x));
-      if (late > 0.) shake += exp(-d * .9 - late * 3.2) * sin(late * 36.) * .8;
+      float x = uHitA[i].w, D = uHitB[i].w, d = distance(uHitA[i].xyz, at) / D;
+      if (x <= 0. || d > 9.) continue;
+      float front = 2.9 * (1. - exp(-.6 * pow(x, .75))), late = x - d * .7;
+      r *= 1. - smoothstep(front + .25, front - .25, d) * (1. - smoothstep(.7, 1.5, x * D * ${pace(1).toFixed(4)}));
+      if (late > 0.) shake += exp(-d * .3 - late * .16) * sin(late * 1.9) * .6;
     }
     float big = smoothstep(.03, .1, r), wide = mix(1.3, .98, big), a = position.x * wide, th = position.y;
     vec3 G = vec3(0., -1., 0.); G -= B * dot(G, B);                          // 면을 따라 내려가는 쪽
@@ -143,11 +143,11 @@ const FILM_F = (hits) => /* glsl */`
       o -= G * max(dot(o, G), 0.) * b.w;
       o -= B * dot(o, B);
       float r = max(length(o), 1e-3); o /= r;
-      vec2 e = normalize(vec2(dot(o, E), dot(o, cross(U, E))) + 1e-4), e2 = vec2(e.x * e.x - e.y * e.y, 2. * e.x * e.y), e3 = vec2(e2.x * e.x - e2.y * e.y, e2.x * e.y + e2.y * e.x);
-      float q = r - a.x * (1. + .08 * dot(e2, t.xy) + .06 * dot(e3, t.zw)), z = q / a.w;
-      if (q > .12) continue;
-      // 앞머리에는 물이 몰려 도드라지고, 그 뒤로 잔물결이 따라갑니다
-      float s = -1.24 * z * exp(-z * z) + (q < 0. ? sin(q * b.y) * exp(q * 2.2) * b.x : 0.), live = a.z * smoothstep(.12, -.04, q) * smoothstep(-.15, .3, dot(B, U)) * smoothstep(1., .7, far);
+      vec2 e = normalize(vec2(dot(o, E), dot(o, cross(U, E))) + 1e-4), e2 = vec2(e.x * e.x - e.y * e.y, 2. * e.x * e.y), e3 = vec2(e2.x * e.x - e2.y * e.y, e2.x * e.y + e2.y * e.x), e5 = vec2(e2.x * e3.x - e2.y * e3.y, e2.x * e3.y + e2.y * e3.x);
+      float q = r - a.x * (1. + .08 * dot(e2, t.xy) + .06 * dot(e3, t.zw) + .05 * dot(e5, t.yx)), z = q / a.w;
+      if (q > .4) continue;
+      // 앞머리에는 물이 몰려 도드라지고, 그 뒤로 표면장력의 물결이 따라갑니다. 잔 물결일수록 빨라서, 앞쪽은 촘촘하고 뒤쪽은 성깁니다
+      float s = -2.6 * b.x * z * exp(-z * z) + (q < 0. ? sin(r * r * r * b.y) * exp(q * .75) * b.x : 0.), live = a.z * smoothstep(.4, -.1, q) * smoothstep(-.15, .3, dot(B, U)) * smoothstep(1., .7, far);
       S += o * s * live;
       fill = max(fill, live);
     }
@@ -182,7 +182,7 @@ export class Wet {
     const mesh = (g, vertexShader, fragmentShader, more, order) => { const m = new T.Mesh(g, new T.ShaderMaterial({ glslVersion: '300 es', vertexShader, fragmentShader, ...PREMUL, ...more, uniforms: { ...u, ...more.uniforms } })); m.frustumCulled = false; m.renderOrder = order; this.meshes.push(m); return m; };
     // 번지는 물막. 앞머리의 자리처럼 화소마다 같은 값은 미리 셈해서 넘깁니다
     const four = () => ({ value: Array.from({ length: hits }, () => new T.Vector4()) });
-    this.hits = [u.uHitA.value, u.uHitC.value];
+    this.hits = [u.uHitA.value, u.uHitC.value, u.uHitB.value];
     this.rings = { uRingA: four(), uRingB: four(), uRingC: four() };
     this.films = this.sides.map((bud) => { const m = mesh(bud.geometry, FILM_V(hits), FILM_F(hits), { uniforms: { ...this.rings, uMine: { value: new T.Vector2() } }, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }, 3); m.matrixAutoUpdate = false; return m; });
     // 맺힌 방울. 굵은 것부터 놓고, 서로 겹치는 자리는 버립니다
@@ -214,9 +214,11 @@ export class Wet {
     const { uRingA: A, uRingB: B, uRingC: C } = this.rings;
     for (let i = 0; i < many; i++) {
       const [x, k] = [Math.max(0, this.hits[0][i].w), this.hits[1][i].x * 6.283];
-      const [front, slide, live] = [0.2 + 1.02 * (1 - Math.exp(-2.8 * x)), 0.3 * x * x, smooth(span(x, 0, 0.05)) * (1 - smooth(span(x, 1.1, 2.3)))];
-      A.value[i].set(front, live > 0 ? ((front * 1.14 + 0.12) * (1 + 0.8 * x) + slide) ** 2 : 0, live, 0.07 + 0.05 * x);      // 앞머리까지의 거리, 물막이 닿는 가장 먼 거리의 제곱, 남은 정도, 앞머리의 너비
-      B.value[i].set(0.26 * Math.exp(-x), 34 - 9 * x, slide, 1 - 1 / (1 + 0.8 * x));                                             // 잔물결의 세기와 촘촘함, 흘러내린 거리, 길어진 정도
+      const age = x * pace(this.hits[2][i].w);
+      // 길이는 빗방울의 지름을 1로 봅니다. 왕관의 밑동을 따라 번지다가, 왕관이 흩어진 뒤에는 물결만 이어집니다
+      const [front, slide, live] = [2.9 * (1 - Math.exp(-0.6 * x ** 0.75)) + 0.1 * Math.max(0, x - 6), 0.6 * age * age, smooth(span(x, 0, 0.4)) * (1 - smooth(span(age, 0.2, 0.8)))];
+      A.value[i].set(front, live > 0 ? ((front * 1.18 + 0.4) * (1 + 0.4 * age) + slide) ** 2 : 0, live, 0.2 + 0.03 * x);      // 앞머리까지의 거리, 물막이 닿는 가장 먼 거리의 제곱, 남은 정도, 앞머리의 너비
+      B.value[i].set(0.34 * Math.exp(-x / 7), 10 / Math.max(x, 1.6) ** 2, slide, 1 - 1 / (1 + 0.4 * age));                       // 물결의 세기와 촘촘함, 흘러내린 거리, 길어진 정도
       C.value[i].set(Math.sin(k), Math.cos(k), Math.sin(3 * k), Math.cos(3 * k));
     }
     this.films.forEach((m, i) => {
