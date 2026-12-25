@@ -9,7 +9,7 @@ import { T, clamp, smooth, span } from './stage.js';
 import { LIGHT } from './pods.js';
 import { PREMUL, WATER } from './splash.js';
 
-const BEADS = [80, 300];            // 이어버드 한 쪽에 맺힌 굵은 방울과 잔 방울
+const BEADS = [95, 360];            // 이어버드 한 쪽에 맺힌 굵은 방울과 잔 방울
 
 /** 이어버드의 겉면에서 고르게 뽑은 점들. pose로 놓았을 때 ok(세상에서의 방향)인 면만 */
 export function dots(mesh, pose, many, ok, rnd) {
@@ -186,7 +186,7 @@ export class Wet {
     this.rings = { uRingA: four(), uRingB: four(), uRingC: four() };
     this.films = this.sides.map((bud) => { const m = mesh(bud.geometry, FILM_V(hits), FILM_F(hits), { uniforms: { ...this.rings, uMine: { value: new T.Vector2() } }, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }, 3); m.matrixAutoUpdate = false; return m; });
     // 맺힌 방울. 굵은 것부터 놓고, 서로 겹치는 자리는 버립니다
-    const kinds = [[[0.3, 0.58, 0.8, 0.93, 1], 14, () => 0.045 + 0.075 * rnd() ** 2.2], [[0.45, 0.82, 1], 8, () => 0.012 + 0.03 * rnd() ** 1.6]];
+    const kinds = [[[0.3, 0.58, 0.8, 0.93, 1], 20, () => 0.032 + 0.05 * rnd() ** 2.4], [[0.45, 0.82, 1], 8, () => 0.009 + 0.022 * rnd() ** 1.6]];
     const lists = kinds.map(() => [[], [], [], []]);
     sides.forEach(([m, pose], side) => {
       const skin = dots(m, pose, 700, () => true, rnd);

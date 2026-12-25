@@ -111,12 +111,12 @@ export class Rain {
       const vec3 BOX = vec3(${BOX.map((b) => b.toFixed(1)).join()});
       ${STAND}
       void main() {
-        float s = aDrop.w, r = .032 - .034 * log(1. - s * .985), v = floor(mix(${STEPS * 0.55}., ${STEPS * 1.05}., smoothstep(0., .8, s))) / ${STEPS}.;
+        float s = aDrop.w, r = .018 - .0135 * log(1. - s * .98), v = floor(mix(${STEPS * 0.55}., ${STEPS * 1.05}., smoothstep(0., .8, s))) / ${STEPS}.;
         vec3 p = mod(aDrop.xyz * BOX + uWay * v - uMid + BOX * .5, BOX) - BOX * .5 + uMid, far = abs(p - uMid) / BOX * 2.;
         float show = smoothstep(1., .9, max(far.x, far.z)) * smoothstep(BOX.y, BOX.y - 1., p.y);
         for (int i = 0; i < 6; i++) { vec3 d = p - uBall[i].xyz; d.xz -= uRun.xz / uRun.y * d.y; if (d.y < uBall[i].w * .4 && dot(d.xz, d.xz) < uBall[i].w * uBall[i].w) show = 0.; }
         p.y -= uFall * v;
-        stand(p, r, uRun * v * uShut, r * (.45 + .9 * sin(uClock * (9. - 40. * r) + aDrop.x * 40.)), show * step(0., p.y), 0.);
+        stand(p, r, uRun * v * uShut, r * (.8 + 1.6 * sin(uClock * (11. - 80. * r) + aDrop.x * 40.)), show * step(0., p.y), 0.);
       }`, DROP, PREMUL, 6);
 
     // 부딪혀 터지는 물
@@ -191,7 +191,7 @@ export class Rain {
     this.lean.copy(w).multiplyScalar(0.25 / SPEED);
     ['x', 'y', 'z'].forEach((k, i) => { u.uWay.value[k] = (u.uWay.value[k] + w[k] * (this.clock - before)) % (STEPS * BOX[i]); });
     u.uShut.value = Math.max(0, this.rate) * 0.015;
-    u.uIris.value = lerp(0.2, 0.07, smooth(span(this.rate, 0.4, 3)));
+    u.uIris.value = lerp(0.12, 0.06, smooth(span(this.rate, 0.4, 3)));
     u.uWobble.value = still > 0.8 ? 0.17 * Math.exp(-(still - 0.8) * 2.4) * Math.sin((still - 0.8) * 17) : 0;
     this.back.uFade.value = fade;
     u.uFade.value = fade * (back ? 1 - gone : 1 - smooth(span(this.drop, 0.55, 1.2)));      // 물은 도시보다 먼저 사라지고, 돌아올 때는 도시와 함께 돌아옵니다
