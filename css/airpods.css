@@ -29,7 +29,7 @@
 
 .nav::before { content: ""; position: absolute; z-index: -1; inset: 0 0 -46px; background: linear-gradient(rgb(0 0 0 / .72), rgb(0 0 0 / .45) 45%, transparent); opacity: 0; transition: opacity .3s; pointer-events: none; } /* 어두운 방에서 흰 몸체가 글자 뒤로 지나갈 때 */
 .nav.is-light::before { opacity: 1; }
-.is-warming .nav::before, .is-warming .tunes::before { opacity: .01; transition: none; }
+.is-warming .nav::before { opacity: .01; transition: none; }
 
 /* ---------- 도시와 고요 ---------- */
 .s-city { height: 270vh; }
@@ -63,6 +63,7 @@
 .tunes { position: relative; width: min(78vw, 900px); height: 150px; }
 .tunes::before { content: ""; position: absolute; z-index: -1; left: calc(var(--gutter) * -1); bottom: calc(max(6.5vh, 34px) * -1); width: min(90vw, 900px); height: 420px; background: radial-gradient(ellipse at 0 100%, rgb(0 0 0 / .72), rgb(0 0 0 / .34) 45%, transparent 72%); opacity: 0; transition: opacity .6s; }
 .is-singing .tunes::before { opacity: 1; }
+.is-warming .tunes::before { opacity: 1; transition: none; } /* 노래의 글 전체가 이미 옅어서, 여기서 더 옅게 하면 브라우저가 그리지 않고 넘어갑니다 */
 .tune { position: absolute; left: 0; bottom: 0; visibility: hidden; transition: visibility 0s .6s; }
 .tune.is-on { visibility: visible; transition-delay: 0s; }
 .tune > * { overflow: clip; padding-bottom: .16em; margin-bottom: -.16em; white-space: nowrap; }
@@ -73,6 +74,8 @@
 .tune .ch { display: inline-block; white-space: pre; transform: translateY(116%); transition: transform .55s cubic-bezier(.3, 0, .1, 1) calc(var(--i) * 16ms); }
 .tune.is-past .ch { transform: translateY(-116%); }
 .tune.is-on .ch { transform: none; }
+.is-warming .tune { visibility: visible; transition: none; }
+.is-warming .tune .ch { transform: none; transition: none; will-change: transform; } /* 처음 넘어가는 제목에서 멈추지 않도록, 여는 동안 움직일 글자를 모두 한 번 그려 둡니다 */
 
 /* ---------- 닫힘 ----------
    앞 장면의 마지막 화면과 겹쳐 둡니다. 어두운 방의 벽에 이미 적혀 있던 말이 불이 돌아오며 보입니다 */
