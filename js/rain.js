@@ -151,8 +151,8 @@ export class Rain {
     this.sparse = Math.max(1, Math.sqrt((w * h) / DOTS));                      // 화면의 화소 몇 개가 한 칸인지
     this.seen.setSize(Math.ceil(w / this.sparse), Math.ceil(h / this.sparse));
   }
-  /** 화면 밖에 그리는 것들의 셰이더도 미리 만들어 둡니다 */
-  async warm(gl) { await Promise.all([gl.compileAsync(this.floor.scene, this.floor.cam), gl.compileAsync(this.sky, this.stage.cam)]); }
+  /** 그리는 것 모두: 무엇을, 어느 카메라로, 어디에 (null이면 화면) */
+  get shots() { const { floor, stage: { cam } } = this; return [[floor.scene, floor.cam, floor.map], [this.sky, cam, this.seen], [this.group, cam, null]]; }
 
   /** 도시 구간의 길. 비 속으로 다가가면 이어버드가 내려앉고, 고요에서는 멈춘 물방울 사이를 돌아 나옵니다 */
   keys(at) {

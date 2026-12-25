@@ -8,7 +8,7 @@
    장면마다 카메라와 이어버드의 길, 조명을 따로 가지고 있고, 도시가 시작되는 자리(그물 속의 어둠)와
    끝나는 자리(노래의 첫 박자)는 셋이 같습니다. 고른 것은 이 브라우저에 남습니다. 주소에 ?town=rain처럼 적어도 됩니다.
    ===================================================================== */
-import { clamp, lerp, smooth, span, wait } from './stage.js';
+import { breath, clamp, lerp, smooth, span, wait } from './stage.js';
 
 const MADE = { river: () => import('./river.js').then((m) => m.River), rain: () => import('./rain.js').then((m) => m.Rain) };
 const KEY = 'madapple.town';
@@ -48,26 +48,34 @@ export class Towns {
   /** 지금 켜진 시안. 원래 도시면 null */
   get alt() { return this.name === 'city' ? null : this.made[this.name] || null; }
   get hushed() { return this.name === 'city' ? 1.3 : 2.4; }        // 고요가 다 번지기까지 (초)
+  /** 서둘러야 하는지: 단추를 눌러 기다리는 중이거나, 도시에 이르렀을 때 */
+  get hurry() { const { at } = this; return !!this.busy || !at || (scrollY > at.T0 - 0.5 * at.H && scrollY < at.S0 + 0.6 * at.H); }
 
-  /** 그림을 받고 셰이더까지 만들어 둡니다 */
+  /** 그림을 받고 셰이더까지 만들어 둡니다. 서두를 때가 아니면, 넘기고 있는 화면이 멈추지 않도록 한 화면에 조금씩만 합니다 */
   make(name) {
     if (name === 'rain') this.score.need('rain');
     if (name === 'city') return this.old();
     return (this.making[name] ||= this.build(name).catch((e) => { delete this.making[name]; throw e; }));
   }
   async build(name) {
-    const { stage } = this;
+    const { stage, stage: { gl } } = this;
     const scene = new (await MADE[name]())(stage, this.pods);
-    await scene.load();
+    await scene.load(this.hurry);
     scene.size(stage.canvas.width, stage.canvas.height);
-    for (const t of scene.textures) stage.gl.initTexture(t);
-    scene.group.visible = true;
-    if (stage.gl.compileAsync) { await stage.gl.compileAsync(scene.group, stage.cam); if (scene.warm) await scene.warm(stage.gl); }
-    // 그래픽카드는 셰이더를 처음 쓰는 순간에야 마저 다듬느라 멈춥니다. 화면이 쉴 때 구석의 몇 점에 한 번 그려 두어, 도시가 나올 때 멈추지 않게 합니다
-    for (let i = 0; i < 25 && performance.now() - this.drawn < 200 && !this.inside; i++) await wait(100);
-    this.fresh = scene;
-    stage.draw();
-    scene.group.visible = false;
+    for (const t of scene.textures) { gl.initTexture(t); if (!this.hurry) await breath(); }
+    // 셰이더. 그릴 곳을 정해 두고 만들어야, 나중에 그릴 때와 같은 셰이더가 됩니다
+    const parts = scene.shots.flatMap(([root, eye, into]) => root.children.map((part) => [part, eye, into]));
+    const compile = ([part, eye, into]) => { gl.setRenderTarget(into); const made = gl.compileAsync(part, eye); gl.setRenderTarget(null); return made; };
+    const all = [];
+    for (const part of parts) { all.push(compile(part)); if (!this.hurry) { await all.at(-1); await breath(); } }
+    await Promise.all(all);
+    // 그래픽카드는 셰이더를 처음 쓰는 순간에야 마저 다듬느라 멈춥니다. 화면이 쉴 때 구석의 몇 점에 하나씩 그려 두어, 도시가 나올 때 멈추지 않게 합니다
+    for (let i = 0; i < 25 && performance.now() - this.drawn < 200 && !this.hurry; i++) await wait(100);
+    while (parts.length) {
+      this.fresh = parts.splice(0, this.hurry ? parts.length : 1);
+      await breath();
+      if (this.fresh) stage.draw();        // 넘기는 중이면 그 화면에 얹혀 벌써 그려졌습니다
+    }
     scene.group.renderOrder = 5;
     stage.scene.add(scene.group);
     this.made[name] = scene;
@@ -172,9 +180,12 @@ export class Towns {
     this.drawn = performance.now();
     if (fresh) {
       this.fresh = null;
-      fresh.render(gl, cam);
-      gl.setViewport(0, 0, 4, 4);
-      gl.render(fresh.group, cam);
+      for (const [part, eye, into] of fresh) {
+        gl.setRenderTarget(into);
+        if (!into) gl.setViewport(0, 0, 4, 4);
+        gl.render(part, eye);
+      }
+      gl.setRenderTarget(null);
       gl.setViewport(0, 0, stage.w, stage.h);
     }
     if (alt && alt.group.visible) alt.render(gl, cam);
