@@ -29,7 +29,7 @@
 
 .nav::before { content: ""; position: absolute; z-index: -1; inset: 0 0 -46px; background: linear-gradient(rgb(0 0 0 / .72), rgb(0 0 0 / .45) 45%, transparent); opacity: 0; transition: opacity .3s; pointer-events: none; } /* 어두운 방에서 흰 몸체가 글자 뒤로 지나갈 때 */
 .nav.is-light::before { opacity: 1; }
-.is-warming .nav::before { opacity: .01; transition: none; }
+.is-warming .nav::before { opacity: .01; will-change: opacity; }
 
 /* ---------- 도시와 고요 ---------- */
 .s-city { height: 270vh; }

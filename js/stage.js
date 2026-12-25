@@ -177,7 +177,11 @@ export class Stage {
   async start(build) {
     const page = document.documentElement;
     page.classList.add('is-warming');
-    try { return await this.open(build); } finally { page.classList.remove('is-warming'); }
+    try { return await this.open(build); } finally {
+      // 옅게 보여 둔 글과 단추가 서서히 사라지면 그 움직임이 페이지가 열리는 순간을 0.1초 붙듭니다. 두 프레임 동안은 곧바로 거둡니다
+      page.classList.replace('is-warming', 'is-warmed');
+      requestAnimationFrame(() => requestAnimationFrame(() => page.classList.remove('is-warmed')));
+    }
   }
   async open(build) {
     const gl = new T.WebGLRenderer({ canvas: this.canvas, antialias: true, alpha: true });
