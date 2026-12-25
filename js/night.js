@@ -10,7 +10,8 @@
      night.set(u);                0(활짝 연 조리개) – 3(다 조인 조리개)
      night.uniforms, NIGHT        사진을 그릴 셰이더에 넣는 값과 함수
    ===================================================================== */
-import { T, asset, clamp } from './stage.js';
+import { T, asset, clamp, sip } from './stage.js';
+import { empty, strips } from './print.js';
 
 /* 장면은 그림 세 장에 바둑판처럼 놓여 있습니다. 크게 번진 앞쪽은 절반 크기로도 충분합니다 */
 export const SHEETS = [
@@ -79,24 +80,16 @@ export class Night {
     this.ready = false;
     this.u = 0;
   }
-  /** 그림을 받아 하나씩 GPU에 올립니다. 한꺼번에 올리면 화면이 잠깐 멎습니다 */
+  /** 그림을 받아 몇 줄씩 GPU에 올립니다. 한꺼번에 올리면 화면이 잠깐 멎습니다 */
   load(gl) {
     if (!this._load) {
       this._load = Promise.all(SHEETS.map(async (s) => {
         const r = await fetch(asset(`assets/iphone/${s.file}`));
-        const img = await createImageBitmap(await r.blob());
-        const t = new T.Texture(img);
-        t.flipY = false;
-        t.generateMipmaps = false;
-        t.minFilter = t.magFilter = T.LinearFilter;
-        t.needsUpdate = true;
-        return t;
+        return createImageBitmap(await r.blob());
       })).then(async (list) => {
-        for (const t of list) {
-          await new Promise((ok) => (window.requestIdleCallback ? requestIdleCallback(ok, { timeout: 300 }) : setTimeout(ok, 60)));
-          gl.initTexture(t);
-        }
-        this.sheets = list;
+        const sheets = list.map((img) => empty(img.width, img.height));
+        for (let i = 0; i < list.length; i++) { await sip(strips(gl, list[i], sheets[i]), 2); list[i].close(); }
+        this.sheets = sheets;
         this.ready = true;
         this.set(this.u);
       }).catch(() => { this._load = null; });
