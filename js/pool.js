@@ -62,7 +62,7 @@ const FRAG = `
   uniform vec4 uLump;     // 유리 덩어리: 한가운데의 높이, 두께의 절반, 서로 들러붙는 폭, 번져 나간 거리
   uniform vec4 uLook;     // 서리, 글과 아이콘, 물결의 높이, 유리 전체가 보이는 정도
   uniform vec4 uRing;     // 고리 물결: 자리, 반지름, 높이
-  uniform vec4 uTide;     // 밀려오는 버건디: 카메라의 자리, 바깥세상이 물든 정도, 어디까지 왔는지 (pt)
+  uniform vec4 uTide;     // 밀려오는 버건디: 카메라의 자리, 바깥세상이 물든 정도, 물이 물든 정도 (-1이면 어디도, 1이면 모두)
   uniform sampler2D uWall, uThumb; uniform vec4 uWallAt; uniform mat3 uFar;
   ${FEED}
   const float IOR = 1.45, D = ${LID}., LENS = ${(LID * (1 - 1 / 1.45) * 1.7).toFixed(1)};
@@ -131,11 +131,10 @@ const FRAG = `
     if (uTide.z > 0.) c = mix(c, wall(d, s) * (1. + uAir * (.7 * smoothstep(.3, 1., d.z) + 1.1 * exp(-abs(d.z) * 9.) * smoothstep(.2, 1., -d.y))), uTide.z);     // 벽 뒤에서 동이 틉니다
     return c;
   }
-  /* 버건디는 저 멀리서부터 밀려옵니다. q에 닿았으면 1입니다 */
+  /* 버건디는 저 멀리서부터 옅게 배어 와 차츰 짙어집니다. 거리를 로그로 재므로 수평선에서 발밑까지 경계 없이 이어집니다. q가 다 물들었으면 1입니다 */
   float tide(vec2 q) {
-    if (uTide.z <= 0.) return 0.;
     float far = length(q - uTide.xy) + 46. * sin(q.x * .013 + 1.) * sin(q.y * .011) + 30. * sin(q.x * .031 + q.y * .023);
-    return smoothstep(uTide.w - 50., uTide.w + 30., far);
+    return smoothstep(0., 1., uTide.w + .17 * log2(1. + max(far, 0.) / 60.));
   }
   vec3 lamp(float k) { return mix(vec3(.94, .98, 1.), vec3(1., .46, .5), k); }
   /* 물빛: 위를 볼수록 밝습니다 */
@@ -378,8 +377,8 @@ export class Pool {
     v.uSeed.value = calm ? 0 : (v.uSeed.value + 5.588238) % 64;                            // 빛줄기의 자글거림은 프레임마다 자리를 옮겨 눈에 띄지 않게 합니다
     v.uLump.value.set(lerp(lerp(5.6, 40, lift), 0, smooth(s(0.82, 1.2))), r, lerp(0.01, 60, smooth(s(0.8, 1.2))), flood);
     v.uLook.value.set(lerp(0.97, 0.88, lift) * (1 - smooth(s(0.84, 1.1))), rest * (1 - smooth(s(0.84, 1.12))), smooth(s(1.02, 1.7)) * (1 + 0.35 * beat) * lerp(1, 0.3, smooth(s(3.55, 4.0))), rest);
-    v.uTide.value.z = smooth(s(2.85, 3.2));
-    v.uTide.value.w = lerp(2600, -200, s(2.85, 3.42) ** 0.45);
+    v.uTide.value.z = smooth(s(2.75, 3.45));
+    v.uTide.value.w = lerp(-1, 1, s(2.6, 3.5));
     v.uAir.value = 1 - smooth(s(3.8, END));
     v.uMurk.value = lerp(0.004, 0.024, smooth(s(3.6, 3.95)));                                // 떠오를수록 바다가 깊어 보입니다
     this.wear(calm || u <= 2.05 ? 0 : u <= 2.55 ? 1 : 2);
@@ -390,7 +389,7 @@ export class Pool {
     this.on = rest > 0 && u < END;
     this.mesh.visible = this.on;
     this.deep = !calm && u > DEEP[0] && u < DEEP[1];
-    this.dark = v.uTide.value.w < 260;
+    this.dark = v.uTide.value.w > 0.25;
   }
   /** 카메라를 지금 보는 자리에서 유리 위로 끌어와, 잠수하고, 벽 앞까지 데려갑니다 */
   view(stage, u) {
