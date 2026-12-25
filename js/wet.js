@@ -137,8 +137,8 @@ const FILM_F = (hits) => /* glsl */`
     for (int i = uMine.x; i < uMine.y; i++) {
       vec4 a = uRingA[i], b = uRingB[i], t = uRingC[i];
       vec3 o = (vP - uHitA[i].xyz) / uHitB[i].w, U = uHitB[i].xyz, E = vec3(U.y, -U.x, 0.);
-      float far = dot(o, o) / a.y;
-      if (!(far < 1.)) continue;
+      float far = dot(o, o) / a.y, above = dot(o, U);
+      if (!(far < 1.) || above > .6) continue;                              // 부딪힌 면보다 솟아 있는 다른 면으로는 번지지 않습니다
       o -= G * b.z;                                                        // 비탈에서는 낮은 쪽으로 흘러내리며 길어집니다
       o -= G * max(dot(o, G), 0.) * b.w;
       o -= B * dot(o, B);
@@ -147,7 +147,7 @@ const FILM_F = (hits) => /* glsl */`
       float q = r - a.x * (1. + .08 * dot(e2, t.xy) + .06 * dot(e3, t.zw) + .05 * dot(e5, t.yx)), z = q / a.w;
       if (q > .4) continue;
       // 앞머리에는 물이 몰려 도드라지고, 그 뒤로 표면장력의 물결이 따라갑니다. 잔 물결일수록 빨라서, 앞쪽은 촘촘하고 뒤쪽은 성깁니다
-      float s = -2.6 * b.x * z * exp(-z * z) + (q < 0. ? sin(r * r * r * b.y) * exp(q * .75) * b.x : 0.), live = a.z * smoothstep(.4, -.1, q) * smoothstep(-.15, .3, dot(B, U)) * smoothstep(1., .7, far);
+      float s = -2.6 * b.x * z * exp(-z * z) + (q < 0. ? sin(r * r * r * b.y) * exp(q * .75) * b.x : 0.), live = a.z * smoothstep(.4, -.1, q) * smoothstep(-.15, .3, dot(B, U)) * smoothstep(1., .7, far) * smoothstep(.6, .1, above);
       S += o * s * live;
       fill = max(fill, live);
     }

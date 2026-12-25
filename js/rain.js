@@ -16,9 +16,10 @@ import { Drip } from './drip.js';
 
 const MANY = 2100;                  // 비
 const BOX = [34, 17, 34];           // 비가 내리는 네모난 공간 (cm). 카메라 앞을 따라다니고, 한쪽으로 빠져나간 방울은 맞은편에서 다시 들어옵니다
-/* 이어버드 한 쪽에 빗방울이 떨어지는 차례. 네 차례가 번갈아 돌아, 어느 때에 보아도 막 솟는 왕관과 흩어지는 방울이 함께 있습니다 */
-const TURNS = 4;
+/* 이어버드 한 쪽에 빗방울이 떨어지는 차례. 차례마다 무작위로 늦어지고, 닿는 자리와 굵기도 무작위입니다 */
+const TURNS = 8;
 const ROUND = 2.7;                  // 한 차례의 길이 (비의 시계)
+const LATE = 0.45;                  // 그 가운데 늦어질 수 있는 동안
 const STEPS = 60;                   // 방울의 빠르기를 나눈 단계. 지나온 길을 되풀이되는 길이로 접어 두려고 씁니다
 const DOTS = 6.5e5;                   // 뒤의 도시와 바닥을 그리는 화소의 수. 거의 다 초점에서 벗어나 있어, 큰 화면에서는 성기게 그려 늘려도 달라 보이지 않습니다
 
@@ -96,6 +97,7 @@ export class Rain {
     this.near = 0.2;                // 초점을 얼마나 앞으로 당기는지 (cm)
     this.both = this.words = this.since = 0;
     this.drop = 0;                  // 노래가 시작되어 멈춘 비가 떨어지기 시작한 뒤 흐른 시간
+    this.slip = [0, 0];             // 이어버드마다 비의 시계보다 얼마나 앞서 가는지
     const u = this.u = {
       uLens: { value: null }, uTown: { value: null }, uSmear: { value: null }, uFade: { value: 1 }, uGone: { value: 0 }, uOpen: { value: new T.Vector2() }, uFlash: { value: new T.Vector3() },
       uPixel: { value: 0.001 }, uFocus: { value: 16 }, uWobble: { value: 0 }, uIris: { value: 0.2 }, uShut: { value: 0 }, uRun: { value: new T.Vector3(0, -SPEED, 0) }, uWay: { value: new T.Vector3() }, uFilm: { value: null }, uAhead: { value: new T.Vector3(0, 0, -1) }, uBall: { value: pods.balls }, uClock: { value: 0 }, uFall: { value: 0 }, uMid: { value: new T.Vector3(0, 5, 0) }, uPod: { value: [new T.Matrix4(), new T.Matrix4()] }, uWet: { value: 0 },
@@ -169,7 +171,7 @@ export class Rain {
     const fall = [[cutTo + 0.5, { x: -ear, y: Y + 13, z: n ? 0.6 : 1.5 }], [T0 + 0.5 * H, {}], [T0 + 1.3 * H, { y: Y - 0.1 }], [K + 0.1 * H, {}], [S0 - 0.2 * H, { y: Y }]];
     const turn = (side) => { const pose = side < 0 ? HOVER : mirror(HOVER); const from = spin(side * 120, 24, side * -20).multiply(pose); return [[cutTo + 0.5, from], [T0 + 0.5 * H, from.clone()], [T0 + 1.3 * H, pose.clone()], [K + 0.1 * H, pose.clone()], [S0 + 0.04 * H, spin(20 + side * -9, 3).multiply(pose)]]; };
     // 시간의 빠르기. 거리에서도 방울 하나하나를 눈으로 좇을 수 있을 만큼이고, 이어버드 곁에서는 터지는 모양이 보일 만큼 더 느려졌다가, 고요 직전에 다시 쏟아집니다
-    this.tempo = [[T0 + 0.7 * H, 2.1], [T0 + 1.25 * H, 0.9], [T0 + 1.95 * H, 0.9], [K - 0.35 * H, 2.4], [1e7, 2.4]];
+    this.tempo = [[T0 + 0.7 * H, 2.1], [T0 + 1.25 * H, 0.6], [T0 + 1.95 * H, 0.6], [K - 0.35 * H, 2.4], [1e7, 2.4]];
     return {
       eye: [
         [cutTo + 0.5, { ...lens, az: -34, el: 6, y: 1.15, w: n ? 5.4 : 10.4, h: 6.6 }], [T0 + 0.7 * H, { az: -40, el: 5, y: 1.3, w: n ? 5 : 9.4, h: 6 }],
@@ -226,25 +228,42 @@ export class Rain {
   turn(clock, side, k) {
     const q = (clock + k * (ROUND / TURNS) + side * 0.17) / ROUND;
     const n = Math.floor(q);
-    return [n, (q - n) * ROUND - LEAD];
+    return [n, (q - n) * ROUND - LEAD - LATE * pick(n + side * 31, k + 17)];
   }
-  /** 그 방울의 지름 (cm) */
-  wide(n, side, k) { return 0.08 + 0.04 * pick(n + 5, k + side * 9); }
-  /** from부터 long 동안에, 막 터진 물이 두 쪽에 가장 보기 좋게 걸리는 때 */
-  best(from, long) {
-    let [at, top] = [from, -1];
-    for (let c = from; c <= from + long; c += 0.02) {
-      const sum = [0, 0];
-      for (let i = 0; i < TURNS * 2; i++) {
-        const [side, k] = [i % 2, i >> 1];
-        const [n, age] = this.turn(c, side, k);
-        const x = bloom(age, this.wide(n, side, k));
-        if (x > 0) sum[side] += this.wide(n, side, k) * Math.exp(-(((x - 4.2) / 2.6) ** 2));
-      }
-      const good = Math.sqrt(sum[0]) + Math.sqrt(sum[1]);
-      if (good > top) [at, top] = [c, good];
+  /** 그 방울의 지름 (cm). 빗방울의 굵기는 로그 정규 분포를 따릅니다: 잔 것이 많고 굵은 것은 드뭅니다 */
+  wide(n, side, k) {
+    const bell = Math.sqrt(-2 * Math.log(1 - pick(n + 5, k + side * 9))) * Math.cos(2 * Math.PI * pick(k + side * 13, n + 2));
+    return clamp(0.095 * Math.exp(0.28 * bell), 0.06, 0.15);
+  }
+  /** 그 방울이 닿는 자리 */
+  spot(n, side, k) {
+    const zone = this.spots[(k * 3 + n * 5) % TURNS];
+    return zone[Math.floor(pick(k + 11, n + side * 31) * zone.length)];
+  }
+  /** from부터 0.8 동안에 시계를 멈추기 좋은 때. 두 쪽 모두 막 솟은 왕관이 잘 보이는 자리에 걸리도록, 저마다 조금씩 앞서거나 뒤처지게 합니다 */
+  best(from) {
+    const [STEP, OFF] = [0.02, 15];
+    const good = [this.pods.left, this.pods.right].map((b, side) => {
+      const m = b.children[0].children[0].matrixWorld;
+      return Array.from({ length: 41 + OFF * 2 }, (_, i) => {
+        let top = 0;
+        for (let k = 0; k < TURNS; k++) {
+          const [n, age] = this.turn(from + (i - OFF) * STEP, side, k);
+          if (age < 0) continue;
+          const [wide, spot] = [this.wide(n, side, k), this.spot(n, side, k)];
+          const [up, high] = [UP.copy(spot.n).transformDirection(m), AT.copy(spot.p).applyMatrix4(m).y - m.elements[13]];
+          top = Math.max(top, wide * Math.exp(-(((bloom(age, wide) - 4.2) / 1.6) ** 2)) * span(up.z, -0.6, -0.1) * span(high, 0.6, 1));       // 꼭대기에 솟아야 도시를 등지고 또렷합니다
+        }
+        return top;
+      });
+    });
+    let best = [-1];
+    for (let i = 0; i <= 40; i++) {
+      const slip = good.map((g) => { let [at, top] = [0, -1]; for (let j = -OFF; j <= OFF; j++) { const v = g[i + OFF + j] - 0.02 * Math.abs(j / OFF); if (v > top) [at, top] = [j, v]; } return [at * STEP, top]; });
+      const sum = Math.min(slip[0][1], slip[1][1]) * 2 + slip[0][1] + slip[1][1];
+      if (sum > best[0]) best = [sum, from + i * STEP, slip.map(([v]) => v)];
     }
-    return at;
+    return best.slice(1);
   }
   /** 비의 시계를 돌립니다. 고요가 오면 고르게 느려지다가, 방울이 막 터져 가장 볼만한 때에 맞추어 멎습니다 */
   run(dt, still, tempo, falling) {
@@ -252,41 +271,43 @@ export class Rain {
     this.still = still;
     if (falling || still <= 0 || still < from) this.brake = null;
     else if (!this.brake) {
-      const to = this.best(this.clock + tempo * 0.45, 0.8);
-      this.brake = { from: this.clock, way: to - this.clock, long: (2 * (to - this.clock)) / tempo, t: 0 };
+      const [to, slip] = this.best(this.clock + tempo * 0.45);
+      this.brake = { from: this.clock, way: to - this.clock, long: (2 * (to - this.clock)) / tempo, t: 0, slip: this.slip.map((v, i) => [v, slip[i]]) };
     }
     const { brake: b } = this;
     if (b) {
       b.t = still > 2.3 ? Math.max(b.t + dt, b.long) : b.t + dt;                // 고요 한가운데로 곧장 왔으면 이미 멎어 있습니다
       const [x, rest] = [Math.min(1, b.t / b.long), Math.max(0, b.t - b.long)];
+      const near = 1 - (1 - x) ** 2;
       this.rate = (1 - x) * tempo + 0.006 * Math.exp(-rest / 4) * x;
-      this.clock = b.from + b.way * (1 - (1 - x) ** 2) + 0.024 * (1 - Math.exp(-rest / 4));   // 멎은 뒤에도 숨 쉬듯 아주 조금 흐릅니다
+      this.clock = b.from + b.way * near + 0.024 * (1 - Math.exp(-rest / 4));   // 멎은 뒤에도 숨 쉬듯 아주 조금 흐릅니다
+      this.slip = b.slip.map(([a, c]) => lerp(a, c, near));
     } else {
       this.rate = tempo * (falling ? 1 : 1 - smooth(span(still, 0, 1.1)));
       this.clock += dt * this.rate;
+      if (!falling) this.slip = this.slip.map((v) => v - Math.sign(v) * Math.min(Math.abs(v), dt * this.rate * 0.5));       // 다시 흐르기 시작하면 두 쪽의 시계도 천천히 맞춥니다
     }
   }
   /** 지금 떨어지고 있거나 터지고 있는 방울을 늘어놓습니다 */
   hit() {
-    const { burst, pods, clock, spots, wet } = this;
+    const { burst, pods, clock, wet } = this;
     burst.begin();
     const cut = [pods.left, pods.right].map((b, side) => {
       const m = b.children[0].children[0].matrixWorld;
       BACK3.setFromMatrix4(m).transpose();
       for (let k = 0; k < TURNS && b.visible; k++) {
-        const [n, age] = this.turn(clock, side, k);
+        const [n, age] = this.turn(clock + this.slip[side], side, k);
         if (age < -LEAD || age + LEAD < clock - this.since) continue;          // 노래가 시작된 뒤에는 새로 떨어지지 않습니다
-        const zone = spots[(k * 2 + (k > 1 ? 1 : 0)) % TURNS];
-        const spot = zone[Math.floor(pick(k + 11, n + side * 31) * zone.length)];
+        const spot = this.spot(n, side, k);
         UP.copy(spot.n).transformDirection(m);
         if (UP.y < 0.3 || wet < 0.02) continue;
-        const wide = this.wide(n, side, k) * smooth(span(wet, 0, 0.15)) * (1 + 0.15 * this.both);
+        const wide = this.wide(n, side, k) * smooth(span(wet, 0, 0.15)) * (1 + 0.6 * this.both);
         // 왕관의 밑동이 굽은 면을 따라 놓이도록, 이쪽 방향으로 재어 넘깁니다
         E1.crossVectors(UP, Math.abs(UP.x) > 0.8 ? TMP.set(0, 0, 1) : TMP.set(1, 0, 0)).normalize();
         E2.crossVectors(UP, E1);
         [E1, E2].forEach((e) => e.applyMatrix3(BACK3));
         const [ka, kb] = [E1.dot(TMP.copy(E1).applyMatrix3(spot.curve)), E2.dot(TMP)];
-        burst.put(AT.copy(spot.p).applyMatrix4(m), UP, bloom(age, wide), wide, pick(n + side * 57, k + 3), smooth(span(wide, 0, 0.06)) * (0.75 + 0.45 * pick(n + 7, k + side * 23)), [ka, kb, E2.dot(TMP.copy(E2).applyMatrix3(spot.curve))]);
+        burst.put(AT.copy(spot.p).applyMatrix4(m), UP, bloom(age, wide), wide, pick(n + side * 57, k + 3), smooth(span(wide, 0.03, 0.09)) * (0.75 + 0.45 * pick(n + 7, k + side * 23)), [ka, kb, E2.dot(TMP.copy(E2).applyMatrix3(spot.curve))]);
       }
       return burst.n;
     });
