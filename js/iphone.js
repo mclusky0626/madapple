@@ -609,15 +609,18 @@ addEventListener('pointerup', release);
 addEventListener('pointercancel', release);
 /* 앞에 선 휴대폰의 화면. 표지를 누르면 그 노래가, 재생 막대를 누르면 멈추거나 다음 곡이 나옵니다 */
 const QUEUE = ['idol', 'irisout', 'nightdancer', 'kickback', 'gurenge', 'lemon'];
-/** 무대의 한 점이 앞 휴대폰의 화면에서는 어디인지 (pt) */
+/** 무대의 한 점에서 앞 휴대폰의 무엇이 눌리는지. 막대는 화면에서 떠 있으므로 보이는 높이에서 먼저 맞춰 봅니다 (pt) */
 function touch(x, y) {
   if (carrier !== front || away > 0) return null;
   const { origin: o, direction: d } = stage.ray(x, y);
   const m = turned.copy(pool.mesh.matrixWorld).invert();
   const a = spot.copy(o).applyMatrix4(m);
   const b = aim.copy(o).add(d).applyMatrix4(m).sub(a);
-  const t = -a.z / b.z;
-  const [u, w] = [a.x + b.x * t, a.y + b.y * t];
+  const meet = (z) => { const t = (z - a.z) / b.z; return [a.x + b.x * t, a.y + b.y * t]; };
+  const glass = pool.u.uLump.value;
+  const bar = feed.bar(...meet(glass.x + glass.y));
+  if (bar !== undefined) return bar;
+  const [u, w] = meet(0);
   return u > 0 && u < WIDE && w > 0 && w < TALL ? feed.hit(u, w) : null;
 }
 const spot = new T.Vector3();

@@ -8,7 +8,8 @@
      feed.turn(2);                                세 번째 휴대폰이 듣던 화면으로
      feed.scroll(300);                            내용을 300pt 넘긴 자리
      feed.mini('idol', true);                     재생 막대에 적힐 곡과 재생 중인지
-     feed.hit(x, y);                              화면의 한 점(pt)에 있는 것: { track }, 'play', 'next', null
+     feed.hit(x, y);                              화면의 한 점(pt)에 있는 표지: { track }, null
+     feed.bar(x, y);                              유리 막대의 한 점(pt)에 있는 단추: 'play', 'next', null. 막대가 없는 자리면 undefined
 
    내용은 tools/screens가 끝까지 길게 찍은 그림이고, 표지는 Apple 서버에서 받아 끼웁니다(js/print.js).
    아래 막대는 내용 위에 떠 있는 유리라서 여기에 없습니다. js/pool.js가 만들고, 그 위에 얹힐 글과 아이콘만 여기서 준비합니다.
@@ -179,10 +180,14 @@ export class Feed {
       if (old.image && old.image.width > 1) old.dispose();
     });
   }
-  /** 화면의 한 점(pt)에 있는 것 */
-  hit(x, y) {
+  /** 유리 막대의 한 점(pt)에 있는 단추. 막대가 없는 자리면 undefined */
+  bar(x, y) {
     if (Math.abs(x - MINI.x) < MINI.w && Math.abs(y - MINI.y) < MINI.h) return x > 306 ? 'next' : 'play';
     if (Math.abs(x - TABS.x) < TABS.w && Math.abs(y - TABS.y) < TABS.h) return null;
+    return undefined;
+  }
+  /** 화면의 한 점(pt)에 있는 표지 */
+  hit(x, y) {
     const at = y + this.u.uPage.value.y;
     const wide = this.now.id !== 'home';               // 목록에서는 줄 전체가 단추입니다
     const s = this.prints.page(this.now.name).slots.find(([, l, t, w, h]) => at >= t && at <= t + h && x >= l && x <= (wide && w < 60 ? 355 : l + w));
