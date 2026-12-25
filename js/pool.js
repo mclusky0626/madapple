@@ -213,13 +213,16 @@ const FRAG = `
       vec3 d = refract(rd, n, 1. / IOR), o = p, m = n; bend = (bend / max(c1, .25) + fray(fine)) * .5;
       #if PART == 0
       if (uLump.x > .5) { // 떠 있는 유리는 밑면으로 한 번 더 빠져나옵니다
-        o += d * .3; float s2, k2; vec3 f2;
-        for (int i = 0; i < 10; i++) { f2 = foot(o.xy); s2 = -lump(o, f2, k2); if (s2 < .05 || o.z <= 0.) break; o += d * s2; }
-        if (o.z > 0.) { m = face(o, f2, 0.); vec3 out1 = refract(d, -m, IOR); d = dot(out1, out1) < .5 ? reflect(d, m) : out1; if (k2 > 0.) { bend = max(bend, turn) * 2.; if (turn > .02 && m.z > -.8) edge = 1.; } }
+        // 반대쪽 면의 바로 앞까지는 셈으로 곧장 갑니다: 둥근 모서리에서는 원을 가로지르는 길이, 평평한 데서는 두께
+        float s2, k2, side = max(in1, 0.), top = o.z - uLump.x, vx = dot(d.xy, f.yz), chord = -2. * (side * vx + top * d.z) / max(vx * vx + d.z * d.z, .01); vec3 f2;
+        if (side <= 0. || side + chord * vx < 0.) chord = (top + r) / max(-d.z, .05);
+        o += d * chord * .92;
+        for (int i = 0; i < 10; i++) { f2 = foot(o.xy); s2 = -lump(o, f2, k2); if (abs(s2) < .05 || o.z <= 0.) break; o += d * s2; }
+        if (o.z > 0.) { m = face(o, f2, 0.); vec3 out1 = refract(d, -m, IOR); d = normalize(mix(d, dot(out1, out1) < .5 ? reflect(d, m) : out1, smoothstep(0., .3 * r, o.z))); if (k2 > 0.) { bend = max(bend, turn) * 2.; if (turn > .02 && m.z > -.8) edge = 1.; } }
       }
       #endif
       vec2 q = o.xy - d.xy * max(o.z, 0.) / min(d.z, -.05), away = q - (ro.xy - rd.xy * ro.z / min(rd.z, -.02));
-      float down = max(o.z, 0.) / max(-d.z, .05), len = t + down, fan = down * bend; vec4 g = ground(q, len, d, fan); vec3 col = g.rgb;
+      float down = max(o.z, 0.) / max(-d.z, .05), len = t + down, fan = (down + length(o - p)) * bend; vec4 g = ground(q, len, d, fan); vec3 col = g.rgb;
       away *= .03 * min(1., 60. / max(length(away), 1.));
       if (dot(away, away) > .003) { col.r = ground(q - away, len, d, fan).r; col.b = ground(q + away, len, d, fan).b; }      // 붉은빛은 덜, 푸른빛은 더 꺾입니다
       col = mix(world(d, bend), col, g.a * fall(-.16, -.02, d.z));
