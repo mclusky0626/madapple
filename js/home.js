@@ -140,6 +140,7 @@ function layout() {
   const low = at.narrow ? 0 : span(asp, 1.5, 1.95); // 낮고 넓은 창에서는 조금 물러나 아래쪽이 잘리지 않게 합니다
   at.d = Math.max(0.37 / ((at.narrow ? 0.96 : 0.66) * asp), at.narrow ? 0.39 : lerp(0.39, 0.372, low)) / (2 * tan);
   at.cy = lerp(at.narrow ? 0.55 : 0.54, 0.51, low) - (stage.h - stage.low) / 2 / stage.h;
+  if (at.narrow) at.cy = Math.min(at.cy, (stage.low - stage.h * 0.05 - 124 - stage.w * 0.32) / stage.h); // 낮은 휴대폰에서는 아래쪽 글에 닿지 않을 만큼 더 올립니다
 }
 
 /* ---------- 매 프레임 ---------- */

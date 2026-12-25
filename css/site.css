@@ -9,7 +9,9 @@
   --safe: env(safe-area-inset-top, 0px);
   --gutter: max(clamp(20px, 4.4vw, 60px), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); /* 눕힌 iPhone의 카메라 자리를 비킵니다 */
   --nav: calc(52px + var(--safe));
+  --bar: 0px; /* 휴대폰에서 주소창이 나와 있을 때 화면 아래를 가리는 높이. 페이지가 열릴 때 바닥에 붙은 글과 단추를 이만큼 올립니다 */
 }
+@supports (height: 1svh) { :root { --bar: calc(100lvh - 100svh); } }
 *, *::before, *::after { box-sizing: border-box; }
 html { background: var(--paper); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body { margin: 0; font-family: var(--font); color: var(--ink); background: var(--paper); word-break: keep-all; overflow-wrap: break-word; -webkit-font-smoothing: antialiased; overflow-x: clip; }

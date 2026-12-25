@@ -16,7 +16,7 @@
 
 .s-line { height: 170vh; }
 .line__words { padding: calc(var(--nav) + 5.5vh) var(--gutter) 0; pointer-events: none; }
-.line__lead { position: absolute; left: var(--gutter); right: var(--gutter); top: calc(100vh - 13vh - 34px); color: var(--ink-2); text-wrap: pretty; }
+.line__lead { position: absolute; left: var(--gutter); right: var(--gutter); top: calc(100vh - 13vh - 34px - var(--bar)); color: var(--ink-2); text-wrap: pretty; }
 .s-lamp { height: 310vh; }
 .s-draw { height: 330vh; }
 .show.is-drawing { cursor: crosshair; }
@@ -47,7 +47,7 @@
 /* ---------- 좁은 화면 ---------- */
 @media (max-width: 760px), (max-aspect-ratio: 4/5) {
   .pin .text { width: 100%; }
-  .line__lead { top: calc(100vh - 20vh); }
+  .line__lead { top: calc(100vh - 20vh - var(--bar)); }
   .s-dock .pin { align-items: flex-end; }
   .s-music .pin.over { flex-direction: column; justify-content: flex-end; align-items: stretch; gap: 18px; }
   .s-music .text { width: 100%; }

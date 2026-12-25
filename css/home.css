@@ -8,8 +8,8 @@
 .home__name .key { position: relative; display: inline-block; text-indent: 0; }
 .home__name .key--start { width: 0; letter-spacing: 0; }
 .home__name .key--start::before { content: "\200b"; }
-.home__say { position: absolute; left: var(--gutter); bottom: 6.5vh; font-size: clamp(21px, 1rem + .7vw, 30px); line-height: 1.32; font-weight: 700; letter-spacing: -.04em; }
-.home__go { position: absolute; right: var(--gutter); bottom: 6.5vh; display: flex; gap: 10px; }
+.home__say { position: absolute; left: var(--gutter); bottom: calc(6.5vh + var(--bar)); font-size: clamp(21px, 1rem + .7vw, 30px); line-height: 1.32; font-weight: 700; letter-spacing: -.04em; }
+.home__go { position: absolute; right: var(--gutter); bottom: calc(6.5vh + var(--bar)); display: flex; gap: 10px; }
 .home__go .btn { transition: transform .35s cubic-bezier(.3, 1.6, .5, 1), background .25s, color .25s; }
 .home__go .btn.is-on { transform: scale(1.05); }
 
@@ -34,8 +34,8 @@
   .home__name { top: calc(var(--nav) + 1vh); font-size: min(39vw, 27vh); line-height: .8; }
   .home__name > span { display: block; }
   .home__name:not(.is-set) .key { --x: calc(var(--m) * .075em); }
-  .home__say { bottom: calc(5vh + 66px); }
-  .home__go { left: var(--gutter); bottom: 5vh; max-width: 420px; }
+  .home__say { bottom: calc(5vh + 66px + var(--bar)); }
+  .home__go { left: var(--gutter); bottom: calc(5vh + var(--bar)); max-width: 420px; }
   .home__go .btn { flex: 1; padding: 0 12px; font-size: 16px; }
 }
 @media (max-height: 480px) and (min-aspect-ratio: 4/5) {
