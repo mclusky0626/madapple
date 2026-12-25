@@ -1,7 +1,7 @@
 /* iPhone 페이지 */
 /* ---------- 첫 장면: 열두 대 ---------- */
 .hero { height: 150vh; }
-.hero__words { padding: calc(var(--nav) + 3.4vh) var(--gutter) 0; }
+.hero__words { padding: calc(var(--nav) + 3.4vh) var(--gutter) 0; will-change: opacity; } /* 제 겹을 갖습니다. 바닥에 합쳐지면 여는 선이 사라질 때 이 큰 글자를 다시 그리느라 멎습니다 */
 .hero__side { position: absolute; right: var(--gutter); top: calc(var(--nav) + 4.6vh); width: min(300px, 27vw); }
 .hero__side .btn { margin-top: 18px; }
 
