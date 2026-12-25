@@ -6,7 +6,7 @@
    물방울은 네모 한 장에 식으로 그린 구슬입니다. 뒤의 도시가 뒤집혀 비치고, 초점에서 멀수록 조리개만큼 흐려집니다.
    이어버드에 닿은 방울은 왕관처럼 터집니다(js/splash.js). 그것도 같은 시계를 보므로, 멈추면 터지던 모양 그대로 허공에 걸립니다.
    ===================================================================== */
-import { T, RAD, clamp, lerp, smooth, span, track } from './stage.js';
+import { T, RAD, clamp, lerp, sip, smooth, span, track } from './stage.js';
 import { HOVER, mirror } from './pods.js';
 import { SEOUL, Traffic, town } from './seoul.js';
 import { LENS, STAND, DROP, PREMUL, Splash, pace, pick, quads } from './splash.js';
@@ -57,17 +57,18 @@ const spin = (yaw, pitch = 0, roll = 0) => new T.Quaternion().setFromEuler(new T
 
 /** 비를 맞는 자리. 위에서 내려다보아 가리지 않은 면 가운데 거의 위를 보는 곳만 골라, 왕관이 이어버드의 얼굴을 가리지 않고 윤곽 위로 섭니다.
     옆으로 네 구역으로 나누어, 잇따른 방울이 서로 떨어진 곳에 닿게 합니다 */
-function targets(mesh, pose, rnd) {
+function* targets(mesh, pose, rnd) {
   const P = mesh.geometry.getAttribute('position');
   const v = new T.Vector3();
-  const cell = (q) => `${Math.floor(q.x * 14)},${Math.floor(q.z * 14)}`;
+  const cell = (q) => Math.floor(q.x * 14) * 4096 + Math.floor(q.z * 14);
   const roof = new Map();
-  for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyQuaternion(pose); const k = cell(v); roof.set(k, Math.max(roof.get(k) ?? -9, v.y)); }
-  const skin = dots(mesh, pose, 700, () => true, rnd);
-  const list = dots(mesh, pose, 260, (n) => n.y > 0.74, rnd).filter(([p]) => { v.copy(p).applyQuaternion(pose); return v.y > 0.1 && v.y > roof.get(cell(v)) - 0.12; });
+  for (let i = 0; i < P.count; i++) { if (!(i & 1023)) yield; v.fromBufferAttribute(P, i).applyQuaternion(pose); const k = cell(v); roof.set(k, Math.max(roof.get(k) ?? -9, v.y)); }
+  const skin = yield* dots(mesh, pose, 700, () => true, rnd);
+  const list = (yield* dots(mesh, pose, 260, (n) => n.y > 0.74, rnd)).filter(([p]) => { v.copy(p).applyQuaternion(pose); return v.y > 0.1 && v.y > roof.get(cell(v)) - 0.12; });
   const across = ([p]) => v.copy(p).applyQuaternion(pose).x;
   list.sort((a, b) => across(a) - across(b));
-  const spots = list.map(([p, n]) => ({ p, n, bend: bend(p, n, skin) }));
+  const spots = [];
+  for (const [p, n] of list) { yield; spots.push({ p, n, bend: bend(p, n, skin) }); }
   return Array.from({ length: TURNS }, (_, i) => spots.slice(Math.floor((i * spots.length) / TURNS), Math.floor(((i + 1) * spots.length) / TURNS)));
 }
 const [AT, UP] = [new T.Vector3(), new T.Vector3()];
@@ -119,21 +120,28 @@ export class Rain {
         stand(p, r, uRun * v * uShut, r * (.45 + .9 * sin(uClock * (9. - 40. * r) + aDrop.x * 40.)), show * step(0., p.y), 0.);
       }`, DROP, PREMUL, 6);
 
-    // 부딪혀 터지는 물
+    this.rnd = rnd;
+    this.group.visible = false;
+  }
+  /** 부딪혀 터지는 물. 이어버드의 겉면을 재어 물이 닿고 맺히고 흐를 자리를 정합니다. 오래 걸려서 조금씩 나누어 합니다 */
+  *water() {
+    const { pods, u, rnd } = this;
     const [left, right] = [pods.left, pods.right].map((b) => b.children[0].children[0]);
-    this.spots = targets(left, HOVER, rnd);
+    this.spots = yield* targets(left, HOVER, rnd);
+    yield;
     this.burst = new Splash({ ...pods.rig.uniforms, ...u }, TURNS * 2 + 2);
-    this.drip = new Drip(this.burst.u, left, HOVER, rnd);
-    this.skin = new Wet(this.burst.u, TURNS * 2 + 2, [[left, HOVER], [right, HOVER]], rnd, (p, room) => this.drip.near(p, room));
+    this.drip = yield* Drip.make(this.burst.u, left, HOVER, rnd);
+    this.skin = yield* Wet.make(this.burst.u, TURNS * 2 + 2, [[left, HOVER], [right, HOVER]], rnd, (p, room) => this.drip.near(p, room));
+    yield;
     [...this.burst.meshes, ...this.skin.meshes, ...this.drip.meshes].forEach((m) => this.group.add(m));
     this.floor = new Puddle(u, pods.rig.uniforms);
     this.floor.crowns.meshes.forEach((m) => { m.renderOrder -= 4; this.group.add(m); });
-    this.group.visible = false;
   }
   get textures() { return [this.u.uLens.value]; }
-  async load() {
+  async load(hurry) {
     const t = await town('seoul-lens', true);
     this.u.uLens.value = this.u.uTown.value = this.u.uSmear.value = t;
+    await sip(this.water(), hurry ? 40 : 3);
     return this;
   }
   size(w, h) {

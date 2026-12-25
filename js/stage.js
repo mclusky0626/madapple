@@ -41,6 +41,16 @@ export function course(table, u, log = []) {
 }
 export const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+/** 다음 화면이 그려질 때까지 기다립니다 */
+export const breath = () => new Promise((ok) => requestAnimationFrame(() => setTimeout(ok)));
+/** 오래 걸리는 일을 화면마다 ms씩만 나누어 합니다. job은 쉬어도 되는 곳마다 yield를 적어 둔 함수를 부른 것입니다 */
+export async function sip(job, ms = 3) {
+  for (;;) {
+    await breath();
+    const end = performance.now() + ms;
+    do { const { done, value } = job.next(); if (done) return value; } while (performance.now() < end);
+  }
+}
 
 const root = new URL('../', import.meta.url).href;
 export const asset = (path) => root + path;

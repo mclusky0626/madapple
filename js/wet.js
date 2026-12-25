@@ -11,37 +11,51 @@ import { PREMUL, WATER } from './splash.js';
 
 const BEADS = [80, 300];            // 이어버드 한 쪽에 맺힌 굵은 방울과 잔 방울
 
-/** 이어버드의 겉면에서 고르게 뽑은 점들. pose로 놓았을 때 ok(세상에서의 방향)인 면만 */
-export function dots(mesh, pose, many, ok, rnd) {
+const wide = new WeakMap();         // 도형마다 세모의 넓이. 같은 이어버드를 여러 번 재므로 적어 둡니다
+/** 이어버드의 겉면에서 고르게 뽑은 점들. pose로 놓았을 때 ok(세상에서의 방향)인 면만. 세모가 많아 중간중간 쉽니다 (js/stage.js의 sip) */
+export function* dots(mesh, pose, many, ok, rnd) {
   const g = mesh.geometry;
   const [P, N, I] = [g.getAttribute('position'), g.getAttribute('normal'), g.getIndex()];
   const [a, b, c, n] = [0, 1, 2, 3].map(() => new T.Vector3());
-  const list = [];
-  let all = 0;
-  for (let i = 0; i < I.count; i += 3) {
-    const [x, y, z] = [I.getX(i), I.getX(i + 1), I.getX(i + 2)];
-    n.fromBufferAttribute(N, x).applyQuaternion(pose);
-    if (!ok(n)) continue;
-    a.fromBufferAttribute(P, x); b.fromBufferAttribute(P, y).sub(a); c.fromBufferAttribute(P, z).sub(a);
-    all += b.cross(c).length();
-    list.push([all, x, y, z]);
+  const F = I.count / 3;
+  let size = wide.get(g);
+  if (!size) {
+    wide.set(g, (size = new Float64Array(F)));
+    for (let i = 0; i < F; i++) {
+      if (!(i & 2047)) yield;
+      a.fromBufferAttribute(P, I.getX(3 * i)); b.fromBufferAttribute(P, I.getX(3 * i + 1)).sub(a); c.fromBufferAttribute(P, I.getX(3 * i + 2)).sub(a);
+      size[i] = b.cross(c).length();
+    }
   }
-  return Array.from({ length: many }, () => {
+  const [sum, face] = [new Float64Array(F), new Uint32Array(F)];              // 고른 세모와, 거기까지 넓이를 더한 값
+  let [all, last] = [0, -1];
+  for (let i = 0; i < F; i++) {
+    if (!(i & 2047)) yield;
+    if (!ok(n.fromBufferAttribute(N, I.getX(3 * i)).applyQuaternion(pose))) continue;
+    sum[++last] = all += size[i];
+    face[last] = 3 * i;
+  }
+  const mixed = (A, x, y, z, u, v) => { a.fromBufferAttribute(A, x); b.fromBufferAttribute(A, y).sub(a); c.fromBufferAttribute(A, z).sub(a); return a.clone().addScaledVector(b, u).addScaledVector(c, v); };
+  const list = [];
+  for (let i = 0; i < many; i++) {
+    if (!(i & 255)) yield;
     const at = rnd() * all;
-    let [lo, hi] = [0, list.length - 1];
-    while (lo < hi) { const m = (lo + hi) >> 1; if (list[m][0] < at) lo = m + 1; else hi = m; }
-    const [, x, y, z] = list[lo];
+    let [lo, hi] = [0, last];
+    while (lo < hi) { const m = (lo + hi) >> 1; if (sum[m] < at) lo = m + 1; else hi = m; }
+    const [x, y, z] = [I.getX(face[lo]), I.getX(face[lo] + 1), I.getX(face[lo] + 2)];
     let [u, v] = [rnd(), rnd()];
     if (u + v > 1) [u, v] = [1 - u, 1 - v];
-    const mixed = (A) => { a.fromBufferAttribute(A, x); const [w1, w2] = [new T.Vector3().fromBufferAttribute(A, y).sub(a), new T.Vector3().fromBufferAttribute(A, z).sub(a)]; return a.clone().addScaledVector(w1, u).addScaledVector(w2, v); };
-    return [mixed(P), mixed(N).normalize()];
-  });
+    list.push([mixed(P, x, y, z, u, v), mixed(N, x, y, z, u, v).normalize()]);
+  }
+  return list;
 }
-const V = new T.Vector3();
 /** 둘레의 점들(skin)이 얼마나 내려앉았는지로 면이 굽은 정도를 잽니다 (1/cm) */
 export function bend(p, n, skin) {
   let [sum, many] = [0, 0];
-  for (const [q] of skin) { const d2 = V.copy(q).sub(p).lengthSq(); if (d2 > 0.03 && d2 < 0.2) { sum += (-2 * V.dot(n)) / d2; many++; } }
+  for (let i = 0; i < skin.length; i++) {
+    const q = skin[i][0], x = q.x - p.x, y = q.y - p.y, z = q.z - p.z, d2 = x * x + y * y + z * z;
+    if (d2 > 0.03 && d2 < 0.2) { sum += (-2 * (x * n.x + y * n.y + z * n.z)) / d2; many++; }
+  }
   return clamp(many ? sum / many : 1, 0, 1.8);
 }
 
@@ -176,37 +190,46 @@ function dome(rows, around) {
 
 export class Wet {
   /** u: 비와 조명의 값들과 부딪힌 자리(uHitA, uHitB), hits: 그 수, sides: [이어버드의 도형, 비를 맞는 자세] 두 쪽, busy(자리, 거리): 물줄기가 지나는 자리인지 */
-  constructor(u, hits, sides, rnd, busy) {
+  static *make(u, hits, sides, rnd, busy) {
+    const wet = new Wet(u, hits, sides);
+    yield* wet.bead(sides, rnd, busy);
+    return wet;
+  }
+  constructor(u, hits, sides) {
     this.meshes = [];
     this.sides = sides.map(([m]) => m);
-    const mesh = (g, vertexShader, fragmentShader, more, order) => { const m = new T.Mesh(g, new T.ShaderMaterial({ glslVersion: '300 es', vertexShader, fragmentShader, ...PREMUL, ...more, uniforms: { ...u, ...more.uniforms } })); m.frustumCulled = false; m.renderOrder = order; this.meshes.push(m); return m; };
+    const mesh = this.mesh = (g, vertexShader, fragmentShader, more, order) => { const m = new T.Mesh(g, new T.ShaderMaterial({ glslVersion: '300 es', vertexShader, fragmentShader, ...PREMUL, ...more, uniforms: { ...u, ...more.uniforms } })); m.frustumCulled = false; m.renderOrder = order; this.meshes.push(m); return m; };
     // 번지는 물막. 앞머리의 자리처럼 화소마다 같은 값은 미리 셈해서 넘깁니다
     const four = () => ({ value: Array.from({ length: hits }, () => new T.Vector4()) });
     this.hits = [u.uHitA.value, u.uHitC.value];
     this.rings = { uRingA: four(), uRingB: four(), uRingC: four() };
     this.films = this.sides.map((bud) => { const m = mesh(bud.geometry, FILM_V(hits), FILM_F(hits), { uniforms: { ...this.rings, uMine: { value: new T.Vector2() } }, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }, 3); m.matrixAutoUpdate = false; return m; });
-    // 맺힌 방울. 굵은 것부터 놓고, 서로 겹치는 자리는 버립니다
+  }
+  /** 맺힌 방울. 굵은 것부터 놓고, 서로 겹치는 자리는 버립니다 */
+  *bead(sides, rnd, busy) {
+    const hits = this.hits[0].length;
     const kinds = [[[0.3, 0.58, 0.8, 0.93, 1], 14, () => 0.045 + 0.075 * rnd() ** 2.2], [[0.45, 0.82, 1], 8, () => 0.012 + 0.03 * rnd() ** 1.6]];
     const lists = kinds.map(() => [[], [], [], []]);
-    sides.forEach(([m, pose], side) => {
-      const skin = dots(m, pose, 700, () => true, rnd);
+    for (const [side, [m, pose]] of sides.entries()) {
+      const skin = yield* dots(m, pose, 700, () => true, rnd);
       const put = [];
-      kinds.forEach(([, , size], k) => {
+      for (const [k, [, , size]] of kinds.entries()) {
         let left = BEADS[k];
-        for (const [p, n] of dots(m, pose, BEADS[k] * 4, (v) => v.y > (k ? -0.45 : -0.12), rnd)) {
+        for (const [p, n] of yield* dots(m, pose, BEADS[k] * 4, (v) => v.y > (k ? -0.45 : -0.12), rnd)) {
+          yield;
           const r = size();
           if (!left || busy(p, r + 0.03) || put.some(([q, s]) => q.distanceTo(p) < (r + s) * 1.12)) continue;
           put.push([p, r]); left--;
           lists[k][0].push(...p.toArray()); lists[k][1].push(...n.toArray());
           lists[k][2].push(side, r, rnd(), bend(p, n, skin)); lists[k][3].push(rnd() * 6.3, rnd() * 6.3, rnd() * 6.3, rnd());
         }
-      });
-    });
+      }
+    }
     kinds.forEach(([rows, around], k) => {
       const g = dome(rows, around);
       ['aAt', 'aUp', 'aIs', 'aAs'].forEach((name, i) => g.setAttribute(name, new T.InstancedBufferAttribute(new Float32Array(lists[k][i]), i < 2 ? 3 : 4)));
       g.instanceCount = lists[k][2].length / 4;
-      mesh(g, BEAD_V(hits), WET_F, {}, 4);
+      this.mesh(g, BEAD_V(hits), WET_F, {}, 4);
     });
   }
   /** 이어버드가 있는 곳으로 옮깁니다. 부딪히고 있는 빗방울 가운데 앞의 cut개가 왼쪽 것이고, 모두 many개입니다 */

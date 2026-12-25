@@ -21,12 +21,12 @@ const SPEED = 0.55;                 // 흘러내리는 빠르기
 const WAIT = 0.9;                   // 맺혀서 움직이기까지
 
 /** 겉면에서 중력을 따라 내려가는 길 */
-function roads(mesh, pose, rnd) {
+function* roads(mesh, pose, rnd) {
   const S = 0.12;
   const grid = new Map();
   const key = (x, y, z) => ((x + 64) << 14) | ((y + 64) << 7) | (z + 64);
   const cell = (v) => [v.x, v.y, v.z].map((k) => Math.floor(k / S));
-  for (const dot of dots(mesh, pose, 7000, () => true, rnd)) { const k = key(...cell(dot[0])); if (grid.has(k)) grid.get(k).push(dot); else grid.set(k, [dot]); }
+  for (const dot of yield* dots(mesh, pose, 7000, () => true, rnd)) { const k = key(...cell(dot[0])); if (grid.has(k)) grid.get(k).push(dot); else grid.set(k, [dot]); }
   const [sum, off] = [new T.Vector3(), new T.Vector3()];
   /* 둘레의 점들을 가까운 만큼 섞어 p를 면에 붙이고, 면의 방향을 n에 적습니다 */
   const snap = (p, n, reach = 1) => {
@@ -45,13 +45,15 @@ function roads(mesh, pose, rnd) {
   };
   const back = pose.clone().invert();
   const down = new T.Vector3(0, -1, 0).applyQuaternion(back);
-  return STARTS.map(([x, y, z]) => {
+  const list = [];
+  for (const [x, y, z] of STARTS) {
     const [p, n, go, to] = [new T.Vector3(x, y, z).applyQuaternion(back), new T.Vector3(), new T.Vector3(), new T.Vector3()];
     n.copy(p).normalize();
-    for (let i = 0; i < 6; i++) snap(p, n, 3);
+    for (let i = 0; i < 6; i++) { yield; snap(p, n, 3); }
     snap(p, n);
     const road = [[p.clone(), n.clone()]];
     while (road.length < MOST) {
+      yield;
       to.copy(down).addScaledVector(n, -down.dot(n));
       if (n.dot(down) > 0.985) break;                                        // 가장 낮은 곳
       if (road.length > 1) go.lerp(to.normalize(), 0.5).normalize(); else go.copy(to).normalize();
@@ -59,8 +61,9 @@ function roads(mesh, pose, rnd) {
       if (!snap(p, n)) break;
       road.push([p.clone(), n.clone()]);
     }
-    return road;
-  });
+    list.push(road);
+  }
+  return list;
 }
 
 const ROAD = (rows) => /* glsl */`
@@ -174,8 +177,9 @@ function net(rows, cols, runs) {
 
 export class Drip {
   /** u: 비와 조명의 값들, bud: 이어버드의 도형, pose: 비를 맞는 자세 */
-  constructor(u, bud, pose, rnd) {
-    this.roads = roads(bud, pose, rnd);
+  static *make(u, bud, pose, rnd) { return new Drip(u, yield* roads(bud, pose, rnd)); }
+  constructor(u, list) {
+    this.roads = list;
     const data = new Float32Array(MOST * this.roads.length * 2 * 4);
     this.roads.forEach((road, k) => { for (let i = 0; i < MOST; i++) road[Math.min(i, road.length - 1)].forEach((v, j) => data.set([v.x, v.y, v.z, 0], ((k * 2 + j) * MOST + i) * 4)); });
     const map = new T.DataTexture(data, MOST, this.roads.length * 2, T.RGBAFormat, T.FloatType);
@@ -190,5 +194,5 @@ export class Drip {
     ];
   }
   /** 이 자리가 물줄기의 길에서 room보다 가까운지. 길 위의 방울은 이미 쓸려 갔습니다 */
-  near(p, room) { return this.roads.some((road) => road.some(([q]) => q.distanceTo(p) < room)); }
+  near(p, room) { return this.roads.some((road) => road.some(([q]) => q.distanceToSquared(p) < room * room)); }
 }
