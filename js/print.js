@@ -28,17 +28,17 @@ export function letters() {
   return face;
 }
 
-/** 표지 한 장. 받지 못하면 그 앨범의 색으로 만든 음반을 돌려줍니다 */
+/** 표지 한 장. 받지 못하면 그 앨범의 색으로 만든 음반을 돌려줍니다. side: 화면 가득 다가오는 표지라면 받을 한 변의 크기 (보통은 600) */
 const kept = new Map();
-export function cover(id, small = false) {
-  const key = id + small;
+export function cover(id, small = false, side = 0) {
+  const key = id + small + side;
   if (!kept.has(key)) {
     kept.set(key, new Promise((ok) => {
       const img = new Image();
       img.crossOrigin = 'anonymous';                    // 3D에 붙이려면 필요합니다
       img.onload = () => img.decode().catch(() => {}).then(() => ok(img));
-      img.onerror = () => ok(record(id, small ? 120 : 600));
-      img.src = Kit.cover(id, small);
+      img.onerror = () => ok(side ? cover(id) : record(id, small ? 120 : 600));
+      img.src = side ? Kit.cover(id).replace('600x600', `${side}x${side}`) : Kit.cover(id, small);
     }));
   }
   return kept.get(key);

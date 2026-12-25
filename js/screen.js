@@ -21,6 +21,7 @@ const Kit = window.Kit;
 export const SONGS = ['value', 'idol', 'kickback', 'mayonaka'];
 /** 음악 앱에서 표지가 놓인 자리: 한가운데와 너비의 절반 (pt) */
 export const ART = { x: 329, y: 388, h: 230 };
+const SIDE = 1000;                                             // 받을 표지의 한 변. 떠오른 표지는 화면 높이의 절반을 채우므로 표지 속 글자까지 또렷하게 받습니다
 const ICON = { music: [636, 951], sheet: [740, 951] };        // Dock 속 아이콘의 한가운데 (pt)
 const [W, H] = [2064, 1548];                                   // 글을 담는 그림의 크기. 1pt에 한 칸 반
 const LINE = 256;                                              // 큰 제목 한 줄의 높이 (칸)
@@ -222,7 +223,7 @@ class Screen {
   }
   /** 표지를 Apple 서버에서 받습니다 */
   load(changed) {
-    SONGS.forEach((s, i) => cover(Kit.data.TRACKS[s].album).then((img) => { const t = plain(img, true); this.stage.gl.initTexture(t); this.arts[i] = t; this.pair = null; changed(); }));
+    SONGS.forEach((s, i) => cover(Kit.data.TRACKS[s].album, false, SIDE).then((img) => { const t = plain(img, true); this.stage.gl.initTexture(t); this.arts[i] = t; this.pair = null; changed(); }));
   }
   set({ home, open, app, ui }) { this.u.uApp.value.set(home, open, app === 'music' ? 0 : 1, ui); this.u.uIcon.value.set(...ICON[app], 0, 0); }
   song(a, b, k) {
