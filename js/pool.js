@@ -121,9 +121,10 @@ const FRAG = `
     vec2 at = q.xy / q.z / uWallAt.xy * .5 + .5; at.x += uWallAt.w;
     return linear(textureLod(uWall, at, max(uWallAt.z, log2(max(s * uWallPix, 1.)))).rgb);
   }
-  /* 유리 겉에 비치는 조명 */
+  /* 유리 겉에 비치는 조명. 노래가 나오면 물결의 높이가 1을 넘는데, 그대로 쓰면 두 경계가 뒤집혀 수면 전체가 하얗게 켜집니다 */
   float lamps(vec3 r) {
-    return smoothstep(mix(.6, .925, uLook.z), mix(1.02, .955, uLook.z), dot(r, vec3(-.33, -.58, .745))) * 2.6 + fall(.05, .16, abs(r.x + .66 - .2 * r.y)) * smoothstep(-.1, .4, r.z) * 1.6 + fall(.03, .1, abs(r.x - .8)) * smoothstep(0., .4, r.z) * 1.2;
+    float k = min(uLook.z, 1.);
+    return smoothstep(mix(.6, .925, k), mix(1.02, .955, k), dot(r, vec3(-.33, -.58, .745))) * 2.6 + fall(.05, .16, abs(r.x + .66 - .2 * r.y)) * smoothstep(-.1, .4, r.z) * 1.6 + fall(.03, .1, abs(r.x - .8)) * smoothstep(0., .4, r.z) * 1.2;
   }
   vec3 world(vec3 d, float s) {
     vec3 c = vec3(.86 + .1 * d.z);
