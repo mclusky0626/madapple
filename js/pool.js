@@ -123,7 +123,7 @@ const FRAG = `
   }
   /* 유리 겉에 비치는 조명 */
   float lamps(vec3 r) {
-    return smoothstep(mix(.82, .925, uLook.z), .955, dot(r, vec3(-.33, -.58, .745))) * 2.6 + fall(.05, .16, abs(r.x + .66 - .2 * r.y)) * smoothstep(-.1, .4, r.z) * 1.6 + fall(.03, .1, abs(r.x - .8)) * smoothstep(0., .4, r.z) * 1.2;
+    return smoothstep(mix(.6, .925, uLook.z), mix(1.02, .955, uLook.z), dot(r, vec3(-.33, -.58, .745))) * 2.6 + fall(.05, .16, abs(r.x + .66 - .2 * r.y)) * smoothstep(-.1, .4, r.z) * 1.6 + fall(.03, .1, abs(r.x - .8)) * smoothstep(0., .4, r.z) * 1.2;
   }
   vec3 world(vec3 d, float s) {
     vec3 c = vec3(.86 + .1 * d.z);
@@ -196,9 +196,9 @@ const FRAG = `
     // 유리가 화면에 드리우는 그늘과, 유리가 모아 떨어뜨린 빛
     vec4 low = vec4(0.);
     if (on && cover < 1. && rd.z < 0.) {
-      vec2 q = ro.xy - rd.xy * ro.z / rd.z; float up = smoothstep(2., 30., uLump.x), soft = 3. + .26 * uLump.x;
-      float s = foot(q - vec2(.1, .3) * uLump.x).x, in2 = pill(q - HALF, HALF, 55.).x;
-      float dark = mix(.2 * exp(-max(s, 0.) / 7.), .3 * fall(-soft, soft, s), up), shine = mix(.55 * exp(-pow((s - 7.) / 4.5, 2.)) * smoothstep(0., 30., uLump.w), .34 * exp(-pow((s + 3. + .06 * uLump.x) / (1.6 + .035 * uLump.x), 2.)), up);
+      vec2 q = ro.xy - rd.xy * ro.z / rd.z; float up = smoothstep(2., 30., uLump.x), soft = 3. + .42 * uLump.x;
+      float s = foot(q - vec2(.2, .36) * uLump.x).x, in2 = pill(q - HALF, HALF, 55.).x;
+      float dark = mix(.2 * exp(-max(s, 0.) / 7.), .4 * fall(-soft, soft, s), up), shine = mix(.55 * exp(-pow((s - 7.) / 4.5, 2.)) * smoothstep(0., 30., uLump.w), .05 * exp(-pow((s + 9.) / 8., 2.)), up);
       low = vec4(vec3(shine), dark) * fall(-1., 1., in2) * uLook.w;
     }
     if (!hit) { p = by.xyz; t = by.w; f = g0; in1 = f.x + r; }                       // 빗나간 빛은 유리에 가장 가까이 스친 자리의 빛깔을 띱니다
@@ -371,12 +371,12 @@ export class Pool {
     this.time += calm ? 0 : dt * (1 + 0.8 * beat);
     const lift = smoother(s(-0.42, 0.14));
     const flood = 900 * s(0.98, 1.84) ** 1.7;
-    const r = lerp(lerp(5, 14, lift), LID, smooth(flood / 190));
+    const r = lerp(lerp(5, 9, lift), LID, smooth(flood / 190));
     const v = this.u;
     v.uTime.value = this.time;
     v.uSeed.value = calm ? 0 : (v.uSeed.value + 5.588238) % 64;                            // 빛줄기의 자글거림은 프레임마다 자리를 옮겨 눈에 띄지 않게 합니다
-    v.uLump.value.set(lerp(lerp(5.6, 104, lift), 0, smooth(s(0.82, 1.2))), r, lerp(0.01, 60, smooth(s(0.8, 1.2))), flood);
-    v.uLook.value.set(lerp(0.92, 0.7, lift) * (1 - smooth(s(0.84, 1.1))), rest * (1 - smooth(s(0.84, 1.12))), smooth(s(1.02, 1.7)) * (1 + 0.35 * beat) * lerp(1, 0.3, smooth(s(3.55, 4.0))), rest);
+    v.uLump.value.set(lerp(lerp(5.6, 40, lift), 0, smooth(s(0.82, 1.2))), r, lerp(0.01, 60, smooth(s(0.8, 1.2))), flood);
+    v.uLook.value.set(lerp(0.97, 0.88, lift) * (1 - smooth(s(0.84, 1.1))), rest * (1 - smooth(s(0.84, 1.12))), smooth(s(1.02, 1.7)) * (1 + 0.35 * beat) * lerp(1, 0.3, smooth(s(3.55, 4.0))), rest);
     v.uTide.value.z = smooth(s(2.85, 3.2));
     v.uTide.value.w = lerp(2600, -200, s(2.85, 3.42) ** 0.45);
     v.uAir.value = 1 - smooth(s(3.8, END));
