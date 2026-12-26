@@ -25,15 +25,13 @@ def pods():                                                  # AirPods 케이스
 def dump(name):
     j = json.loads((EX / f'{name}.json').read_text()); d = np.load(EX / f'{name}.npz'); op = np.array([1. if m.get('opacity') is None or isinstance(m['opacity'], dict) else m['opacity'] for m in j['mats']])
     P = d['P'][op[d['M']] > .5] / 100; return P - [0, P[..., 1].min(), 0]
-def duo(turned):                                             # 책처럼 반쯤 펼친 자세. 한쪽 반이 각각 turned도 돌아 있습니다
-    a = np.radians(turned); return np.concatenate([box(.082, .1188, .0055, (s * .0415 * np.cos(a), 0, .0415 * np.sin(a)), -s * a) for s in (1, -1)])
-only = sys.argv[4:]
 items = {f.stem.replace('-solid', ''): np.load(f)['P'] for f in sorted(RAW.glob('*-solid.npz'))}
-items |= dict(i18=box(.0719, .1497, .0087, r=.0043), ipadpro=dump('ipadpro'), mbp=dump('mbp'), airpods=pods(), duo=duo(34))
+items |= dict(i18=box(.0719, .1497, .0087, r=.0043), ipadpro=dump('ipadpro'), mbp=dump('mbp'), airpods=pods(),
+              duo=box(.082, .1188, .0055, (.0415, 0, -.00275)))        # 경첩에서 오른쪽으로 뻗은 반쪽 하나. 페이지에서 두 벌을 접힌 각도만큼 돌려 겹칩니다 (js/lineup.js)
 rng = np.random.default_rng(3); cells = []
 for name, P in items.items():
-    lo, hi = P.min((0, 1)), P.max((0, 1)); m = np.clip(.55 * hi[1], .085, .2); x0, x1, z0, z1 = lo[0] - m, hi[0] + m, lo[2] - m, hi[2] + m
-    step = max(x1 - x0, z1 - z0) / (150 if hi[1] > .2 else 180 if hi[1] < .1 else 120); W, H = int(np.ceil((x1 - x0) / step)), int(np.ceil((z1 - z0) / step))
+    lo, hi = P.min((0, 1)), P.max((0, 1)); m = np.clip(.75 * hi[1], .085, .36); x0, x1, z0, z1 = lo[0] - m, hi[0] + m, lo[2] - m, hi[2] + m
+    step = max(x1 - x0, z1 - z0) / (190 if hi[1] > .3 else 150 if hi[1] > .2 else 180 if hi[1] < .1 else 120); W, H = int(np.ceil((x1 - x0) / step)), int(np.ceil((z1 - z0) / step))
     X, Z = np.meshgrid(x0 + (np.arange(W) + .5) / W * (x1 - x0), z0 + (np.arange(H) + .5) / H * (z1 - z0)); O = np.stack([X.ravel(), np.full(X.size, 2e-4), Z.ravel()], 1); k = 192
     D = hemi(np.tile([0, 1., 0], (len(O), 1)), k, rng); t = Rays(P).cast(np.repeat(O, k, 0), D.reshape(-1, 3))[0].reshape(-1, k)
     g = (t >= 0).mean(1).reshape(H, W); far = (g < .62).astype('f4'); soft = nd.gaussian_filter(g * far, 2.4) / np.maximum(nd.gaussian_filter(far, 2.4), 1e-3)      # 맞닿은 곳은 또렷하게 두고 먼 곳의 알갱이만 고릅니다

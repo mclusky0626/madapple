@@ -5,16 +5,18 @@
        yaw·pitch·roll   더 돌아간 각도. pitch와 roll은 mid 높이(m)를 축으로 돕니다
        lift             떠오른 높이 (m). 그늘은 rise를 따로 적으면 그 높이로 셈합니다
        wide, deep, shade  그늘을 가로와 앞뒤로 늘인 배수와 진하기
+       foot             그늘이 기기의 한가운데에서 옆으로 옮겨 간 거리 (m)
        shut             덮개를 닫은 정도 (0 – 1)
        near, shot       카메라가 shot의 구도로 더 다가간 정도와 그 구도. at은 기기의 발밑에서 잰 자리입니다
        own              손으로 돌린 만큼을 기기 대신 떨어져 나온 부품이 넘겨받은 정도
-       side, flat       옆으로 비켜선 거리 (m)와 위아래로 눌린 정도
+       along, flat      도는 축을 원점에서 앞으로 옮긴 거리 (m)와 위아래로 눌린 정도
        dusk             방의 불이 꺼진 정도
-       ajar, fold, off·out, seat      맥북 프로의 덮개가 벌어진 각도, Duo가 접힌 정도, iPad Pro가 자판에서 떨어지고 누운 정도, AirPods가 떠오른 정도
        haze             위쪽 막대 뒤를 안개처럼 흐린 정도. 가까이 다가간 기기가 막대의 글자와 겹칠 때 적습니다
+       ajar, fold, off·out, seat      맥북 프로의 덮개가 벌어진 각도, Duo가 접힌 정도, iPad Pro가 자판에서 떨어지고 누운 정도, AirPods가 떠오른 정도
        rest(device)     제자리로 돌아간 다음에 한 번 부릅니다
        home             제자리로 돌아가는 데 걸리는 시간 (초). 적지 않으면 0.8초입니다
        loop             끝난 모습이 첫 모습과 같은 것. 다시 누르면 되감지 않고 곧장 이어 합니다
+       whole            돌아가는 동안의 모습도 스스로 셈하는 것. 적지 않으면 각도와 높이를 고르게 줄이며 돌아갑니다
 
    FACE는 앞으로 나왔을 때 돌아서는 각도, NEAR는 [너비의 몇 배, 높이의 몇 배를 담을지, 내려다보는 각도, 놓일 높이 (0 – 1), 넓은 창에서 물러날지 (0 또는 1. 적지 않으면 옆으로 넓은 것만)]입니다.
    ===================================================================== */
@@ -56,7 +58,8 @@ export const ACTS = {
     long: 2.5,
     to: (t, d, { k }) => {
       const shut = go(t, 1.25, 2.4);
-      return { fold: lerp(FOLD, lerp(lerp(FOLD, 0, go(t, 0.1, 1)), 1, shut), k), yaw: 18 * go(t, 0.1, 1) + 74 * shut, side: -0.038 * shut * k, shade: 1 - 0.55 * go(t, 0.1, 1) * k };
+      const fold = lerp(FOLD, lerp(lerp(FOLD, 0, go(t, 0.1, 1)), 1, shut), k);
+      return { fold, yaw: 18 * go(t, 0.1, 1) + 74 * shut, along: 0.0415 * Math.sin(fold * 90 * RAD) * k };           // 접힌 다음에는 경첩이 아니라 기기의 한가운데를 축으로 돕니다
     },
   },
   /* 자판에서 떨어져 나와 허공에 누우면 5.1mm */
@@ -111,13 +114,14 @@ export const ACTS = {
   },
   /* 눕히면 화면도 눕습니다 */
   ipad: {
-    long: 2.3,
-    to: (t, d) => {
+    long: 2.3, whole: true,
+    to: (t, d, { k }) => {
       const [w, h] = d.size;
-      const roll = -90 * go(t, 0.3, 1.5);
+      const roll = -90 * go(t, 0.3, 1.5) * k;
       d.spin(roll * go(t, 1.4, 2.15));
       const flat = -roll / 90;
-      return { roll, mid: h / 2, lift: tumble(w, h, roll) - h / 2, rise: 0, wide: lerp(1, h / w, flat), shade: 1 - 0.8 * Math.sin(flat * Math.PI) };
+      const [tip, turn] = [smooth(span(Math.sin(flat * Math.PI), 0, 0.6)), -roll * RAD];     // 모서리 하나로 선 정도. 그늘은 그 모서리 밑으로 모이고, 밑면이 들린 만큼 번집니다
+      return { roll, mid: h / 2, lift: tumble(w, h, roll) - h / 2, rise: 0.04 * tip, wide: lerp(1, h / w, flat) * (1 - 0.5 * tip), foot: ((w * Math.cos(turn) - h * Math.sin(turn)) / 2) * 0.8 * tip };
     },
     rest: (d) => d.spin(0),
   },
@@ -151,7 +155,7 @@ export const ACTS = {
     rest: (d) => { d.first = Math.round(d.worn); },
   },
   /* 옆에서 보면 11.5mm */
-  imac: { long: 2, to: (t) => ({ yaw: -70 * go(t, 0.3, 1.9) }) },
+  imac: { long: 2, to: (t, d, { k }) => ({ yaw: -70 * go(t, 0.3, 1.9), along: -0.015 * k }) },
   /* 뒤집으면 전원 버튼. 바닥의 왼쪽 뒤 모서리에 있습니다. 반 바퀴 돌며 뒤집혀 바닥에 새긴 이름이 바로 읽힙니다. 바닥은 검어서, 뒤집는 동안 빛을 더합니다 */
   macmini: {
     long: 2.6,

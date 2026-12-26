@@ -130,10 +130,11 @@ export class Lineup {
     this.fade = { set: { value: 1 }, kit: { value: 0 }, mac: { value: 1 }, desk: { value: 1 }, pods: { value: 1 }, duo: { value: 0 } };
     this.spark = { value: 0 };                             // iPad Pro의 유리에 비치는 조명을 누르는 정도
     for (const [what, u] of [[set.pad, 'set'], [set.pencil, 'kit'], [set.kit, 'kit'], [mac.base, 'mac'], [mac.lid, 'mac'], [mac.desk, 'desk'], [pods.root, 'pods']]) fading(what, this.fade[u], what === set.pad && this.spark);
-    this.floor = new Ground(24);
+    this.floor = new Ground(25);
     this.root.add(this.floor.mesh);
     this.spot = {};          // 이름 → 지금의 자리 (바닥에서 잰 행렬)
     this.row = {};
+    this.bent = 0;           // Duo가 접힌 정도
   }
   async load(group) {
     const more = [];
@@ -143,22 +144,31 @@ export class Lineup {
     for (const n of names) this.kin.of[n].root.matrixAutoUpdate = false;
     return names;
   }
-  /** 바닥의 한 점에 세웁니다. pitch와 roll은 바닥에서 mid만큼 위의 점을 축으로 기운 각도, side는 옆으로 비켜선 거리, flat은 그 점을 가운데로 눌린 정도, then은 세운 자리를 한 번 더 고치는 함수입니다 */
-  stand(name, x, z, yaw, { rise, lift = 0, show = 1, shade = 1, wide = 1, deep = 1, then, ...pose } = {}) {
-    this.stance(H, x, z, yaw, { lift, ...pose });
+  /** 바닥의 한 점에 세웁니다. yaw는 원점에서 along만큼 앞을 축으로 돌아선 각도, pitch와 roll은 바닥에서 mid만큼 위의 점을 축으로 기운 각도, foot은 그늘만 옆으로 비켜선 거리, fold는 Duo가 접힌 정도, flat은 그 높이를 가운데로 눌린 정도, then은 세운 자리를 한 번 더 고치는 함수입니다 */
+  stand(name, x, z, yaw, { rise, lift = 0, show = 1, shade = 1, wide = 1, deep = 1, foot = 0, along = 0, fold, then, ...pose } = {}) {
+    if (fold !== undefined) this.duo?.fold(0, this.bent = fold);
+    this.stance(H, x, z, yaw, { lift, along, ...pose });
+    const [c, s] = [Math.cos(yaw * RAD), Math.sin(yaw * RAD)];
     this.put(name, then ? then(H) : H, show);
-    this.shade(name, x + (pose.side || 0), z, yaw * RAD, rise ?? lift, show * shade, wide, deep);
+    this.shade(name, x + foot * c - along * s, z - foot * s - along * c, yaw * RAD, rise ?? lift, show * shade, wide, deep);
   }
-  stance(out, x, z, yaw, { lift = 0, pitch = 0, roll = 0, mid = 0, side = 0, flat = 0 } = {}) {
+  stance(out, x, z, yaw, { lift = 0, pitch = 0, roll = 0, mid = 0, along = 0, flat = 0 } = {}) {
     Q.setFromEuler(E.set(pitch * RAD, yaw * RAD, roll * RAD));
-    out.compose(P.set(0, -mid, 0).applyQuaternion(Q).add(S.set(x + side, GROUND + lift + mid, z)), Q, S.set(1, 1, 1));
+    out.compose(P.set(0, -mid, -along).applyQuaternion(Q).add(S.set(x, GROUND + lift + mid, z)), Q, S.set(1, 1, 1));
     return flat ? press(out, GROUND + lift + mid, 1 - flat) : out;
   }
   shadow(name, m, k) { const e = m.elements; this.shade(name, e[12], e[14], Math.atan2(e[8], e[10]), e[13] - GROUND, k); }
   /** 바닥의 그늘. 떠오를수록 옅어집니다 */
-  shade(name, x, z, yaw, lift, k, wide, deep) {
+  shade(name, x, z, yaw, lift, k, wide = 1, deep = 1) {
     const { floor, row } = this;
     if (!floor.book) return;
+    if (name === 'duo') {                                  // 반쪽의 그늘 두 벌을 접힌 각도만큼 돌려 겹칩니다. 거의 맞붙으면 두 벌이 같은 빛을 막으므로 그만큼 덜어 냅니다
+      const turn = this.bent * 90 * RAD;
+      const less = k * (1 - 0.32 * this.bent ** 8);
+      this.shade('duo-right', x, z, yaw - turn, lift, less);
+      this.shade('duo-left', x, z, yaw + turn, lift, less, -1);
+      return;
+    }
     if (!(name in row)) floor.name(row[name] = Object.keys(row).length, name.split('-')[0]);
     floor.set(row[name], x, z, yaw, k * Math.exp(-Math.max(0, lift) / 0.05), wide, deep, Math.min(4.5, Math.max(0, lift) * 60));
   }

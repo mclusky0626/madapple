@@ -12,10 +12,10 @@
      star.ondone = () => …                          제 페이지가 있는 기기가 몸짓을 마치고 잠깐 선 다음에 부릅니다. 손으로 돌리면 부르지 않습니다
      star.lie                                       선으로 누운 정도 (js/line.js). 부르는 쪽에서 적습니다
    ===================================================================== */
-import { clamp, smooth, smoother, span } from './stage.js';
+import { clamp, lerp, smooth, smoother, span } from './stage.js';
 import { ACTS, FACE, NEAR } from './acts.js';
 
-const NONE = { yaw: 0, pitch: 0, roll: 0, lift: 0, mid: 0, shut: 0, shade: 1, wide: 1, deep: 1, near: 0, own: 0, side: 0, flat: 0 };
+const NONE = { yaw: 0, pitch: 0, roll: 0, lift: 0, mid: 0, shut: 0, shade: 1, wide: 1, deep: 1, near: 0, own: 0, along: 0, flat: 0 };
 const near = (a) => a - 360 * Math.round(a / 360);
 const kind = (name) => name.split('-')[0];
 const HOLD = 0.7;                         // 몸짓을 마치고 건너가기 전에 서 있는 시간 (초)
@@ -119,8 +119,8 @@ export class Star {
     this.yaw = pose.yaw;
     if (this.free) pose.yaw = 0;
     this.pose = pose;
-    if (this.on) return pose;
-    return { ...pose, yaw: near(pose.yaw) * k, pitch: pose.pitch * k, roll: pose.roll * k, lift: pose.lift * k, shut: pose.shut * k, ajar: (pose.ajar || 0) * k, seat: (pose.seat || 0) * k };
+    if (this.on || go.whole) return pose;
+    return { ...pose, wide: lerp(1, pose.wide, k), deep: lerp(1, pose.deep, k), yaw: near(pose.yaw) * k, pitch: pose.pitch * k, roll: pose.roll * k, lift: pose.lift * k, shut: pose.shut * k, ajar: (pose.ajar || 0) * k, seat: (pose.seat || 0) * k };
   }
   over(st, blend, aim, asp) {
     if (!this.name) return st;

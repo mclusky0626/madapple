@@ -196,7 +196,7 @@ function frame(dt) {
   light.uDim.value = lerp(1, 0.4, dark);
   tower.aurora.u.uOn.value = tower.dark * 0.9;
   tower.aurora.u.uT.value = tower.time;
-  all.floor.u.uDark.value = 1 - st.night;
+  all.floor.u.uDark.value = 1 - Math.max(st.night, st.dusk || 0);
   all.spark.value = clamp(st.k);
 
   pose(st);
@@ -321,8 +321,8 @@ function pose({ k, see, ...st }) {
     let face = turn + star.turn(name) + act.yaw;
     if (goes(name) && !LINE[name]?.put) { const { yaw = 0 } = LINE[name] || {}; face = lerp(face, yaw + 360 * Math.round((face - yaw) / 360), smoother(lie)); }
     if (goes(name) && !LINE[name]) Object.assign(act, { mid: d.size[1] / 2, flat: 0.99 * smoother(lie) });
+    if (name === 'duo') act.fold = lerp(act.fold ?? FOLD, 1, goes(name) ? smoother(lie) : 0);
     all.stand(name, px, pz, face, { ...act, show: k > 0 ? on(name) * come(name) : 0, shade: act.shade * (goes(name) ? 1 - lie : 1), then: LINE[name]?.put && ((m) => down(m, name)) });
-    if (name === 'duo' && all.duo) all.duo.fold(0, lerp(act.fold ?? FOLD, 1, goes('duo') ? smoother(lie) : 0));
     if (!d) continue;
     d.keep = goes(name) ? rest : 1;
     if (d.lid) d.open(110 * smoother(span(near, 0.62, 1.12)) * (1 - act.shut));
