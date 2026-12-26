@@ -2,7 +2,7 @@
 
     pip install pillow
     curl -o balloons.jpg https://images.pexels.com/photos/3889704/pexels-photo-3889704.jpeg
-    curl -o cliffs.png https://images-assets.nasa.gov/image/carina_nebula/carina_nebula~orig.png
+    curl -o cliffs.png https://assets.science.nasa.gov/content/dam/science/missions/webb/science/2022/07/STScI-01GA6KKWG229B16K4Q38CH3BXS.png
     python photo.py balloons.jpg ../../assets/duo/balloons.webp
     python photo.py cliffs.png ../../assets/duo/cliffs.webp
 
@@ -12,6 +12,7 @@
 import io, sys
 from PIL import Image, ImageCms
 
+Image.MAX_IMAGE_PIXELS = None
 ASPECT = 15.799 / 11.103
 im = Image.open(sys.argv[1]); icc = im.info.get('icc_profile'); im = im.convert('RGB')
 if icc: im = ImageCms.profileToProfile(im, ImageCms.ImageCmsProfile(io.BytesIO(icc)), ImageCms.createProfile('sRGB'), outputMode='RGB')

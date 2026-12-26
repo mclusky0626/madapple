@@ -81,7 +81,7 @@ tools/    모델과 그림, 소리, 글자의 윤곽을 만든 스크립트. 페
 
 **기기 모델과 배경화면.** iPhone 18 Pro, iPad Pro, Magic Keyboard, Apple Pencil Pro, MacBook Pro, Studio Display XDR, AirPods Pro, iPhone Duo의 3D 모델과 배경화면은 저작권이 Apple에 있습니다. 모델은 Apple의 AR용 USDZ를 웹에서 쓸 수 있도록 GLB로 바꾼 것입니다.
 
-**iPhone Duo.** 화면의 크기는 [Apple의 제품 소개](https://www.apple.com/iphone-duo/)를 따랐습니다. 화면 속 사진은 Taryn Elliott가 찍은 [열기구](https://www.pexels.com/photo/hot-air-balloons-flying-over-the-mountains-3889704/)([Pexels 이용 조건](https://www.pexels.com/license/))와 웹 우주망원경이 찍은 [용골자리 성운의 가장자리](https://images.nasa.gov/details/carina_nebula)입니다(NASA, ESA, CSA, STScI. [NASA 이용 안내](https://www.nasa.gov/nasa-brand-center/images-and-media/)). 만든 방법은 `tools/duo/`에 있습니다.
+**iPhone Duo.** 화면의 크기는 [Apple의 제품 소개](https://www.apple.com/iphone-duo/)를 따랐습니다. 화면 속 사진은 Taryn Elliott가 찍은 [열기구](https://www.pexels.com/photo/hot-air-balloons-flying-over-the-mountains-3889704/)([Pexels 이용 조건](https://www.pexels.com/license/))와 웹 우주망원경이 찍은 [용골자리 성운의 가장자리](https://science.nasa.gov/asset/webb/cosmic-cliffs-in-the-carina-nebula-nircam-image/)입니다(NASA, ESA, CSA, STScI. [NASA 이용 안내](https://www.nasa.gov/nasa-brand-center/images-and-media/)). 만든 방법은 `tools/duo/`에 있습니다.
 
 **Studio Display XDR.** 조명 구역의 수, 밝기, 스탠드가 움직이는 폭은 [Apple의 제품 사양](https://support.apple.com/en-us/126323)을 따랐습니다. [Apple의 모델](https://www.apple.com/studio-display-xdr/)에는 속이 없어 액정, 확산판, 조명판은 새로 그렸고, 구역을 가로 64, 세로 36칸으로 놓은 것도 이 저장소에서 정한 것입니다. 모델은 `tools/display/model.py`로 바꾸었습니다.
 
