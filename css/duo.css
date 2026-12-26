@@ -6,7 +6,7 @@
 .open__lead { position: absolute; z-index: 2; left: var(--gutter); top: calc(100vh - 6.5vh - 62px); top: calc(100lvh - 6.5vh - 62px - var(--bar)); width: min(34vw, 420px); }
 .s-sky { height: 200vh; }
 .s-line { height: 270vh; }
-.s-hinge { height: 340vh; }
+.s-hinge { height: 400vh; }
 .pin { position: sticky; top: 0; height: 100vh; display: flex; align-items: flex-end; padding: 0 var(--gutter) max(6.5vh, 34px); pointer-events: none; }
 .pin .text { width: min(27vw, 380px); }
 .pin .headline { font-size: clamp(34px, 1.1rem + 2.7vw, 60px); white-space: nowrap; }
