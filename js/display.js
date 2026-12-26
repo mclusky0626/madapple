@@ -1,12 +1,12 @@
 /* =====================================================================
    Display 페이지. 화면이 이 방의 하나뿐인 조명입니다.
 
-     조명 한 줄 → 화산이 솟는 영상 → 우주에 뜨는 해 → 한 판 조명과 칸 조명 → 다섯 겹으로 벌어지고 2,304칸이 켜짐 → 빛기둥 사이로 → 2,000니트의 한낮 → 스탠드 → 뒷면 → 다시 한 줄
+     조명 한 줄 → 오로라 → 우주에 뜨는 해 → 한 판 조명과 칸 조명 → 다섯 겹으로 벌어지고 2,304칸이 켜짐 → 빛기둥 사이로 → 2,000니트의 한낮 → 스탠드 → 뒷면 → 다시 한 줄
 
-   화면에는 영상 세 편이 나옵니다. 어느 것을 틀지는 스크롤이 정하고, 고른 영상은 멈춰 있어도 흐릅니다.
+   화면에는 풍경 사진 다섯 장과 우주 영상 한 편이 나옵니다. 어느 것을 보일지, 사진에 얼마나 다가갈지는 스크롤이 정합니다.
    조명판의 칸마다의 밝기는 그 순간의 그림을 64 × 36칸으로 줄인 것이라, 빛기둥도 바닥에 비친 빛도 그림을 따라갑니다.
    ===================================================================== */
-import { T, Stage, Spring, Watch, RAD, clamp, lerp, smooth, smoother, span, track, course, reduced, picture, texture } from './stage.js';
+import { T, Stage, Spring, Watch, RAD, clamp, lerp, smooth, smoother, span, track, course, reduced } from './stage.js';
 import { loadPanel, u, K, BODY, SCREEN, MID, ALL, ROWS } from './panel.js';
 import { Reel, stills } from './reel.js';
 import { Mirror } from './mirror.js';
@@ -83,8 +83,9 @@ function layout() {
     fly: [[F - 0.55 * H, 0], [F + 0.25 * H, 1], [N - 2.0 * H, 1], [N - 1.3 * H, 0]],
     white: [[N + 0.02 * H, 0], [N + 0.75 * H, 1, (t) => t * t], [N + 1.12 * H, 1], [N + 1.5 * H, 0]],
     dawn: [[N + 0.42 * H, 0], [N + 1.15 * H, 1, (t) => t]],
-    wall: [[N + 0.9 * H, 0], [N + 1.0 * H, 1, (t) => t]],
-    reel: [[0.62 * H, 0], [Z - 0.45 * H, 1], [A - 0.08 * H, 1], [A - 0.07 * H, 2]],              // 조명이 다 꺼진 사이에 세 번째로 갈아 끼웁니다
+    // 오로라, 우주, 번개, 해파리, 협곡, 호수. 번개로는 조명이 다 꺼진 사이에, 호수로는 화면이 하얗게 찬 사이에 갈아 끼웁니다
+    reel: [[0.62 * H, 0], [Z - 0.45 * H, 1], [A - 0.08 * H, 1], [A - 0.07 * H, 2], [F - 1.75 * H, 2], [F - 1.35 * H, 3], [F + 1.3 * H, 3], [F + 1.9 * H, 4], [N + 0.9 * H, 4], [N + 0.91 * H, 5]],
+    near: [[0, 0], [Z - 0.8 * H, 1, (t) => t], [Z - 0.35 * H, 0], [A - 0.08 * H, 0], [F - 1.75 * H, 0.7, (t) => t], [F + 1.3 * H, 0.1, (t) => t], [N, 1, (t) => t], [N + 0.9 * H, 1], [N + 0.91 * H, 0], [S + 1.5 * H, 1, (t) => t]],
     lift: [[0, 0.5], [S + 0.2 * H, 0.5], [S + 0.55 * H, 0], [S + 1.15 * H, 1], [B - 0.9 * H, 1], [B - 0.2 * H, 0.5], [end, 0.5]],
     tilt: [[S + 1.15 * H, 0], [S + 1.35 * H, -5], [S + 1.85 * H, 25], [B - 1.0 * H, 25], [B - 0.2 * H, 4], [E - 0.6 * H, 4], [E, 0]],
   });
@@ -153,11 +154,10 @@ function frame(dt) {
   const day = smooth(span(g, 0.45, 1));
   set.room(day);
   stage.scene.environmentIntensity = lerp(0.75, 1, day);
-  film.set(read('reel', s), read('wall', s));
+  film.set(read('reel', s), read('near', s));
   film.play(true);
   film.look();
-  if (s > 0.05 * H) film.ready(1);
-  if (s > at.Z) film.ready(2);
+  if (s > 0.05 * H) film.ready();
 
   // 카메라
   const eye = Object.fromEntries(CAM.map((k) => [k, read(k, s)]));
@@ -234,14 +234,13 @@ stage.onratio = (w, h) => { if (wet) wet.size(w, h); };
 stage.onresize = () => { if (set) layout(); };
 document.fonts.ready.then(() => { if (set) layout(); });
 stage.start(async (s) => {
-  const wall = picture('assets/display/wall.webp');
   const pics = stills();
-  film = new Reel(await pics, texture(await wall));
+  film = new Reel(await pics);
   set = await loadPanel(film.map);
   wet = new Mirror({ y: 0, gain: 0.8 });
   wet.foot(0, -0.0348, 0.038, 0.0535, 0);
   s.onrender = (gl, cam) => { film.render(gl); wet.draw(gl, cam, s.scene, at.wet, swap); };
-  s.onwarm = (gl, cam) => { film.play(false); film.set(0.5, 0.5); film.render(gl); wet.draw(gl, cam, s.scene, 1, swap); };
+  s.onwarm = (gl, cam) => { film.play(false); for (let i = 0; i < 5; i++) { film.set(i + 0.5, 0); film.render(gl); } wet.draw(gl, cam, s.scene, 1, swap); };
   s.scene.add(dawn.mesh, wet.mesh, set.floor, set.root);
   layout();
   scroll.jump(scrollY);

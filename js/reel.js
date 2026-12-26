@@ -1,61 +1,62 @@
 /* =====================================================================
-   디스플레이에 나오는 그림. 영상 세 편과, 낮의 배경화면입니다.
+   디스플레이에 나오는 그림. 풍경 사진 다섯 장과, 우주 영상 한 편입니다.
 
-     const film = new Reel(await stills(), wall);
-     film.set(1.4, 0);             몇 번째 영상인지 (사이의 값이면 두 편이 겹쳐 넘어갑니다), 배경화면으로 바뀐 정도
-     film.play(true);              화면이 보이는 동안에만 틉니다
+     const film = new Reel(await stills());
+     film.set(1.4, 0.3);           몇 번째 그림인지 (사이의 값이면 두 장이 겹쳐 넘어갑니다), 얼마나 다가갔는지 (0 – 1)
+     film.play(true);              화면이 보이는 동안에만 영상을 틉니다
      film.look();                  영상이 다음 장으로 넘어갔는지 봅니다. 프레임마다 부릅니다
      film.render(gl);              새 장면이 왔거나 달라졌을 때만 다시 그립니다
      film.map                      그림. 밝기는 빛의 양으로 풀어 둡니다
-     film.turn                     새 장면이 올 때마다 하나씩 늘어나는 수
+     film.turn                     영상이 다음 장으로 넘어갈 때마다 하나씩 늘어나는 수
 
+   사진은 스크롤하는 만큼 천천히 다가옵니다.
    영상은 차례가 가까워져야 받아 옵니다. 받는 동안이나, 저전력 모드처럼 저절로 틀 수 없을 때는 같은 장면의 사진이 그 자리를 지킵니다.
    그림은 작아지는 그림(mipmap)까지 함께 만들어 둡니다. 가로 64, 세로 36칸짜리가 곧 조명판의 밝기입니다(js/panel.js).
-   영상은 「Sol Levante」(Netflix · Production I.G, CC BY 4.0)에서 가져왔습니다(tools/display/reel.sh).
+   사진과 영상의 출처는 README.md에 있습니다(tools/display/photos.sh, reel.sh).
    ===================================================================== */
 import { T, picture, texture, reduced } from './stage.js';
 
-const [W, H] = [1600, 900];
+const [W, H] = [1920, 1080];
 export const LOD = Math.log2(W / 64);                    // 가로 64칸이 되는 단계
-const NAMES = ['fire', 'star', 'hue'];
+const SHOTS = [['aurora', 2.1], ['star', 1], ['storm', 2.4], ['jelly', 1.7], ['canyon', 1.5], ['lake', 1.15]];   // 이름과 밝기. 종이에 맞춰 눌러 둔 사진의 빛을 화면만큼 되살립니다
+const MOVING = 'star';                                   // 영상이 있는 것
 const path = (n, ext) => new URL(`../assets/display/${n}.${ext}`, import.meta.url).href;
 
-export const stills = () => Promise.all(NAMES.map((n) => picture(`assets/display/${n}.webp`)));
+export const stills = () => Promise.all(SHOTS.map(([n]) => picture(`assets/display/${n}.webp`)));
 
 export class Reel {
-  constructor(pictures, wall) {
+  constructor(pictures) {
     this.turn = 0;
     this.on = false;
     this.rt = new T.WebGLRenderTarget(W, H, { type: T.HalfFloatType, depthBuffer: false, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, magFilter: T.LinearFilter });
     this.map = this.rt.texture;
-    this.reels = pictures.map((img, i) => ({ name: NAMES[i], still: texture(img, false), video: null, map: null }));
-    this.u = { uA: { value: null }, uB: { value: null }, uFlip: { value: new T.Vector2() }, uMix: { value: 0 }, uWall: { value: wall }, uDay: { value: 0 } };
+    this.reels = pictures.map((img, i) => ({ name: SHOTS[i][0], gain: SHOTS[i][1], still: texture(img, false), video: null, map: null }));
+    this.u = { uA: { value: null }, uB: { value: null }, uFlip: { value: new T.Vector2() }, uMix: { value: 0 }, uNear: { value: 1 }, uGain: { value: new T.Vector2(1, 1) } };
     this.eye = new T.PerspectiveCamera();
     const m = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({
       uniforms: this.u, depthTest: false, depthWrite: false, blending: T.NoBlending,
       vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
       fragmentShader: `
-        varying vec2 vUv; uniform sampler2D uA, uB, uWall; uniform vec2 uFlip; uniform float uMix, uDay;
+        varying vec2 vUv; uniform sampler2D uA, uB; uniform vec2 uFlip, uGain; uniform float uMix, uNear;
         /** 화면에 낼 때 누르는 만큼(js/panel.js의 tone) 미리 풀어, 검정은 0으로 남고 밝은 곳은 빛이 됩니다 */
         vec3 open(vec3 c) { return -log(1. - min(c, .97)); }
-        vec3 film(sampler2D t, float flip) { vec3 c = texture2D(t, vec2(vUv.x, mix(vUv.y, 1. - vUv.y, flip))).rgb; return pow(max(c - .012, 0.) / .988, vec3(2.2)); }
+        vec3 film(sampler2D t, float flip, float gain) { vec2 p = (vUv - .5) * uNear + .5; vec3 c = texture2D(t, vec2(p.x, mix(p.y, 1. - p.y, flip))).rgb; return open(pow(max(c - .012, 0.) / .988, vec3(2.2))) * gain; }
         void main() {
-          vec3 c = vec3(0.);
-          if (uDay < 1.) { c = film(uA, uFlip.x); if (uMix > 0.) c = mix(c, film(uB, uFlip.y), uMix); }
-          if (uDay > 0.) c = mix(c, texture2D(uWall, vec2(vUv.x, 1. - vUv.y)).rgb, uDay);
-          gl_FragColor = vec4(open(c), 1.);
+          vec3 c = film(uA, uFlip.x, uGain.x);
+          if (uMix > 0.) c = mix(c, film(uB, uFlip.y, uGain.y), uMix);
+          gl_FragColor = vec4(c, 1.);
         }`,
     }));
     m.frustumCulled = false;
     this.scene = new T.Scene().add(m);
     // 저절로 틀지 못했으면 첫 손길에 다시 틉니다
-    addEventListener('pointerup', () => { if (this.on) for (const r of this.reels) if (r.want && r.video.paused) this.roll(r); });
+    addEventListener('pointerup', () => { for (const r of this.reels) if (r.want && r.video.paused) this.roll(r); });
     this.set(0, 0);
   }
 
   /** 받아 오기 시작합니다 */
   load(r) {
-    if (r.video || reduced()) return;
+    if (r.name !== MOVING || r.video || reduced()) return;
     const v = r.video = document.createElement('video');
     Object.assign(v, { muted: true, loop: true, playsInline: true, preload: 'auto', src: path(r.name, 'mp4') });
     v.setAttribute('playsinline', '');
@@ -82,31 +83,31 @@ export class Reel {
   }
   roll(r) { r.video.play().catch(() => {}); }
 
-  /** at: 0 – 2 */
-  set(at, day) {
-    if (this.at === at && this.day === day) return;
+  set(at, near) {
+    if (this.at === at && this.near === near) return;
     this.at = at;
-    this.day = day;
+    this.near = near;
     this.stale = true;
     const i = Math.min(Math.floor(at), this.reels.length - 1);
     this.a = this.reels[i];
     this.b = at > i ? this.reels[i + 1] : null;
     this.u.uMix.value = at - i;
-    this.u.uDay.value = day;
+    this.u.uGain.value.set(this.a.gain, this.b ? this.b.gain : 1);
+    this.u.uNear.value = 1 - 0.12 * near;
     this.cue();
   }
   play(on) { if (on !== this.on) { this.on = on; this.cue(); } }
   cue() {
     for (const r of this.reels) {
-      const want = this.on && this.day < 1 && (r === this.a || r === this.b);
+      const want = this.on && (r === this.a || r === this.b);
       if (want) this.load(r);
       if (!r.video || r.want === want) continue;
       r.want = want;
       if (want) this.roll(r); else r.video.pause();
     }
   }
-  /** 다음 차례의 영상을 미리 받습니다 */
-  ready(i) { const r = this.reels[i]; if (r && this.on) this.load(r); }
+  /** 영상을 미리 받습니다 */
+  ready() { for (const r of this.reels) this.load(r); }
 
   render(gl) {
     if (!this.stale) return;
