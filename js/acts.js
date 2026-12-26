@@ -1,5 +1,5 @@
 /* =====================================================================
-   기기마다의 몸짓. 누르면 앞으로 나와 한 번씩 합니다. 제 페이지가 있는 기기는 몸짓 대신 그 페이지로 이어집니다.
+   기기마다의 몸짓. 누르면 앞으로 나와 한 번씩 합니다. 제 페이지가 있는 기기는 몸짓을 마친 다음 선으로 누워 그 페이지로 이어집니다 (js/line.js).
 
      ACTS.air = { long: 초, to: (t, device, star) => ({ yaw, pitch, roll, lift, mid, shut, near, shot }), rest }
        yaw·pitch·roll   더 돌아간 각도. pitch와 roll은 mid 높이(m)를 축으로 돕니다
@@ -8,6 +8,9 @@
        shut             덮개를 닫은 정도 (0 – 1)
        near, shot       카메라가 shot의 구도로 더 다가간 정도와 그 구도. at은 기기의 발밑에서 잰 자리입니다
        own              손으로 돌린 만큼을 기기 대신 떨어져 나온 부품이 넘겨받은 정도
+       side, flat       옆으로 비켜선 거리 (m)와 위아래로 눌린 정도
+       dusk             방의 불이 꺼진 정도
+       ajar, fold, off·out, seat      맥북 프로의 덮개가 벌어진 각도, Duo가 접힌 정도, iPad Pro가 자판에서 떨어지고 누운 정도, AirPods가 떠오른 정도
        rest(device)     제자리로 돌아간 다음에 한 번 부릅니다
        home             제자리로 돌아가는 데 걸리는 시간 (초). 적지 않으면 0.8초입니다
        loop             끝난 모습이 첫 모습과 같은 것. 다시 누르면 되감지 않고 곧장 이어 합니다
@@ -15,13 +18,16 @@
    FACE는 앞으로 나왔을 때 돌아서는 각도, NEAR는 [너비의 몇 배, 높이의 몇 배를 담을지, 내려다보는 각도, 놓일 높이 (0 – 1)]입니다.
    ===================================================================== */
 import { T, RAD, lerp, smooth, smoother, span } from './stage.js';
+import { LENS, PHONE as I18 } from './fleet.js';
 
 const go = (t, a, b) => smoother(span(t, a, b));
 
+/** iPhone Duo가 가족사진에서 접혀 있는 정도 */
+export const FOLD = 0.36;
 export const FACE = { i18: 158, air: 0, i17: 180, i17e: 0, duo: -18, ipadpro: -22, ipadair: -24, ipad: 0, mini: -24, mba15: -18, neo: -24, mbp: -16, mba13: -30, imac: -20, macmini: -24, macstudio: -20, sd: -58, sdx: -16, pdx: 0, pro: -34, airpods: 0 };
 const PHONE = [2, 1.62, 5, 0.61];
 const BOOK = [2.05, 1.85, 9, 0.57];
-export const NEAR = { i18: PHONE, air: PHONE, i17: PHONE, i17e: PHONE, macmini: [2.6, 3, 16], macstudio: [2.3, 2.6, 13], mba13: BOOK, mba15: BOOK, neo: BOOK, mbp: BOOK, ipadair: BOOK, ipadpro: BOOK, airpods: [3, 2.4, 9], pdx: [1.9, 1.95, 6, 0.6] };
+export const NEAR = { i18: PHONE, air: PHONE, i17: PHONE, i17e: PHONE, macmini: [2.6, 3, 16], macstudio: [2.3, 2.6, 13], mba13: BOOK, mba15: BOOK, neo: BOOK, mbp: BOOK, ipadair: BOOK, ipadpro: BOOK, airpods: [3, 3.1, 9, 0.67], pdx: [1.9, 1.95, 6, 0.6] };
 
 /* 부품 묶음을 한 점 p를 축으로 돌리고 옮깁니다 */
 const E = new T.Euler(0, 0, 0, 'YXZ');
@@ -36,6 +42,31 @@ const middle = ({ lo, hi }) => lo.map((v, i) => (v + hi[i]) / 2);
 const tumble = (w, h, deg) => (h * Math.abs(Math.cos(deg * RAD)) + w * Math.abs(Math.sin(deg * RAD))) / 2;
 
 export const ACTS = {
+  /* 조리개를 f/1.48에서 f/4까지 조였다가 풉니다 */
+  i18: {
+    long: 2.6,
+    to: (t, d, { k, touch }) => {
+      d.iris(lerp(1.48, 4, (go(t, 0.95, 1.5) - go(t, 1.95, 2.6)) * k));
+      return { yaw: 13 * go(t, 0.1, 1.2), near: go(t, 0.1, 1.3) * (1 - smooth(touch)), shot: { at: [0, LENS.y + I18.h / 2, 0], w: 0.15, h: 0.062, el: 3, cy: 0.52 } };
+    },
+  },
+  /* 다 펼쳐 보였다가 접습니다. 접히면 등뼈가 왼쪽으로 가고 바깥 화면이 앞을 봅니다 */
+  duo: {
+    long: 2.5,
+    to: (t, d, { k }) => {
+      const shut = go(t, 1.25, 2.4);
+      return { fold: lerp(FOLD, lerp(lerp(FOLD, 0, go(t, 0.1, 1)), 1, shut), k), yaw: 18 * go(t, 0.1, 1) + 74 * shut, side: -0.038 * shut * k, shade: 1 - 0.55 * go(t, 0.1, 1) * k };
+    },
+  },
+  /* 자판에서 떨어져 나와 허공에 누우면 5.1mm */
+  ipadpro: { long: 2.3, home: 1.1, to: (t, d, { k }) => ({ off: go(t, 0.2, 0.9) * k, out: go(t, 0.6, 2.1) * k, own: go(t, 1.6, 2.1) }) },
+  /* 덮개가 방의 조명 스위치입니다. 덮으면 불이 꺼지고 틈으로 빛이 샙니다 */
+  mbp: { long: 2.3, to: (t) => ({ shut: go(t, 0.2, 1.6), dusk: go(t, 0.4, 1.7), ajar: 2.6 * smooth(span(t, 0.9, 1.7)), yaw: 16 * go(t, 0.3, 2), near: go(t, 0.7, 2.1), shot: { at: [0, 0.02, 0.05], w: 0.37, h: 0.17, el: 7, cy: 0.62 } }) },
+  /* 조명을 한가운데 한 줄만 남기고 끕니다 */
+  sdx: { long: 2.4, to: (t, d, { k }) => { d.view.uRows.value = 36 * (1 - smooth(span(t, 0.35, 2.2)) * k); return { yaw: 16 * go(t, 0.2, 2), dusk: go(t, 0.35, 2) }; } },
+  /* 두 쪽이 떠올랐다가 돌아오고 뚜껑이 닫힙니다 */
+  airpods: { long: 2.6, to: (t) => ({ seat: go(t, 0, 0.9) * (1 - go(t, 1.3, 2.5)), down: go(t, 1.3, 2.5), near: go(t, 1.3, 2.6), shot: { at: [0, 0.0237, 0], w: 0.187, h: 0.112, el: 9, cy: 0.58 } }) },
+
   /* 옆으로 서면 5.64mm */
   air: { long: 2, to: (t) => ({ yaw: -90 * go(t, 0.35, 1.9) }) },
   /* 한 바퀴마다 다른 색. 손으로 돌려도 바뀝니다. 앞을 보는 동안 등 뒤에서 갈아입습니다 */

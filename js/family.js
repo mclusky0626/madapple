@@ -142,11 +142,12 @@ function paint(kind, u, { cups, apart, plate }) {
 
 /* ---------- 화면 ----------
    사진은 방의 밝기에 맞춰 다듬지 않고 본디 색 그대로 내보내고, 그 위에 유리의 반사만 얹습니다.
-   uCut은 사진에서 화면에 보일 네모, uTwist는 그 네모가 돌아간 만큼입니다. uRaise만큼 사진이 블라인드처럼 걷히고 창밖(js/sky.js)이 보입니다 */
+   uCut은 사진에서 화면에 보일 네모, uTwist는 그 네모가 돌아간 만큼입니다. uRaise만큼 사진이 블라인드처럼 걷히고 창밖(js/sky.js)이 보입니다.
+   uRows가 36보다 작으면 화면의 조명을 한가운데 몇 줄만 남기고 끕니다 */
 const none = new T.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
 none.needsUpdate = true;
 export function pane() {
-  const u = { ...view, uPhoto: { value: none }, uCut: { value: new T.Vector4(0, 0, 1, 1) }, uTwist: { value: new T.Vector2() }, uRaise: { value: 0 }, uOn: { value: 1 }, uGlare: { value: 1 }, uFade: { value: 1 } };
+  const u = { ...view, uPhoto: { value: none }, uCut: { value: new T.Vector4(0, 0, 1, 1) }, uTwist: { value: new T.Vector2() }, uRaise: { value: 0 }, uOn: { value: 1 }, uGlare: { value: 1 }, uFade: { value: 1 }, uRows: { value: 36 } };
   const m = new T.MeshStandardMaterial({ color: 0, roughness: 0.07, metalness: 0 });
   m.toneMapped = false;
   m.blending = T.NoBlending;
@@ -154,12 +155,20 @@ export function pane() {
     Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vS;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvS = uv;');
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec2 vS; uniform sampler2D uPhoto; uniform vec4 uCut; uniform vec2 uTwist; uniform float uRaise, uOn, uGlare, uFade;${OUTSIDE}`)
+      .replace('#include <common>', `#include <common>\nvarying vec2 vS; uniform sampler2D uPhoto; uniform vec4 uCut; uniform vec2 uTwist; uniform float uRaise, uOn, uGlare, uFade, uRows;${OUTSIDE}
+        /** 조명을 가로 64, 세로 36칸으로 나누어, 한가운데 줄에서 uRows줄 안에 드는 것만 켭니다. 꺼지기 직전의 줄과 마지막 한 줄에서는 칸마다의 불빛이 보입니다 */
+        vec3 zones(vec3 pic) {
+          vec2 g = vS * vec2(64., 36.), c = floor(g) + .5; float far = abs(c.y - 18.5), r = length(g - c), w = fwidth(g.x);
+          vec3 bead = mix(vec3(0.), vec3(.09, .127, .216), smoothstep(.44, .24, r)) + smoothstep(.2 + w, .2 - w, r);
+          vec3 lamp = mix(texture2D(uPhoto, uCut.xy + c / vec2(64., 36.) * uCut.zw).rgb * 1.6, vec3(1.), smoothstep(6., 0., uRows)) * bead;
+          return mix(pic, lamp, smoothstep(6., 1.5, uRows - far)) * (far < .5 ? 1. : smoothstep(0., 1.5, uRows - far));
+        }`)
       .replace('#include <opaque_fragment>', `
         vec3 glare = outgoingLight * .34 * uGlare;
         glare /= 1. + 2.2 * max(glare.r, max(glare.g, glare.b));   // 비스듬히 볼 때 화면이 하얗게 날아가지 않게
         vec2 at = vS + vec2(0., uRaise);
         vec3 pic = at.y > 1. ? outside(at.y - 1., uRaise) : texture2D(uPhoto, uCut.xy + at * uCut.zw + at.yx * uTwist).rgb;
+        if (uRows < 36.) pic = zones(pic);
         gl_FragColor = vec4(glare + pic * uOn * (1. - dot(glare, vec3(.333))), 1.);`)
       .replace('#include <dithering_fragment>', 'gl_FragColor *= uFade;');
   };

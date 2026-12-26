@@ -37,8 +37,15 @@
 .tags :is(a, button) { position: fixed; left: 0; top: 0; padding: 5px 9px; border: 0; background: none; color: inherit; font-size: clamp(12px, .35rem + .68vw, 15px); line-height: 1.3; font-weight: 600; letter-spacing: -.02em; text-decoration: none; white-space: nowrap; cursor: pointer; pointer-events: auto; opacity: 0; will-change: transform, opacity; }
 .tags :is(a, button):not(.is-on) { pointer-events: none; }
 .tags .home__say { position: fixed; opacity: 0; visibility: hidden; }
-.home__back { position: fixed; z-index: 3; right: var(--gutter); bottom: calc(6.5vh + var(--bar)); }
-.home__back[hidden] { display: none; }
+/* 앞에 나온 기기의 단추. 제 페이지가 있으면 소개가 이어지는 만큼 단추가 차오르고, 다 차면 건너갑니다 (js/star.js) */
+.home__keys { position: fixed; z-index: 3; right: var(--gutter); bottom: calc(6.5vh + var(--bar)); display: flex; gap: 10px; }
+.home__keys[hidden], .home__go[hidden] { display: none; }
+.home__back:has(+ .home__go:not([hidden])) { background: #e4e4e7; color: var(--ink); }
+.home__go { background: linear-gradient(90deg, var(--ink) calc(var(--p, 1) * 100%), #6e6e73 0); box-shadow: 0 0 0 1px rgb(255 255 255 / .18); }   /* 까만 기기 위에서도 테두리가 보입니다 */
+.is-dark .home__back:has(+ .home__go:not([hidden])) { background: #3a3a3c; color: #fff; }
+.is-dark .home__go { background: linear-gradient(90deg, #fff calc(var(--p, 1) * 100%), #98989d 0); }
+.home.is-leaving .home__keys { opacity: 0; transition: opacity .22s; pointer-events: none; }
+.home.is-leaving .stage__gl { transition: none; }               /* 선으로 누운 기기는 스크립트가 거둡니다 */
 
 /* ---------- 이름을 치는 동안 ----------
    작고 성긴 글자로 한 자씩 찍히고, 휴대폰이 떨어질 때마다 두 자씩 제 크기로 조판됩니다(js/letters.js).
@@ -68,7 +75,7 @@
    스크립트가 막혔거나 WebGL이 없으면 무대를 거두고, 무리마다 이름과 한마디를 줄글로 늘어놓습니다 */
 .is-plain .home { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0 32px; height: auto; padding: calc(var(--nav) + 5vh) var(--gutter) 6vh; cursor: auto; }
 .is-plain .home > :not(.stop) { grid-column: 1 / -1; }
-.is-plain :is(.room, .show__stage, .home__back, .stop:not(:has(h2)), .stop > div > .home__say, .home__mask > :not(h1)) { display: none; }
+.is-plain :is(.room, .show__stage, .home__keys, .stop:not(:has(h2)), .stop > div > .home__say, .home__mask > :not(h1)) { display: none; }
 .is-plain .home :is(.home__words, .home__mask, .home__name, .stop, .stop > div, h2, a, button, .home__say) { position: static; height: auto; margin: 0; visibility: visible; opacity: 1; }
 .is-plain .home .home__name { font-size: clamp(44px, min(1.1rem + 6.9vw, 17.2vh - 34px), 124px); line-height: 1.02; letter-spacing: -.055em; text-align: left; text-indent: 0; transform: none; }
 .is-plain .home .home__name * { display: inline; transform: none; animation: none; }

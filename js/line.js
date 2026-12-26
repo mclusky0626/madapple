@@ -1,0 +1,38 @@
+/* =====================================================================
+   기기가 제 페이지로 건너갈 때 눕는 자리. 어느 기기나 옆에서 보면 가로선이 됩니다.
+   카메라가 그 선을 다음 페이지가 열리는 선(css/site.css의 .seam)에 맞추고 나면, 다음 페이지가 같은 자리에서 이어집니다 (js/cross.js).
+
+     LINE.ipadpro.at([x, y, z])          선의 한가운데가 될 자리 (m). 받는 값은 기기의 발밑입니다
+     LINE.ipadpro.w                      다음 페이지의 선 전체에 맞출 너비 (m)
+     LINE.ipadpro.put(out, [x, y, z], i) 선으로 누운 기기의 행렬. 제 받침 위에서 도는 기기에는 없습니다
+     LINE.i18.thick                      누운 두께 (m). 다음 페이지의 선이 이보다 가늘면 그만큼 눌러 둡니다
+     LINE.ipadpro.night                  어두운 방으로 건너갑니다
+
+   이름은 js/cast.js의 이름이며, 여기 없는 기기는 제자리에서 납작해집니다.
+   ===================================================================== */
+import { T } from './stage.js';
+import { PHONE } from './fleet.js';
+import { BODY as PAD } from './tablet.js';
+import { BODY as MAC } from './laptop.js';
+
+/** 등을 바닥으로 하고 눕힙니다. 아래쪽 옆날이 앞을 봅니다 */
+const lie = (out, x, y, z) => out.makeRotationX(-Math.PI / 2).setPosition(x, y, z);
+const flat = (out, [x, y, z]) => out.makeTranslation(x, y, z);
+
+/** 높이 y를 가운데로 위아래를 k배로 누릅니다 */
+const M = new T.Matrix4();
+export const press = (m, y, k) => m.premultiply(M.makeScale(1, k, 1).setPosition(0, y * (1 - k), 0));
+
+export const LINE = {
+  /* 네 대가 나란히 누우면 다음 페이지에 누워 있는 열두 대의 한가운데 토막이 됩니다 */
+  i18: { w: 12 * PHONE.w, thick: PHONE.d, at: ([x, y, z]) => [x, y + 0.075, z], put: (out, [x, y, z], i) => lie(out, x + (i - 1.5) * PHONE.w, y + 0.075, z) },
+  /* 접힌 채 옆으로 눕습니다. 등뼈는 왼쪽, 위쪽 옆날이 앞을 봅니다 */
+  duo: { w: 0.083, at: ([x, y, z]) => [x, y + 0.056, z], put: (out, [x, y, z]) => out.set(0, 0, 1, x - 0.0415, 1, 0, 0, y + 0.056, 0, 1, 0, z - 0.1188, 0, 0, 0, 1) },
+  ipadpro: { w: PAD.w, at: ([x, y, z]) => [x, y - PAD.d / 2, z + PAD.h / 2], put: (out, [x, y, z]) => lie(out, x, y, z) },
+  ipadair: { w: 0.2814, at: ([x, y, z]) => [x, y + 0.134, z + 0.1815] },
+  /* 덮개와 몸통 사이의 틈 */
+  mbp: { w: MAC.w * 0.975, at: ([x, y, z]) => [x, y + 0.0038 - MAC.foot, z + MAC.d / 2], put: flat, night: true },
+  sdx: { w: 0.5952, at: ([x, y, z], { face: { o, v, h } }) => [x, y + o[1] + v[1] * h * (0.5 + 0.5 / 36), z + o[2]], night: true },
+  /* 뚜껑과 케이스의 이음새 */
+  airpods: { w: 0.062, at: ([x, y, z]) => [x, y + 0.0324, z], put: flat },
+};

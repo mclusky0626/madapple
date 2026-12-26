@@ -16,6 +16,7 @@ import { FLOOR as KIT } from './tablet.js';
 import { BODY as MAC } from './laptop.js';
 import { Family } from './family.js';
 import { loadDuo } from './duo.js';
+import { press } from './line.js';
 
 /** 탑이 놓인 바닥의 높이. 탑은 iPad의 화면을 0으로 셉니다 */
 export const GROUND = -0.0226;
@@ -132,11 +133,16 @@ export class Lineup {
     for (const n of names) this.kin.of[n].root.matrixAutoUpdate = false;
     return names;
   }
-  /** 바닥의 한 점에 세웁니다. pitch와 roll은 바닥에서 mid만큼 위의 점을 축으로 기운 각도입니다 */
-  stand(name, x, z, yaw, { lift = 0, pitch = 0, roll = 0, mid = 0, rise = lift, show = 1, shade = 1, wide = 1 } = {}) {
+  /** 바닥의 한 점에 세웁니다. pitch와 roll은 바닥에서 mid만큼 위의 점을 축으로 기운 각도, side는 옆으로 비켜선 거리, flat은 그 점을 가운데로 눌린 정도, then은 세운 자리를 한 번 더 고치는 함수입니다 */
+  stand(name, x, z, yaw, { rise, lift = 0, show = 1, shade = 1, wide = 1, then, ...pose } = {}) {
+    this.stance(H, x, z, yaw, { lift, ...pose });
+    this.put(name, then ? then(H) : H, show);
+    this.shade(name, x + (pose.side || 0), z, yaw * RAD, rise ?? lift, show * shade, wide);
+  }
+  stance(out, x, z, yaw, { lift = 0, pitch = 0, roll = 0, mid = 0, side = 0, flat = 0 } = {}) {
     Q.setFromEuler(E.set(pitch * RAD, yaw * RAD, roll * RAD));
-    this.put(name, H.compose(P.set(0, -mid, 0).applyQuaternion(Q).add(S.set(x, GROUND + lift + mid, z)), Q, S.set(1, 1, 1)), show);
-    this.shade(name, x, z, yaw * RAD, rise, show * shade, wide);
+    out.compose(P.set(0, -mid, 0).applyQuaternion(Q).add(S.set(x + side, GROUND + lift + mid, z)), Q, S.set(1, 1, 1));
+    return flat ? press(out, GROUND + lift + mid, 1 - flat) : out;
   }
   shadow(name, m, k) { const e = m.elements; this.shade(name, e[12], e[14], Math.atan2(e[8], e[10]), e[13] - GROUND, k); }
   /** 바닥의 그늘. 떠오를수록 옅어집니다 */

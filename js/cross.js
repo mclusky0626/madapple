@@ -97,7 +97,7 @@ export class Cross {
 }
 
 /** 다음 페이지가 맨 먼저 찾는 파일들을 받아 둡니다. 목록은 그 페이지의 머리글에서 읽습니다 */
-async function ahead(href) {
+export async function ahead(href) {
   if (navigator.connection?.saveData) return;
   try {
     const doc = new DOMParser().parseFromString(await (await fetch(href)).text(), 'text/html');

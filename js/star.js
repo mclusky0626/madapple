@@ -9,17 +9,22 @@
      star.over(state, blend, aim);                  장면의 상태에 앞으로 나온 만큼을 더해 돌려줍니다
      star.leave(name), star.turn(name), star.act(name, device)      기기마다의 보이는 정도, 돌아선 각도, 몸짓
      star.wheel                                     옆으로 끌어 돌린 각도와 빠르기
+     star.ondone = () => …                          제 페이지가 있는 기기가 몸짓을 마치고 잠깐 선 다음에 부릅니다. 손으로 돌리면 부르지 않습니다
+     star.lie                                       선으로 누운 정도 (js/line.js). 부르는 쪽에서 적습니다
    ===================================================================== */
 import { clamp, smooth, smoother, span } from './stage.js';
 import { ACTS, FACE, NEAR } from './acts.js';
 
-const NONE = { yaw: 0, pitch: 0, roll: 0, lift: 0, mid: 0, shut: 0, shade: 1, wide: 1, near: 0, own: 0 };
+const NONE = { yaw: 0, pitch: 0, roll: 0, lift: 0, mid: 0, shut: 0, shade: 1, wide: 1, near: 0, own: 0, side: 0, flat: 0 };
 const near = (a) => a - 360 * Math.round(a / 360);
 const kind = (name) => name.split('-')[0];
+const HOLD = 0.7;                         // 몸짓을 마치고 건너가기 전에 서 있는 시간 (초)
 export class Star {
   constructor(letters) {
     this.letters = letters;
+    this.keys = document.querySelector('.home__keys');
     this.button = document.querySelector('.home__back');
+    this.door = document.querySelector('.home__go');
     this.name = '';                       // 앞에 나와 있거나 돌아가고 있는 기기
     this.on = false;
     this.f = 0;                           // 나온 정도 (0 – 1)
@@ -33,18 +38,23 @@ export class Star {
     this.pose = NONE;
     this.k = 0;                           // 몸짓이 남아 있는 정도. 돌아갈 때 함께 풀립니다
     this.device = null;
-    this.marks = [0, 0, 0, 0];
+    this.lie = 0;
+    this.wait = 0;                        // 몸짓을 마치고 서 있은 시간
+    this.auto = false;                    // 다 보이고 나면 저절로 건너갑니다
+    this.marks = [0, 0, 0, 0, 0];
   }
   call(name, tag, size, place, from) {
     this.end();
-    Object.assign(this, { name, tag, size, place, from, on: true, f: 0, time: 0, free: false, touch: 0, undo: null, yaw: 0, pose: NONE });
+    Object.assign(this, { name, tag, size, place, from, on: true, f: 0, time: 0, free: false, touch: 0, undo: null, yaw: 0, pose: NONE, lie: 0, wait: 0, auto: !!tag.el.href });
     this.wheel.a = this.wheel.w = 0;
     this.word = this.letters.word(tag.word);
-    this.button.hidden = !!tag.el.href;
+    this.keys.hidden = false;
+    this.door.hidden = !this.auto;
+    if (this.auto) { this.door.href = tag.el.href; this.door.textContent = `${tag.el.textContent} 보러 가기`; this.fill(0); }
   }
   /** 몸짓을 다시 합니다. 끝난 모습에서 첫 모습으로 되감은 다음에 이어 합니다 */
   again() {
-    const act = ACTS[this.name];
+    const act = ACTS[kind(this.name)];
     if (this.f < 1 || !act || this.undo || this.time < act.long) return;
     const { wheel } = this;
     if (this.free) wheel.a -= this.yaw;                                                                 // 손이 넘겨받았던 만큼을 몸짓에 돌려줍니다
@@ -57,22 +67,25 @@ export class Star {
   back(now = false) {
     if (now) this.f = 0;
     if (this.on) { this.wheel.a = near(this.wheel.a); this.wheel.w = 0; }
-    this.on = false;
-    this.button.hidden = true;
+    this.on = this.auto = false;
+    this.keys.hidden = true;
     if (now) this.end();
   }
+  /** 단추에 차오르는 만큼. 다 차면 건너갑니다 */
+  fill(p) { if (this._p !== p) { this._p = p; this.door.style.setProperty('--p', p.toFixed(3)); } }
   end() {
     if (!this.name) return;
     const { line } = this.tag;
     if (line) { line.style.opacity = 0; line.style.visibility = 'hidden'; }
     this.letters.type(this.word, 0);
-    if (this.device) { this.k = 0; ACTS[this.name]?.to(0, this.device, this); ACTS[this.name]?.rest?.(this.device); }
+    const act = ACTS[kind(this.name)];
+    if (this.device) { this.k = 0; act?.to(0, this.device, this); act?.rest?.(this.device); }
     this.device = null;
     this.name = '';
   }
   step(dt, calm) {
     if (!this.name) return;
-    const { long = 0, home = 0.8, loop } = ACTS[this.name] || {};
+    const { long = 0, home = 0.8, loop } = ACTS[kind(this.name)] || {};
     const { wheel, undo } = this;
     this.f = calm ? +this.on : clamp(this.f + (this.on ? dt / 1.05 : -dt / home));
     if (calm) { this.undo = null; if (this.on) this.time = long; } else if (undo && this.on) {
@@ -82,9 +95,12 @@ export class Star {
       if (undo.t === 1) this.undo = null;
     } else if (this.on && this.f > 0.72) this.time = Math.min(this.time + dt, long);
     if (wheel.held && !this.free) { this.free = true; wheel.a += this.pose.yaw; }                       // 몸짓이 돌려 둔 만큼을 손이 넘겨받습니다
+    if (wheel.held) this.auto = false;
+    if (this.auto && this.time >= long) { this.wait += dt; if (this.wait >= HOLD) { this.auto = false; this.ondone?.(); } }
+    if (this.on && !this.door.hidden) this.fill(this.auto ? clamp((this.time + this.wait) / (long + HOLD)) : 1);
     this.touch = calm ? +this.free : clamp(this.touch + (this.free ? dt : -dt) / 0.6);
     if (!wheel.held) { wheel.a += wheel.w * dt; wheel.w *= Math.exp(-dt * 1.6); if (Math.abs(wheel.w) < 0.05) wheel.w = 0; }
-    this.marks = [this.f, wheel.a, this.time, this.touch];
+    this.marks = [this.f, wheel.a, this.time, this.touch, this.wait];
     if (!this.f && !this.on) this.end();
   }
   /** 다른 기기가 비켜 주는 정도 */
@@ -95,7 +111,7 @@ export class Star {
     return (near((FACE[kind(name)] ?? -20) - this.place[3]) + this.wheel.a * (1 - this.pose.own)) * smoother(this.f);
   }
   act(name, device) {
-    const go = this.name && name === this.name && ACTS[name];
+    const go = this.name && name === this.name && ACTS[kind(name)];
     if (!go || !device) return NONE;
     this.device = device;
     const k = this.k = this.on ? 1 : smoother(this.f);
@@ -104,7 +120,7 @@ export class Star {
     if (this.free) pose.yaw = 0;
     this.pose = pose;
     if (this.on) return pose;
-    return { ...pose, yaw: near(pose.yaw) * k, pitch: pose.pitch * k, roll: pose.roll * k, lift: pose.lift * k, shut: pose.shut * k };
+    return { ...pose, yaw: near(pose.yaw) * k, pitch: pose.pitch * k, roll: pose.roll * k, lift: pose.lift * k, shut: pose.shut * k, ajar: (pose.ajar || 0) * k, seat: (pose.seat || 0) * k };
   }
   over(st, blend, aim) {
     if (!this.name) return st;
@@ -117,7 +133,7 @@ export class Star {
     if (pose.near) to = blend(to, aim({ el, az: 0, cy: 0.55, ...pose.shot, at: [x + pose.shot.at[0], pose.shot.at[1], z + pose.shot.at[2]] }), pose.near);
     const words = Object.fromEntries(Object.entries(st.words).map(([i, n]) => [i, +i === word ? n : n * gone]));
     words[word] = Math.max(words[word] || 0, tag.word.length * span(f, 0.4, 0.85));
-    if (tag.line) { const o = span(f, 0.55, 0.9); tag.line.style.opacity = o; tag.line.style.visibility = o > 0 ? 'visible' : 'hidden'; }
-    return { ...st, night: st.night * out, raise: st.raise * out, cam: blend(st.cam, to, smoother(f)), words, says: st.says.map(less), names: st.names.map(less) };
+    if (tag.line) { const o = span(f, 0.55, 0.9) * (1 - span(this.lie, 0, 0.2)); tag.line.style.opacity = o; tag.line.style.visibility = o > 0 ? 'visible' : 'hidden'; }
+    return { ...st, dusk: (pose.dusk || 0) * (this.on ? 1 : smoother(f)), night: st.night * out, raise: st.raise * out, cam: blend(st.cam, to, smoother(f)), words, says: st.says.map(less), names: st.names.map(less) };
   }
 }
