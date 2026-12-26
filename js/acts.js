@@ -1,0 +1,142 @@
+/* =====================================================================
+   기기마다의 몸짓. 누르면 앞으로 나와 한 번씩 합니다. 제 페이지가 있는 기기는 몸짓 대신 그 페이지로 이어집니다.
+
+     ACTS.air = { long: 초, to: (t, device, star) => ({ yaw, pitch, roll, lift, mid, shut, near, shot }), rest }
+       yaw·pitch·roll   더 돌아간 각도. pitch와 roll은 mid 높이(m)를 축으로 돕니다
+       lift             떠오른 높이 (m). 그늘은 rise를 따로 적으면 그 높이로 셈합니다
+       wide, shade      그늘을 가로로 늘인 배수와 진하기
+       shut             덮개를 닫은 정도 (0 – 1)
+       near, shot       카메라가 shot의 구도로 더 다가간 정도와 그 구도. at은 기기의 발밑에서 잰 자리입니다
+       rest(device)     제자리로 돌아간 다음에 한 번 부릅니다
+
+   FACE는 앞으로 나왔을 때 돌아서는 각도, NEAR는 [너비의 몇 배, 높이의 몇 배를 담을지, 내려다보는 각도, 놓일 높이 (0 – 1)]입니다.
+   ===================================================================== */
+import { T, RAD, lerp, smooth, smoother, span } from './stage.js';
+
+const go = (t, a, b) => smoother(span(t, a, b));
+
+export const FACE = { i18: 158, air: 0, i17: 180, i17e: 0, duo: -18, ipadpro: -22, ipadair: -24, ipad: 0, mini: -24, mba15: -18, neo: -24, mbp: -16, mba13: -30, imac: -20, macmini: -24, macstudio: -20, sd: -58, sdx: -16, pdx: 0, pro: -34, airpods: 0 };
+const PHONE = [2, 1.62, 5, 0.61];
+const BOOK = [2.05, 1.85, 9, 0.57];
+export const NEAR = { i18: PHONE, air: PHONE, i17: PHONE, i17e: PHONE, macmini: [2.6, 3, 16], macstudio: [2.3, 2.6, 13], mba13: BOOK, mba15: BOOK, neo: BOOK, mbp: BOOK, ipadair: BOOK, ipadpro: BOOK, airpods: [3, 2.4, 9], pdx: [1.9, 1.95, 6, 0.6] };
+
+/* 부품 묶음을 한 점 p를 축으로 돌리고 옮깁니다 */
+const E = new T.Euler(0, 0, 0, 'YXZ');
+const P = new T.Vector3();
+function swing(group, p, [pitch = 0, yaw = 0, roll = 0], [x, y, z] = [0, 0, 0]) {
+  group.quaternion.setFromEuler(E.set(pitch * RAD, yaw * RAD, roll * RAD));
+  group.position.copy(P.set(-p[0], -p[1], -p[2]).applyQuaternion(group.quaternion)).add(P.set(p[0] + x, p[1] + y, p[2] + z));
+}
+const middle = ({ lo, hi }) => lo.map((v, i) => (v + hi[i]) / 2);
+/** 네모를 왼쪽으로 deg만큼 굴릴 때, 모서리가 바닥에 닿은 채로 한가운데가 놓이는 높이 */
+const tumble = (w, h, deg) => (h * Math.abs(Math.cos(deg * RAD)) + w * Math.abs(Math.sin(deg * RAD))) / 2;
+
+export const ACTS = {
+  /* 옆으로 서면 5.64mm */
+  air: { long: 2, to: (t) => ({ yaw: -90 * go(t, 0.35, 1.9) }) },
+  /* 한 바퀴마다 다른 색. 손으로 돌려도 바뀝니다. 앞을 보는 동안 등 뒤에서 갈아입습니다 */
+  i17: {
+    long: 7.4,
+    to: (t, d, star) => {
+      const yaw = 1800 * go(t, -0.6, 7.6);
+      if (star.on) {
+        const u = ((star.free ? 0 : yaw) + star.wheel.a) / 360;
+        const i = Math.floor(u);
+        d.worn = (d.first || 0) + i + smooth(span(u - i, 0.42, 0.58));
+        d.wear(d.worn);
+      }
+      return { yaw };
+    },
+    rest: (d) => { d.first = Math.round(d.worn); },
+  },
+  /* 뒤집으면 카메라가 하나 */
+  i17e: { long: 1.9, to: (t) => ({ yaw: 180 * go(t, 0.35, 1.8) }) },
+
+  /* 자판에서 떼어 옆으로 세우면 6.1mm */
+  ipadair: {
+    long: 2.6,
+    to: (t, d, { k }) => {
+      d.pad ||= d.bundle('body', 'screen', 'glass:body', 'pencil');
+      const { o, v, w, h } = d.face;
+      const up = go(t, 0.25, 1.4) * k;
+      const lean = Math.atan2(v[2], -v[1]) / RAD;                                    // 자판에 붙어 기댄 각도
+      swing(d.pad, [o[0] + w / 2, o[1] + (v[1] * h) / 2, o[2] + (v[2] * h) / 2], [lean * up, -66 * go(t, 1, 2.5) * k], [0, 0.05 * up, 0.06 * up]);
+      return {};
+    },
+  },
+  /* 눕히면 화면도 눕습니다 */
+  ipad: {
+    long: 2.3,
+    to: (t, d) => {
+      const [w, h] = d.size;
+      const roll = -90 * go(t, 0.3, 1.5);
+      d.spin(roll * go(t, 1.4, 2.15));
+      const flat = -roll / 90;
+      return { roll, mid: h / 2, lift: tumble(w, h, roll) - h / 2, rise: 0, wide: lerp(1, h / w, flat), shade: 1 - 0.8 * Math.sin(flat * Math.PI) };
+    },
+    rest: (d) => d.spin(0),
+  },
+  /* 펜슬이 화면 앞으로 나와 한 획을 긋고, 자석에 이끌려 찰칵 붙습니다 */
+  mini: {
+    long: 3.6,
+    to: (t, d, { k }) => {
+      const home = 1 - span(t, 2.42, 2.7) ** 2;
+      const [out, over] = [go(t, 0.25, 0.95) * home * k, go(t, 0.6, 1.5) * home * k];     // 옆으로 떨어진 다음 화면 앞으로 옵니다
+      const draw = Math.sin(span(t, 1.4, 2.4) * Math.PI * 2) * over;
+      swing(d.part.pencil, middle(d.nodes.pencil), [16 * over, 0, -34 * over], [0.035 * out - 0.085 * over + 0.02 * draw, 0.012 * over, 0.012 * out + 0.034 * over]);
+      const hit = Math.max(0, t - 2.7);
+      return { yaw: hit ? -1.6 * Math.sin(hit * 34) * Math.exp(-hit * 7) : 0 };
+    },
+  },
+
+  /* 닫으면 1.13cm. 닫힌 채로 떠올라 옆을 보입니다 */
+  mba13: { long: 2.8, to: (t) => { const u = go(t, 1, 2.7); return { shut: go(t, 0.25, 1.35), yaw: -60 * u, lift: 0.1 * u, near: u, shot: { at: [0, 0.078, 0], w: 0.44, h: 0.2, el: 1.2, cy: 0.6 } }; } },
+  /* 닫힌 채로 나와서 열리면 대각선 38.9cm */
+  mba15: { long: 2, to: (t, d, { f }) => ({ shut: smooth(span(f, 0, 0.7)) * (1 - go(t, 0.35, 1.8)), yaw: 18 * go(t, 0.6, 2) }) },
+  /* 닫았다 열 때마다 다른 색 */
+  neo: {
+    long: 7.2,
+    to: (t, d, { on }) => {
+      const beat = Math.min(3.9999, t / 1.8);
+      const u = beat % 1;
+      if (on) { d.worn = (d.first || 0) + Math.floor(beat) + (t >= 7.2 ? 1 : smooth(span(u, 0.38, 0.5))); d.wear(d.worn); }
+      return { shut: go(u, 0, 0.4) - go(u, 0.46, 0.92), yaw: 48 * go(t, 0, 7.2) };
+    },
+    rest: (d) => { d.first = Math.round(d.worn); },
+  },
+  /* 옆에서 보면 11.5mm */
+  imac: { long: 2, to: (t) => ({ yaw: -70 * go(t, 0.3, 1.9) }) },
+  /* 뒤집으면 전원 버튼. 바닥의 왼쪽 뒤 모서리에 있습니다. 바닥은 검어서, 뒤집는 동안 빛을 더합니다 */
+  macmini: {
+    long: 2.6,
+    to: (t, d, { k }) => {
+      const u = go(t, 0.3, 1.7);
+      d.gain.value = lerp(0.78, 1.7, u * k);
+      return { pitch: -78 * u, yaw: 24 * u, lift: 0.056 * smooth(span(t, 0.15, 1.2)), mid: 0.0249, near: go(t, 0.8, 2.6), shot: { at: [-0.004, 0.066, 0.015], w: 0.25, h: 0.185, el: 5, cy: 0.52 } };
+    },
+  },
+  /* 뒤로 돌리면 꽂을 곳이 아홉 */
+  macstudio: { long: 2, to: (t) => ({ yaw: 180 * go(t, 0.3, 1.9) }) },
+  /* 들면 25도, 숙이면 5도 */
+  sd: { long: 3.9, to: (t, d, { k }) => { swing(d.body, [0, 0.212, -0.002], [(-25 * (go(t, 0.3, 1.5) - go(t, 1.7, 3)) + 5 * (go(t, 1.7, 3) - go(t, 3.1, 3.8))) * k]); return {}; } },
+  /* 돌리면 세로로 섭니다 */
+  pdx: {
+    long: 2.6,
+    to: (t, d, { k }) => {
+      const roll = 90 * go(t, 0.3, 1.8) * k;
+      swing(d.body, [0, 0.3854, 0.06], [0, 0, roll], [0, Math.max(0, tumble(0.72, 0.4106, roll) + 0.014 - 0.3854), 0]);    // 모서리가 바닥에 닿지 않게 스탠드를 올렸다가 내립니다
+      d.spin(roll * go(t, 1.6, 2.4));
+      return {};
+    },
+  },
+  /* 가까이 보면 반구가 맞물려 있습니다 */
+  pro: {
+    long: 5.6,
+    to: (t, d, star) => {
+      const yaw = 11 * go(t, 1.4, 5.6);
+      const a = (FACE.pro + (star.free ? 0 : yaw) + star.wheel.a) * RAD;
+      const [x, z] = [-0.093, 0.225];                                                    // 앞판 격자의 왼쪽 끝. 카메라는 이 끝을 화면의 3분의 1쯤에 둡니다. 그 왼쪽에 글이 섭니다
+      return { yaw, near: go(t, 0.3, 2.6), shot: { at: [x * Math.cos(a) + z * Math.sin(a) + 0.022, 0.31, z * Math.cos(a) - x * Math.sin(a)], w: 0.15, h: 0.1, el: 5, az: -34, cy: 0.5 } };
+    },
+  },
+};
