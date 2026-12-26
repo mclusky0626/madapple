@@ -93,6 +93,7 @@ button { font: inherit; }
 }
 /* 떠나는 동안 글은 비켜 줍니다 */
 .show.is-leaving :is(.over, .under), .show.is-leaving ~ .foot { opacity: 0 !important; transition: opacity .22s; pointer-events: none; }
+.show.is-leaving .stage__gl { transition: none; } /* 기기가 선에 녹는 때는 스크립트가 정합니다 */
 .show.is-leaving :is(.over, .under) * { pointer-events: none; }
 
 /* 페이지를 건널 때: 앞 페이지는 선으로 접히고, 그 밑에 다음 페이지가 이미 펼쳐져 있습니다 */

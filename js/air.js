@@ -110,7 +110,7 @@ function layout() {
     [F + 2.45 * H, { w: SCREEN.w - 0.1 }],
     // 물러나며 눕고, 네 겹이 됩니다
     [C - 0.15 * H, { az: 20, el: 4, w: n ? 37 : 60, h: 34, cx: n ? 0.5 : 0.62, cy: n ? 0.4 : 0.5, pitch: 40, fill: 0.9, sa: -4, sb: -9, warm: 0.4 }],
-    [C + 0.65 * H, { az: 27, el: 8, h: 31, pitch: 90, fill: 1.5, sun: 0.1, limb: 0.6, sa: -3, sb: -7, w: n ? 40 : 58 }],
+    [C + 0.65 * H, { az: 27, el: 8, h: 31, pitch: 90, fill: 1.5, sun: 0, limb: 0.6, sa: -3, sb: -7, w: n ? 40 : 58 }],
     [C + 1.75 * H, { az: 12, el: 7, w: n ? 39 : 54, h: 29, sun: 0.75, limb: 0.8, sa: -4, sb: 0.4, warm: 1 }],
     [at.on, { az: 2, el: 6, w: n ? 38 : 51, h: 28, sun: 1.3, limb: 1, sa: -3, sb: 6.4, warm: 0.7 }],
   ]);
@@ -131,7 +131,7 @@ function layout() {
   });
   for (const p of at.words || []) p.el.style.opacity = '';
   const words = (q, from, end) => ({ el: $(`${q} .text`), from, end, v: -1 });
-  at.words = [{ el: $('.hero__words'), from: -1e5, end: at.off + 0.1 * H, v: -1 }, { el: $('.hero__lead'), from: -1e5, end: at.off + 0.1 * H, v: -1 }, words('.s-rise', L + 0.7 * H, B - 0.75 * H), words('.s-back', B + 0.1 * H, B + 1.6 * H), words('.s-night', N + 0.05 * H, F - 0.7 * H), words('.s-four', C + 0.35 * H, at.on - 0.5 * H), words('.s-end', at.on, 1e7)];
+  at.words = [{ el: $('.s-hero'), from: -1e5, end: at.off + 0.1 * H, v: -1 }, words('.s-rise', L + 0.7 * H, B - 0.75 * H), words('.s-back', B + 0.1 * H, B + 1.6 * H), words('.s-night', N + 0.05 * H, F - 0.7 * H), words('.s-four', C + 0.35 * H, at.on - 0.5 * H), words('.s-end', at.on, 1e7)];
 }
 
 /* ---------- 컷 ---------- */
@@ -225,10 +225,10 @@ function frame(dt) {
   u.uOn.value = on * (scene === 0 ? 0 : 1);
   u.uFit.value = fit;
   u.uCoat.value = night ? 1 - 0.9 * fit : 0.35;
-  u.uDim.value = night ? (hold > 0 ? 0 : dim) : dim;
+  u.uDim.value = night ? (hold > 0 ? 0 : dim) : dim * (1 - smooth(span(cross.out, 0.2, 0.75)));
   u.uVeil.value = veil;
   const glow = night ? read('beam', s) * lit * (calm ? 0.8 : 1) : 0;
-  u.uSpill.value.set(0.035, 0.03, 0.03).multiplyScalar(on * (night ? 1 : 0));
+  u.uSpill.value.set(0.035, 0.03, 0.03).multiplyScalar(night ? on * (1 - fit) : 0);
   beam.visible = glow > 0;
   beam.u.uBeam.value = glow;
   const main = kin.pads[0].root;
@@ -248,16 +248,18 @@ function frame(dt) {
   dust.u.uH.value = H;
 
   // 방
-  const back = night ? 0 : lerp(0, 1, dim);
+  const gone = 1 - smooth(span(cross.out, 0.12, 0.72));       // 맥의 방은 밤이라, 떠나며 불을 끕니다
+  const back = night ? 0 : dim * gone;
   const tint_ = night ? '#000' : back < 1 ? `rgb(${[245, 245, 247].map((c) => Math.round(c * back)).join(' ')})` : '';
   if (tint_ !== mark.room) { mark.room = tint_; room.style.background = tint_; }
   floor.visible = !night;
   floor.material.uniforms.uOn.value = dim * (1 - edge) * (1 - veil);
   floor.position.y = -PAD.h / 2 - 3.6;
   const black = night && white < 0.6;
-  ink(black || dim < 0.5);
-  tint(black ? '#000' : '');
-  show.classList.toggle('is-night', black || dim < 0.5);
+  const dark = black || dim * gone < 0.5;
+  ink(dark);
+  tint(dark ? '#000' : '');
+  show.classList.toggle('is-night', dark);
   nav.classList.toggle('is-away', fit > 0.6);
 
   // 글
