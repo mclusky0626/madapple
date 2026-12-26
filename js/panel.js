@@ -15,6 +15,7 @@
    ===================================================================== */
 import { T, RAD, clamp, lerp, smooth, smoother, span, glb, unpack } from './stage.js';
 import { MIRRORED, UNDO } from './mirror.js';
+import { LOD } from './reel.js';
 
 export const K = 0.005;                                  // 모델의 1cm가 무대에서는 0.005m
 export const COLS = 64;
@@ -40,8 +41,8 @@ const COMMON = `
   float row(float y) { float d = abs(floor(y * GRID.y) - 17.); return uRows >= 1. ? 1. : smoothstep(0., 1.6, uRows * 21. - d + step(d, .5) * 2.); }
   /** 한 칸이 켜졌는지, 방금 켜졌으면 더 밝게 */
   float lit(vec2 cell) { float n = uCount - texture2D(uRank, (cell + .5) / GRID).r * ${ALL}.; return clamp(n, 0., 1.) * (1. + 1.6 * exp(-max(n, 0.) * .012) * step(uCount, ${ALL - 1}.)); }
-  /** 그 칸의 밝기. 그림을 가로 64, 세로 36칸으로 줄인 것과 같습니다 */
-  float zone(vec2 cell) { vec3 c = textureLod(uFilm, (cell + .5) / GRID, 4.32).rgb; return mix(1. - exp(-lum(c) * 3.2), 1., uWhite); }
+  /** 그 칸의 밝기. 그림을 가로 64, 세로 36칸으로 줄인 것에서, 어두운 칸은 더 어둡게 눌러 밝은 곳만 또렷이 켭니다 */
+  float zone(vec2 cell) { vec3 c = textureLod(uFilm, (cell + .5) / GRID, ${LOD.toFixed(3)}).rgb; float l = lum(c); return mix(1. - exp(-l * l * 1.5 - l * .06), 1., uWhite); }
   vec4 spline(float t) { float s = 1. - t; return vec4(s * s * s, 3. * t * t * t - 6. * t * t + 4., 3. * s * s * s - 6. * s * s + 4., t * t * t) / 6.; }
   float grain() { return (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) / 255.; }
   vec3 tone(vec3 c) { return pow(1. - exp(-max(c, 0.)), vec3(1. / 2.2)); }`;
@@ -70,7 +71,7 @@ function skin(src, key) {
           // 화면에서 나온 빛은 화면 앞에 있는 것만 비춥니다
           vec3 n = inverseTransformDirection(normal, viewMatrix), p = (uFace * vec4(vW, 1.)).xyz;
           vec2 near = clamp(p.xy / vec2(${SCREEN.w}, ${SCREEN.h}) + .5, .1, .9);
-          vec3 glow = min(mix(textureLod(uFilm, near, 6.5).rgb, vec3(3.), uWhite), 3.) * uRows * uFade;
+          vec3 glow = min(mix(textureLod(uFilm, near, ${(LOD + 2.2).toFixed(2)}).rgb, vec3(3.), uWhite), 3.) * uRows * uFade;
           vec3 to = vec3(clamp(p.xy, vec2(-24., -13.), vec2(24., 13.)), 0.) - p; float off = dot(to.xy, to.xy); to = normalize(to);
           float ahead = smoothstep(.1, 5., p.z) * max(dot(mat3(uFace) * n, to) * ${K.toFixed(4)}, 0.) / (1. + off * .006);
           outgoingLight = outgoingLight * uDim + (diffuseColor.rgb * .7 + .02) * glow * ahead * 1.1 * (1. - uDay * .85);
@@ -122,7 +123,7 @@ function beams() {
     uniforms: { ...u, uLong: { value: 1 } }, transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor,
     vertexShader: `attribute vec2 aCell; uniform float uLong; varying float vL, vX, vZ; varying vec3 vC; ${COMMON.replace(/float grain[^\n]*\n/, '')}
       void main() {
-        float on = lit(aCell); vec3 c = textureLod(uFilm, (aCell + .5) / GRID, 4.32).rgb;
+        float on = lit(aCell); vec3 c = textureLod(uFilm, (aCell + .5) / GRID, ${LOD.toFixed(3)}).rgb;
         float z = zone(aCell) * on; vL = z; vX = position.y; vZ = position.x;
         vec2 xy = ((aCell + .5) / GRID - .5) * vec2(${SCREEN.w}, ${SCREEN.h});
         vec3 p = (modelMatrix * vec4(xy, position.x * uLong, 1.)).xyz, ax = normalize(mat3(modelMatrix) * vec3(0., 0., 1.)), eye = cameraPosition - p;
@@ -136,7 +137,7 @@ function beams() {
     fragmentShader: `uniform float uApart, uMirrored, uInside; varying float vL, vX, vZ; varying vec3 vC;
       void main() {
         float a = exp(-vX * vX * 4.5) * (1. - vX * vX) * mix(1., .34, vZ) * vL * (.16 + 1.5 * exp(-vZ * 9.));
-        vec3 c = pow(1. - exp(-vC * a * 1.3 * mix(1., .04, uInside) * smoothstep(.1, .6, uApart)), vec3(1. / 2.2));
+        vec3 c = pow(1. - exp(-vC * a * 1.3 * mix(1., .022, uInside) * smoothstep(.1, .6, uApart)), vec3(1. / 2.2));
         gl_FragColor = vec4(c * .8, 0.);
         ${UNDO}
       }`,
@@ -164,7 +165,7 @@ function ground() {
         for (int i = 0; i < 18; i++) {
           vec2 uv = (vec2(i % 6, i / 6) + .5) / vec2(6., 3.);
           vec3 to = vec3((uv - .5) * vec2(${(SCREEN.w * K).toFixed(4)}, ${(SCREEN.h * K).toFixed(4)}), 0.) - at; float d2 = dot(to, to);
-          c += min(mix(textureLod(uFilm, uv, 7.2).rgb, vec3(3.), uWhite), 3.) * max(at.z, 0.) * smoothstep(0., .16, at.z) * (vW.y + .12 - at.y * .5) / (d2 * d2 + .0004);
+          c += min(mix(textureLod(uFilm, uv, ${(LOD + 2.9).toFixed(2)}).rgb, vec3(3.), uWhite), 3.) * max(at.z, 0.) * smoothstep(0., .16, at.z) * (vW.y + .12 - at.y * .5) / (d2 * d2 + .0004);
         }
         c = pow(1. - exp(-c * .0026 * uRows * uFade * uPool), vec3(1. / 2.2)) * smoothstep(.68, .3, length(vP)) * smoothstep(-.003, .006, d);
         c += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) / 255. * step(.002, c.r + c.g + c.b);
@@ -210,7 +211,7 @@ class Panel {
     // 화면. 벌어지면 뒤의 빛을 받아 색을 입히는 액정이 됩니다
     this.lcd = sheet(w + 0.14, h + 0.14, `
       vec2 at = vUv, cell = floor(at * GRID), f = fract(at * GRID) - .5;
-      vec3 pic = textureLod(uFilm, at, 0.).rgb;
+      vec3 pic = texture2D(uFilm, at, -.6).rgb;
       float on = row(at.y);
       // 한 판짜리 조명: 검정이어야 할 곳까지 뿌옇게 샙니다
       float side = smoothstep(-.0006, .0006, uFlat.x - at.x) * uFlat.y;
@@ -232,7 +233,7 @@ class Panel {
       vec4 wx = spline(f.x), wy = spline(f.y);
       for (int y = 0; y < 4; y++) for (int x = 0; x < 4; x++) { vec2 c = i + vec2(x, y) - 1.; if (c.x < 0. || c.y < 0. || c.x > 63. || c.y > 35.) continue; s += zone(c) * lit(c) * wx[x] * wy[y]; }
       vec3 c = vec3(.8, .9, 1.) * (s * 1.15 + .006) + vec3(.04, .05, .07) * rim();
-      c *= mix(1., .32, uInside);
+      c *= mix(1., .16, uInside);
       gl_FragColor = vec4(tone(c) + grain(), 1.);`);
     // 조명판
     this.board = sheet(w + 0.6, h + 0.6, `
@@ -242,7 +243,7 @@ class Panel {
       vec2 q = abs(f) - .105; float chip = 1. - smoothstep(-px, px, max(q.x, q.y));
       float well = smoothstep(.0, .06 + px, .44 - max(abs(f.x), abs(f.y)));
       vec3 c = vec3(.012, .013, .016) * (.5 + .5 * well) + vec3(.045, .046, .05) * chip * .7;
-      c += vec3(.74, .86, 1.) * z * (chip * mix(9., 3., uInside) + exp(-dot(f, f) * 26.) * 1.3 + .1 * well);
+      c += vec3(.74, .86, 1.) * z * (chip * mix(9., 2.2, uInside) + exp(-dot(f, f) * 26.) * 1.3 + .1 * well);
       c += vec3(.05, .06, .08) * rim();
       if (!gl_FrontFacing) c = vec3(.006);
       gl_FragColor = vec4(tone(c) + grain(), 1.);`);
