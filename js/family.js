@@ -32,7 +32,7 @@ const VERT = [
     #else
       attribute vec2 _mat;
     #endif
-    uniform vec4 uTable[${ROWS * 2}]; uniform vec3 uFront; flat varying vec4 vPaint; flat varying vec2 vFeel; varying float vAo, vLit, vInk; varying vec4 vIn;
+    uniform vec4 uTable[${ROWS * 2}]; uniform vec3 uFront; flat varying vec4 vPaint, vSeam; flat varying vec2 vFeel; varying float vAo, vLit, vInk; varying vec4 vIn;
     #ifdef CUPS
       attribute vec2 _cup; varying vec2 vCup; varying vec3 vAt;
     #endif
@@ -40,7 +40,7 @@ const VERT = [
       varying vec3 vFace;
     #endif`],
   ['#include <begin_vertex>', `#include <begin_vertex>
-    { int row = int(_mat.x * 255. + .5) * 2; vPaint = uTable[row]; vec4 more = uTable[row + 1]; vFeel = vec2(vPaint.a, more.x); vPaint.a = more.y; vAo = _mat.y; vLit = 1.; vIn = vec4(position, normal.y);
+    { int row = int(_mat.x * 255. + .5) * 2; vPaint = uTable[row]; vec4 more = uTable[row + 1]; vFeel = vec2(vPaint.a, more.x); vPaint.a = more.y; vSeam = vec4(uTable[int(more.w)].rgb, more.z); vAo = _mat.y; vLit = 1.; vIn = vec4(position, normal.y);
       vInk = step(max(vPaint.r, max(vPaint.g, vPaint.b)), .05) * step(vFeel.y, .5) * smoothstep(.97, .995, dot(normal, uFront)); }   // 화면을 두른 까만 유리
     #ifdef APART
       vAo = mix(_mat.y, _mat.z, uApart); vLit = min(1., vAo / max(_mat.y, .01));   // 덮개가 내려와 가리는 자리에는 조명도 덜 듭니다
@@ -61,8 +61,9 @@ const CUPS = `
   /* 돌려주는 값: 면의 방향(xyz)과 하늘이 보이는 정도(w). 구멍이면 w가 0입니다 */
   vec4 cups(vec3 n) {
     vec3 dx = dFdx(vAt), dy = dFdy(vAt); vec2 ux = dFdx(vCup), uy = dFdy(vCup);
-    vec3 a = dx * uy.y - dy * ux.y, b = dy * ux.x - dx * uy.x;
-    float s = sign(ux.x * uy.y - ux.y * uy.x) / sqrt(max(max(dot(a, a), dot(b, b)), 1e-20)); a *= s; b *= s;      // 뒤쪽 판은 좌우가 뒤집혀 적혀 있어, 부호를 빠뜨리면 파인 것이 공처럼 튀어나와 보입니다
+    // 판에 붙은 좌표의 가로 a와 세로 b. 휜 자리는 좁고 평평한 조각을 이은 것이라, 조각마다 a가 꺾이지 않게 고르게 이어지는 n에서 다시 냅니다. 뒤쪽 판은 좌우가 뒤집혀 적혀 있어 부호를 봅니다
+    float s = sign(ux.x * uy.y - ux.y * uy.x);
+    vec3 b = normalize((dy * ux.x - dx * uy.x) * s), a = cross(b, n); s = sign(dot(a, dx * uy.y - dy * ux.y) * s); a = normalize(a) * s; b = cross(n, a) * s;
     float px = max(length(ux), length(uy));               // 한 픽셀에 담기는 길이
     float line = floor(-vCup.y / ROW + .5);
     vec3 rim = vec3(uCups.x * PITCH + .1, .1, (1. - uCups.y) * ROW - .1); // 격자의 옆 끝, 첫 줄 쪽 끝, 마지막 줄 쪽 끝
@@ -92,7 +93,7 @@ const CUPS = `
   }`;
 const FRAG = [
   ['#include <common>', `#include <common>
-    flat varying vec4 vPaint; flat varying vec2 vFeel; varying float vAo, vLit, vInk; varying vec4 vIn; uniform float uFade, uGain, uGlare; uniform vec4 uEdge; uniform vec3 uLamp; float gSky = 1.;
+    flat varying vec4 vPaint, vSeam; flat varying vec2 vFeel; varying float vAo, vLit, vInk; varying vec4 vIn; uniform float uFade, uGain, uGlare; uniform vec4 uEdge; uniform vec3 uLamp; float gSky = 1., gAo;
     /** 제 화면을 올려다보는 면이 화면에서 받는 빛: 화면의 아래 끝과 위 끝을 올려다보는 각도의 차이만큼 */
     vec3 lamp() {
       vec2 p = vec2(vIn.z, vIn.y), a = p - uEdge.yx, b = p - uEdge.wz;
@@ -113,7 +114,9 @@ const FRAG = [
         return uApart * max(0., (l * l + dot(f, normalize(vFace))) / (l + 1.));
       }
     #endif`],
-  ['#include <color_fragment>', 'diffuseColor = vPaint;'],
+  /* vSeam: 부품 사이의 실금이면 둘레의 색(rgb)과 금의 너비(m). 한 픽셀보다 가늘어지면 점선으로 끊기므로 그만큼 둘레의 색에 묻습니다 */
+  ['#include <color_fragment>', `diffuseColor = vPaint; gAo = vAo;
+    { float seen = vSeam.a / max(length(fwidth(vIn.xyz)), 1e-6); if (vSeam.a > 0. && seen < 1.) { diffuseColor.rgb = mix(vSeam.rgb, vPaint.rgb, seen); gAo = mix(1., vAo, seen); } }`],
   ['#include <roughnessmap_fragment>', 'float roughnessFactor = max(vFeel.x, .06);'],
   ['#include <metalnessmap_fragment>', 'float metalnessFactor = vFeel.y;'],
   ['#include <normal_fragment_maps>', `#include <normal_fragment_maps>
@@ -121,10 +124,10 @@ const FRAG = [
       { vec4 c = cups(normal); normal = c.xyz; gSky = c.w; }
     #endif`],
   ['#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse *= gSky * vLit; reflectedLight.directSpecular *= gSky * vLit;\n{ vec3 d = reflectedLight.directSpecular; reflectedLight.directSpecular /= 1. + 5. * vInk * max(d.r, max(d.g, d.b)); }'],
-  ['#include <aomap_fragment>', '#ifdef PLATE\ngSky = 1. - plate();\nreflectedLight.directDiffuse *= gSky; reflectedLight.directSpecular *= gSky;\n#endif\n{ float o = vAo * gSky; reflectedLight.indirectDiffuse *= o; reflectedLight.indirectSpecular *= o * mix(.12, 1., o); }'],
+  ['#include <aomap_fragment>', '#ifdef PLATE\ngSky = 1. - plate();\nreflectedLight.directDiffuse *= gSky; reflectedLight.directSpecular *= gSky;\n#endif\n{ float o = gAo * gSky; reflectedLight.indirectDiffuse *= o; reflectedLight.indirectSpecular *= o * mix(.12, 1., o); }'],
   ['#include <opaque_fragment>', `
     { vec3 veil = outgoingLight * .34 * uGlare; veil /= 1. + 2.2 * max(veil.r, max(veil.g, veil.b)); outgoingLight = mix(outgoingLight * uGain, veil, vInk); }     // 화면과 한 장인 유리라, 비스듬히 볼 때 뜨는 정도가 화면과 같아야 합니다
-    outgoingLight += (diffuseColor.rgb * .9 + .012) * lamp() * vAo;\n#include <opaque_fragment>`],
+    outgoingLight += (diffuseColor.rgb * .9 + .012) * lamp() * gAo;\n#include <opaque_fragment>`],
 ];
 
 /** 표 하나를 나눠 쓰는 재질. kind: solid 속이 찬 것, glass 비치는 것, cups 격자. apart는 떼어 놓거나 닫았을 때의 그늘이 따로 적혀 있는 것 */
@@ -258,14 +261,14 @@ class Device {
     if (this.lid) this.open(this.rest);
     this.detail(0);
   }
-  /** 가까이서는 촘촘한 세모와 안감으로, 모두 모여 작게 보일 때는 성긴 세모로만 그립니다. px는 한 픽셀이 이 기기에서 덮는 길이 (m) */
+  /** 가까이서는 촘촘한 세모로, 모두 모여 작게 보일 때는 성긴 세모로 그립니다. 그때 안감은 세모가 적은 부분에만 남깁니다. px는 한 픽셀이 이 기기에서 덮는 길이 (m) */
   detail(px) {
     const far = px > 0.0006;
     if (far === this.coarse) return;
     this.coarse = far;
     for (const { geometry, userData: { far: f, lining } } of Object.values(this.part)) {
       if (f) geometry.setDrawRange(...(far ? f : [0, f[0]]));
-      if (lining) lining.visible = !far;
+      if (lining) lining.visible = !far || f[1] < 3e4;
     }
   }
   /** 화면. 그림은 화면 네모에 꼭 맞춥니다 */
@@ -310,7 +313,7 @@ class Device {
   }
   /** 따로 움직일 부품을 한데 묶습니다 */
   bundle(...keys) { const g = new T.Group(); this.body.add(g); for (const k of keys) g.add(this.part[k]); return g; }
-  paint(mats) { mats.forEach(([r, g, b, rough, metal, alpha], i) => { this.table[i * 2].set(r, g, b, rough); this.table[i * 2 + 1].set(metal, alpha, 0, 0); }); }
+  paint(mats) { mats.forEach(([r, g, b, rough, metal, alpha, seam = 0, by = 0], i) => { this.table[i * 2].set(r, g, b, rough); this.table[i * 2 + 1].set(metal, alpha, seam, by * 2); }); }
   /** 덮개를 엽니다. 닫을수록 덮개의 그늘은 닫힌 모습의 것으로 바뀌고, 자판에는 내려온 만큼 그늘이 집니다. 거의 다 닫히면 화면이 꺼집니다 */
   open(deg) {
     const { lid: { rotation, position: { y, z } }, leaf: [w, long, off], rest } = this, [c, s] = [Math.cos(deg * RAD), Math.sin(deg * RAD)];

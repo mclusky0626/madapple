@@ -27,6 +27,29 @@ function tidy(ix) {
   remap.forEach((to, i) => { if (to !== 0xffffffff) back[to] = i; });
   return out.map((i) => back[i]);
 }
+/** 화면의 가장자리를 0.8mm 넓히고 0.05mm 물려 까만 테두리 밑으로 밀어 넣습니다. 둘이 꼭 맞닿기만 하면 자리를 반올림하거나 테두리의 세모를 줄인 만큼 벌어져, 그 사이로 뒤가 한 점씩 비칩니다 */
+function tuck(at, ix, v) {
+  const n = [0, v[2], -v[1]];
+  const [p, id] = [(i) => at.subarray(i * 3, i * 3 + 3), (i) => [...at.subarray(i * 3, i * 3 + 3)].map((x) => Math.round(x * 1e6)).join()];
+  const [edge, out] = [new Map(), new Map()];
+  for (let t = 0; t < ix.length; t++) {
+    const [a, b, c] = [ix[t], ix[t - (t % 3) + ((t + 1) % 3)], ix[t - (t % 3) + ((t + 2) % 3)]];
+    const k = [id(a), id(b)].sort().join('|');
+    edge.set(k, edge.has(k) ? null : [a, b, c]);
+  }
+  for (const [a, b, c] of [...edge.values()].filter(Boolean)) {   // 한쪽에만 세모가 있는 변이 가장자리입니다
+    const [d, e] = [p(b).map((x, i) => x - p(a)[i]), p(a).map((x, i) => x - p(c)[i])];
+    const w = [d[1] * n[2] - d[2] * n[1], d[2] * n[0] - d[0] * n[2], d[0] * n[1] - d[1] * n[0]];
+    const s = Math.sign(w[0] * e[0] + w[1] * e[1] + w[2] * e[2]) / (Math.hypot(...w) || 1);
+    for (const i of [a, b]) out.set(id(i), [...(out.get(id(i)) || []), w.map((x) => x * s)]);
+  }
+  const go = Array.from({ length: at.length / 3 }, (_, i) => {
+    const [f, g] = out.get(id(i)) || [];
+    const k = f ? 0.8 / Math.max(0.5, 1 + f[0] * g[0] + f[1] * g[1] + f[2] * g[2]) : 0;
+    return n.map((x, c) => (k ? (f[c] + g[c]) * k : 0) - x * 0.05);
+  });
+  go.forEach((m, i) => m.forEach((x, c) => { at[i * 3 + c] += x / 1000; }));
+}
 const book = {};
 for (const [group, names] of Object.entries(GROUPS)) {
   const doc = new Document();
@@ -44,6 +67,7 @@ for (const [group, names] of Object.entries(GROUPS)) {
       const [remap, count] = MeshoptEncoder.reorderMesh(near, true, true);
       const pull = (src, k, cols = [...Array(k).keys()]) => { const o = new Float32Array(count * cols.length); for (let i = 0; i < v; i++) if (remap[i] !== 0xffffffff) cols.forEach((c, x) => { o[remap[i] * cols.length + x] = src[i * k + c]; }); return o; };
       const [at, dir, two] = [pull(f(0, 3), 3), pull(f(3, 3), 3), 'apart' in j && key !== 'screen'];
+      if (key === 'screen') tuck(at, near, j.face.v);
       const mat = pull(f(6, 3), 3, two ? [0, 1, 2] : [0, 1]);
       const wide = two ? 3 : 2;
       nodes[key] = { lo: n.lo.map((x) => round(x)), hi: n.hi.map((x) => round(x)), ...(!/^(screen|glass|grille|inside)/.test(key) && { skin: n.skin }) };
@@ -64,7 +88,7 @@ for (const [group, names] of Object.entries(GROUPS)) {
       const id = `${name}/${key}`;
       scene.addChild(doc.createNode(id).setMesh(doc.createMesh(id).addPrimitive(prim)));
     }
-    book[name] = { group, size: j.size.map((x) => round(x)), mats: j.mats.map((q) => [...q.color, q.rough, q.metal, q.alpha]), names: j.mats.map((q) => q.name), nodes };
+    book[name] = { group, size: j.size.map((x) => round(x)), mats: j.mats.map((q) => [...q.color, q.rough, q.metal, q.alpha, ...(j.seam?.[0] === q.name ? [j.seam[1] / 100, j.nodes[j.seam[2]].skin] : [])]), names: j.mats.map((q) => q.name), nodes };
     for (const k of ['face', 'hinge', 'cups', 'apart']) if (j[k]) book[name][k] = j[k];
   }
   if (only.length && !only.includes(group)) continue;

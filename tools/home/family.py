@@ -19,7 +19,7 @@ EX, USDZ, OUT = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3]); OUT.mkd
 def turn(deg):                                              # 위에서 보아 시계 반대로
     a = np.radians(deg); c, s = np.cos(a), np.sin(a); return np.array([[c, 0, -s], [0, 1, 0], [s, 0, c]])
 
-# 이름: 어느 파일, 앞을 보게 돌리는 각도, 조각을 나누는 법(None이면 버림). close는 메울 틈의 너비(cm), clear는 맑은 유리 속에 잠겨 있어 그늘이 옅게 지는 재질, rough는 조명이 각지게 비치지 않도록 이만큼은 거칠게 할 재질, lined는 속이 까매서 실틈도 까맣게 메울 기기의 까만 재질, apart는 떼어 놓는 부분, shut은 나눈 조각끼리도 떨어질 일이 없는 것입니다
+# 이름: 어느 파일, 앞을 보게 돌리는 각도, 조각을 나누는 법(None이면 버림). close는 메울 틈의 너비(cm), clear는 맑은 유리 속에 잠겨 있어 그늘이 옅게 지는 재질, rough는 조명이 각지게 비치지 않도록 이만큼은 거칠게 할 재질, lined는 속이 까매서 실틈도 까맣게 메울 기기의 까만 재질, seam은 부품과 부품 사이에 일부러 낸 실금 (재질, 너비 cm, 그것이 있는 조각, 깊이 cm), apart는 떼어 놓는 부분, shut은 나눈 조각끼리도 떨어질 일이 없는 것입니다
 def phone(screen): return lambda q: 'screen' if q['name'] == screen else 'body'
 def laptop(screen, gone=()): return lambda q: None if q['name'] in gone else 'screen' if q['name'] == screen else 'lid' if q['hi'][2] < -10.2 and (q['hi'][1] > 3 or q['lo'][2] < -11.2 and q['hi'][1] > .5) else 'body'
 def ipadair(q):
@@ -28,7 +28,7 @@ def ipadair(q):
     if q['name'] in ('YJpgu', 'cOldA', 'HEKrw', 'voqAj', 'TfKQj', 'vehHA') or q['hi'][1] < .4: return 'kit'       # 덮개의 단자까지. 스피커 구멍의 바닥(HgEBY)과 등에 난 단자(rEvCC, CkQLA)는 iPad의 것입니다
     return 'body'
 def imac(q):
-    if q['lo'][2] > 8 or q['name'] in ('rkwzl', 'DOGdD'): return None          # 자판과 마우스, 전원선은 두고 옵니다
+    if q['lo'][2] > 8 or q['name'] in ('rkwzl', 'DOGdD', 'cahtf'): return None          # 자판과 마우스, 전원선과 바닥에 남은 그 끝은 두고 옵니다
     if q['hi'][1] < 19 and abs(q['lo'][0]) < 7 and abs(q['hi'][0]) < 7 and q['lo'][1] < 1: return 'stand'
     return 'body'
 def monitor(gone, stand): return lambda q: None if q['name'] in gone or q['mat_name'][:4] in gone else 'stand' if q['name'] in stand else 'body'
@@ -64,9 +64,9 @@ SPEC = dict(
     macmini=dict(src='macmini', usdz='mac-mini-silver', yaw=0, part=lambda q: 'body', lined='AeCrp', whole='IByvJ', carve=('AeCrp', .012, 2.3, .6, .075, .3)),
     macstudio=dict(src='macstudio', usdz='mac-studio-studio', yaw=0, part=lambda q: 'body', lined='Dzmwu'),
     sd=dict(src='sd', usdz='studio-display', yaw=0, part=monitor({'GoFO', 'Bejs', 'wYdkM', 'XWOHA', 'kuaXi'}, {'AAmIQ', 'LArCn', 'LGUeF', 'ubZlZ', 'cNAyj'}), slots='jwQIc'),
-    sdx=dict(src='sdx', usdz='studio-display-xdr', yaw=0, part=monitor({'mrPf', 'IQAX', 'bXYjb', 'WECjZ'}, {'LHgiE', 'nNTzx', 'krXFm', 'BAMBu', 'wvkmX', 'ohBiK', 'ELGtD'}), slots='EtLeJ'),
+    sdx=dict(src='sdx', usdz='studio-display-xdr', yaw=0, part=monitor({'mrPf', 'IQAX', 'bXYjb', 'WECjZ', 'uVLTm'}, {'LHgiE', 'nNTzx', 'krXFm', 'BAMBu', 'wvkmX', 'ohBiK', 'ELGtD'}), slots='EtLeJ'),
     pdx=dict(src='pdx', usdz='display', yaw=0, part=pdx, pane=(69.72, 39.22, .08, .03), whole='IyklI', plates=panes, skin='HJxex', cups=(15.0, 7)),
-    pro=dict(src='pro-on', more=('pro-off', 'case-off'), usdz='case-on', yaw=-90, part=pro, plates=plates, skin='gfCDh', cups=(3.5, 21), shut=True, wall=(11.5, 'QFNGG')),
+    pro=dict(src='pro-on', more=('pro-off', 'case-off'), usdz='case-on', yaw=-90, part=pro, plates=plates, skin='gfCDh', cups=(3.5, 21), seam=('SfKhx', .031, 'case', .049), flush=('rRrol', 'rXwwh'), shut=True, wall=(11.5, 'QFNGG')),
 )
 # 덮개가 도는 축 (y, z, cm)과 원본에 담긴 각도. 네오는 닫힌 자세도 들어 있어 견주어 알아냈고, 에어는 닫았을 때 앞 가장자리가 맞고 화면과 자판 사이가 0.6mm 뜨는 자리로 셈했습니다
 HINGE = dict(neo=(-.1331, -10.4972, 110.07), mba13=('ECbQg', 'GvQgI', 'OEcaY'), mba15=('jVTxm', 'kGpJM', 'tobwf'))
@@ -187,6 +187,14 @@ def build(name, s):
     face = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]); face /= np.maximum(np.linalg.norm(face, axis=1, keepdims=True), 1e-12)
     flip = (face * N.mean(1)).sum(1) < 0; face[flip] *= -1
     P[flip] = P[flip][:, [0, 2, 1]]; N[flip] = N[flip][:, [0, 2, 1]]; A[flip] = A[flip][:, [0, 2, 1]]; U[flip] = U[flip][:, [0, 2, 1]]
+    if 'flush' in s:                                        # 떠 있는 조각을 바탕에서 0.1mm 위로 붙입니다: (조각의 재질, 바탕의 재질). Apple의 맥 프로는 사과가 옆판에서 한쪽은 0.4mm, 반대쪽은 2.1mm 떨어져 있어 비스듬히 보면 허공에 뜹니다
+        m, on = ([i for i, x in enumerate(mats) if x['name'][:5] == n][0] for n in s['flush'])
+        for way in (1, -1): P[(M == m) & (face[:, 0] * way > .9), :, 0] = way * ((P[(M == on) & (face[:, 0] * way > .99)][..., 0] * way).max() + .01)
+    if 'seam' in s:                                         # 실금의 벽은 버리고, 이웃한 옆판을 금 밑으로 늘려 틈을 없앤 다음, 바닥은 0.05mm 위로 올려 납작한 줄로 얹습니다. 벽을 두면 비스듬히 볼 때 바늘구멍으로 너머가 비칩니다
+        m, _, on, deep = s['seam']; r = M == [i for i, x in enumerate(mats) if x['name'][:5] == m][0]; wall = r & (np.abs(face[:, 2]) > .5); r &= ~wall; P[r] += N[r] * (deep + .005)
+        a, b = np.abs(P[r][..., 2]).min(), np.abs(P[r][..., 2]).max(); edge = ~r[:, None] & (where == on)[:, None] & (np.abs(np.abs(P[..., 2]) - a) < .006) & (np.abs(N[..., 2]) < .5) & ((N * (P - [0, P[..., 1].mean(), 0])).sum(-1) > 0)
+        P[edge] += np.stack([np.zeros(edge.sum())] * 2 + [np.sign(P[edge][:, 2]) * (b - a + .005)], 1) - N[edge] * .005; print('   seam', r.sum(), edge.sum(), round(float(a), 4), round(float(b), 4))
+        P, N, A, U, M, K, where, face = (x[~wall] for x in (P, N, A, U, M, K, where, face)); solid = solid[~wall]
     area = np.linalg.norm(np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]), axis=1) / 2; body = np.where(solid & ~np.isin(where, ('kit', 'pencil', 'stand')))[0]
     if 'close' in s: print('   close', close(P, face, area, K, np.array([np.linalg.norm(np.subtract(q['hi'], q['lo'])) for q in meshes]), body, s['close']))
     for node in dict.fromkeys(where):
@@ -236,7 +244,7 @@ def build(name, s):
     if (where == 'screen').any():                           # 화면 네모: 왼쪽 위 모서리, 오른쪽, 아래쪽, 크기(m)
         p, n = P[where == 'screen'].reshape(-1, 3) / 100, N[where == 'screen'].reshape(-1, 3).mean(0); n /= np.linalg.norm(n); u = np.array([1., 0, 0]); v = -np.cross(n, u); a, b = p @ u, p @ v; o = u * a.min() + v * b.min() + n * (p @ n).mean()
         face = dict(o=o.round(5).tolist(), v=v.round(5).tolist(), w=round(float(np.ptp(a)), 5), h=round(float(np.ptp(b)), 5))
-    info = dict(name=name, **{k: s[k] for k in ('cups', 'clear') if k in s}, **({'hinge': axis} if axis else {}), **({'face': face} if face else {}), **({'apart': s['apart']} if 'apart' in s else {'apart': 'lid'} if axis else {}), size=((hi - lo) / 100).round(5).tolist(), lo=(P.min((0, 1)) / 100).round(5).tolist(), hi=(P.max((0, 1)) / 100).round(5).tolist(), mats=table, nodes=index)
+    info = dict(name=name, **{k: s[k] for k in ('cups', 'clear', 'seam') if k in s}, **({'hinge': axis} if axis else {}), **({'face': face} if face else {}), **({'apart': s['apart']} if 'apart' in s else {'apart': 'lid'} if axis else {}), size=((hi - lo) / 100).round(5).tolist(), lo=(P.min((0, 1)) / 100).round(5).tolist(), hi=(P.max((0, 1)) / 100).round(5).tolist(), mats=table, nodes=index)
     (OUT / f'{name}.json').write_text(json.dumps(info)); solid = np.where(solid)[0]; np.savez(OUT / f'{name}-solid.npz', P=(P[solid] / 100).astype('f4'), loose=np.isin(where[solid], ['lid', 'screen'] if axis else [s.get('apart', '')]))
     print(f"{name:9s} {len(P):7d} -> " + ', '.join(f"{k} {v['tris']}" for k, v in index.items()), f"| {len(table)} mats, {time.time() - t0:.1f}s", 'size', info['size'])
 if __name__ == '__main__':
