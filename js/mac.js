@@ -273,8 +273,6 @@ function frame(dt) {
     for (const k of CAM) eye[k] = lerp(eye[k], to[k], edge);
     cross.show(cross.out > 0 ? smooth(span(cross.out, 0.3, 0.58)) : 1 - smooth(span(cross.in, 0.1, 0.5)));
   }
-  const pour = span(cross.out, 0.56, 1) ** 2.2; // 떠날 때 틈에서 쏟아져 방을 채우는 빛
-  dawn.pour(pour && cross.goal.y, 2.1 * pour * H, stage);
   aimAt(eye);
   const [song, page] = [clamp((s - D) / H, 0, LAST), clamp((s - W) / H, 0, END)];
   const [fly, sink] = calm ? [0, 0] : [covers.dive(song), poster.dive(page)];
@@ -294,7 +292,7 @@ function frame(dt) {
   dawn.set(cx, cy, mode === 'dawn' ? wide0 : 0, stage);
   const reach = 0.86 * wide0; // 이 안에서는 검은 글자가, 밖에서는 흰 글자가 읽힙니다
   const lit = (x, y) => mode === 'day' || (mode === 'dawn' && reach > Math.hypot(x - cx, y - cy));
-  const bright = lit(stage.w - 60, 26) || (pour > 0 && pour * H * 0.66 > cross.goal.y);
+  const bright = lit(stage.w - 60, 26);
   ink(!bright);
   tint(bright ? '' : '#000');
   cut(mode === 'dawn' && PRINT[scene] ? PRINT[scene] : NONE, cx, cy, reach);

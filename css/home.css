@@ -38,6 +38,7 @@
   .home__go { left: var(--gutter); bottom: calc(5vh + var(--bar)); max-width: 420px; }
   .home__go .btn { flex: 1; padding: 0 12px; font-size: 16px; }
 }
+@media (max-width: 440px) { .home__go { gap: 6px; } .home__go .btn { padding: 0 8px; font-size: 14.5px; } }
 @media (max-height: 480px) and (min-aspect-ratio: 4/5) {
   .home { min-height: 0; }
   .home__say { font-size: 18px; }
