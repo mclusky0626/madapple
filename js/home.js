@@ -299,7 +299,7 @@ function label({ names }) {
     const [, x, z, yaw] = PLACE[name];
     const [w, , d] = all.size(name);
     const front = (Math.abs(Math.cos(yaw * RAD)) * d + Math.abs(Math.sin(yaw * RAD)) * w) / 2;
-    const [px, py] = stage.project(t.is === 'i18' ? 0.4275 : x, GROUND, z + front);
+    const [px, py] = stage.project(t.is === 'i18' ? 0.439 : x, GROUND, z + front);
     t.el.style.transform = `translate(${px.toFixed(1)}px, ${(py + 6).toFixed(1)}px) translateX(-50%)`;
   }
 }
