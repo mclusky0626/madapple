@@ -10,8 +10,10 @@
      duo.crop([x, y, w, h]);             안쪽 화면에 그림의 어느 네모를 채울지 (0 – 1, 왼쪽 위에서). 바깥 화면에는 그 오른쪽 절반이 같은 크기로 이어집니다
      duo.light(1, 0);                    안쪽과 바깥쪽 화면의 밝기
      duo.glare(1);                       화면 유리에 비치는 방의 진하기. 비스듬히 볼 때 사진이 하얗게 묻히면 줄입니다
+     duo.clear(0);                       경첩 둘레의 금속을 유리처럼 비치게 합니다 (0 – 1)
      duo.commit();
      duo.half(fold, side, out);          한쪽 반의 자리 (side: 1 카메라 쪽, -1 바깥 화면 쪽). 화면 위에 무엇을 세울 때 씁니다
+     duo.slide(fold);                    등뼈가 화면 쪽으로 밀린 거리
 
    펼치면 화면이 +z를 보고, 접으면 양쪽 반이 +z 쪽으로 똑같이 일어나 맞닿습니다. 단위는 미터.
    화면은 길이가 늘지 않은 채 휘므로, 중간 자세는 미리 셈한 표(assets/duo/fold.json)에서 읽습니다.
@@ -51,6 +53,7 @@ void duoFold(inout vec3 p, inout vec3 n, float kind) {
 `;
 
 let table = null;
+let slides = [0, 0];
 async function bend() {
   const d = await (await fetch(asset('assets/duo/fold.json'))).json();
   const [w, h] = [d.steps + 1, d.angles + 1];
@@ -58,6 +61,7 @@ async function bend() {
   for (let i = 0; i < w * h; i++) f.set([d.curve[i * 3] * 1e-7, d.curve[i * 3 + 1] * 1e-7, d.curve[i * 3 + 2] * 1e-4, d.spine[Math.floor(i / w)] * 1e-7], i * 4);
   const map = new T.DataTexture(f, w, h, T.RGBAFormat, T.FloatType);
   map.needsUpdate = true;
+  slides = d.spine.map((v) => v * 1e-7);
   return { uFold: { value: map }, uBend: { value: new T.Vector4(d.half, d.n, d.steps, d.angles) } };
 }
 
@@ -66,13 +70,13 @@ function folding(m, uniforms, key, more) {
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, uniforms);
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', `#include <common>\n${HEAD}\nattribute vec4 _part; attribute vec2 _coat; attribute vec3 _night;\nvarying vec4 vPart; varying float vCoat; varying vec3 vPaint;`)
+      .replace('#include <common>', `#include <common>\n${HEAD}\nattribute vec4 _part; attribute vec2 _coat; attribute vec3 _night;\nvarying vec4 vPart; varying float vCoat; varying vec3 vPaint; varying vec2 vFlat;`)
       .replace('#include <beginnormal_vertex>', `vec3 duoAt = position, objectNormal = normal;
         duoFold(duoAt, objectNormal, floor(_part.w * 4.0 + 0.5));
-        vPart = _part; vCoat = mix(_coat.x, _coat.y, aDuo.y); vPaint = mix(color, _night, aDuo.y);`)
+        vPart = _part; vFlat = position.xz; vCoat = mix(_coat.x, _coat.y, aDuo.y); vPaint = mix(color, _night, aDuo.y);`)
       .replace('#include <begin_vertex>', 'vec3 transformed = duoAt;');
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec4 vPart; varying float vCoat; varying vec3 vPaint;');
+      .replace('#include <common>', '#include <common>\nvarying vec4 vPart; varying float vCoat; varying vec3 vPaint; varying vec2 vFlat; uniform float uClear;');
     more(s);
   };
   m.customProgramCacheKey = () => `duo-${key}`;
@@ -80,6 +84,12 @@ function folding(m, uniforms, key, more) {
 }
 const paint = (shade) => (s) => {
   s.fragmentShader = s.fragmentShader
+    .replace('#include <opaque_fragment>', `#include <opaque_fragment>
+      // 비칠 때는 비스듬한 가장자리와 반짝이는 자리만 남습니다
+      float duoSee = uClear * (1.0 - smoothstep(0.015, 0.029, abs(vFlat.x))) * step(vFlat.y, -0.00053) * step(vPart.w, 0.7);
+      float duoEdge = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 2.0);
+      gl_FragColor.a *= mix(1.0, clamp(0.13 + duoEdge * 0.7 + dot(reflectedLight.indirectSpecular + reflectedLight.directSpecular, vec3(0.05)), 0.0, 0.92), duoSee);
+      gl_FragColor.rgb *= mix(vec3(1.0), vec3(0.42, 0.45, 0.5), duoSee);`)
     .replace('#include <color_fragment>', `diffuseColor.rgb = vPaint; float duoShade = ${shade};`)
     .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vPart.x;')
     .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vPart.y;')
@@ -88,14 +98,16 @@ const paint = (shade) => (s) => {
 };
 
 export async function loadDuo(count = 1) {
-  const [file, uniforms] = await Promise.all([glb('assets/duo/duo.glb'), table || (table = bend())]);
+  const [file, shared] = await Promise.all([glb('assets/duo/duo.glb'), table || (table = bend())]);
+  const uniforms = { ...shared, uClear: { value: 0 } };
   const root = new T.Group();
   const state = new T.InstancedBufferAttribute(new Float32Array(count * 2), 2);
   state.setUsage(T.DynamicDrawUsage);
   const part = {};
+  const shape = {};
   const add = (name, material, order = 0) => {
     const from = file.scene.getObjectByName(name);
-    const g = unpack(from);
+    const g = shape[name] || (shape[name] = unpack(from));
     g.setAttribute('aDuo', state);
     const m = new T.InstancedMesh(g, material(from.material), count);
     m.instanceMatrix.setUsage(T.DynamicDrawUsage);
@@ -106,15 +118,25 @@ export async function loadDuo(count = 1) {
     return m;
   };
   const solid = (more = {}) => new T.MeshPhysicalMaterial({ vertexColors: true, clearcoat: 1, clearcoatRoughness: 0.05, ...more });
-  add('body', () => folding(solid(), uniforms, 'body', paint('vPart.z')));
+  // 비치는 동안에도 맨 앞의 면 하나만 보이도록, 깊이부터 그려 둡니다
+  const veils = ['body', 'back'].map((name) => {
+    const m = add(name, () => folding(solid({ transparent: true }), uniforms, 'body', paint('1.0')), 0.5);
+    m.material.colorWrite = false;
+    m.visible = false;
+    return m;
+  });
+  add('body', () => folding(solid({ transparent: true }), uniforms, 'body', paint('vPart.z')), 1);
   add('back', (m) => {
     const map = m.aoMap;
     map.anisotropy = 8;
-    return folding(solid({ map }), uniforms, 'back', (s) => {
+    return folding(solid({ map, transparent: true }), uniforms, 'back', (s) => {
       s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '');
       paint('texture2D(map, vMapUv).r')(s);
     });
-  });
+  }, 1);
+  // 속에서 올려다본 안쪽 화면의 뒷면
+  const under = add('inner', () => folding(solid({ side: T.BackSide, roughness: 0.5 }), uniforms, 'under', (s) => { s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb = vec3(0.02);'); }));
+  under.visible = false;
   const glow = (name) => {
     const none = new T.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
     none.needsUpdate = true;
@@ -139,7 +161,7 @@ export async function loadDuo(count = 1) {
   glow('outer');
   add('lens', () => folding(solid({ transparent: true, opacity: 0.16, depthWrite: false }), uniforms, 'body', paint('1.0')), 2);
 
-  const all = Object.values(part);
+  const all = [...Object.values(part), ...veils, under];
   return {
     root, part, count, uniforms,
     set(i, matrix) { for (const m of all) m.setMatrixAt(i, matrix); },
@@ -156,6 +178,8 @@ export async function loadDuo(count = 1) {
     },
     light(inner, outer = inner) { part.inner.userData.lit.value = inner; part.outer.userData.lit.value = outer; },
     glare(v) { part.inner.userData.glare.value = part.outer.userData.glare.value = v; },
+    clear(v) { uniforms.uClear.value = v; for (const m of [...veils, under]) m.visible = v > 0; },
+    slide(v) { const k = clamp(v) * (slides.length - 1); const i = Math.min(slides.length - 2, Math.floor(k)); return slides[i] + (slides[i + 1] - slides[i]) * (k - i); },
     commit() { state.needsUpdate = true; for (const m of all) m.instanceMatrix.needsUpdate = true; },
     half(v, side = 1, out = new T.Matrix4()) { return out.makeRotationY(-clamp(v) * Math.PI / 2 * side); },
   };

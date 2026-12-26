@@ -3,12 +3,14 @@
 
      선 하나 → 접힌 Duo → 펼치면 바깥 화면의 열기구가 안쪽 화면으로 이어지고 → 열기구가 물러나며 하늘 전체가 드러남
      → 뒤로 누우며 옆면만 남아 선 하나가 됨 → 다가가면 화면이 우주로 바뀌어 있음
+     → 양쪽이 일어나는 동안 경첩 둘레의 티타늄이 비치고, 속에서 톱니바퀴가 맞물려 돎
 
    카메라 쪽 반은 제자리에 서 있고 바깥 화면 쪽 반만 돕니다. 사진은 두 화면에서 같은 자리, 같은 크기로 이어집니다.
    ===================================================================== */
 import { T, Stage, Spring, Watch, RAD, clamp, lerp, smooth, smoother, span, track, reduced, picture, texture } from './stage.js';
 import { loadDuo } from './duo.js';
 import { Table } from './table.js';
+import { Hinge } from './hinge.js';
 import { Cross } from './cross.js';
 import { ink, flat } from './site.js';
 
@@ -26,11 +28,12 @@ const at = {};
 const tr = {};
 let duo;
 let table;
+let hinge;
 let sky, space;                                 // 화면에 띄울 사진 두 장
 const scroll = new Spring(scrollY, 260, 32);
 const look = [new Spring(0, 40, 13), new Spring(0, 40, 13)];
 const cross = new Cross(stage, { come: 1.7, go: 0.95 });
-const words = [$('.open__lead'), $('.s-sky .text'), $('.s-line .text')];
+const words = [$('.open__lead'), $('.s-sky .text'), $('.s-line .text'), $('.s-hinge .text')];
 const watch = new Watch();
 
 function layout() {
@@ -38,10 +41,11 @@ function layout() {
   const zero = show.getBoundingClientRect().top;
   const W = $('.s-sky').getBoundingClientRect().top - zero;
   const L = $('.s-line').getBoundingClientRect().top - zero;
+  const G = $('.s-hinge').getBoundingClientRect().top - zero;
   const end = show.offsetHeight - H;
   const asp = stage.w / H;
   const n = stage.w <= 760 || asp < 0.8;
-  Object.assign(at, { H, W, L, end });
+  Object.assign(at, { H, W, L, G, end });
   cross.measure();
   const fit = (w, fw, h, fh) => Math.max(w / (fw * 2 * tan * asp), h / (fh * 2 * tan));
   at.fit = fit;
@@ -51,14 +55,19 @@ function layout() {
   const line = LONG / 2 + fit(0.1646, n ? 0.88 : 0.8, 1e-6, 1);      // 누우면 앞 가장자리가 그만큼 가까워집니다
   const near = LONG / 2 + fit(0.06, 1, 0.03, 1);
   Object.assign(tr, {
-    fold: [[0.2 * H, 1], [1.75 * H, 0, (t) => lerp(t, smooth(t), 0.7)]],
+    fold: [[0.2 * H, 1], [1.75 * H, 0, (t) => lerp(t, smooth(t), 0.7)], [G - 0.55 * H, 0], [G + 0.5 * H, 0.42], [G + 1.4 * H, 0.66], [G + 2.4 * H, 0.24]],
+    clear: [[G - 0.5 * H, 0], [G + 0.1 * H, 1], [G + 1.6 * H, 1], [G + 1.95 * H, 0]],
+    // 보는 곳은 경첩의 앞쪽 끝으로 옮겨 갔다가, 축을 따라 안쪽으로 들어갑니다
+    ty: [[L + 1.75 * H, 0], [G - 0.5 * H, -0.0022], [G + 0.5 * H, -0.0012]],
+    tz: [[L + 1.75 * H, 0], [G - 0.5 * H, 0.0575], [G + 0.4 * H, 0.0575], [G + 1.5 * H, 0.034], [G + 2.4 * H, 0]],
+    az: [[G + 0.4 * H, 0], [G + 1.5 * H, n ? 30 : 36], [G + 2.4 * H, 22]],
     yaw: [[0, n ? -16 : -24], [0.7 * H, n ? -14 : -20], [1.75 * H, 0]],
-    d: [[0, shut], [0.2 * H, shut], [1.6 * H, open], [W - 0.6 * H, open], [W, full], [L - 0.75 * H, full], [L, line], [L + 0.5 * H, line], [L + 1.75 * H, near]],
+    d: [[0, shut], [0.2 * H, shut], [1.6 * H, open], [W - 0.6 * H, open], [W, full], [L - 0.75 * H, full], [L, line], [L + 0.5 * H, line], [L + 1.75 * H, near], [G - 0.5 * H, near * 0.6], [G - 0.1 * H, fit(0.02, 1, 0.014, 1)], [G + 0.4 * H, fit(0.02, 1, 0.014, 1)], [G + 1.5 * H, fit(0.034, 1, 0.034, 1)], [G + 2.4 * H, fit(0.17, n ? 0.92 : 0.6, 0.12, 0.6)]],
     cx: [[0, n ? 0.5 : 0.7], [0.3 * H, n ? 0.5 : 0.7], [1.45 * H, 0.5], [W - 0.6 * H, 0.5], [W, n ? 0.5 : 0.645], [L - 0.75 * H, n ? 0.5 : 0.645], [L - 0.1 * H, 0.5]],
-    cy: [[0, n ? 0.61 : 0.55], [0.3 * H, n ? 0.61 : 0.55], [1.45 * H, n ? 0.45 : 0.5], [W - 0.6 * H, n ? 0.45 : 0.5], [W, n ? 0.38 : 0.5], [L - 0.75 * H, n ? 0.38 : 0.5], [L, 0.44], [L + 0.5 * H, 0.44], [L + 1.75 * H, 0.5]],
+    cy: [[0, n ? 0.61 : 0.55], [0.3 * H, n ? 0.61 : 0.55], [1.45 * H, n ? 0.45 : 0.5], [W - 0.6 * H, n ? 0.45 : 0.5], [W, n ? 0.38 : 0.5], [L - 0.75 * H, n ? 0.38 : 0.5], [L, 0.4], [L + 0.5 * H, 0.4], [L + 1.75 * H, 0.33], [G - 0.5 * H, 0.42], [G - 0.1 * H, 0.42], [G + 0.4 * H, 0.42], [G + 1.4 * H, 0.5], [G + 2.4 * H, 0.42]],
     lift: [[0.75 * H, 0], [1.75 * H, 0.009]],
     lie: [[L - 0.75 * H, 0], [L, 1]],
-    el: [[L - 0.75 * H, 5], [L, 0], [L + 0.5 * H, 0], [L + 1.75 * H, 24]],
+    el: [[L - 0.75 * H, 5], [L, 0], [L + 0.5 * H, 0], [L + 1.75 * H, 24], [G - 0.5 * H, 5], [G - 0.1 * H, 2], [G + 0.4 * H, 2], [G + 1.5 * H, -34], [G + 2.4 * H, 24]],
     wide: [[1.7 * H, 0], [W + 0.25 * H, 1, smoother]],
   });
 }
@@ -85,11 +94,12 @@ function frame(dt) {
 
   // 카메라 쪽 반을 붙잡아 두고, 접힌 만큼 한가운데로 옮깁니다
   const a = fold * Math.PI / 2;
-  const mid = -HALF * (0.5 - 0.5 * Math.cos(fold * Math.PI));
+  const clear = read('clear', s);
+  const mid = -HALF * (0.5 - 0.5 * Math.cos(fold * Math.PI)) * (1 - lie);
   B.makeRotationFromEuler(E.set((lie > 0 ? -90 * Math.max(lie, edge) : 90 * edge) * RAD, yaw, 0));
-  M.makeTranslation(mid, 0, 0).multiply(duo.half(fold, -1));
+  M.makeTranslation(mid, 0, 0).multiply(duo.half(fold * (1 - lie), -1));
   M.premultiply(B);
-  M.elements[13] += lift;
+  M.elements[13] += lift * (1 - lie);
   duo.set(0, M);
   duo.fold(0, fold);
   const wide = read('wide', s);
@@ -101,12 +111,16 @@ function frame(dt) {
   const map = space && s > at.L + 0.25 * at.H ? space : sky;
   if (map !== at.map) { duo.inner(map); duo.outer(map); at.map = map; }
   duo.glare(lerp(1, 0.22, lie));
+  duo.clear(clear);
   duo.commit();
+  hinge.root.visible = clear > 0;
+  if (clear > 0) hinge.set(M, fold, duo.slide(fold));
   // 경첩은 M의 원점에 있습니다
   table.set([M.elements[12], M.elements[14]], yaw, yaw - Math.PI + 2 * a, lift, 1 - smooth(span(Math.max(edge, lie), 0, 0.35)));
 
   const v = stage.view;
-  let [d, cx, cy] = ['d', 'cx', 'cy'].map((q) => read(q, s));
+  let [d, cx, cy, ty, tz, az] = ['d', 'cx', 'cy', 'ty', 'tz', 'az'].map((q) => read(q, s));
+  az *= RAD;
   const el = lerp(read('el', s) + look[1].v * 1.5 * (1 - lie), 0, edge) * RAD;
   if (edge > 0) {
     const { x, y, w } = cross.goal;
@@ -115,14 +129,15 @@ function frame(dt) {
     cy = lerp(cy, (y + Math.max(0, raw - at.end)) / at.H, edge);
     cross.show(cross.out > 0 ? smooth(span(cross.out, 0.5, 0.66)) : 1 - smooth(span(cross.in, 0.02, 0.14)));
   }
-  Object.assign(v, { x: 0, y: d * Math.sin(el), z: d * Math.cos(el), tx: 0, ty: 0, tz: 0, fov: FOV, sx: (cx - 0.5) * stage.w, sy: (cy - 0.5) * stage.h - Math.max(0, raw - at.end) });
+  const out = d * Math.cos(el);
+  Object.assign(v, { x: out * Math.sin(az), y: ty + d * Math.sin(el), z: tz + out * Math.cos(az), tx: 0, ty, tz, near: clamp(d * 0.1, 0.002, 0.02), fov: FOV, sx: (cx - 0.5) * stage.w, sy: (cy - 0.5) * stage.h - Math.max(0, raw - at.end) });
   // 기기가 지나갈 자리를 글이 먼저 비켜 줍니다
-  [0.06, at.L / at.H - 1.02, at.L / at.H + 0.9].forEach((from, i) => {
+  [0.06, at.L / at.H - 1.02, at.L / at.H + 0.9, at.G / at.H + 0.7].forEach((from, i) => {
     const o = (1 - smooth(span(raw / at.H, from, from + 0.2))).toFixed(3);
     if (o !== words[i].style.opacity) words[i].style.opacity = o;
   });
   ink(false);
-  return watch.moved([v.y, v.z, v.sx, v.sy, fold, yaw, lift, k, edge, lie, cross.in, cross.out]);
+  return watch.moved([v.x, v.y, v.z, clear, v.sx, v.sy, fold, yaw, lift, k, edge, lie, cross.in, cross.out]);
 }
 
 addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && !reduced()) { look[0].to = (e.clientX / innerWidth) * 2 - 1; look[1].to = (e.clientY / innerHeight) * 2 - 1; } });
@@ -134,7 +149,8 @@ stage.start(async (s) => {
   duo = await loadDuo(1);
   sky = texture(await first);
   table = new Table(FLOOR);
-  s.scene.add(table.mesh, duo.root);
+  hinge = new Hinge();
+  s.scene.add(table.mesh, duo.root, hinge.root);
   layout();
   scroll.jump(scrollY);
   frame(0.001);
