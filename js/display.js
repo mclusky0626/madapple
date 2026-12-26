@@ -122,6 +122,7 @@ function frame(dt) {
   const s = at.s = scroll.v;
   const { H, F, N, S, fit } = at;
   for (const x of [...look, spin]) x.step(dt);
+  if (cross.on && cross.in < 1 && raw > 0.12 * H) cross.t += dt * 6;          // 열리는 도중에 넘기면 서둘러 다 폅니다. 한 줄과 다음 장면이 섞이지 않습니다
   cross.step(dt);
 
   // 선: 켜진 한 줄. 열릴 때는 위아래로 번지고, 떠날 때는 다시 한 줄로 모입니다
