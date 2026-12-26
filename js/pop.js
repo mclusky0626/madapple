@@ -3,7 +3,7 @@
 
      const pop = new Pop(texture, depth);     world.webp와 world.bin (tools/duo/pop.py)
      stage.scene.add(pop.root);
-     pop.set(matrix, fold, rise, fly);         기기의 자리, 접힌 정도, 일어선 정도(0–1), 열기구가 날아간 정도(0–1)
+     pop.set(matrix, fold, rise, fly, away);   기기의 자리, 접힌 정도, 일어선 정도(0–1), 열기구가 날아간 정도(0–1), 풍경을 떠나 위로 올라간 정도(0–1)
 
    누워 있을 때는 화면 속 사진과 똑같이 겹칩니다. 일어서면 점마다 깊이만큼 앞뒤로 갈라지되,
    앞에서 EYE도 위에서 보면 다시 원래 사진으로 맞물려 보이는 자리에 섭니다.
@@ -244,8 +244,8 @@ export class Pop {
     this.root.add(this.land, this.fleet);
     this.root.visible = false;
   }
-  set(matrix, fold, rise, fly) {
-    this.root.visible = rise > 0;
+  set(matrix, fold, rise, fly, away = 0) {
+    this.root.visible = rise > 0 || (away > 0 && away < 1);
     if (!this.root.visible) return;
     this.root.matrix.copy(matrix);
     const u = this.land.material.uniforms;
@@ -259,10 +259,11 @@ export class Pop {
       const at = (j, c) => way[clamp(j, 0, way.length - 1)][c];
       const [x, y, z] = [0, 1, 2].map((c) => { const [a, b, d, e] = [at(k - 1, c), at(k, c), at(k + 1, c), at(k + 2, c)]; return 0.5 * (2 * b + (d - a) * w + (2 * a - 5 * b + 4 * d - e) * w * w + (3 * b - a - 3 * d + e) * w * w * w); });
       const grow = smooth(span(t, 0, 0.3));
-      this.spot.setXYZW(i, x, y, z, t > 0 ? size * lerp(0.35, 1, grow) : 0);
+      this.spot.setXYZW(i, x, y, z + away * away * (190 + i * 14), t > 0 ? size * lerp(0.35, 1, grow) : 0);
       this.look.setXYZ(i, kind, i * 1.7 + t * 1.5, 0.25 + 0.75 * smooth(0.5 + 0.5 * Math.sin(t * 22 + i * 2.1)));
     });
     this.spot.needsUpdate = this.look.needsUpdate = true;
-    this.fleet.visible = fly > 0;
+    this.fleet.visible = fly > 0 && away < 1;
+    this.land.visible = rise > 0;
   }
 }
