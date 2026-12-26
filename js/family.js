@@ -11,6 +11,8 @@
      air.open(60);                          덮개가 있는 것만. 원본은 110도로 열려 있습니다
      air.spin(90);                          기기를 눕힌 만큼 화면 속 사진을 돌려 세웁니다
      air.wear(1.5);                         색이 여럿인 것만. 1번 옷에서 2번 옷으로 반쯤 갈아입은 색입니다
+     air.apart.value = 1;                   덮개나 펜슬이 떨어진 만큼. 맞닿아 있던 자리의 그늘이 걷힙니다
+     air.detail(0.0004);                    한 픽셀에 담기는 길이. 작게 보이는 기기는 성긴 면으로 그립니다
 
    색과 거칠기는 꼭짓점에 새기지 않고 표(assets/home/family.json)에 두고, 꼭짓점에는 표의 몇 번째 줄인지만 적어 두었습니다.
    그래서 표를 바꾸면 기기의 색이 바뀝니다. 모델을 다듬은 과정은 tools/home/에 있습니다.
@@ -25,12 +27,20 @@ const GAIN = { pro: 0.7, sd: 0.76, sdx: 0.76, pdx: 0.76, macmini: 0.78, macstudi
 
 const VERT = [
   ['#include <common>', `#include <common>
-    attribute vec2 _mat; uniform vec4 uTable[${ROWS * 2}]; flat varying vec4 vPaint; flat varying vec2 vFeel; varying float vAo; varying vec4 vIn;
+    #ifdef APART
+      attribute vec3 _mat; uniform float uApart;
+    #else
+      attribute vec2 _mat;
+    #endif
+    uniform vec4 uTable[${ROWS * 2}]; flat varying vec4 vPaint; flat varying vec2 vFeel; varying float vAo; varying vec4 vIn;
     #ifdef CUPS
       attribute vec2 _cup; varying vec2 vCup; varying vec3 vAt;
     #endif`],
   ['#include <begin_vertex>', `#include <begin_vertex>
     { int row = int(_mat.x * 255. + .5) * 2; vPaint = uTable[row]; vec4 more = uTable[row + 1]; vFeel = vec2(vPaint.a, more.x); vPaint.a = more.y; vAo = _mat.y; vIn = vec4(position, normal.y); }
+    #ifdef APART
+      vAo = mix(_mat.y, _mat.z, uApart);
+    #endif
     #ifdef CUPS
       vCup = _cup * ${LATTICE}.; vAt = (modelViewMatrix * vec4(position, 1.)).xyz;
     #endif`],
@@ -97,11 +107,11 @@ const FRAG = [
   ['#include <opaque_fragment>', 'outgoingLight = outgoingLight * uGain + (diffuseColor.rgb * .9 + .012) * lamp() * vAo;\n#include <opaque_fragment>'],
 ];
 
-/** 표 하나를 나눠 쓰는 재질. kind: solid 속이 찬 것, glass 비치는 것, cups 격자 */
-function paint(kind, u, cups) {
+/** 표 하나를 나눠 쓰는 재질. kind: solid 속이 찬 것, glass 비치는 것, cups 격자. apart는 떼어 놓았을 때의 그늘이 따로 적혀 있는 것 */
+function paint(kind, u, { cups, apart }) {
   const m = new T.MeshStandardMaterial({ dithering: true });
   if (kind === 'glass') { m.transparent = true; m.depthWrite = false; }
-  if (kind === 'cups') m.defines = { ...m.defines, CUPS: 1 };
+  m.defines = { ...m.defines, ...(cups && { CUPS: 1 }), ...(apart && { APART: 1 }) };
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u, cups ? { uCups: { value: cups } } : null);
     for (const [a, b] of VERT) s.vertexShader = s.vertexShader.replace(a, b);
@@ -109,7 +119,7 @@ function paint(kind, u, cups) {
     // 덜 보이는 기기는 투명해지지 않고 바탕으로 스며듭니다. 앞뒤로 겹친 부품이 비치지 않습니다
     s.fragmentShader = s.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>\ngl_FragColor${kind === 'glass' ? '.a' : ''} *= uFade;`);
   };
-  m.customProgramCacheKey = () => `family-${kind}`;
+  m.customProgramCacheKey = () => `family-${kind}${apart ? '-apart' : ''}`;
   return m;
 }
 
@@ -166,7 +176,8 @@ class Device {
     this.glow = { value: new T.Color(0, 0, 0) };            // 화면이 제 자판과 받침을 비추는 빛
     const edge = { value: new T.Vector4() };
     if (this.face) { const { o: [, y, z], v, h } = this.face; edge.value.set(y + v[1] * h, z + v[2] * h, y, z); }   // 화면의 아래 끝과 위 끝의 높이와 깊이
-    const u = { uTable: { value: this.table }, uFade: this.fade, uGain: this.gain, uEdge: edge, uLamp: this.glow };
+    this.apart = { value: 0 };                              // 자판이나 펜슬을 떼어 놓은 정도. 서로에게 드리운 그늘이 걷힙니다
+    const u = { uTable: { value: this.table }, uFade: this.fade, uGain: this.gain, uEdge: edge, uLamp: this.glow, uApart: this.apart };
     this.part = {};
     if (book.hinge) {
       this.lid = new T.Group();
@@ -179,14 +190,23 @@ class Device {
       const lid = this.lid && /lid|screen/.test(key);
       let m;
       if (key === 'screen') m = this.glass(g);
-      else m = paint(key.startsWith('glass') ? 'glass' : key === 'grille' ? 'cups' : 'solid', lid ? { ...u, uLamp: DARK } : u, key === 'grille' && new T.Vector2(...(book.cups || [])));
+      else m = paint(key.startsWith('glass') ? 'glass' : key === 'grille' ? 'cups' : 'solid', lid ? { ...u, uLamp: DARK } : u, { cups: key === 'grille' && new T.Vector2(...book.cups), apart: g.attributes._mat.itemSize === 3 });
       if (lid) g.translate(0, -book.hinge[0], -book.hinge[1]);
       const o = new T.Mesh(g, m);
       o.name = `${name}/${key}`;
       o.renderOrder = key === 'screen' ? -1 : m.transparent ? 2 : 0;
+      o.userData.far = book.nodes[key].far;                 // 성긴 세모의 [첫머리, 수]
       this.part[key] = o;
       (lid ? this.lid : key === 'stand' || key === 'glass:stand' ? this.root : this.body).add(o);
     }
+    this.detail(0);
+  }
+  /** 가까이서는 촘촘한 세모로, 모두 모여 작게 보일 때는 성긴 세모로 그립니다. px는 한 픽셀이 이 기기에서 덮는 길이 (m) */
+  detail(px) {
+    const far = px > 0.0006;
+    if (far === this.coarse) return;
+    this.coarse = far;
+    for (const { geometry, userData: { far: f } } of Object.values(this.part)) if (f) geometry.setDrawRange(...(far ? f : [0, f[0]]));
   }
   /** 화면. 그림은 화면 네모에 꼭 맞춥니다 */
   glass(g) {

@@ -157,6 +157,8 @@ export class Lineup {
     if (name === 'mbp') { this.mac.root.matrix.copy(m).multiply(M.makeTranslation(0, -MAC.foot, 0)); this.mac.root.matrixWorldNeedsUpdate = true; this.fade.mac.value = show; this.mac.root.visible = show > 0.004; return; }
     if (name === 'airpods') { this.pods.root.matrix.copy(m).multiply(M.makeScale(0.01, 0.01, 0.01)); this.fade.pods.value = show; this.pods.root.visible = show > 0.004; }
   }
+  /** 카메라에서 떨어진 만큼 기기마다 촘촘한 세모와 성긴 세모를 고릅니다 */
+  detail(stage) { for (const [n, d] of Object.entries(this.kin.of)) if (d.root.visible) d.detail(stage.height(P.setFromMatrixPosition(this.spot[n]).distanceTo(stage.cam.position)) / stage.canvas.height); }
   size(name) { return this.kin.of[name]?.size || SIZE[name.split('-')[0]]; }
   /** 광선이 가장 먼저 닿는 기기의 이름. list는 보이는 기기들입니다 */
   pick(ray, list) {

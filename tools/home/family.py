@@ -18,13 +18,13 @@ EX, USDZ, OUT = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3]); OUT.mkd
 def turn(deg):                                              # 위에서 보아 시계 반대로
     a = np.radians(deg); c, s = np.cos(a), np.sin(a); return np.array([[c, 0, -s], [0, 1, 0], [s, 0, c]])
 
-# 이름: 어느 파일, 앞을 보게 돌리는 각도, 조각을 나누는 법(None이면 버림), 줄일 때 허락하는 어긋남(mm)
+# 이름: 어느 파일, 앞을 보게 돌리는 각도, 조각을 나누는 법(None이면 버림). apart는 떼어 놓는 부분, shut은 나눈 조각끼리도 떨어질 일이 없는 것입니다
 def phone(screen): return lambda q: 'screen' if q['name'] == screen else 'body'
 def laptop(screen, gone=()): return lambda q: None if q['name'] in gone else 'screen' if q['name'] == screen else 'lid' if q['hi'][2] < -10.2 and (q['hi'][1] > 3 or q['lo'][2] < -11.2 and q['hi'][1] > .5) else 'body'
 def ipadair(q):
     if q['name'] == 'duUos': return 'screen'
     if q['name'] in ('nQWdr', 'hYBuo', 'OvcNi') or q['name'] == 'gkmii' and q['tris'] > 1000: return 'pencil'
-    if q['name'] in ('YJpgu', 'cOldA', 'HEKrw', 'voqAj', 'TfKQj', 'vehHA', 'CkQLA', 'rEvCC', 'HgEBY') or q['hi'][1] < .4: return 'kit'
+    if q['name'] in ('YJpgu', 'cOldA', 'HEKrw', 'voqAj', 'TfKQj', 'vehHA') or q['hi'][1] < .4: return 'kit'       # 덮개의 단자까지. 스피커 구멍의 바닥(HgEBY)과 등에 난 단자(rEvCC, CkQLA)는 iPad의 것입니다
     return 'body'
 def imac(q):
     if q['lo'][2] > 8 or q['name'] == 'rkwzl': return None          # 자판과 마우스, 전원선은 두고 옵니다
@@ -34,7 +34,7 @@ def monitor(gone, stand): return lambda q: None if q['name'] in gone or q['mat_n
 CASE = {'rXwwh', 'rRrol', 'gSstt', 'YpXFW', 'EorDJ', 'lwIsx', 'HLEAK', 'ZfCle', 'NLYWj', 'SfKhx', 'HJvaq', 'tvFnN', 'HJWag', 'fIWGl'}
 def pro(q):
     m = q['mat_name'][:5]
-    if q['src'] == 'pro-off': return 'body' if m == 'BvugW' or q['name'] == 'LzmmS' else 'inside'
+    if q['src'] == 'pro-off': return 'body' if m == 'BvugW' or q['name'] == 'LzmmS' else 'inside'      # 케이스를 벗긴 파일. 속은 케이스를 씌워도 뒤의 구멍으로 보이는 것만 남습니다
     return 'case' if (m in CASE or q['name'] in ('AKAof', 'fUdjX')) and (q['lo'][1] > 42 or q['hi'][1] - q['lo'][1] > 1.4 or q['tris'] > 1000) and not q['same'] else None
 def pdx(q): return dict(HJxex='split', IyklI='body', tOuBU='stand', FRHIe='body', yfhGv='body', vfkGg='body', evPqz='stand', nUppY='stand').get(q['name'])
 LATTICE = 40                                                # 격자의 자리는 40cm를 1로 적습니다
@@ -49,22 +49,22 @@ def panes():
     back = lambda u, d, y: ([u, y, -2.738], 0); flat = [(-35.4, 0), (35.4, 0)]
     return [(back, flat, 5.9, 20., 18.855), (back, flat, -19.85, -5.75, -6.863)]
 SPEC = dict(
-    air=dict(src='air', usdz='iphone-air-e-sim', yaw=-90, part=phone('tppzC'), err=.035),
-    i17=dict(src='i17', usdz='iphone-17-e-sim', yaw=0, part=phone('eXcdW'), err=.035),
-    i17e=dict(src='i17e', usdz='iphone-17e-e-sim-soft-pink', yaw=0, part=phone('saxrJ'), err=.035),
-    ipad=dict(src='ipad', usdz='ipad-11-pink', yaw=0, part=phone('YnQok'), err=.05),
-    mini=dict(src='mini', usdz='ipad-mini-purple', yaw=180, part=lambda q: 'screen' if q['name'] == 'JYsme' else 'pencil' if q['hi'][0] < -6.65 and q['tris'] > 1000 else 'body', err=.05),
-    ipadair=dict(src='ipadair', usdz='ipad-air-blue-with-accessories', yaw=0, part=ipadair, err=.06),
-    mba13=dict(src='mba13', usdz='macbook-air-13in-sky-blue', yaw=0, part=laptop('lidqk'), err=.06),
-    mba15=dict(src='mba15', usdz='macbook-air-15in-sky-blue', yaw=0, part=laptop(''), err=.06),
-    neo=dict(src='neo', usdz='macbook-neo', yaw=0, part=laptop('rvnQq'), err=.06),
-    imac=dict(src='imac', usdz='imac-with-accessories-blue', yaw=0, part=imac, err=.1),
-    macmini=dict(src='macmini', usdz='mac-mini-silver', yaw=0, part=lambda q: 'body', err=.05),
-    macstudio=dict(src='macstudio', usdz='mac-studio-studio', yaw=0, part=lambda q: 'body', err=.06),
-    sd=dict(src='sd', usdz='studio-display', yaw=0, part=monitor({'GoFO', 'Bejs', 'wYdkM', 'XWOHA', 'kuaXi'}, {'AAmIQ', 'LArCn', 'LGUeF', 'ubZlZ', 'cNAyj'}), err=.1, slots='jwQIc'),
-    sdx=dict(src='sdx', usdz='studio-display-xdr', yaw=0, part=monitor({'mrPf', 'IQAX', 'bXYjb', 'WECjZ'}, {'LHgiE', 'nNTzx', 'krXFm', 'BAMBu', 'wvkmX', 'ohBiK', 'ELGtD'}), err=.1, slots='EtLeJ'),
-    pdx=dict(src='pdx', usdz='display', yaw=0, part=pdx, err=.1, pane=(69.72, 39.22, .08, .03), whole='IyklI', plates=panes, skin='HJxex', cups=(15.0, 7)),
-    pro=dict(src='pro-on', more=('pro-off', 'case-off'), usdz='case-on', yaw=-90, part=pro, err=.12, plates=plates, skin='gfCDh', cups=(3.5, 21)),
+    air=dict(src='air', usdz='iphone-air-e-sim', yaw=-90, part=phone('tppzC')),
+    i17=dict(src='i17', usdz='iphone-17-e-sim', yaw=0, part=phone('eXcdW')),
+    i17e=dict(src='i17e', usdz='iphone-17e-e-sim-soft-pink', yaw=0, part=phone('saxrJ')),
+    ipad=dict(src='ipad', usdz='ipad-11-pink', yaw=0, part=phone('YnQok')),
+    mini=dict(src='mini', usdz='ipad-mini-purple', yaw=180, part=lambda q: 'screen' if q['name'] == 'JYsme' else 'pencil' if q['hi'][0] < -6.65 and q['tris'] > 1000 else 'body', apart='pencil'),
+    ipadair=dict(src='ipadair', usdz='ipad-air-blue-with-accessories', yaw=0, part=ipadair, apart='kit'),
+    mba13=dict(src='mba13', usdz='macbook-air-13in-sky-blue', yaw=0, part=laptop('lidqk')),
+    mba15=dict(src='mba15', usdz='macbook-air-15in-sky-blue', yaw=0, part=laptop('')),
+    neo=dict(src='neo', usdz='macbook-neo', yaw=0, part=laptop('rvnQq')),
+    imac=dict(src='imac', usdz='imac-with-accessories-blue', yaw=0, part=imac),
+    macmini=dict(src='macmini', usdz='mac-mini-silver', yaw=0, part=lambda q: 'body'),
+    macstudio=dict(src='macstudio', usdz='mac-studio-studio', yaw=0, part=lambda q: 'body'),
+    sd=dict(src='sd', usdz='studio-display', yaw=0, part=monitor({'GoFO', 'Bejs', 'wYdkM', 'XWOHA', 'kuaXi'}, {'AAmIQ', 'LArCn', 'LGUeF', 'ubZlZ', 'cNAyj'}), slots='jwQIc'),
+    sdx=dict(src='sdx', usdz='studio-display-xdr', yaw=0, part=monitor({'mrPf', 'IQAX', 'bXYjb', 'WECjZ'}, {'LHgiE', 'nNTzx', 'krXFm', 'BAMBu', 'wvkmX', 'ohBiK', 'ELGtD'}), slots='EtLeJ'),
+    pdx=dict(src='pdx', usdz='display', yaw=0, part=pdx, pane=(69.72, 39.22, .08, .03), whole='IyklI', plates=panes, skin='HJxex', cups=(15.0, 7)),
+    pro=dict(src='pro-on', more=('pro-off', 'case-off'), usdz='case-on', yaw=-90, part=pro, plates=plates, skin='gfCDh', cups=(3.5, 21), shut=True, wall=(11.5, 'QFNGG')),
 )
 # 덮개가 도는 축 (y, z, cm)과 원본에 담긴 각도. 네오는 닫힌 자세도 들어 있어 견주어 알아냈고, 에어는 닫았을 때 앞 가장자리가 맞고 화면과 자판 사이가 0.6mm 뜨는 자리로 셈했습니다
 HINGE = dict(neo=(-.1331, -10.4972, 110.07), mba13=('ECbQg', 'GvQgI', 'OEcaY'), mba15=('jVTxm', 'kGpJM', 'tobwf'))
@@ -122,6 +122,9 @@ def build(name, s):
             f = np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0]); f *= np.sign((f * nn[:, 0]).sum(1))[:, None]; key = np.round(q.reshape(-1, 3)[:, [0, 2]] * 1000).astype(int); _, at = np.unique(key, axis=0, return_inverse=True); at = at.ravel(); sum_ = np.zeros((at.max() + 1, 3)); np.add.at(sum_, at, np.repeat(f / np.linalg.norm(f, axis=1, keepdims=True), 3, 0)); nn = (sum_ / np.linalg.norm(sum_, axis=1, keepdims=True))[at].reshape(-1, 3, 3)
         w = len(q); k = [i for i, x in enumerate(meshes) if x['name'] == s['skin']][0]
         P, N, A, U, M, K, where = (np.concatenate(x) for x in ((P, q), (N, nn), (A, np.ones((w, 3))), (U, uu / LATTICE), (M, [meshes[k]['mat']] * w), (K, [k] * w), (where, ['grille'] * w)))
+    if 'wall' in s:                                         # 맥 프로의 속에 세운 검은 벽. 확장 슬롯의 작은 구멍으로 바깥이 건너다보이지 않습니다
+        x, m = s['wall']; v = [[x, 4, -10], [x, 48, -10], [x, 48, 10], [x, 4, 10]]; q = np.array([[v[0], v[1], v[2]], [v[0], v[2], v[3]]], 'f8'); nn = np.zeros_like(q); nn[..., 0] = 1; m = [i for i, y in enumerate(mats) if y['name'][:5] == m][0]
+        P, N, A, U, M, K, where = (np.concatenate(y) for y in ((P, q), (N, nn), (A, np.ones((2, 3))), (U, np.zeros((2, 3, 2))), (M, [m] * 2), (K, [K[0]] * 2), (where, ['inside'] * 2)))
     axis = hinge(HINGE[name], P, N, K, meshes) if name in HINGE else None
     keep = where != ''
     P, N, A, U, M, K, where = P[keep], N[keep], A[keep], U[keep], M[keep], K[keep], where[keep]
@@ -136,13 +139,14 @@ def build(name, s):
     P[flip] = P[flip][:, [0, 2, 1]]; N[flip] = N[flip][:, [0, 2, 1]]; A[flip] = A[flip][:, [0, 2, 1]]; U[flip] = U[flip][:, [0, 2, 1]]
     for node in dict.fromkeys(where):
         rows = np.where(where == node)[0]; own = node.split(':')[-1]
-        block = np.where((where == own) | (where == 'screen') & (own in ('body', 'lid', 'pad')) | (own == 'inside') & (where == 'body'))[0]; R = Rays(P[block]); seen = np.zeros(len(rows), bool)
+        block = np.where(solid if s.get('shut') else (where == own) | (where == 'screen') & (own in ('body', 'lid')))[0]; R = Rays(P[block]); seen = np.zeros(len(rows), bool)
         for w in ((1/3, 1/3, 1/3), (.8, .1, .1), (.1, .8, .1), (.1, .1, .8), (.45, .45, .1), (.1, .45, .45), (.45, .1, .45)):
             left = np.where(~seen)[0]
             if not len(left): break
             r = rows[left]; O = P[r, 0] * w[0] + P[r, 1] * w[1] + P[r, 2] * w[2] + face[r] * 4e-3; D = hemi(face[r], 40, rng)
             t = R.cast(np.repeat(O, 40, 0), D.reshape(-1, 3))[0].reshape(-1, 40); seen[left[(t < 0).any(1)]] = True
         if 'whole' in s: seen |= K[rows] == [i for i, q in enumerate(meshes) if q['name'] == s['whole']][0]      # 거의 다 가려진 큰 면은 조금 드러난 가장자리까지 버려지지 않게 남깁니다
+        if 'wall' in s and node == 'inside': seen[-2:] = True
         nodes[node] = rows[seen]
     # 재질 표
     A[:] = 1                                                # 그늘은 면을 줄인 다음에 bake.py가 다시 잽니다. 여기에는 그림의 밝고 어두움만 남깁니다
@@ -166,14 +170,15 @@ def build(name, s):
         _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); I = inv.reshape(-1, 3); I = I[(I[:, 0] != I[:, 1]) & (I[:, 1] != I[:, 2]) & (I[:, 0] != I[:, 2])]
         blob = OUT / f'{name}-{node.replace(":", "-")}.bin'
         with open(blob, 'wb') as f:
-            for x in (p[first].astype('<f4'), n[first].astype('<f4'), np.stack([u[first], a[first]], 1).astype('<f4'), uv[first].astype('<f4'), I.astype('<u4')): f.write(x.tobytes())
+            for x in (p[first], n[first], np.stack([u[first], a[first], a[first]], 1), uv[first]): f.write(x.astype('<f4').tobytes())        # 자리, 방향, [재질, 그늘, 떼어 놓았을 때의 그늘], 격자의 자리
+            f.write(I.astype('<u4').tobytes())
         index[node] = dict(file=blob.name, verts=len(first), tris=len(I), lo=p.min(0).round(5).tolist(), hi=p.max(0).round(5).tolist())
     face = None
     if (where == 'screen').any():                           # 화면 네모: 왼쪽 위 모서리, 오른쪽, 아래쪽, 크기(m)
         p, n = P[where == 'screen'].reshape(-1, 3) / 100, N[where == 'screen'].reshape(-1, 3).mean(0); n /= np.linalg.norm(n); u = np.array([1., 0, 0]); v = -np.cross(n, u); a, b = p @ u, p @ v; o = u * a.min() + v * b.min() + n * (p @ n).mean()
         face = dict(o=o.round(5).tolist(), v=v.round(5).tolist(), w=round(float(np.ptp(a)), 5), h=round(float(np.ptp(b)), 5))
-    info = dict(name=name, **({'cups': s['cups']} if 'cups' in s else {}), **({'hinge': axis} if axis else {}), **({'face': face} if face else {}), err=s['err'], size=((hi - lo) / 100).round(5).tolist(), lo=(P.min((0, 1)) / 100).round(5).tolist(), hi=(P.max((0, 1)) / 100).round(5).tolist(), mats=table, nodes=index)
-    (OUT / f'{name}.json').write_text(json.dumps(info)); np.savez(OUT / f'{name}-solid.npz', P=(P[solid] / 100).astype('f4'), N=N[solid].astype('f2'), bare=~np.isin(where[solid], ['case', 'grille']))
+    info = dict(name=name, **({'cups': s['cups']} if 'cups' in s else {}), **({'hinge': axis} if axis else {}), **({'face': face} if face else {}), **({'apart': s['apart']} if 'apart' in s else {}), size=((hi - lo) / 100).round(5).tolist(), lo=(P.min((0, 1)) / 100).round(5).tolist(), hi=(P.max((0, 1)) / 100).round(5).tolist(), mats=table, nodes=index)
+    (OUT / f'{name}.json').write_text(json.dumps(info)); np.savez(OUT / f'{name}-solid.npz', P=(P[solid] / 100).astype('f4'), loose=where[solid] == s.get('apart', ''))
     print(f"{name:9s} {len(P):7d} -> " + ', '.join(f"{k} {v['tris']}" for k, v in index.items()), f"| {len(table)} mats, {time.time() - t0:.1f}s", 'size', info['size'])
 if __name__ == '__main__':
     for k in sys.argv[4:] or SPEC: build(k, SPEC[k])

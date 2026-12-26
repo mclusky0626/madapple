@@ -183,6 +183,7 @@ function frame(dt) {
 
   pose(st);
   const v = camera(st.cam);
+  all.detail(stage);
   lookout(st);
   write(st);
 
