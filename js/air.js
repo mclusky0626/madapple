@@ -316,7 +316,7 @@ stage.start(async (s) => {
   document.documentElement.dataset.ready = '';
   window.__ready = true;
   picture('assets/air/dawn.webp').then((img) => { film.sunrise(img); s.gl.initTexture(film.u.uB.value); watch.a.length = 0; s.wake(); }, () => {});
-}).catch((e) => { console.error(e); flat(show, 'air', 1400, 900); });
+}).catch((e) => { console.error(e); flat(show, 'air', 800, 800); });
 /** 살펴볼 때: 그리지 않고 시간을 앞으로 돌립니다 */
 const tick = (n = 60, h = 1 / 60) => { for (let i = 0; i < n; i++) frame(h); stage.draw(); };
 Object.assign(window, { __page: { tick, frame, stage, at, tr, cut, scroll, cross, layout, get kin() { return kin; }, get sun() { return sun; }, get film() { return film; }, get nights() { return nights; } } });
