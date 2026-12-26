@@ -5,7 +5,7 @@
 
 도형은 일곱 색이 모두 같아 파란색에서만 가져옵니다. 파일마다 재질의 이름은 다르지만 차례는 같아, 차례로 짝을 찾습니다.
 """
-import json, sys
+import json, os, sys
 from pathlib import Path
 import numpy as np
 
@@ -13,7 +13,7 @@ COLORS = 'blue purple pink orange yellow green silver'.split()
 what, ex = sys.argv[1], Path(sys.argv[2])
 if what == 'shape':
     sys.argv = ['family.py', *sys.argv[2:5]]
-    sys.path.insert(0, str(Path(__file__).parent.parent / 'home'))
+    sys.path.insert(0, os.environ['HOME_'])
     import family
     CORD = {'wSsed', 'culik', 'mOZBi', 'EnhYr', 'Rjezm'}       # 바닥에서 끊긴 전원선과 그 플러그는 두고 옵니다
     family.SPEC['imac']['part'] = lambda q: None if q['name'] in CORD else family.imac(q)

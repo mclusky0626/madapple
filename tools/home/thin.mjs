@@ -5,7 +5,7 @@ import fs from 'fs';
 import path from 'path';
 const { MeshoptSimplifier: S } = await import(path.resolve(process.env.MODULES || '.', 'node_modules/meshoptimizer/index.js'));
 await S.ready;
-const [, , from, to, ...only] = process.argv;                  // 이름 뒤에 :수를 붙이면 몸체에 그만큼 남깁니다 (imac:26000)
+const [, , from, to, ...only] = process.argv;
 fs.mkdirSync(to, { recursive: true });
 const WANT = {
   air: { body: [9000, 0.2], 'glass:body': [1100, 0.2] }, i17: { body: [9000, 0.2], 'glass:body': [1300, 0.2] }, i17e: { body: [6800, 0.2], 'glass:body': [700, 0.2] },
@@ -17,9 +17,7 @@ const WANT = {
 };
 // 줄이지 않고 그대로 두는 세모: 맥 미니의 바닥에 닿는 둥근 판과 거기 새긴 이름, 전원 버튼의 표시. 세모의 한가운데 [x, y, z] (m)로 고릅니다
 const KEEP = { macmini: ([x, y, z]) => (y < 0.0012 && Math.hypot(x, z) < 0.0485) || (y > 0.006 && y < 0.0072 && Math.hypot(x + 0.0471, z + 0.047) < 0.0045) };
-for (const word of only.length ? only : Object.keys(WANT)) {
-  const [name, count1] = word.split(':');
-  if (count1) WANT[name].body[0] = +count1;
+for (const name of only.length ? only : Object.keys(WANT)) {
   const j = JSON.parse(fs.readFileSync(path.join(from, `${name}.json`)));
   const line = [];
   for (const [key, n] of Object.entries(j.nodes)) {

@@ -6,8 +6,11 @@
 #
 # USDZ는 Apple이 제품 페이지에서 AR로 보여 주는 imac-with-accessories-색.usdz 일곱 개이며, 저장소에는 담지 않습니다.
 set -e
-HERE=$(cd "$(dirname "$0")" && pwd); USDZ=$1; WORK=$2; TO="$HERE/../../assets/imac"; HOME_="$HERE/../home"
+HERE=$(cd "$(dirname "$0")" && pwd); USDZ=$1; WORK=$2; TO="$HERE/../../assets/imac"
 mkdir -p "$WORK/ex" "$TO"
+# 첫 페이지의 도구를 빌려 쓰되, 이 모델을 만든 때의 것을 기록에서 꺼냅니다. 그 뒤로 도구가 바뀌어도 같은 모델이 나옵니다
+git -C "$HERE/../.." archive --format=tar 369c57a:tools/home > "$WORK/home.tar"; mkdir -p "$WORK/home"; tar -xf "$WORK/home.tar" -C "$WORK/home"
+export HOME_="$WORK/home"
 for c in blue purple pink orange yellow green silver; do python3 -I "$HOME_/extract.py" "$USDZ/imac-with-accessories-$c.usdz" "$WORK/ex/imac-$c"; done
 cp "$WORK/ex/imac-blue.npz" "$WORK/ex/imac.npz"; cp "$WORK/ex/imac-blue.json" "$WORK/ex/imac.json"
 python3 "$HERE/model.py" shape "$WORK/ex" "$USDZ" "$WORK/raw"
