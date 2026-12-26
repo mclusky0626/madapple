@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ko" data-seam style="--fold: 56vh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>iPad Air · madapple</title>
+<meta name="description" content="흰 방의 불이 꺼지면 6.1mm 옆날 너머로 해가 뜨고, 화면 속에는 우주정거장에서 본 지구의 밤이 지나갑니다.">
+<meta name="theme-color" content="#f5f5f7">
+<style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } } /* 페이지를 옮길 때 앞 장면이 선으로 접힙니다(css/site.css) */</style>
+<link rel="preload" as="fetch" href="assets/air/air.glb" crossorigin>
+<link rel="modulepreload" href="vendor/three.min.js">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400..800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/air.css">
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header class="nav" id="nav">
+  <a class="nav__home" href="./">madapple</a>
+  <nav aria-label="기기"><a href="./#iphone">iPhone</a><a href="./#ipad" aria-current="true">iPad</a><a href="./#mac">Mac</a><a href="./#airpods">AirPods</a></nav>
+</header>
+
+<main id="main" class="show">
+  <div class="seam seam--air" aria-hidden="true"><i></i></div>
+  <div class="show__stage" id="stage"></div>
+
+  <section class="part s-hero">
+    <h1 class="title hero__words over"><span>공기의</span><br><span>두께</span></h1>
+    <p class="lead hero__lead over"><span>iPad Air. 우주에서 보면 지구를 감싼 공기는 얇은 선 하나입니다.</span></p>
+  </section>
+
+  <section class="part s-rise">
+    <div class="pin over"><div class="text" data-warm="far">
+      <h2 class="headline">6.1mm 너머로<br>해가 뜹니다</h2>
+      <p class="lead">불 꺼진 방에 13인치 iPad Air의 옆날만 남았습니다. 빛은 가장자리에서 파랗게 번집니다.</p>
+    </div></div>
+  </section>
+
+  <section class="part s-back">
+    <div class="pin over"><div class="text" data-warm="far">
+      <h2 class="headline">빛이 먼저<br>닿는 등</h2>
+      <p class="lead">해가 낮을수록 알루미늄의 고운 결 위로 빛이 길게 눕습니다.</p>
+    </div></div>
+  </section>
+
+  <section class="part s-night">
+    <div class="pin over"><div class="text" data-warm="far">
+      <h2 class="headline">화면 속은<br>아직 밤</h2>
+      <p class="lead">국제우주정거장이 중동에서 스리랑카까지 지나며 찍은 실제 영상입니다.</p>
+    </div></div>
+  </section>
+
+  <section class="part s-film">
+    <div class="pin over"><p class="says" id="says" data-warm></p></div>
+  </section>
+
+  <section class="part s-four">
+    <div class="pin over"><div class="text" data-warm="far">
+      <h2 class="headline">네 겹의<br>공기</h2>
+      <p class="lead">블루, 퍼플, 스타라이트, 스페이스 그레이. 색은 달라도 두께는 모두 6.1mm입니다.</p>
+    </div></div>
+  </section>
+
+  <section class="part s-end">
+    <div class="pin over"><div class="text" data-warm="far">
+      <h2 class="headline">다시, 아침</h2>
+      <a class="btn" href="mac.html" data-cross="mac">Mac 보러 가기</a>
+    </div></div>
+  </section>
+</main>
+
+<footer class="foot">
+  <p>두께와 색의 이름은 <a href="https://www.apple.com/ipad-air/specs/">Apple의 제품 사양</a>을 따랐습니다. 화면 속 영상은 <a href="https://images.nasa.gov/details/GSFC_20180124_m12825_ISS_Airglow">국제우주정거장에서 찍은 대기광</a>, 마지막 사진은 <a href="https://images.nasa.gov/details/iss073e0988954">궤도에서 본 일출</a>이며 둘 다 NASA가 공개한 것입니다. iPad Air 모델의 저작권은 Apple에 있습니다. 이 페이지는 Apple, NASA와 관련이 없는 개인 작업이며, 출처는 <a href="https://github.com/mclusky0626/madapple#출처">저장소</a>에 적었습니다.</p>
+</footer>
+
+<script type="module" src="js/air.js"></script>
+</body>
+</html>

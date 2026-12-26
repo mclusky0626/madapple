@@ -79,6 +79,7 @@ button { font: inherit; }
 @keyframes run { from { transform: translateX(-100%); } 70%, to { transform: translateX(434%); } }
 .seam--iphone { --w: 100vw; --h: 4px; --y: 70.5vh; --y: 70.5svh; --seam: linear-gradient(90deg, #6a2f3b 25%, #b9caf2 25% 50%, #dcdcdf 50% 75%, #2b2b2e 75%) 0 0 / calc(100% / 3) 100%; }
 .seam--ipad { --w: calc((100vw - 2 * var(--gutter)) * .968); --h: calc(var(--w) * .019); --y: 61.5vh; --y: 61.5svh; --seam: linear-gradient(#58585c, #2c2c2f 22% 78%, #161618); --run: rgb(255 255 255 / .7); }
+.seam--air { --w: min(66vh, 74vw); --h: calc(var(--w) * .0217); --y: 56vh; --y: 56svh; --seam: linear-gradient(#e4efef, #a9c4c5 24% 70%, #7f9798); }
 .seam--mac { z-index: 2; --w: calc((100vw - 2 * var(--gutter)) * .975); --h: 3px; --y: 60vh; --y: 60svh; --seam: linear-gradient(90deg, #ff8a2a, #ff5a4a, #ff3d8f, #9a52ff, #4a6dff, #28b8ff); }
 .seam--mac::before { content: ""; position: absolute; inset: -26px 0 -42px; background: inherit; filter: blur(26px); opacity: .5; } /* 틈에서 번지는 빛 */
 .seam--display { --w: calc((100vw - 2 * var(--gutter)) * .9); --h: calc(var(--w) / 64); --y: 60vh; --y: 60svh; --bead: radial-gradient(circle, #fff 24%, rgb(170 200 255 / .5) 34%, transparent 62%) 0 0 / calc(var(--w) / 64) 100%; --seam: var(--bead); border-radius: 0; } /* 조명 예순네 칸 */

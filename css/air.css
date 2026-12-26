@@ -1,0 +1,34 @@
+/* iPad Air 페이지. 흰 방, 불 꺼진 우주, 다시 흰 방 */
+.room { position: fixed; z-index: -1; inset: 0; background: var(--paper); }
+.part { position: relative; }
+.show.is-night .part { color: #fff; }
+.show.is-night .lead { color: rgb(255 255 255 / .74); }
+.pin { position: sticky; top: 0; height: 100vh; }
+.pin.over { display: flex; align-items: flex-end; padding: 0 var(--gutter) max(6.5vh, 34px); pointer-events: none; }
+.pin .text { width: min(30vw, 390px); will-change: opacity; }
+.pin .text > * { pointer-events: auto; }
+.pin .text.is-away > * { pointer-events: none; }
+.pin .headline { font-size: clamp(34px, 1.1rem + 2.9vw, 62px); }
+.pin .lead { margin-top: 16px; }
+.pin .btn { margin-top: 22px; }
+.s-end .text:focus-within { opacity: 1 !important; }
+
+.s-hero { height: 190vh; }
+.hero__words { padding: calc(var(--nav) + 5.5vh) var(--gutter) 0; pointer-events: none; }
+.hero__lead { position: absolute; left: var(--gutter); top: calc(100vh - 6.5vh - 62px); top: calc(100lvh - 6.5vh - 62px - var(--bar)); width: min(30vw, 330px); }
+.s-rise { height: 330vh; }
+.s-back { height: 420vh; }
+.s-night { height: 270vh; }
+.s-film { height: 380vh; }
+.s-four { height: 380vh; }
+.s-end { height: 200vh; }
+
+/* 영화의 자막처럼 화면 밑의 한가운데에 */
+.s-film .pin.over { justify-content: center; padding-bottom: max(4.4vh, 24px); }
+.says { min-height: 1.5em; font-size: clamp(17px, .92rem + .5vw, 24px); font-weight: 600; line-height: 1.5; letter-spacing: -.02em; text-align: center; text-wrap: balance; color: #fff; text-shadow: 0 0 14px rgb(0 0 0 / .9), 0 1px 3px rgb(0 0 0 / .8); }
+
+@media (max-width: 760px), (max-aspect-ratio: 4/5) {
+  .hero__lead, .pin .text { width: 100%; }
+  .hero__lead { right: var(--gutter); width: auto; }
+}
+@media (max-height: 500px) { .pin .lead { display: none; } }
