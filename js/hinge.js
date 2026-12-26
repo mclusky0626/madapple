@@ -86,14 +86,14 @@ function coil(y0, y1, turns) {
   const [r, wire, thick] = [0.59, 0.19, 0.33];
   const [seg, ring] = [turns * 20, 8];
   const [p, n, dim, index] = [[], [], [], []];
-  const [lo, hi] = [y0 + thick, y1 - thick];
+  const [lo, hi] = [y0 + 0.12, y1 - 0.12];
   for (let i = 0; i <= seg; i++) {
     const a = (i / seg) * turns * Math.PI * 2;
     for (let k = 0; k <= ring; k++) {
       const b = (k / ring) * Math.PI * 2;
       const [u, v] = [Math.cos(b), Math.sin(b)];
       p.push(Math.cos(a) * (r + wire * u), lo + (i / seg) * (hi - lo) + thick * v, Math.sin(a) * (r + wire * u));
-      dim.push(0.1 + 0.9 * Math.max(0, u) ** 0.8);
+      dim.push(0.04 + 0.96 * Math.max(0, u) ** 1.3);
       const l = Math.hypot(u / wire, v / thick);
       n.push((Math.cos(a) * u) / wire / l, v / thick / l, (Math.sin(a) * u) / wire / l);
       if (i < seg && k < ring) { const q = i * (ring + 1) + k; index.push(q, q + 1, q + ring + 1, q + 1, q + ring + 2, q + ring + 1); }
@@ -134,16 +134,22 @@ function grain(shader) {
       roughnessFactor = clamp(roughnessFactor + wide * 0.08 + fine * 0.1 * near, 0.1, 1.0);
       diffuseColor.rgb *= 1.0 + wide * 0.09 + fine * 0.07 * near;`)
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-      normal = normalize(normal + (vec3(dust(vAt + 31.0), dust(vAt + 67.0), 0.5) - 0.5) * 0.1 * near);`);
+      normal = normalize(normal + (vec3(dust(vAt + 31.0), dust(vAt + 67.0), 0.5) - 0.5) * 0.03 * near);`)
+    // 흰 방만 비치면 금속이 밋밋합니다. 띠 모양 조명 사이의 어둠을 비춰 줍니다
+    .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
+      vec3 seen = inverseTransformDirection(reflect(-geometryViewDir, normal), viewMatrix);
+      float lamp = 0.5 + 0.5 * sin(seen.x * 4.4 + seen.y * 1.2 + 2.3);
+      radiance *= mix(0.2, 1.45, smoothstep(0.12, 0.8, lamp));`);
 }
 
 export class Hinge {
   constructor() {
-    const metal = new T.MeshStandardMaterial({ vertexColors: true, metalness: 0.9, roughness: 0.27 });
+    const metal = new T.MeshStandardMaterial({ vertexColors: true, metalness: 0.96, roughness: 0.22 });
     metal.onBeforeCompile = grain;
+    const wire = new T.MeshStandardMaterial({ vertexColors: true, metalness: 0.96, roughness: 0.3 });   // 가는 철사에 띠 조명이 비치면 구슬처럼 보입니다
     this.root = new T.Group();
     this.parts = [];
-    const put = (heap, kind, more = {}) => { const m = heap.mesh(metal); this.parts.push({ m, kind, side: 0, way: 0, ...more }); this.root.add(m); };
+    const put = (heap, kind, more = {}) => { const m = heap.mesh(kind === 'spring' ? wire : metal); this.parts.push({ m, kind, side: 0, way: 0, ...more }); this.root.add(m); };
 
     /* 십자 나사. 바깥(-z)을 봅니다 */
     const cross = (r) => { const [a, b] = [r * 0.62, r * 0.17]; return poly([[-a, -b], [-a, b], [-b, b], [-b, a], [b, a], [b, b], [a, b], [a, -b], [b, -b], [b, -a], [-b, -a], [-b, -b]], new T.Path()); };
@@ -169,7 +175,7 @@ export class Hinge {
       for (const k of [-1, 1]) {
         frame.add(box(-2.75, c + k * (half - 0.1), 2.75, c + k * (half + 1.35), -2.75, -1.3, 0.1), BLACK);
         frame.add(box(-0.75, c + k * (half - 0.2), 0.75, c + k * (half + 1.5), -3.12, -2.7, 0.08), NICKEL);
-        for (const x of [-1.85, 1.85]) screw(frame, x, c + k * (half + 0.72), -3.32, 0.86);
+        for (const x of [-1.85, 1.85]) screw(frame, x, c + k * (half + 0.72), -3.32, 0.98);
       }
       if (end) {
         frame.add(plate(hole(disc(1.72), 0, 0, 1.05), -3.34, -3.2, 0.05), BRIGHT, 0, c).add(dish(1.75, 0.8), SHADE, 0, c, -3.36);
@@ -259,7 +265,7 @@ export class Hinge {
       for (const [[a, b], turns, both] of [[LONG, 7, true], [SHORT, 4, false]]) {
         const h = new Heap();
         const c = coil(-(b - a) / 2, (b - a) / 2, turns);
-        for (const k of [-3, -1, 1, 3]) h.add(c, BRIGHT, k * R, 0, -DEEP);
+        for (const k of [-3, -1, 1, 3]) h.add(c, NICKEL.map((v) => v * 1.25), k * R, 0, -DEEP);
         put(h, 'spring', { at: (way * (a + b)) / 2, long: b - a, both, way });
       }
     }

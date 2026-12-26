@@ -29,6 +29,7 @@ const tr = {};
 let duo;
 let table;
 let hinge;
+const nav = $('#nav');
 let sky, space;                                 // 화면에 띄울 사진 두 장
 const scroll = new Spring(scrollY, 260, 32);
 const look = [new Spring(0, 40, 13), new Spring(0, 40, 13)];
@@ -111,6 +112,7 @@ function frame(dt) {
   const map = space && s > at.L + 0.25 * at.H ? space : sky;
   if (map !== at.map) { duo.inner(map); duo.outer(map); at.map = map; }
   duo.glare(lerp(1, 0.22, lie));
+  nav.classList.toggle('is-away', s > at.G + 0.4 * at.H && clear > 0.5);   // 경첩을 훑는 동안에는 비켜 줍니다
   duo.clear(clear);
   duo.commit();
   hinge.root.visible = clear > 0;
