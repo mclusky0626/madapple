@@ -21,7 +21,7 @@ def dump(name):
     j = json.loads((EX / f'{name}.json').read_text()); d = np.load(EX / f'{name}.npz'); op = np.array([1. if m.get('opacity') is None or isinstance(m['opacity'], dict) else m['opacity'] for m in j['mats']])
     P = d['P'][op[d['M']] > .5] / 100; return P - [0, P[..., 1].min(), 0]
 def duo(turned):                                             # 책처럼 반쯤 펼친 자세. 한쪽 반이 각각 turned도 돌아 있습니다
-    a = np.radians(turned); return np.concatenate([box(.082, .1188, .0055, (s * .0415 * np.cos(a), 0, .0415 * np.sin(a)), s * a) for s in (1, -1)])
+    a = np.radians(turned); return np.concatenate([box(.082, .1188, .0055, (s * .0415 * np.cos(a), 0, .0415 * np.sin(a)), -s * a) for s in (1, -1)])
 only = sys.argv[4:]
 items = {f.stem.replace('-solid', ''): np.load(f)['P'] for f in sorted(RAW.glob('*-solid.npz'))}
 items |= dict(i18=box(.0719, .1497, .0087, r=.0043), ipadpro=dump('ipadpro'), mbp=dump('mbp'), airpods=box(.0606, .0452, .0217, r=.0108), duo=duo(34))
