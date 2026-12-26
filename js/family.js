@@ -1,0 +1,218 @@
+/* =====================================================================
+   가족사진에 서는 기기 열여섯 가지. 제 페이지가 있는 기기는 그 페이지의 모델을 쓰고, 나머지는 여기서 받습니다.
+
+     const kin = new Family();
+     stage.scene.add(kin.root);
+     await kin.load('iphone');              무리마다 따로 받습니다: iphone, ipad, mac
+     const air = kin.of.air;
+     air.root                               원점은 바닥에 닿은 한가운데, 앞은 +z. 단위는 미터
+     air.show(texture, [0.5, 0.4]);         화면에 걸 사진과, 가운데로 삼을 자리 (0 – 1)
+     air.fade.value = 0.4;                  0이면 종이 바탕으로 스며들어 보이지 않습니다
+     air.open(60);                          덮개가 있는 것만. 원본은 110도로 열려 있습니다
+
+   색과 거칠기는 꼭짓점에 새기지 않고 표(assets/home/family.json)에 두고, 꼭짓점에는 표의 몇 번째 줄인지만 적어 두었습니다.
+   그래서 표를 바꾸면 기기의 색이 바뀝니다. 모델을 다듬은 과정은 tools/home/에 있습니다.
+   ===================================================================== */
+import { T, RAD, glb, asset, unpack } from './stage.js';
+
+const ROWS = 48;           // 재질이 가장 많은 맥 프로가 마흔일곱 가지입니다
+const LATTICE = 40;        // 격자의 자리는 40cm를 1로 적어 두었습니다
+// 흰 종이 위에 서므로, 밝은 기기는 바탕과 갈라져 보일 만큼 가라앉힙니다
+const GAIN = { pro: 0.7, sd: 0.76, sdx: 0.76, pdx: 0.76, macmini: 0.78, macstudio: 0.78, ipadair: 0.8, neo: 0.84, i17e: 0.84, i17: 0.82, mini: 0.84, mba13: 0.92, mba15: 0.92, imac: 0.92 };
+
+const VERT = [
+  ['#include <common>', `#include <common>
+    attribute vec2 _mat; uniform vec4 uTable[${ROWS * 2}]; flat varying vec4 vPaint; flat varying vec2 vFeel; varying float vAo;
+    #ifdef CUPS
+      attribute vec2 _cup; varying vec2 vCup; varying vec3 vAt;
+    #endif`],
+  ['#include <begin_vertex>', `#include <begin_vertex>
+    { int row = int(_mat.x * 255. + .5) * 2; vPaint = uTable[row]; vec4 more = uTable[row + 1]; vFeel = vec2(vPaint.a, more.x); vPaint.a = more.y; vAo = _mat.y; }
+    #ifdef CUPS
+      vCup = _cup * ${LATTICE}.; vAt = (modelViewMatrix * vec4(position, 1.)).xyz;
+    #endif`],
+];
+/* 맥 프로와 Pro Display XDR의 격자. 앞과 뒤에서 반구를 엇갈려 파내어, 두 반구가 만나는 자리마다 구멍이 났습니다.
+   원본은 구멍 하나하나가 도형이라 삼각형이 수십만 개입니다. 여기서는 평평한 판에, 눈에서 뻗은 선이 반구의 어디에 닿는지를 셈해 그립니다. 길이는 cm */
+const CUPS = `
+  const float PITCH = 2.277, ROW = 1.9719, BALL = .975;
+  uniform vec2 uCups;                                     // 첫 줄의 한가운데에서 맨 끝 칸까지의 칸 수, 줄의 수
+  varying vec2 vCup; varying vec3 vAt;
+  /* 돌려주는 값: 면의 방향(xyz)과 하늘이 보이는 정도(w). 구멍이면 w가 0입니다 */
+  vec4 cups(vec3 n) {
+    vec3 dx = dFdx(vAt), dy = dFdy(vAt); vec2 ux = dFdx(vCup), uy = dFdy(vCup);
+    vec3 a = dx * uy.y - dy * ux.y, b = dy * ux.x - dx * uy.x;
+    float s = 1. / sqrt(max(max(dot(a, a), dot(b, b)), 1e-20)); a *= s; b *= s;
+    float px = max(length(ux), length(uy));               // 한 픽셀에 담기는 길이
+    float line = floor(-vCup.y / ROW + .5);
+    vec3 rim = vec3(uCups.x * PITCH + .1, .1, (1. - uCups.y) * ROW - .1); // 격자의 옆 끝, 위 끝, 아래 끝
+    vec2 best = vec2(0.); float near = 99.;
+    for (int i = -1; i < 2; i++) {                         // 위아래 줄까지 보고 가장 가까운 칸을 고릅니다
+      float l = line + float(i), o = mod(l + 1., 2.) * .5;   // 짝수 줄은 한가운데가 칸과 칸 사이입니다
+      vec2 c = vec2((floor(vCup.x / PITCH - o + .5) + o) * PITCH, -l * ROW);
+      float d = distance(c, vCup);
+      if (d < near) { near = d; best = c; }
+    }
+    vec3 eye = normalize(vAt), v = vec3(dot(eye, a), dot(eye, b), dot(eye, n)); // 판에 붙은 좌표에서 본 눈길
+    vec3 p = vec3(vCup - best, 0.);
+    float inside = (1. - smoothstep(BALL - px * .7, BALL + px * .7, near)) * step(abs(best.x), rim.x) * step(best.y, rim.y) * step(rim.z, best.y);
+    float k = -dot(p, v) + sqrt(max(dot(p, v) * dot(p, v) - dot(p, p) + BALL * BALL, 0.));
+    vec3 hit = p + v * k, face = -hit / BALL;
+    // 뒤에서 파낸 반구 셋 가운데 하나에 닿으면 구멍입니다
+    float hole = 0.;
+    for (int i = 0; i < 3; i++) {
+      float t = float(i) * 2.0944 + 1.5708;
+      vec2 o = vec2(cos(t), sin(t)) * PITCH * .57735;
+      if (abs(best.x + o.x) > rim.x || best.y + o.y > rim.y || best.y + o.y < rim.z) continue;   // 맨 가장자리의 반구는 바깥쪽으로 뚫리지 않습니다
+      hole = max(hole, 1. - smoothstep(BALL - px, BALL + px * .6, length(hit - vec3(o, -BALL))));
+    }
+    float deep = clamp(-hit.z / BALL, 0., 1.), far = smoothstep(.5, 1.6, px);
+    vec3 m = normalize(mix(vec3(0., 0., 1.), face, inside * (1. - far * .8)));
+    return vec4(normalize(a * m.x + b * m.y + n * m.z), mix(1., (1. - .72 * deep) * (1. - hole), inside));
+  }`;
+const FRAG = [
+  ['#include <common>', `#include <common>
+    flat varying vec4 vPaint; flat varying vec2 vFeel; varying float vAo; uniform float uFade, uGain; float gSky = 1.;
+    #ifdef CUPS
+      ${CUPS}
+    #endif`],
+  ['#include <color_fragment>', 'diffuseColor = vPaint;'],
+  ['#include <roughnessmap_fragment>', 'float roughnessFactor = max(vFeel.x, .06);'],
+  ['#include <metalnessmap_fragment>', 'float metalnessFactor = vFeel.y;'],
+  ['#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+    #ifdef CUPS
+      { vec4 c = cups(normal); normal = c.xyz; gSky = c.w; }
+    #endif`],
+  ['#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse *= gSky; reflectedLight.directSpecular *= gSky;'],
+  ['#include <aomap_fragment>', '{ float o = vAo * gSky; reflectedLight.indirectDiffuse *= o; reflectedLight.indirectSpecular *= o * mix(.12, 1., o); }'],
+  ['#include <opaque_fragment>', 'outgoingLight *= uGain;\n#include <opaque_fragment>'],
+];
+
+/** 표 하나를 나눠 쓰는 재질. kind: solid 속이 찬 것, glass 비치는 것, cups 격자 */
+function paint(kind, u, cups) {
+  const m = new T.MeshStandardMaterial({ dithering: true });
+  if (kind === 'glass') { m.transparent = true; m.depthWrite = false; }
+  if (kind === 'cups') m.defines = { ...m.defines, CUPS: 1 };
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, u, cups ? { uCups: { value: cups } } : null);
+    for (const [a, b] of VERT) s.vertexShader = s.vertexShader.replace(a, b);
+    for (const [a, b] of FRAG) s.fragmentShader = s.fragmentShader.replace(a, b);
+    // 덜 보이는 기기는 투명해지지 않고 바탕으로 스며듭니다. 앞뒤로 겹친 부품이 비치지 않습니다
+    s.fragmentShader = s.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>\ngl_FragColor${kind === 'glass' ? '.a' : ''} *= uFade;`);
+  };
+  m.customProgramCacheKey = () => `family-${kind}`;
+  return m;
+}
+
+/* ---------- 화면 ----------
+   사진은 방의 밝기에 맞춰 다듬지 않고 본디 색 그대로 내보내고, 그 위에 유리의 반사만 얹습니다.
+   사진은 둘까지 걸어 두고 uMix로 넘깁니다. uCut은 사진에서 화면에 보일 네모입니다 */
+const none = new T.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
+none.needsUpdate = true;
+export function pane() {
+  const whole = () => ({ value: new T.Vector4(0, 0, 1, 1) });
+  const u = { uA: { value: none }, uB: { value: none }, uCutA: whole(), uCutB: whole(), uMix: { value: 0 }, uOn: { value: 1 }, uGlare: { value: 1 }, uFade: { value: 1 } };
+  const m = new T.MeshStandardMaterial({ color: 0, roughness: 0.07, metalness: 0 });
+  m.toneMapped = false;
+  m.blending = T.NoBlending;
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, u);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vS;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvS = uv;');
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec2 vS; uniform sampler2D uA, uB; uniform vec4 uCutA, uCutB; uniform float uMix, uOn, uGlare, uFade;')
+      .replace('#include <opaque_fragment>', `
+        vec3 glare = outgoingLight * .34 * uGlare;
+        glare /= 1. + 2.2 * max(glare.r, max(glare.g, glare.b));   // 비스듬히 볼 때 화면이 하얗게 날아가지 않게
+        vec3 pic = texture2D(uA, uCutA.xy + vS * uCutA.zw).rgb;
+        if (uMix > 0.) pic = mix(pic, texture2D(uB, uCutB.xy + vS * uCutB.zw).rgb, uMix);
+        gl_FragColor = vec4(glare + pic * uOn * (1. - dot(glare, vec3(.333))), 1.);`)
+      .replace('#include <dithering_fragment>', 'gl_FragColor *= uFade;');
+  };
+  m.customProgramCacheKey = () => 'family-pane';
+  m.userData = { u };
+  return m;
+}
+/** 사진을 비율 aspect인 화면에 가득 채울 네모. at은 가운데로 삼을 자리 */
+export function crop(out, map, aspect, at = [0.5, 0.5]) {
+  const k = map.image.width / map.image.height / aspect;
+  const [w, h] = [Math.min(1, 1 / k), Math.min(1, k)];
+  return out.set(Math.min(1 - w, Math.max(0, at[0] - w / 2)), Math.min(1 - h, Math.max(0, at[1] - h / 2)), w, h);
+}
+
+class Device {
+  constructor(name, book, meshes) {
+    this.name = name;
+    this.size = book.size;
+    this.face = book.face;
+    this.root = new T.Group();
+    this.body = new T.Group();                             // 받침을 뺀 나머지. 모니터가 고개를 끄덕일 때 씁니다
+    this.root.add(this.body);
+    this.fade = { value: 1 };
+    this.gain = { value: GAIN[name] || 1 };
+    this.table = Array.from({ length: ROWS * 2 }, () => new T.Vector4(0, 0, 0, 1));
+    this.paint(this.mats = book.mats);
+    const u = { uTable: { value: this.table }, uFade: this.fade, uGain: this.gain };
+    this.part = {};
+    if (book.hinge) {
+      this.lid = new T.Group();
+      this.lid.position.set(0, book.hinge[0], book.hinge[1]);
+      this.rest = book.hinge[2];
+      this.body.add(this.lid);
+    }
+    for (const [key, mesh] of Object.entries(meshes)) {
+      const g = unpack(mesh);
+      const lid = this.lid && /lid|screen/.test(key);
+      let m;
+      if (key === 'screen') m = this.glass(g);
+      else m = paint(key.startsWith('glass') ? 'glass' : key === 'grille' ? 'cups' : 'solid', u, key === 'grille' && new T.Vector2(...(book.cups || [])));
+      if (lid) g.translate(0, -book.hinge[0], -book.hinge[1]);
+      const o = new T.Mesh(g, m);
+      o.name = `${name}/${key}`;
+      o.renderOrder = key === 'screen' ? -1 : m.transparent ? 2 : 0;
+      this.part[key] = o;
+      (lid ? this.lid : key === 'stand' || key === 'glass:stand' ? this.root : this.body).add(o);
+    }
+  }
+  /** 화면. 그림은 화면 네모에 꼭 맞춥니다 */
+  glass(g) {
+    const { o, v, w, h } = this.face;
+    const p = g.attributes.position;
+    const uv = new Float32Array(p.count * 2);
+    const n = new Float32Array(p.count * 3);
+    const [ny, nz] = [-v[2], v[1]].map((x) => -x);         // 화면이 보는 쪽: 오른쪽과 위쪽에 모두 직각입니다
+    for (let i = 0; i < p.count; i++) {
+      uv.set([(p.getX(i) - o[0]) / w, ((p.getY(i) - o[1]) * v[1] + (p.getZ(i) - o[2]) * v[2]) / h], i * 2);
+      n.set([0, ny, nz], i * 3);
+    }
+    g.setAttribute('uv', new T.BufferAttribute(uv, 2));
+    g.setAttribute('normal', new T.BufferAttribute(n, 3));
+    const m = pane();
+    this.view = m.userData.u;
+    this.view.uFade = this.fade;
+    this.aspect = w / h;
+    return m;
+  }
+  /** 화면에 사진을 겁니다. at은 가운데로 삼을 자리 */
+  show(map, at) { this.view.uA.value = map; crop(this.view.uCutA.value, map, this.aspect, at); }
+  paint(mats) { mats.forEach(([r, g, b, rough, metal, alpha], i) => { this.table[i * 2].set(r, g, b, rough); this.table[i * 2 + 1].set(metal, alpha, 0, 0); }); }
+  open(deg) { this.angle = deg; this.lid.rotation.x = (this.rest - deg) * RAD; }
+}
+
+let book = null;
+export class Family {
+  constructor() {
+    this.root = new T.Group();
+    this.of = {};
+  }
+  async load(group) {
+    book ||= fetch(asset('assets/home/family.json')).then((r) => { if (!r.ok) throw new Error('family'); return r.json(); });
+    const [file, all] = await Promise.all([glb(`assets/home/${group}.glb`), book]);
+    const meshes = {};
+    file.scene.traverse((o) => { if (!o.isMesh) return; const [name, key] = (o.userData.name || o.name).split('/'); (meshes[name] ||= {})[key] = o; });
+    for (const [name, list] of Object.entries(meshes)) {
+      const d = this.of[name] = new Device(name, all[name], list);
+      this.root.add(d.root);
+    }
+    return Object.keys(meshes);
+  }
+}
