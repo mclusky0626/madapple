@@ -1,7 +1,7 @@
 /* =====================================================================
    Duo 페이지. 흰 방에 접힌 Duo가 서 있습니다.
 
-     선 하나 → 접힌 Duo → 펼치면 바깥 화면의 창문이 안쪽 화면으로 이어지고 → 창문이 물러나며 벽 전체가 드러남
+     선 하나 → 접힌 Duo → 펼치면 바깥 화면의 문이 안쪽 화면으로 이어지고 → 문이 물러나며 모래가 찬 방이 드러남
 
    카메라 쪽 반은 제자리에 서 있고 바깥 화면 쪽 반만 돕니다. 사진은 두 화면에서 같은 자리, 같은 크기로 이어집니다.
    ===================================================================== */
@@ -18,7 +18,7 @@ const FOV = 22;
 const tan = Math.tan((FOV * RAD) / 2);
 const FLOOR = -0.0594;                         // Duo의 아래 끝
 const HALF = 0.041;                            // 한쪽 반의 한가운데까지
-const NEAR = [0.0015, 0.172, 0.4842, 0.4842];  // 창문만 보이는 자리
+const NEAR = [0.022, 0.13, 0.4842, 0.4842];    // 문만 보이는 자리
 const FULL = [0, 0, 1, 1];
 const at = {};
 const tr = {};
@@ -33,7 +33,7 @@ const watch = new Watch();
 function layout() {
   const H = stage.h;
   const zero = show.getBoundingClientRect().top;
-  const W = $('.s-wall').getBoundingClientRect().top - zero;
+  const W = $('.s-room').getBoundingClientRect().top - zero;
   const end = show.offsetHeight - H;
   const asp = stage.w / H;
   const n = stage.w <= 760 || asp < 0.8;
@@ -43,11 +43,11 @@ function layout() {
   at.fit = fit;
   const shut = fit(0.083, n ? 0.62 : 0.4, 0.119, n ? 0.46 : 0.62);
   const open = fit(0.166, n ? 0.9 : 0.62, 0.119, n ? 0.5 : 0.74);
-  const wall = fit(0.166, n ? 0.92 : 0.58, 0.119, n ? 0.5 : 0.74);
+  const room = fit(0.166, n ? 0.92 : 0.58, 0.119, n ? 0.5 : 0.74);
   Object.assign(tr, {
     fold: [[0.2 * H, 1], [1.75 * H, 0, (t) => lerp(t, smooth(t), 0.7)]],
     yaw: [[0, n ? -16 : -24], [0.7 * H, n ? -14 : -20], [1.75 * H, 0]],
-    d: [[0, shut], [0.2 * H, shut], [1.6 * H, open], [W - 0.6 * H, open], [W, wall]],
+    d: [[0, shut], [0.2 * H, shut], [1.6 * H, open], [W - 0.6 * H, open], [W, room]],
     cx: [[0, n ? 0.5 : 0.7], [0.3 * H, n ? 0.5 : 0.7], [1.45 * H, 0.5], [W - 0.6 * H, 0.5], [W, n ? 0.5 : 0.645]],
     cy: [[0, n ? 0.61 : 0.55], [0.3 * H, n ? 0.61 : 0.55], [1.45 * H, n ? 0.45 : 0.5], [W - 0.6 * H, n ? 0.45 : 0.5], [W, n ? 0.38 : 0.5]],
     lift: [[0.75 * H, 0], [1.75 * H, 0.009]],
@@ -115,9 +115,9 @@ addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && !reduc
 stage.onresize = () => { if (duo) layout(); };
 document.fonts.ready.then(() => { if (duo) layout(); });
 stage.start(async (s) => {
-  const wall = picture('assets/duo/wall.webp');
+  const room = picture('assets/duo/room.webp');
   duo = await loadDuo(1);
-  const map = texture(await wall);
+  const map = texture(await room);
   duo.inner(map);
   duo.outer(map);
   table = new Table(FLOOR);
