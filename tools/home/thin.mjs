@@ -2,9 +2,11 @@
 //   npm i meshoptimizer
 //
 // 모양만 보고 줄이면 안 됩니다. 옆면과 등판이 만나는 둥근 모서리에서 점 하나가 빠지면, 옆을 보던 방향이 넓은 등판까지 번져 평평한 면이 얼룩져 보입니다.
+// 부품과 부품, 재질과 재질이 맞닿은 가장자리의 점도 그대로 둡니다. 부품의 것은 양쪽에서 따로 빠지면 그 사이가 바늘구멍처럼 비칩니다.
 // 그래서 면이 보는 방향과 그림의 밝기가 달라지는 것도 어긋난 것으로 셉니다. 면의 수는 정해 두지 않고, 어긋남이 허락한 만큼에 닿으면 멈춥니다.
 import fs from 'fs';
 import path from 'path';
+import { rims } from './rims.mjs';
 const { MeshoptSimplifier: S } = await import(path.resolve(process.env.MODULES || '.', 'node_modules/meshoptimizer/index.js'));
 await S.ready;
 const [, , from, to, ...only] = process.argv;
@@ -28,7 +30,8 @@ for (const name of only.length ? only : Object.keys(LIMIT).filter((k) => !k.incl
       const [far, w] = LIMIT[`${name}/${key}`] || LIMIT[name];
       const look = new Float32Array(v * 4);
       for (let i = 0; i < v; i++) { look.set(all[1][0].subarray(i * 3, i * 3 + 3), i * 4); look[i * 4 + 3] = all[2][0][i * 3 + 1]; }
-      [ix] = S.simplifyWithAttributes(ix, all[0][0], 3, look, 4, [w, w, w, w / 2], null, 0, far / 1000, ['ErrorAbsolute', 'Prune']);
+      const rough = key === 'kit' || key === 'inside';
+      [ix] = S.simplifyWithAttributes(ix, all[0][0], 3, look, 4, [w, w, w, w / 2], rough ? null : rims(all[0][0], all[2][0]), 0, far / 1000, rough ? ['ErrorAbsolute', 'Prune'] : ['ErrorAbsolute', 'Prune', 'LockBorder']);
     }
     const id = new Int32Array(v).fill(-1);
     let count = 0;

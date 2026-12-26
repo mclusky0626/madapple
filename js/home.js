@@ -198,7 +198,7 @@ function frame(dt) {
 
   pose(st);
   const v = camera(st.cam);
-  all.detail(stage);
+  all.detail(stage, star.name);
   lookout(st);
   write(st);
 
@@ -670,17 +670,14 @@ async function rest() {
 const eye = stage.cam.clone();
 function seat(root) {
   const { gl, scene, cam } = stage;
-  const { visible } = root;
   const parts = [];
-  root.visible = true;
-  root.traverse((o) => { parts.push([o, o.frustumCulled]); o.layers.enable(1); o.frustumCulled = false; });
+  root.traverse((o) => { parts.push([o, o.visible, o.frustumCulled]); o.layers.enable(1); o.visible = true; o.frustumCulled = false; });
   scene.traverseVisible((o) => { if (o.isLight) o.layers.enable(1); });
   eye.copy(cam, false);
   eye.layers.set(1);
   gl.setViewport(0, 0, 4, 4);
   gl.render(scene, eye);
   gl.setViewport(0, 0, stage.w, stage.h);
-  for (const [o, culled] of parts) { o.layers.disable(1); o.frustumCulled = culled; }
-  root.visible = visible;
+  for (const [o, visible, culled] of parts) { o.layers.disable(1); o.visible = visible; o.frustumCulled = culled; }
 }
 Object.assign(window, { __page: { sky, stage, tower, scroll, star, letters, cross, at, here, fresh, hang, pick, call, press, get last() { return last; }, get all() { return all; }, tick(n = 1) { for (let i = 0; i < n; i++) frame(1 / 60); stage.draw(); } } });

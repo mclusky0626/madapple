@@ -4,7 +4,8 @@
     2. 꼭짓점의 값은 그 자리에서 재지 않고, 면을 고르게 채웠을 때 잰 점들과 가장 덜 어긋나는 값을 풀어서 정합니다.
        꼭짓점에서 바로 재면 구석에 걸친 꼭짓점 하나가 커다란 면 전체를 얼룩지게 합니다
     3. 그래도 어긋나는 면은 반으로 나누고, 나눈 것만 다시 잽니다. 다 나눈 다음에는 촘촘하게 다시 재고 잔얼룩을 폅니다
-    4. 자판이나 펜슬처럼 떼어 놓는 것은 함께 있을 때와 따로 있을 때를, 덮개가 있는 것은 열었을 때와 닫았을 때를 모두 잽니다
+    4. 자판이나 펜슬처럼 떼어 놓는 것은 함께 있을 때와 따로 있을 때를, 노트북의 덮개는 열었을 때와 닫았을 때를 모두 잽니다.
+       노트북의 몸체는 덮개가 없는 듯이 잽니다. 덮개가 자판에 드리우는 그늘은 각도마다 달라서 js/family.js가 픽셀마다 셈합니다
 면이 보는 방향은 건드리지 않습니다. 나누며 새로 생긴 꼭짓점은 양 끝의 가운데 방향을 봅니다.
 """
 import json, sys, time
@@ -31,8 +32,9 @@ def measure(sets, p, n, I, rng, fine=False):
     sky, under = np.empty((len(t), len(sets), 2)), np.empty((len(t), len(sets)), bool)
     for i, (R, on_floor, shut, back) in enumerate(sets):
         if shut: O, D, nn = shut(O), shut(D, 0), shut(nn, 0); down = -D[..., 1]; floor = np.where(down > .02, np.clip(1 - (O[:, 1:2] / np.maximum(down, .02)) / FAR, 0, 1), 0) * .4
-        L = R.cast(np.repeat(O, RAYS, 0), D.reshape(-1, 3), far=9.)[3].reshape(-1, RAYS); hit = np.maximum(np.clip(1 - L / FAR, 0, 1) ** .5, np.where(L < 8, 0, floor * on_floor))
-        sky[:, i] = 1 - np.stack([hit[:, ::2].mean(1), hit[:, 1::2].mean(1)], 1); under[:, i] = (R.cast(O, nn, far=.0015)[0] >= 0) | (sky[:, i].mean(1) < .03)      # 로고처럼 얇은 것에 바로 덮인 자리도 셈에서 뺍니다
+        L = R.cast(np.repeat(O, RAYS, 0), D.reshape(-1, 3), far=9., oneway=1, skip=3e-6, hops=24)[3].reshape(-1, RAYS); hit = np.maximum(np.clip(1 - L / FAR, 0, 1) ** .5, np.where(L < 8, 0, floor * on_floor))
+        sky[:, i] = 1 - np.stack([hit[:, ::2].mean(1), hit[:, 1::2].mean(1)], 1); back_, _, _, d = R.cast(O, nn, far=.02); sunk = (back_ >= 0) & ((R.way[back_] * nn).sum(1) > 0)
+        sky[sunk, i] = .75; under[:, i] = sunk | (d < .0015) | (sky[:, i].mean(1) < .03)      # 로고처럼 얇은 것에 바로 덮인 자리도 셈에서 뺍니다. 옆 부품 속에 묻힌 옆벽(sunk)은 까맣게 두면 이음매에서 실금으로 보입니다
         if back: sky[(np.abs(nn[:, 1]) > .98) & (R.cast(O - nn * 2.5e-4, nn, far=.003)[0] >= 0), i] = 0; sky[:, i] = back + (1 - back) * sky[:, i]; under[:, i] = False      # 닫힌 덮개 밑은 정말로 어두운 자리입니다. 덮개와 자판이 서로 되비추는 만큼만 남깁니다
     return t, w, np.repeat(area / k, k), sky, under
 def solve(count, I, t, w, want, area, stiff=.02):
@@ -72,6 +74,7 @@ def plump(p, n, I):
         if f[s] @ f[t] < .99999: continue
         v = T[s]; i = next(i for i in range(3) if v[i] not in e); c, a, b = v[i], v[(i + 1) % 3], v[(i + 2) % 3]; d = next(x for x in T[t] if x not in e)
         if d == c or (min(c, d), max(c, d)) in at or cos(c, a, b) + cos(d, a, b) > -1e-6: continue       # 마주 본 두 각을 더해 반 바퀴가 넘지 않으면 그대로 둡니다
+        if min(np.cross(p[d] - p[a], p[c] - p[a]) @ f[s], np.cross(p[b] - p[d], p[c] - p[d]) @ f[s]) <= 0: continue        # 접히는 세모가 생기면 그 자리에 구멍이 납니다
         T[s], T[t] = [a, d, c], [d, b, c]; del at[e]; at[(min(c, d), max(c, d))] = [s, t]
         for x, y, old, new in ((a, d, t, s), (b, c, s, t)): k = (min(x, y), max(x, y)); at[k] = [new if z == old else z for z in at[k]]
         q += [k for x, y in ((a, d), (d, b), (b, c), (c, a)) if len(at[k := (min(x, y), max(x, y))]) == 2]
@@ -84,12 +87,12 @@ for name in sys.argv[4:] or sorted(f.stem for f in MID.glob('*.json')):
     if 'hinge' in j:                                                                          # 덮개를 닫은 모습. 덮개의 점은 축을 돌아 내려온 자리에서 잽니다
         hy, hz, a = j['hinge']; c, s_ = np.cos(np.radians(a)), np.sin(np.radians(a))
         def shut(p, at=1): y, z = p[..., 1] - hy * at, p[..., 2] - hz * at; return np.stack([p[..., 0], hy * at + y * c - z * s_, hz * at + y * s_ + z * c], -1)
-        closed = P.copy(); closed[loose] = shut(P[loose]); alone = dict.fromkeys((True, False), Rays(closed))
+        closed = P.copy(); closed[loose] = shut(P[loose]); alone[True] = Rays(closed)
     rng = np.random.default_rng(5); say = []; mesh = max(j['size']) / 14                    # 넓은 면은 조금만 어긋나도 얼룩으로 보이므로 이보다 성기게 두지 않습니다
     for key, node in j['nodes'].items():
         p, n, m, u, I = read(MID / node['file'], node); first = len(I); own = key.split(':')[-1] in (j.get('apart'), 'screen')
         if key != 'screen':
-            I, _ = plump(p, n, I); sets = [(whole, 1, None, 0)] + ([(alone[own], 1, shut if own else None, .24) if 'hinge' in j else (alone[own], own, None, 0)] if alone else []); got = measure(sets, p, n, I, rng)       # 떼어 낸 것은 바닥에서 들어 올리고, 자판은 바닥에 남습니다. 펜슬도 떠 있지만 바닥에서 멀어 달라질 것이 없습니다
+            I, _ = plump(p, n, I); sets = [(alone[False], 1, None, 0)] if 'hinge' in j and not own else [(whole, 1, None, 0)] + ([(alone[own], 1, shut, .24) if 'hinge' in j else (alone[own], own, None, 0)] if alone else []); got = measure(sets, p, n, I, rng)       # 떼어 낸 것은 바닥에서 들어 올리고, 자판은 바닥에 남습니다. 펜슬도 떠 있지만 바닥에서 멀어 달라질 것이 없습니다
             for turn in range(14):
                 t, w, area, sky, under = got; x = np.stack([solve(len(p), I, t, w, sky[:, i].mean(1), area * np.where(under[:, i], 1e-3, 1)) for i in range(len(sets))], 1)
                 off = sky - (x[I[t]] * w[..., None]).sum(1)[..., None]; off[under] = 0; total = np.bincount(t, area, len(I))
@@ -104,6 +107,7 @@ for name in sys.argv[4:] or sorted(f.stem for f in MID.glob('*.json')):
             x = np.stack([solve(len(p), I, t, w, sky[:, i].mean(1), area * np.where(under[:, i], 1e-3, 1)) for i in range(len(sets))], 1)
             for i in range(len(sets)):                                                         # 남은 잔얼룩을 폅니다. 이웃과 조금 다르면 고르게 하고, 크게 다르면 진짜 그늘의 경계이니 그대로 둡니다
                 for _ in range(3): e = np.concatenate([I[:, [0, 1]], I[:, [1, 2]], I[:, [2, 0]]]); x[:, i] = solve(len(p), I, t, w, sky[:, i].mean(1), area * np.where(under[:, i], 1e-3, 1), .02 + 1.5 / (1 + ((x[e[:, 0], i] - x[e[:, 1], i]) / .025) ** 2) ** 2)
+            thin = np.isin(m[:, 0].round().astype(int), [i for i, q in enumerate(j['mats']) if q['name'] in j.get('clear', ())]); x[thin] = .75 + .25 * np.average(x[thin], 0, m[thin, 1]) if thin.any() else 1         # 유리 속은 둘레의 유리가 빛을 날라 주어 그늘이 고르고 옅습니다
             m[:, 1:] *= x if len(sets) == 2 else np.repeat(x, 2, 1)
         node.update(verts=len(p), tris=len(I)); say.append(f'{key} {first}->{len(I)}')
         with open(OUT / node['file'], 'wb') as f:

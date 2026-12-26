@@ -6,6 +6,7 @@
 import fs from 'fs';
 import { createRequire } from 'module';
 import path from 'path';
+import { rims } from './rims.mjs';
 const need = createRequire(path.resolve(process.env.MODULES || '.', 'x.js'));
 const { Document, NodeIO } = need('@gltf-transform/core');
 const { ALL_EXTENSIONS, EXTMeshoptCompression } = need('@gltf-transform/extensions');
@@ -45,12 +46,12 @@ for (const [group, names] of Object.entries(GROUPS)) {
       const [at, dir, two] = [pull(f(0, 3), 3), pull(f(3, 3), 3), 'apart' in j && key !== 'screen'];
       const mat = pull(f(6, 3), 3, two ? [0, 1, 2] : [0, 1]);
       const wide = two ? 3 : 2;
-      nodes[key] = { lo: n.lo.map((x) => round(x)), hi: n.hi.map((x) => round(x)) };
+      nodes[key] = { lo: n.lo.map((x) => round(x)), hi: n.hi.map((x) => round(x)), ...(!/^(screen|glass|grille|inside)/.test(key) && { skin: n.skin }) };
       let ix = near;
       if (n.tris > 400) {
         const look = new Float32Array(count * 4);
         for (let i = 0; i < count; i++) { look.set(dir.subarray(i * 3, i * 3 + 3), i * 4); look[i * 4 + 3] = mat[i * wide + 1]; }
-        const [few] = MeshoptSimplifier.simplifyWithAttributes(near, at, 3, look, 4, [1, 1, 1, 0.5], null, 0, FAR / 1000, ['ErrorAbsolute', 'Prune']);
+        const [few] = MeshoptSimplifier.simplifyWithAttributes(near, at, 3, look, 4, [1, 1, 1, 0.5], /kit|inside/.test(key) ? null : rims(at, mat, wide), 0, FAR / 1000, ['ErrorAbsolute', 'Prune']);
         if (few.length < near.length * 0.8) { ix = Uint32Array.from([...near, ...tidy(few)]); nodes[key].far = [near.length, few.length]; }
       }
       total[0] += n.tris;
@@ -67,7 +68,7 @@ for (const [group, names] of Object.entries(GROUPS)) {
     for (const k of ['face', 'hinge', 'cups', 'apart']) if (j[k]) book[name][k] = j[k];
   }
   if (only.length && !only.includes(group)) continue;
-  await doc.transform(quantize({ pattern: /.*/, quantizePosition: 14, quantizeNormal: 12, quantizeGeneric: 8, quantizeTexcoord: 14 }));
+  await doc.transform(quantize({ pattern: /.*/, quantizePosition: 16, quantizeNormal: 12, quantizeGeneric: 8, quantizeTexcoord: 14 }));
   doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
   const file = path.join(to, `${group}.glb`);
   await new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder }).write(file, doc);

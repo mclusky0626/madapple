@@ -55,35 +55,35 @@ const VERT = [
    원본은 구멍 하나하나가 도형이라 삼각형이 수십만 개입니다. 여기서는 평평한 판에, 눈에서 뻗은 선이 반구의 어디에 닿는지를 셈해 그립니다. 길이는 cm */
 const CUPS = `
   const float PITCH = 2.277, ROW = 1.9719, BALL = .975;
-  uniform vec2 uCups;                                     // 첫 줄의 한가운데에서 맨 끝 칸까지의 칸 수, 줄의 수
+  uniform vec2 uCups;                                     // 첫 줄의 한가운데에서 맨 끝 칸까지의 칸 수 (한가운데가 칸과 칸 사이면 반 칸이 붙습니다), 줄의 수
   varying vec2 vCup; varying vec3 vAt;
   /* 돌려주는 값: 면의 방향(xyz)과 하늘이 보이는 정도(w). 구멍이면 w가 0입니다 */
   vec4 cups(vec3 n) {
     vec3 dx = dFdx(vAt), dy = dFdy(vAt); vec2 ux = dFdx(vCup), uy = dFdy(vCup);
     vec3 a = dx * uy.y - dy * ux.y, b = dy * ux.x - dx * uy.x;
-    float s = 1. / sqrt(max(max(dot(a, a), dot(b, b)), 1e-20)); a *= s; b *= s;
+    float s = sign(ux.x * uy.y - ux.y * uy.x) / sqrt(max(max(dot(a, a), dot(b, b)), 1e-20)); a *= s; b *= s;      // 뒤쪽 판은 좌우가 뒤집혀 적혀 있어, 부호를 빠뜨리면 파인 것이 공처럼 튀어나와 보입니다
     float px = max(length(ux), length(uy));               // 한 픽셀에 담기는 길이
     float line = floor(-vCup.y / ROW + .5);
-    vec3 rim = vec3(uCups.x * PITCH + .1, .1, (1. - uCups.y) * ROW - .1); // 격자의 옆 끝, 위 끝, 아래 끝
+    vec3 rim = vec3(uCups.x * PITCH + .1, .1, (1. - uCups.y) * ROW - .1); // 격자의 옆 끝, 첫 줄 쪽 끝, 마지막 줄 쪽 끝
     vec2 best = vec2(0.); float near = 99.;
     for (int i = -1; i < 2; i++) {                         // 위아래 줄까지 보고 가장 가까운 칸을 고릅니다
-      float l = line + float(i), o = mod(l + 1., 2.) * .5;   // 짝수 줄은 한가운데가 칸과 칸 사이입니다
+      float l = line + float(i), o = fract(uCups.x + mod(l, 2.) * .5);   // 줄마다 반 칸씩 어긋납니다
       vec2 c = vec2((floor(vCup.x / PITCH - o + .5) + o) * PITCH, -l * ROW);
       float d = distance(c, vCup);
       if (d < near) { near = d; best = c; }
     }
     vec3 eye = normalize(vAt), v = vec3(dot(eye, a), dot(eye, b), dot(eye, n)); // 판에 붙은 좌표에서 본 눈길
     vec3 p = vec3(vCup - best, 0.);
-    float inside = (1. - smoothstep(BALL - px * .7, BALL + px * .7, near)) * step(abs(best.x), rim.x) * step(best.y, rim.y) * step(rim.z, best.y);
+    float soft = fwidth(near), inside = (1. - smoothstep(BALL - soft * .6, BALL + soft * .6, near)) * step(abs(best.x), rim.x) * step(best.y, rim.y) * step(rim.z, best.y);
     float k = -dot(p, v) + sqrt(max(dot(p, v) * dot(p, v) - dot(p, p) + BALL * BALL, 0.));
     vec3 hit = p + v * k, face = -hit / BALL;
-    // 뒤에서 파낸 반구 셋 가운데 하나에 닿으면 구멍입니다
+    // 뒤에서 파낸 반구 셋 가운데 하나에 닿으면 구멍입니다. 첫 줄의 위와 양옆의 맨 끝에는 뒤에서 파낸 것이 없습니다
     float hole = 0.;
     for (int i = 0; i < 3; i++) {
       float t = float(i) * 2.0944 + 1.5708;
       vec2 o = vec2(cos(t), sin(t)) * PITCH * .57735;
-      if (abs(best.x + o.x) > rim.x || best.y + o.y > rim.y || best.y + o.y < rim.z) continue;   // 맨 가장자리의 반구는 바깥쪽으로 뚫리지 않습니다
-      hole = max(hole, 1. - smoothstep(BALL - px, BALL + px * .6, length(hit - vec3(o, -BALL))));
+      float h = length(hit - vec3(o, -BALL)), w = min(fwidth(h), px) * .6;
+      hole = max(hole, (1. - smoothstep(BALL - w, BALL + w, h)) * step(abs(best.x + o.x), rim.x) * step(best.y + o.y, rim.y));
     }
     float deep = clamp(-hit.z / BALL, 0., 1.), far = smoothstep(.5, 1.6, px);
     vec3 m = normalize(mix(vec3(0., 0., 1.), face, inside * (1. - far * .8)));
@@ -103,7 +103,7 @@ const FRAG = [
     #endif
     #ifdef PLATE
       uniform vec3 uPlate[4]; uniform float uApart; varying vec3 vFace;
-      /** 떨어져 떠 있는 판이 이 자리의 하늘을 가린 몫. 판의 네 변이 벌어진 각도를 더합니다 */
+      /** 자판 위에 떠 있는 판이나 노트북의 덮개가 이 자리의 하늘을 가린 몫. 판의 네 변이 벌어진 각도를 더합니다 */
       float plate() {
         vec3 a[4], f = vec3(0.);
         for (int i = 0; i < 4; i++) a[i] = normalize(uPlate[i] - vIn.xyz);
@@ -120,7 +120,7 @@ const FRAG = [
       { vec4 c = cups(normal); normal = c.xyz; gSky = c.w; }
     #endif`],
   ['#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse *= gSky * vLit; reflectedLight.directSpecular *= gSky * vLit;'],
-  ['#include <aomap_fragment>', '#ifdef PLATE\ngSky = 1. - plate();\nreflectedLight.directDiffuse *= gSky;\n#endif\n{ float o = vAo * gSky; reflectedLight.indirectDiffuse *= o; reflectedLight.indirectSpecular *= o * mix(.12, 1., o); }'],
+  ['#include <aomap_fragment>', '#ifdef PLATE\ngSky = 1. - plate();\nreflectedLight.directDiffuse *= gSky; reflectedLight.directSpecular *= gSky;\n#endif\n{ float o = vAo * gSky; reflectedLight.indirectDiffuse *= o; reflectedLight.indirectSpecular *= o * mix(.12, 1., o); }'],
   ['#include <opaque_fragment>', 'outgoingLight = outgoingLight * uGain + (diffuseColor.rgb * .9 + .012) * lamp() * vAo;\n#include <opaque_fragment>'],
 ];
 
@@ -137,6 +137,22 @@ function paint(kind, u, { cups, apart, plate }) {
     s.fragmentShader = s.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>\ngl_FragColor${kind === 'glass' ? '.a' : ''} *= uFade;`);
   };
   m.customProgramCacheKey = () => `family-${kind}${apart ? '-apart' : ''}${plate ? '-plate' : ''}`;
+  return m;
+}
+
+/** 안감. 모델의 부품 사이에는 실낱같은 틈이 있고, 화면에는 앞면만 그려지므로 그 틈으로 기기 너머의 글자나 바탕이 비칩니다. 그런 픽셀만 면의 등으로 채웁니다.
+    깊이를 12mm 물려 두어, 제 앞면이 하나라도 있는 픽셀에서는 그 뒤에 숨습니다. color는 가장 넓은 자리의 색이라 틈이 이음매처럼 옅게 보입니다 */
+function lining({ uFade, uGain }, color) {
+  const m = new T.MeshStandardMaterial({ side: T.BackSide, roughness: 1, dithering: true });
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, { uFade, uGain, uColor: color });
+    s.vertexShader = s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 back = projectionMatrix * vec4(mvPosition.xyz + normalize(mvPosition.xyz) * .012, 1.); gl_Position.z = back.z / back.w * gl_Position.w; }');
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform vec4 uColor; uniform float uFade, uGain;')
+      .replace('#include <color_fragment>', 'diffuseColor.rgb = uColor.rgb * uGain * .6;')
+      .replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor *= uFade;');
+  };
+  m.customProgramCacheKey = () => 'family-lining';
   return m;
 }
 
@@ -185,6 +201,7 @@ export function crop(out, map, aspect, at = [0.5, 0.5]) {
 
 const CUT = [new T.Vector4(), new T.Vector4()];
 const DARK = { value: new T.Color(0, 0, 0) };
+const UNDER = { value: 0.82 };                              // 덮개가 자판을 다 덮어도 남는 어둠의 정도. 서로 되비추는 빛만큼은 밝습니다
 class Device {
   constructor(name, book, meshes) {
     this.name = name;
@@ -208,35 +225,43 @@ class Device {
     this.apart = { value: 0 };                              // 자판이나 펜슬을 떼어 놓은 정도나 덮개를 닫은 정도. 서로에게 드리운 그늘이 달라집니다
     const u = { uTable: { value: this.table }, uFade: this.fade, uGain: this.gain, uEdge: edge, uLamp: this.glow, uApart: this.apart };
     this.part = {};
-    if (book.apart === 'kit') this.plate = Array.from({ length: 4 }, () => new T.Vector3());                 // 자판 위에 떠 있는 판의 네 모서리. 자판에 그늘을 드리웁니다
+    if (book.apart === 'kit' || book.hinge) this.plate = Array.from({ length: 4 }, () => new T.Vector3());   // 자판 위에 떠 있는 판이나 덮개의 네 모서리. 자판에 그늘을 드리웁니다
     if (book.hinge) {
       this.lid = new T.Group();
       this.lid.position.set(0, book.hinge[0], book.hinge[1]);
       this.rest = book.hinge[2];
+      const [[y, z, rest], { o }, { hi }] = [book.hinge, this.face, book.nodes.lid], [c, s] = [Math.cos(rest * RAD), Math.sin(rest * RAD)];
+      this.leaf = [hi[0], (hi[1] - y) / s, (o[1] - y) * c - (o[2] - z) * s];                                 // 덮개의 너비의 반, 축에서 끝까지의 길이, 축에서 화면까지 뜬 높이
       this.body.add(this.lid);
     }
     for (const [key, mesh] of Object.entries(meshes)) {
       const g = unpack(mesh);
       const lid = this.lid && /lid|screen/.test(key);
-      let m;
-      if (key === 'screen') m = this.glass(g);
-      else m = paint(key.startsWith('glass') ? 'glass' : key === 'grille' ? 'cups' : 'solid', { ...u, ...(lid && { uLamp: DARK }), ...(/kit|stand|pencil/.test(key) && { uFade: this.prop }) }, { cups: key === 'grille' && new T.Vector2(...book.cups), apart: g.attributes._mat.itemSize === 3, plate: key === 'kit' && this.plate });
+      const deck = key === 'kit' || this.lid && !lid;        // 판이나 덮개가 위에 드리우는 자리
+      const own = { ...u, ...(lid && { uLamp: DARK }), ...(this.lid && !lid && { uApart: UNDER }), ...(/kit|stand|pencil/.test(key) && { uFade: this.prop }) };
+      const { far, skin } = book.nodes[key];                // 성긴 세모의 [첫머리, 수], 안감의 색이 적힌 줄
+      const m = key === 'screen' ? this.glass(g) : paint(key.startsWith('glass') ? 'glass' : key === 'grille' ? 'cups' : 'solid', own, { cups: key === 'grille' && new T.Vector2(...book.cups), apart: g.attributes._mat.itemSize === 3, plate: deck && this.plate });
       if (lid) g.translate(0, -book.hinge[0], -book.hinge[1]);
       const o = new T.Mesh(g, m);
       o.name = `${name}/${key}`;
       o.renderOrder = key === 'screen' ? -1 : m.transparent ? 2 : 0;
-      o.userData.far = book.nodes[key].far;                 // 성긴 세모의 [첫머리, 수]
+      o.userData = { far, lining: skin !== undefined && new T.Mesh(g, lining(own, { value: this.table[skin * 2] })) };
+      if (o.userData.lining) o.add(o.userData.lining);
       this.part[key] = o;
       (lid ? this.lid : key === 'stand' || key === 'glass:stand' ? this.root : this.body).add(o);
     }
+    if (this.lid) this.open(this.rest);
     this.detail(0);
   }
-  /** 가까이서는 촘촘한 세모로, 모두 모여 작게 보일 때는 성긴 세모로 그립니다. px는 한 픽셀이 이 기기에서 덮는 길이 (m) */
+  /** 가까이서는 촘촘한 세모와 안감으로, 모두 모여 작게 보일 때는 성긴 세모로만 그립니다. px는 한 픽셀이 이 기기에서 덮는 길이 (m) */
   detail(px) {
     const far = px > 0.0006;
     if (far === this.coarse) return;
     this.coarse = far;
-    for (const { geometry, userData: { far: f } } of Object.values(this.part)) if (f) geometry.setDrawRange(...(far ? f : [0, f[0]]));
+    for (const { geometry, userData: { far: f, lining } } of Object.values(this.part)) {
+      if (f) geometry.setDrawRange(...(far ? f : [0, f[0]]));
+      if (lining) lining.visible = !far;
+    }
   }
   /** 화면. 그림은 화면 네모에 꼭 맞춥니다 */
   glass(g) {
@@ -280,8 +305,15 @@ class Device {
   /** 따로 움직일 부품을 한데 묶습니다 */
   bundle(...keys) { const g = new T.Group(); this.body.add(g); for (const k of keys) g.add(this.part[k]); return g; }
   paint(mats) { mats.forEach(([r, g, b, rough, metal, alpha], i) => { this.table[i * 2].set(r, g, b, rough); this.table[i * 2 + 1].set(metal, alpha, 0, 0); }); }
-  /** 덮개를 엽니다. 닫을수록 닫힌 모습의 그늘로 바뀌고, 거의 다 닫히면 화면이 꺼집니다 */
-  open(deg) { this.angle = deg; this.lid.rotation.x = (this.rest - deg) * RAD; this.apart.value = smooth(clamp(1 - deg / this.rest)); this.awake = smooth(clamp(deg / 12)); }
+  /** 덮개를 엽니다. 닫을수록 덮개의 그늘은 닫힌 모습의 것으로 바뀌고, 자판에는 내려온 만큼 그늘이 집니다. 거의 다 닫히면 화면이 꺼집니다 */
+  open(deg) {
+    const { lid: { rotation, position: { y, z } }, leaf: [w, long, off], rest } = this, [c, s] = [Math.cos(deg * RAD), Math.sin(deg * RAD)];
+    this.angle = deg;
+    rotation.x = (rest - deg) * RAD;
+    this.apart.value = smooth(clamp(1 - deg / rest));
+    this.awake = smooth(clamp(deg / 12));
+    this.plate.forEach((p, i) => { const r = i > 1 ? long : 0; p.set(i % 3 ? w : -w, y + r * s + off * c, z + r * c - off * s); });
+  }
 }
 
 let book = null;
