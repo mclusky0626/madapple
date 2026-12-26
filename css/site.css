@@ -13,7 +13,7 @@
 }
 @supports (height: 1svh) { :root { --bar: calc(100lvh - 100svh); } }
 *, *::before, *::after { box-sizing: border-box; }
-html { background: var(--paper); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html { background: var(--paper); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
 body { margin: 0; font-family: var(--font); color: var(--ink); background: var(--paper); word-break: keep-all; overflow-wrap: break-word; -webkit-font-smoothing: antialiased; overflow-x: clip; }
 h1, h2, h3, p { margin: 0; }
 h1, h2 { text-wrap: balance; }
@@ -32,7 +32,8 @@ button { font: inherit; }
 .nav a { display: grid; align-items: center; min-height: 44px; text-decoration: none; pointer-events: auto; }
 .nav nav { display: flex; gap: 22px; margin-left: auto; }
 .nav nav a { opacity: .62; }
-.nav nav a[aria-current], .nav nav a:hover { opacity: 1; }
+.nav nav a[aria-current] { opacity: 1; }
+@media (hover: hover) { .nav nav a:hover { opacity: 1; } } /* 손가락으로 누른 자리에는 hover가 남아, 지나온 이름까지 진해 보입니다 */
 .nav__home { font-size: 17px; font-weight: 700; letter-spacing: -.03em; }
 .nav__sound { display: grid; place-items: center; width: 44px; height: 44px; margin: 0 -12px 0 -8px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; pointer-events: auto; }
 .nav__sound[hidden] { display: none; }
@@ -43,11 +44,11 @@ button { font: inherit; }
 @media (max-width: 380px) { .nav { gap: 6px; } .nav nav { gap: 1.7vw; font-size: clamp(11px, 3.3vw, 12.5px); } .nav__home { font-size: 13.5px; } }
 
 /* ---------- 단추 ---------- */
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 48px; padding: 0 24px; border: 0; border-radius: 999px; background: var(--ink); color: #fff; font-size: 17px; font-weight: 600; letter-spacing: -.02em; text-decoration: none; cursor: pointer; transition: transform .35s cubic-bezier(.3, 1.6, .5, 1), background .2s; -webkit-tap-highlight-color: transparent; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 48px; padding: 0 24px; border: 0; border-radius: 999px; background: var(--ink); color: #fff; font-size: 17px; font-weight: 600; letter-spacing: -.02em; text-decoration: none; cursor: pointer; transition: transform .35s cubic-bezier(.3, 1.6, .5, 1), background .2s; }
 .btn:active { transform: scale(.96); }
 .btn svg { width: 15px; height: 15px; fill: currentColor; }
 .btn--soft { background: rgb(0 0 0 / .07); color: var(--ink); }
-.btn--soft:hover { background: rgb(0 0 0 / .11); }
+@media (hover: hover) { .btn--soft:hover { background: rgb(0 0 0 / .11); } }
 .is-dark .btn { background: #fff; color: var(--ink); }
 
 /* ---------- 3D 무대 ----------
