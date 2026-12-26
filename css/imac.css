@@ -18,7 +18,7 @@
 .s-dive .text { width: min(40vw, 460px); position: absolute; color: #fff; opacity: 0; text-shadow: 0 0 34px rgb(0 0 0 / .42); }
 .s-dive .text.is-ink { color: var(--ink); text-shadow: none; }
 .s-dive .headline { font-size: clamp(44px, 1.2rem + 4.6vw, 92px); }
-.s-dive .lead { margin-top: 10px; }
+.s-dive .lead { margin-top: 10px; font-weight: 550; }
 .s-thin { height: 230vh; }
 .s-turn { height: 520vh; }
 .s-end { height: 230vh; }
