@@ -17,6 +17,11 @@ def box(w, h, d, at=(0, 0, 0), yaw=0, r=0):
     p = np.array(pts); q = np.roll(p, -1, 0); T = []
     for a, b in zip(p, q): T += [[[a[0], 0, a[1]], [b[0], 0, b[1]], [b[0], h, b[1]]], [[a[0], 0, a[1]], [b[0], h, b[1]], [a[0], h, a[1]]], [[0, h, 0], [a[0], h, a[1]], [b[0], h, b[1]]], [[0, 0, 0], [b[0], 0, b[1]], [a[0], 0, a[1]]]]
     c, s = np.cos(yaw), np.sin(yaw); return np.array(T) @ np.array([[c, 0, -s], [0, 1, 0], [s, 0, c]]) + at
+def pods():                                                  # AirPods 케이스. 밑이 둥글어 바닥에는 가운데만 닿습니다. 높이마다의 [높이, 반너비, 반깊이] (cm). 둘레는 양 끝이 둥근 알약 모양입니다
+    row = [(0, 1.87, .23), (.05, 2.04, .38), (.1, 2.2, .52), (.2, 2.36, .655), (.3, 2.51, .77), (.5, 2.77, .94), (.8, 2.95, 1.05), (1.3, 3.08, 1.09), (4.52, 3.1, 1.09)]; a = np.linspace(0, 2 * np.pi, 65)[:-1]
+    ring = np.array([[[np.sign(np.cos(t)) * (w - d) + d * np.cos(t), y, d * np.sin(t)] for t in a] for y, w, d in row]) / 100; T = [[[0, ring[k, 0, 1], 0], ring[k, i], ring[k, i - 1]] for k in (0, -1) for i in range(64)]
+    for p, q in zip(ring, ring[1:]): T += [t for i in range(64) for t in ([p[i - 1], p[i], q[i]], [p[i - 1], q[i], q[i - 1]])]
+    return np.array(T)
 def dump(name):
     j = json.loads((EX / f'{name}.json').read_text()); d = np.load(EX / f'{name}.npz'); op = np.array([1. if m.get('opacity') is None or isinstance(m['opacity'], dict) else m['opacity'] for m in j['mats']])
     P = d['P'][op[d['M']] > .5] / 100; return P - [0, P[..., 1].min(), 0]
@@ -24,7 +29,7 @@ def duo(turned):                                             # 책처럼 반쯤 
     a = np.radians(turned); return np.concatenate([box(.082, .1188, .0055, (s * .0415 * np.cos(a), 0, .0415 * np.sin(a)), -s * a) for s in (1, -1)])
 only = sys.argv[4:]
 items = {f.stem.replace('-solid', ''): np.load(f)['P'] for f in sorted(RAW.glob('*-solid.npz'))}
-items |= dict(i18=box(.0719, .1497, .0087, r=.0043), ipadpro=dump('ipadpro'), mbp=dump('mbp'), airpods=box(.0606, .0452, .0217, r=.0108), duo=duo(34))
+items |= dict(i18=box(.0719, .1497, .0087, r=.0043), ipadpro=dump('ipadpro'), mbp=dump('mbp'), airpods=pods(), duo=duo(34))
 rng = np.random.default_rng(3); cells = []
 for name, P in items.items():
     lo, hi = P.min((0, 1)), P.max((0, 1)); m = np.clip(.55 * hi[1], .085, .2); x0, x1, z0, z1 = lo[0] - m, hi[0] + m, lo[2] - m, hi[2] + m

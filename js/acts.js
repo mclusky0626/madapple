@@ -4,7 +4,7 @@
      ACTS.air = { long: 초, to: (t, device, star) => ({ yaw, pitch, roll, lift, mid, shut, near, shot }), rest }
        yaw·pitch·roll   더 돌아간 각도. pitch와 roll은 mid 높이(m)를 축으로 돕니다
        lift             떠오른 높이 (m). 그늘은 rise를 따로 적으면 그 높이로 셈합니다
-       wide, shade      그늘을 가로로 늘인 배수와 진하기
+       wide, deep, shade  그늘을 가로와 앞뒤로 늘인 배수와 진하기
        shut             덮개를 닫은 정도 (0 – 1)
        near, shot       카메라가 shot의 구도로 더 다가간 정도와 그 구도. at은 기기의 발밑에서 잰 자리입니다
        own              손으로 돌린 만큼을 기기 대신 떨어져 나온 부품이 넘겨받은 정도
@@ -151,13 +151,13 @@ export const ACTS = {
   },
   /* 옆에서 보면 11.5mm */
   imac: { long: 2, to: (t) => ({ yaw: -70 * go(t, 0.3, 1.9) }) },
-  /* 뒤집으면 전원 버튼. 바닥의 왼쪽 뒤 모서리에 있습니다. 바닥은 검어서, 뒤집는 동안 빛을 더합니다 */
+  /* 뒤집으면 전원 버튼. 바닥의 왼쪽 뒤 모서리에 있습니다. 반 바퀴 돌며 뒤집혀 바닥에 새긴 이름이 바로 읽힙니다. 바닥은 검어서, 뒤집는 동안 빛을 더합니다 */
   macmini: {
     long: 2.6,
     to: (t, d, { k }) => {
       const u = go(t, 0.3, 1.7);
       d.gain.value = lerp(0.78, 1.7, u * k);
-      return { pitch: -78 * u, yaw: 24 * u, lift: 0.056 * smooth(span(t, 0.15, 1.2)), mid: 0.0249, near: go(t, 0.8, 2.6), shot: { at: [-0.004, 0.066, 0.015], w: 0.25, h: 0.185, el: 5, cy: 0.52 } };
+      return { pitch: 78 * u, yaw: 204 * u, lift: 0.056 * smooth(span(t, 0.15, 1.2)), mid: 0.0249, deep: lerp(1, 0.5, u), near: go(t, 0.8, 2.6), shot: { at: [-0.004, 0.066, 0.015], w: 0.25, h: 0.185, el: 5, cy: 0.52 } };
     },
   },
   /* 뒤로 돌리면 꽂을 곳이 아홉 */

@@ -15,7 +15,7 @@
 import { clamp, smooth, smoother, span } from './stage.js';
 import { ACTS, FACE, NEAR } from './acts.js';
 
-const NONE = { yaw: 0, pitch: 0, roll: 0, lift: 0, mid: 0, shut: 0, shade: 1, wide: 1, near: 0, own: 0, side: 0, flat: 0 };
+const NONE = { yaw: 0, pitch: 0, roll: 0, lift: 0, mid: 0, shut: 0, shade: 1, wide: 1, deep: 1, near: 0, own: 0, side: 0, flat: 0 };
 const near = (a) => a - 360 * Math.round(a / 360);
 const kind = (name) => name.split('-')[0];
 const HOLD = 0.7;                         // 몸짓을 마치고 건너가기 전에 서 있는 시간 (초)

@@ -59,7 +59,7 @@ SPEC = dict(
     mba15=dict(src='mba15', usdz='macbook-air-15in-sky-blue', yaw=0, part=laptop('')),
     neo=dict(src='neo', usdz='macbook-neo', yaw=0, part=laptop('rvnQq')),
     imac=dict(src='imac', usdz='imac-with-accessories-blue', yaw=0, part=imac),
-    macmini=dict(src='macmini', usdz='mac-mini-silver', yaw=0, part=lambda q: 'body'),
+    macmini=dict(src='macmini', usdz='mac-mini-silver', yaw=0, part=lambda q: 'body', whole='IByvJ', carve=('AeCrp', .012, 2.3, .6, .075, .3)),
     macstudio=dict(src='macstudio', usdz='mac-studio-studio', yaw=0, part=lambda q: 'body'),
     sd=dict(src='sd', usdz='studio-display', yaw=0, part=monitor({'GoFO', 'Bejs', 'wYdkM', 'XWOHA', 'kuaXi'}, {'AAmIQ', 'LArCn', 'LGUeF', 'ubZlZ', 'cNAyj'}), slots='jwQIc'),
     sdx=dict(src='sdx', usdz='studio-display-xdr', yaw=0, part=monitor({'mrPf', 'IQAX', 'bXYjb', 'WECjZ'}, {'LHgiE', 'nNTzx', 'krXFm', 'BAMBu', 'wvkmX', 'ohBiK', 'ELGtD'}), slots='EtLeJ'),
@@ -125,6 +125,9 @@ def build(name, s):
     if 'wall' in s:                                         # 맥 프로의 속에 세운 검은 벽. 확장 슬롯의 작은 구멍으로 바깥이 건너다보이지 않습니다
         x, m = s['wall']; v = [[x, 4, -10], [x, 48, -10], [x, 48, 10], [x, 4, 10]]; q = np.array([[v[0], v[1], v[2]], [v[0], v[2], v[3]]], 'f8'); nn = np.zeros_like(q); nn[..., 0] = 1; m = [i for i, y in enumerate(mats) if y['name'][:5] == m][0]
         P, N, A, U, M, K, where = (np.concatenate(y) for y in ((P, q), (N, nn), (A, np.ones((2, 3))), (U, np.zeros((2, 3, 2))), (M, [m] * 2), (K, [K[0]] * 2), (where, ['inside'] * 2)))
+    if 'carve' in s:                                        # 바닥에 파서 새긴 이름. 바탕과 색이 같으면 모서리만 점점이 반짝여 먼지로 보이므로 색을 따로 줍니다: (재질, 새긴 높이, 가로와 세로의 반, 색, 거칠기)
+        m, y, w, h, c, r = s['carve']; m = [i for i, x in enumerate(mats) if x['name'][:5] == m][0]; mats.append(dict(mats[m], name='carve', diffuseColor=[c] * 3, roughness=r))
+        M[(M == m) & (np.abs(P[..., 1] - y).max(1) < .003) & (np.abs(P[..., 0]).max(1) < w) & (np.abs(P[..., 2]).max(1) < h)] = len(mats) - 1
     axis = hinge(HINGE[name], P, N, K, meshes) if name in HINGE else None
     keep = where != ''
     P, N, A, U, M, K, where = P[keep], N[keep], A[keep], U[keep], M[keep], K[keep], where[keep]
