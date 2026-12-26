@@ -39,6 +39,7 @@ export class Star {
     this.k = 0;                           // 몸짓이 남아 있는 정도. 돌아갈 때 함께 풀립니다
     this.device = null;
     this.lie = 0;
+    this.asp = 1.6;                       // 창의 비율. 넓은 창과 네모난 창에서 구도를 달리할 때 씁니다
     this.wait = 0;                        // 몸짓을 마치고 서 있은 시간
     this.auto = false;                    // 다 보이고 나면 저절로 건너갑니다
     this.marks = [0, 0, 0, 0, 0];
@@ -123,6 +124,7 @@ export class Star {
     return { ...pose, wide: lerp(1, pose.wide, k), deep: lerp(1, pose.deep, k), yaw: near(pose.yaw) * k, pitch: pose.pitch * k, roll: pose.roll * k, lift: pose.lift * k, shut: pose.shut * k, ajar: (pose.ajar || 0) * k, seat: (pose.seat || 0) * k };
   }
   over(st, blend, aim, asp) {
+    this.asp = asp;
     if (!this.name) return st;
     const { f, size: [w, h, d], place: [, x, z], tag, word, pose } = this;
     const [wide = 2, tall = 1.75, el = 7, cy = 0.58, step = +(w > h)] = NEAR[kind(this.name)] || [];
@@ -133,7 +135,7 @@ export class Star {
     let to = aim({ at: [x, h / 2, z], w: Math.max(w, d) * wide * (step ? Math.max(1, asp / 1.6) : 1), h: h * tall * (1 + 0.12 * low), el, az: 0, cy: cy + 0.035 * low });
     if (pose.near) to = blend(to, aim({ el, az: 0, cy: 0.55, ...pose.shot, at: [x + pose.shot.at[0], pose.shot.at[1], z + pose.shot.at[2]] }), pose.near);
     const words = Object.fromEntries(Object.entries(st.words).map(([i, n]) => [i, +i === word ? n : n * gone]));
-    words[word] = Math.max(words[word] || 0, tag.word.length * span(f, 0.4, 0.85));
+    words[word] = Math.max(words[word] || 0, tag.word.length * span(f, 0.4, 0.85) * (1 - (pose.hush || 0)));
     if (tag.line) { const o = span(f, 0.55, 0.9) * (1 - span(this.lie, 0, 0.2)); tag.line.style.opacity = o; tag.line.style.visibility = o > 0 ? 'visible' : 'hidden'; }
     return { ...st, dusk: (pose.dusk || 0) * (this.on ? 1 : smoother(f)), haze: (pose.haze || 0) * (this.on ? 1 : smoother(f)), night: st.night * out, raise: st.raise * out, cam: blend(st.cam, to, smoother(f)), words, says: st.says.map(less), names: st.names.map(less) };
   }

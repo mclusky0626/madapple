@@ -9,6 +9,7 @@
        shut             덮개를 닫은 정도 (0 – 1)
        near, shot       카메라가 shot의 구도로 더 다가간 정도와 그 구도. at은 기기의 발밑에서 잰 자리입니다
        own              손으로 돌린 만큼을 기기 대신 떨어져 나온 부품이 넘겨받은 정도
+       hush             뒤에 선 큰 이름을 한 자씩 지운 정도 (0 – 1)
        along, flat      도는 축을 원점에서 앞으로 옮긴 거리 (m)와 위아래로 눌린 정도
        dusk             방의 불이 꺼진 정도
        haze             위쪽 막대 뒤를 안개처럼 흐린 정도. 가까이 다가간 기기가 막대의 글자와 겹칠 때 적습니다
@@ -23,6 +24,8 @@
 import { T, RAD, lerp, smooth, smoother, span } from './stage.js';
 import { LENS, PHONE as I18 } from './fleet.js';
 
+/** 렌즈의 높이. 이름이 반쯤 걸쳐 보이지 않게, 네모난 창에서는 이름 아래로 내려서고 넓은 창에서는 이름을 다 가립니다 */
+const lens = (asp) => (asp < 1.45 ? 0.52 + 0.095 * span(asp, 0.9, 1.33) : 0.455 + 0.065 * span(asp, 1.65, 2.2));
 const go = (t, a, b) => smoother(span(t, a, b));
 
 /** iPhone Duo가 가족사진에서 접혀 있는 정도 */
@@ -48,9 +51,9 @@ export const ACTS = {
   /* 조리개를 f/1.48에서 f/4까지 조였다가 풉니다 */
   i18: {
     long: 2.6,
-    to: (t, d, { k, touch }) => {
+    to: (t, d, { k, touch, asp }) => {
       d.iris(lerp(1.48, 4, (go(t, 0.95, 1.5) - go(t, 1.95, 2.6)) * k));
-      return { yaw: 13 * go(t, 0.1, 1.2), near: go(t, 0.1, 1.3) * (1 - smooth(touch)), shot: { at: [0, LENS.y + I18.h / 2, 0], w: 0.15, h: 0.062, el: 3, cy: 0.52 } };
+      return { yaw: 13 * go(t, 0.1, 1.2), near: go(t, 0.1, 1.3) * (1 - smooth(touch)), shot: { at: [0, LENS.y + I18.h / 2, 0], w: 0.15, h: 0.062, el: 3, cy: lens(asp) } };
     },
   },
   /* 다 펼쳐 보였다가 접습니다. 접히면 등뼈가 왼쪽으로 가고 바깥 화면이 앞을 봅니다 */
@@ -159,10 +162,10 @@ export const ACTS = {
   /* 뒤집으면 전원 버튼. 바닥의 왼쪽 뒤 모서리에 있습니다. 반 바퀴 돌며 뒤집혀 바닥에 새긴 이름이 바로 읽힙니다. 바닥은 검어서, 뒤집는 동안 빛을 더합니다 */
   macmini: {
     long: 2.6,
-    to: (t, d, { k }) => {
+    to: (t, d, { k, asp }) => {
       const u = go(t, 0.3, 1.7);
       d.gain.value = lerp(0.78, 1.7, u * k);
-      return { pitch: 78 * u, yaw: 204 * u, lift: 0.056 * smooth(span(t, 0.15, 1.2)), mid: 0.0249, deep: lerp(1, 0.5, u), near: go(t, 0.8, 2.6), shot: { at: [-0.004, 0.066, 0.015], w: 0.25, h: 0.185, el: 5, cy: 0.52 } };
+      return { pitch: 78 * u, yaw: 204 * u, lift: 0.056 * smooth(span(t, 0.15, 1.2)), mid: 0.0249, deep: lerp(1, 0.5, u), hush: asp > 1.1 ? span(t, 0.5, 1.1) : 0, near: go(t, 0.8, 2.6), shot: { at: [-0.004, 0.066, 0.015], w: 0.25, h: 0.185, el: 5, cy: 0.52 } };
     },
   },
   /* 뒤로 돌리면 꽂을 곳이 아홉 */
