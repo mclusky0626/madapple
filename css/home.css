@@ -28,17 +28,14 @@
 .stop > div { position: sticky; top: 0; height: 100vh; height: 100lvh; }
 .home__say { position: absolute; left: var(--gutter); bottom: calc(6.5vh + var(--bar)); font-size: clamp(21px, 1rem + .7vw, 30px); line-height: 1.32; font-weight: 700; letter-spacing: -.04em; }
 .home__say--end { left: auto; right: var(--gutter); text-align: right; }
-.stop h2 { position: absolute; left: var(--gutter); top: calc(var(--nav) + 3vh); font-size: clamp(36px, 1.2rem + 3.7vw, 72px); letter-spacing: -.045em; }
-.is-live .stop h2 { width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* 뒤에 선 글자가 대신합니다 */
+.stop h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* 뒤에 선 글자가 대신합니다. 읽어 주는 기기에는 남습니다 */
+.home:not(.is-live) .stop:not(#tower) { visibility: hidden; }   /* 여는 동안에는 이름만 칩니다 */
 
-/* 기기의 이름과, 앞으로 나왔을 때의 한마디. 3D가 서면 이름은 저마다의 발치로 옮겨 갑니다 (js/home.js) */
-.tags { position: absolute; right: var(--gutter); bottom: calc(6.5vh + var(--bar)); margin: 0; padding: 0; list-style: none; text-align: right; }
-.tags :is(a, button) { display: inline-block; padding: 5px 9px; border: 0; background: none; color: inherit; font-size: 15px; line-height: 1.3; font-weight: 600; letter-spacing: -.02em; text-decoration: none; white-space: nowrap; cursor: pointer; pointer-events: auto; }
-.home:not(.is-live) .tags .home__say { position: static; margin: 0 9px 10px; font-size: 13px; font-weight: 500; }
-.is-live .tags { position: static; }
-.is-live .tags :is(a, button) { position: fixed; left: 0; top: 0; opacity: 0; will-change: transform, opacity; }
-.is-live .tags :is(a, button):not(.is-on) { pointer-events: none; }
-.is-live .tags .home__say { position: fixed; opacity: 0; visibility: hidden; text-align: left; }
+/* 기기의 이름과, 앞으로 나왔을 때의 한마디. 이름은 저마다의 발치로 옮겨 갑니다 (js/home.js) */
+.tags { margin: 0; padding: 0; list-style: none; }
+.tags :is(a, button) { position: fixed; left: 0; top: 0; padding: 5px 9px; border: 0; background: none; color: inherit; font-size: 15px; line-height: 1.3; font-weight: 600; letter-spacing: -.02em; text-decoration: none; white-space: nowrap; cursor: pointer; pointer-events: auto; opacity: 0; will-change: transform, opacity; }
+.tags :is(a, button):not(.is-on) { pointer-events: none; }
+.tags .home__say { position: fixed; opacity: 0; visibility: hidden; }
 .home__back { position: fixed; z-index: 3; right: var(--gutter); bottom: calc(6.5vh + var(--bar)); }
 .home__back[hidden] { display: none; }
 
@@ -65,3 +62,21 @@
   .home__name:not(.is-set) .key { --x: calc(var(--m) * .075em); }
 }
 @media (max-height: 480px) and (min-aspect-ratio: 4/5) { .home__say { font-size: 18px; } }
+
+/* ---------- 3D를 켤 수 없을 때 ----------
+   스크립트가 막혔거나 WebGL이 없으면 무대를 거두고, 무리마다 이름과 한마디를 줄글로 늘어놓습니다 */
+.is-plain .home { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0 32px; height: auto; padding: calc(var(--nav) + 5vh) var(--gutter) 6vh; cursor: auto; }
+.is-plain .home > :not(.stop) { grid-column: 1 / -1; }
+.is-plain :is(.room, .show__stage, .home__back, .stop:not(:has(h2)), .stop > div > .home__say, .home__mask > :not(h1)) { display: none; }
+.is-plain .home :is(.home__words, .home__mask, .home__name, .stop, .stop > div, h2, a, button, .home__say) { position: static; height: auto; margin: 0; visibility: visible; opacity: 1; }
+.is-plain .home .home__name { font-size: clamp(44px, min(1.1rem + 6.9vw, 17.2vh - 34px), 124px); line-height: 1.02; letter-spacing: -.055em; text-align: left; text-indent: 0; transform: none; }
+.is-plain .home .home__name * { display: inline; transform: none; animation: none; }
+.is-plain .home .key::after { content: none; }
+.is-plain .home .lead { max-width: 520px; margin-top: 18px; text-wrap: balance; }
+.is-plain .home img:not([hidden]) { display: block; width: min(100%, 1240px); height: auto; margin: 3vh auto 0; }
+.is-plain .home .stop { padding-top: 6vh; scroll-margin-top: 0; pointer-events: auto; }
+.is-plain .home h2 { width: auto; clip-path: none; font-size: 34px; letter-spacing: -.045em; }
+.is-plain .home li { margin-top: 16px; }
+.is-plain .home li :is(a, button) { padding: 0; font-size: 17px; cursor: auto; }
+.is-plain .home li a { cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
+.is-plain .home li .home__say { margin-top: 2px; font-size: 15px; font-weight: 500; letter-spacing: -.02em; color: var(--ink-2); }

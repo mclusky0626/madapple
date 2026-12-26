@@ -21,7 +21,7 @@ import { Star } from './star.js';
 import { Sky, OUTSIDE, view } from './sky.js';
 import { pane, crop } from './family.js';
 import { PLACE, FRONT, AWAY, SEEN, SHOT, PHOTO } from './cast.js';
-import { ink, tint, flat, unclick } from './site.js';
+import { ink, tint, sorry, unclick } from './site.js';
 
 const $ = (q) => document.querySelector(q);
 const $$ = (q) => [...document.querySelectorAll(q)];
@@ -508,28 +508,37 @@ stage.start(async (s) => {
   show.classList.add('is-live');
   document.documentElement.dataset.ready = '';
   window.__ready = true;
-  return rest();
-}).catch((e) => { console.error(e); flat(show, 'home', 1100, 770); });
+  rest();
+}).catch((e) => { console.error(e); plain(); });
+
+/** 3D를 켤 수 없으면 이름과 한마디를 줄글로 늘어놓고 (css/home.css의 is-plain), 모두 모인 그림을 겁니다 */
+function plain() {
+  document.documentElement.classList.add('is-plain');
+  ink(false);
+  tint('');
+  $('.home__words').after(...sorry('home', 1400, 659));
+  if (location.hash) $(location.hash)?.scrollIntoView();
+}
 
 /* 탑이 돌기 시작한 다음 나머지 기기를 무리마다 받습니다. 보고 있는 무리가 먼저입니다.
    받은 것은 셰이더를 만든 다음 한 프레임에 하나씩 한구석에 그려 그래픽카드에 올려 둡니다. 보이는 순간에 한꺼번에 올리면 화면이 멎습니다 */
 const fresh = [];
 async function rest() {
-  await Promise.all(['ipadpro', 'mbp'].map(hang));
+  await Promise.allSettled(['ipadpro', 'mbp'].map(hang));
   const first = { ipad: 'ipad', mac: 'mac', desk: 'mac', iphone: 'iphone' }[last.now];
   const { gl, cam, scene } = stage;
   for (const group of ['mac', 'ipad', 'iphone'].sort((a, b) => (b === first) - (a === first))) {
-    const names = await all.load(group);
+    const names = await all.load(group).catch(() => 0);
+    if (!names) continue;                                                // 받지 못한 무리는 비워 둡니다
     if (group === 'iphone') names.push('duo');
-    await Promise.all(names.map(hang));
+    await Promise.allSettled(names.map(hang));
     gl.compile(all.root, cam, scene);
     while (!gl.info.programs.every((p) => p.isReady())) await wait(16);
     fresh.push(...names.map((n) => (n === 'duo' ? all.duo : all.kin.of[n]).root));
     while (fresh.length) await breath();
     here[group].to = 1;
   }
-  await sky.load('assets/home/night.webp');
-  heaven.src = sky.img.src;
+  await sky.load('assets/home/night.webp').then(() => { heaven.src = sky.img.src; }, () => {});
   window.__all = true;
 }
 const eye = stage.cam.clone();

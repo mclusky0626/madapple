@@ -84,12 +84,15 @@ export function unclick(show) {
 export function flat(show, name, width, height) {
   const title = [...show.querySelectorAll('h1')].pop(); // 앞의 것들은 화면 속 앱의 제목입니다
   title.className = 'title';
-  const why = Object.assign(document.createElement('p'), { className: 'lead', textContent: '이 브라우저에서는 3D를 켤 수 없어 그림으로 대신합니다. 최신 브라우저에서 하드웨어 가속을 켜면 3D로 볼 수 있습니다.' });
   show.className = 'flat';
   ink(false);
   tint('');
   document.querySelector('#sound')?.setAttribute('hidden', '');
-  show.replaceChildren(title, why, Object.assign(new Image(width, height), { src: `assets/still/${name}.jpg`, alt: '' }));
+  show.replaceChildren(title, ...sorry(name, width, height));
+}
+export function sorry(name, width, height) {
+  return [Object.assign(document.createElement('p'), { className: 'lead', textContent: '이 브라우저에서는 3D를 켤 수 없어 그림으로 대신합니다. 최신 브라우저에서 하드웨어 가속을 켜면 3D로 볼 수 있습니다.' }),
+    Object.assign(new Image(width, height), { src: `assets/still/${name}.jpg`, alt: '' })];
 }
 
 /* 곡마다 네 음역의 세기 (미리 잰 값, 1초에 20번). 소리에 맞춰 움직일 때 씁니다 */
