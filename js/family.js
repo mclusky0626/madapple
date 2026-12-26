@@ -11,13 +11,13 @@
      air.open(60);                          덮개가 있는 것만. 원본은 110도로 열려 있습니다
      air.spin(90);                          기기를 눕힌 만큼 화면 속 사진을 돌려 세웁니다
      air.wear(1.5);                         색이 여럿인 것만. 1번 옷에서 2번 옷으로 반쯤 갈아입은 색입니다
-     air.apart.value = 1;                   덮개나 펜슬이 떨어진 만큼. 맞닿아 있던 자리의 그늘이 걷힙니다
+     air.apart.value = 1;                   자판이나 펜슬이 떨어진 만큼, 또는 덮개를 닫은 만큼. 그늘이 그 모습의 것으로 바뀝니다
      air.detail(0.0004);                    한 픽셀에 담기는 길이. 작게 보이는 기기는 성긴 면으로 그립니다
 
    색과 거칠기는 꼭짓점에 새기지 않고 표(assets/home/family.json)에 두고, 꼭짓점에는 표의 몇 번째 줄인지만 적어 두었습니다.
    그래서 표를 바꾸면 기기의 색이 바뀝니다. 모델을 다듬은 과정은 tools/home/에 있습니다.
    ===================================================================== */
-import { T, RAD, lerp, glb, asset, unpack } from './stage.js';
+import { T, RAD, clamp, lerp, smooth, glb, asset, unpack } from './stage.js';
 import { view, OUTSIDE } from './sky.js';
 
 const ROWS = 48;           // 재질이 가장 많은 맥 프로가 마흔일곱 가지입니다
@@ -32,7 +32,7 @@ const VERT = [
     #else
       attribute vec2 _mat;
     #endif
-    uniform vec4 uTable[${ROWS * 2}]; flat varying vec4 vPaint; flat varying vec2 vFeel; varying float vAo; varying vec4 vIn;
+    uniform vec4 uTable[${ROWS * 2}]; flat varying vec4 vPaint; flat varying vec2 vFeel; varying float vAo, vLit; varying vec4 vIn;
     #ifdef CUPS
       attribute vec2 _cup; varying vec2 vCup; varying vec3 vAt;
     #endif
@@ -40,9 +40,9 @@ const VERT = [
       varying vec3 vFace;
     #endif`],
   ['#include <begin_vertex>', `#include <begin_vertex>
-    { int row = int(_mat.x * 255. + .5) * 2; vPaint = uTable[row]; vec4 more = uTable[row + 1]; vFeel = vec2(vPaint.a, more.x); vPaint.a = more.y; vAo = _mat.y; vIn = vec4(position, normal.y); }
+    { int row = int(_mat.x * 255. + .5) * 2; vPaint = uTable[row]; vec4 more = uTable[row + 1]; vFeel = vec2(vPaint.a, more.x); vPaint.a = more.y; vAo = _mat.y; vLit = 1.; vIn = vec4(position, normal.y); }
     #ifdef APART
-      vAo = mix(_mat.y, _mat.z, uApart);
+      vAo = mix(_mat.y, _mat.z, uApart); vLit = min(1., vAo / max(_mat.y, .01));   // 덮개가 내려와 가리는 자리에는 조명도 덜 듭니다
     #endif
     #ifdef PLATE
       vFace = normal;
@@ -91,7 +91,7 @@ const CUPS = `
   }`;
 const FRAG = [
   ['#include <common>', `#include <common>
-    flat varying vec4 vPaint; flat varying vec2 vFeel; varying float vAo; varying vec4 vIn; uniform float uFade, uGain; uniform vec4 uEdge; uniform vec3 uLamp; float gSky = 1.;
+    flat varying vec4 vPaint; flat varying vec2 vFeel; varying float vAo, vLit; varying vec4 vIn; uniform float uFade, uGain; uniform vec4 uEdge; uniform vec3 uLamp; float gSky = 1.;
     /** 제 화면을 올려다보는 면이 화면에서 받는 빛: 화면의 아래 끝과 위 끝을 올려다보는 각도의 차이만큼 */
     vec3 lamp() {
       vec2 p = vec2(vIn.z, vIn.y), a = p - uEdge.yx, b = p - uEdge.wz;
@@ -119,12 +119,12 @@ const FRAG = [
     #ifdef CUPS
       { vec4 c = cups(normal); normal = c.xyz; gSky = c.w; }
     #endif`],
-  ['#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse *= gSky; reflectedLight.directSpecular *= gSky;'],
+  ['#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse *= gSky * vLit; reflectedLight.directSpecular *= gSky * vLit;'],
   ['#include <aomap_fragment>', '#ifdef PLATE\ngSky = 1. - plate();\nreflectedLight.directDiffuse *= gSky;\n#endif\n{ float o = vAo * gSky; reflectedLight.indirectDiffuse *= o; reflectedLight.indirectSpecular *= o * mix(.12, 1., o); }'],
   ['#include <opaque_fragment>', 'outgoingLight = outgoingLight * uGain + (diffuseColor.rgb * .9 + .012) * lamp() * vAo;\n#include <opaque_fragment>'],
 ];
 
-/** 표 하나를 나눠 쓰는 재질. kind: solid 속이 찬 것, glass 비치는 것, cups 격자. apart는 떼어 놓았을 때의 그늘이 따로 적혀 있는 것 */
+/** 표 하나를 나눠 쓰는 재질. kind: solid 속이 찬 것, glass 비치는 것, cups 격자. apart는 떼어 놓거나 닫았을 때의 그늘이 따로 적혀 있는 것 */
 function paint(kind, u, { cups, apart, plate }) {
   const m = new T.MeshStandardMaterial({ dithering: true });
   if (kind === 'glass') { m.transparent = true; m.depthWrite = false; }
@@ -198,13 +198,14 @@ class Device {
     this.fade = { value: 1 };
     this.prop = { value: 1 };                               // 받침과 자판, 펜슬. 선으로 누울 때 먼저 스며듭니다
     this.keep = 1;
+    this.awake = 1;                                         // 화면이 켜진 정도. 덮개를 닫으면 꺼집니다
     this.gain = { value: GAIN[name] || 1 };
     this.table = Array.from({ length: ROWS * 2 }, () => new T.Vector4(0, 0, 0, 1));
     this.paint(this.mats = book.mats);
     this.glow = { value: new T.Color(0, 0, 0) };            // 화면이 제 자판과 받침을 비추는 빛
     const edge = { value: new T.Vector4() };
     if (this.face) { const { o: [, y, z], v, h } = this.face; edge.value.set(y + v[1] * h, z + v[2] * h, y, z); }   // 화면의 아래 끝과 위 끝의 높이와 깊이
-    this.apart = { value: 0 };                              // 자판이나 펜슬을 떼어 놓은 정도. 서로에게 드리운 그늘이 걷힙니다
+    this.apart = { value: 0 };                              // 자판이나 펜슬을 떼어 놓은 정도나 덮개를 닫은 정도. 서로에게 드리운 그늘이 달라집니다
     const u = { uTable: { value: this.table }, uFade: this.fade, uGain: this.gain, uEdge: edge, uLamp: this.glow, uApart: this.apart };
     this.part = {};
     if (book.apart === 'kit') this.plate = Array.from({ length: 4 }, () => new T.Vector3());                 // 자판 위에 떠 있는 판의 네 모서리. 자판에 그늘을 드리웁니다
@@ -279,7 +280,8 @@ class Device {
   /** 따로 움직일 부품을 한데 묶습니다 */
   bundle(...keys) { const g = new T.Group(); this.body.add(g); for (const k of keys) g.add(this.part[k]); return g; }
   paint(mats) { mats.forEach(([r, g, b, rough, metal, alpha], i) => { this.table[i * 2].set(r, g, b, rough); this.table[i * 2 + 1].set(metal, alpha, 0, 0); }); }
-  open(deg) { this.angle = deg; this.lid.rotation.x = (this.rest - deg) * RAD; }
+  /** 덮개를 엽니다. 닫을수록 닫힌 모습의 그늘로 바뀌고, 거의 다 닫히면 화면이 꺼집니다 */
+  open(deg) { this.angle = deg; this.lid.rotation.x = (this.rest - deg) * RAD; this.apart.value = smooth(clamp(1 - deg / this.rest)); this.awake = smooth(clamp(deg / 12)); }
 }
 
 let book = null;

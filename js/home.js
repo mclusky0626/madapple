@@ -323,7 +323,7 @@ function pose({ k, see, ...st }) {
     if (!d) continue;
     d.keep = goes(name) ? rest : 1;
     if (d.lid) d.open(110 * smoother(span(near, 0.62, 1.12)) * (1 - act.shut));
-    if (d.view) d.view.uOn.value = smooth(span(near, -0.1, 0.45));
+    if (d.view) d.view.uOn.value = smooth(span(near, -0.1, 0.45)) * d.awake;
   }
 }
 

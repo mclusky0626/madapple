@@ -180,8 +180,8 @@ def build(name, s):
     if (where == 'screen').any():                           # 화면 네모: 왼쪽 위 모서리, 오른쪽, 아래쪽, 크기(m)
         p, n = P[where == 'screen'].reshape(-1, 3) / 100, N[where == 'screen'].reshape(-1, 3).mean(0); n /= np.linalg.norm(n); u = np.array([1., 0, 0]); v = -np.cross(n, u); a, b = p @ u, p @ v; o = u * a.min() + v * b.min() + n * (p @ n).mean()
         face = dict(o=o.round(5).tolist(), v=v.round(5).tolist(), w=round(float(np.ptp(a)), 5), h=round(float(np.ptp(b)), 5))
-    info = dict(name=name, **({'cups': s['cups']} if 'cups' in s else {}), **({'hinge': axis} if axis else {}), **({'face': face} if face else {}), **({'apart': s['apart']} if 'apart' in s else {}), size=((hi - lo) / 100).round(5).tolist(), lo=(P.min((0, 1)) / 100).round(5).tolist(), hi=(P.max((0, 1)) / 100).round(5).tolist(), mats=table, nodes=index)
-    (OUT / f'{name}.json').write_text(json.dumps(info)); np.savez(OUT / f'{name}-solid.npz', P=(P[solid] / 100).astype('f4'), loose=where[solid] == s.get('apart', ''))
+    info = dict(name=name, **({'cups': s['cups']} if 'cups' in s else {}), **({'hinge': axis} if axis else {}), **({'face': face} if face else {}), **({'apart': s['apart']} if 'apart' in s else {'apart': 'lid'} if axis else {}), size=((hi - lo) / 100).round(5).tolist(), lo=(P.min((0, 1)) / 100).round(5).tolist(), hi=(P.max((0, 1)) / 100).round(5).tolist(), mats=table, nodes=index)
+    (OUT / f'{name}.json').write_text(json.dumps(info)); np.savez(OUT / f'{name}-solid.npz', P=(P[solid] / 100).astype('f4'), loose=np.isin(where[solid], ['lid', 'screen'] if axis else [s.get('apart', '')]))
     print(f"{name:9s} {len(P):7d} -> " + ', '.join(f"{k} {v['tris']}" for k, v in index.items()), f"| {len(table)} mats, {time.time() - t0:.1f}s", 'size', info['size'])
 if __name__ == '__main__':
     for k in sys.argv[4:] or SPEC: build(k, SPEC[k])

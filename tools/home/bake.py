@@ -4,7 +4,7 @@
     2. 꼭짓점의 값은 그 자리에서 재지 않고, 면을 고르게 채웠을 때 잰 점들과 가장 덜 어긋나는 값을 풀어서 정합니다.
        꼭짓점에서 바로 재면 구석에 걸친 꼭짓점 하나가 커다란 면 전체를 얼룩지게 합니다
     3. 그래도 어긋나는 면은 반으로 나누고, 나눈 것만 다시 잽니다. 다 나눈 다음에는 촘촘하게 다시 재고 잔얼룩을 폅니다
-    4. 자판이나 펜슬처럼 떼어 놓는 것이 있으면, 함께 있을 때와 따로 있을 때를 모두 잽니다
+    4. 자판이나 펜슬처럼 떼어 놓는 것은 함께 있을 때와 따로 있을 때를, 덮개가 있는 것은 열었을 때와 닫았을 때를 모두 잽니다
 면이 보는 방향은 건드리지 않습니다. 나누며 새로 생긴 꼭짓점은 양 끝의 가운데 방향을 봅니다.
 """
 import json, sys, time
@@ -29,9 +29,11 @@ def measure(sets, p, n, I, rng, fine=False):
     w = np.stack([1 - r1, r1 * (1 - r2), r1 * r2], 1); nn = face[t]; O = (p[I[t]] * w[..., None]).sum(1) + nn * 3e-4                     # 0.3mm 안에 겹쳐 놓인 면은 가리는 것으로 치지 않습니다
     D = hemi(nn, RAYS, rng); down = -D[..., 1]; floor = np.where(down > .02, np.clip(1 - (O[:, 1:2] / np.maximum(down, .02)) / FAR, 0, 1), 0) * .4      # 흰 바닥은 빛을 되돌려 주므로 반도 가리지 않습니다
     sky, under = np.empty((len(t), len(sets), 2)), np.empty((len(t), len(sets)), bool)
-    for i, (R, on_floor) in enumerate(sets):
+    for i, (R, on_floor, shut, back) in enumerate(sets):
+        if shut: O, D, nn = shut(O), shut(D, 0), shut(nn, 0); down = -D[..., 1]; floor = np.where(down > .02, np.clip(1 - (O[:, 1:2] / np.maximum(down, .02)) / FAR, 0, 1), 0) * .4
         L = R.cast(np.repeat(O, RAYS, 0), D.reshape(-1, 3), far=9.)[3].reshape(-1, RAYS); hit = np.maximum(np.clip(1 - L / FAR, 0, 1) ** .5, np.where(L < 8, 0, floor * on_floor))
         sky[:, i] = 1 - np.stack([hit[:, ::2].mean(1), hit[:, 1::2].mean(1)], 1); under[:, i] = (R.cast(O, nn, far=.0015)[0] >= 0) | (sky[:, i].mean(1) < .03)      # 로고처럼 얇은 것에 바로 덮인 자리도 셈에서 뺍니다
+        if back: sky[(np.abs(nn[:, 1]) > .98) & (R.cast(O - nn * 2.5e-4, nn, far=.003)[0] >= 0), i] = 0; sky[:, i] = back + (1 - back) * sky[:, i]; under[:, i] = False      # 닫힌 덮개 밑은 정말로 어두운 자리입니다. 덮개와 자판이 서로 되비추는 만큼만 남깁니다
     return t, w, np.repeat(area / k, k), sky, under
 def solve(count, I, t, w, want, area, stiff=.02):
     """점마다 잰 값 want에 가장 가까운 꼭짓점의 값. stiff는 이웃한 꼭짓점끼리 닮으려는 정도 (변마다 달리 줄 수 있습니다)"""
@@ -79,11 +81,15 @@ def plump(p, n, I):
     return I, same
 for name in sys.argv[4:] or sorted(f.stem for f in MID.glob('*.json')):
     t0 = time.time(); j = json.loads((MID / f'{name}.json').read_text()); z = np.load(RAW / f'{name}-solid.npz'); P, loose = z['P'], z['loose']; whole = Rays(P); alone = {k: Rays(P[loose == k]) for k in (True, False)} if 'apart' in j else {}
+    if 'hinge' in j:                                                                          # 덮개를 닫은 모습. 덮개의 점은 축을 돌아 내려온 자리에서 잽니다
+        hy, hz, a = j['hinge']; c, s_ = np.cos(np.radians(a)), np.sin(np.radians(a))
+        def shut(p, at=1): y, z = p[..., 1] - hy * at, p[..., 2] - hz * at; return np.stack([p[..., 0], hy * at + y * c - z * s_, hz * at + y * s_ + z * c], -1)
+        closed = P.copy(); closed[loose] = shut(P[loose]); alone = dict.fromkeys((True, False), Rays(closed))
     rng = np.random.default_rng(5); say = []; mesh = max(j['size']) / 14                    # 넓은 면은 조금만 어긋나도 얼룩으로 보이므로 이보다 성기게 두지 않습니다
     for key, node in j['nodes'].items():
-        p, n, m, u, I = read(MID / node['file'], node); first = len(I); own = key == j.get('apart')
+        p, n, m, u, I = read(MID / node['file'], node); first = len(I); own = key.split(':')[-1] in (j.get('apart'), 'screen')
         if key != 'screen':
-            I, _ = plump(p, n, I); sets = [(whole, 1)] + ([(alone[own], own)] if alone else []); got = measure(sets, p, n, I, rng)       # 떼어 낸 것은 바닥에서 들어 올리고, 자판은 바닥에 남습니다. 펜슬도 떠 있지만 바닥에서 멀어 달라질 것이 없습니다
+            I, _ = plump(p, n, I); sets = [(whole, 1, None, 0)] + ([(alone[own], 1, shut if own else None, .24) if 'hinge' in j else (alone[own], own, None, 0)] if alone else []); got = measure(sets, p, n, I, rng)       # 떼어 낸 것은 바닥에서 들어 올리고, 자판은 바닥에 남습니다. 펜슬도 떠 있지만 바닥에서 멀어 달라질 것이 없습니다
             for turn in range(14):
                 t, w, area, sky, under = got; x = np.stack([solve(len(p), I, t, w, sky[:, i].mean(1), area * np.where(under[:, i], 1e-3, 1)) for i in range(len(sets))], 1)
                 off = sky - (x[I[t]] * w[..., None]).sum(1)[..., None]; off[under] = 0; total = np.bincount(t, area, len(I))
