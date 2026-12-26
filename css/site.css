@@ -82,6 +82,7 @@ button { font: inherit; }
 .seam--display { --w: calc((100vw - 2 * var(--gutter)) * .9); --h: calc(var(--w) / 64); --y: 60vh; --y: 60svh; --bead: radial-gradient(circle, #fff 24%, rgb(170 200 255 / .5) 34%, transparent 62%) 0 0 / calc(var(--w) / 64) 100%; --seam: var(--bead); border-radius: 0; } /* 조명 예순네 칸 */
 .seam--display.is-out { --bead: radial-gradient(circle, #aebfdc 26%, transparent 58%) 0 0 / calc(var(--w) / 64) 100%; } /* 흰 방으로 건너갑니다 */
 .seam--display i { -webkit-mask: var(--bead); mask: var(--bead); }
+.seam--duo { --w: min(52vh, 62vw); --h: calc(var(--w) * .134); --y: 60vh; --y: 60svh; --seam: linear-gradient(#e9e7e2, #cfccc5 46%, #55534f 48% 52%, #d6d3cc 54%, #b9b6ae); }
 .seam--airpods { --w: min(58.3vh, 42.1vw); --h: 2px; --y: 57.6vh; --y: 57.6svh; --seam: #c3c3c8; }
 @media (max-width: 760px), (max-aspect-ratio: 4/5) {
   .seam--iphone { --y: max(69vh, 456px); --y: max(69svh, 456px); } /* 작은 휴대폰에서는 위의 글 밑으로 내려섭니다. js/iphone.js의 첫 자리와 같은 값입니다 */
