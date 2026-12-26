@@ -32,7 +32,7 @@ const VERT = [
     #else
       attribute vec2 _mat;
     #endif
-    uniform vec4 uTable[${ROWS * 2}]; flat varying vec4 vPaint; flat varying vec2 vFeel; varying float vAo, vLit; varying vec4 vIn;
+    uniform vec4 uTable[${ROWS * 2}]; uniform vec3 uFront; flat varying vec4 vPaint; flat varying vec2 vFeel; varying float vAo, vLit, vInk; varying vec4 vIn;
     #ifdef CUPS
       attribute vec2 _cup; varying vec2 vCup; varying vec3 vAt;
     #endif
@@ -40,7 +40,8 @@ const VERT = [
       varying vec3 vFace;
     #endif`],
   ['#include <begin_vertex>', `#include <begin_vertex>
-    { int row = int(_mat.x * 255. + .5) * 2; vPaint = uTable[row]; vec4 more = uTable[row + 1]; vFeel = vec2(vPaint.a, more.x); vPaint.a = more.y; vAo = _mat.y; vLit = 1.; vIn = vec4(position, normal.y); }
+    { int row = int(_mat.x * 255. + .5) * 2; vPaint = uTable[row]; vec4 more = uTable[row + 1]; vFeel = vec2(vPaint.a, more.x); vPaint.a = more.y; vAo = _mat.y; vLit = 1.; vIn = vec4(position, normal.y);
+      vInk = step(max(vPaint.r, max(vPaint.g, vPaint.b)), .05) * step(vFeel.y, .5) * smoothstep(.97, .995, dot(normal, uFront)); }   // 화면을 두른 까만 유리
     #ifdef APART
       vAo = mix(_mat.y, _mat.z, uApart); vLit = min(1., vAo / max(_mat.y, .01));   // 덮개가 내려와 가리는 자리에는 조명도 덜 듭니다
     #endif
@@ -91,7 +92,7 @@ const CUPS = `
   }`;
 const FRAG = [
   ['#include <common>', `#include <common>
-    flat varying vec4 vPaint; flat varying vec2 vFeel; varying float vAo, vLit; varying vec4 vIn; uniform float uFade, uGain; uniform vec4 uEdge; uniform vec3 uLamp; float gSky = 1.;
+    flat varying vec4 vPaint; flat varying vec2 vFeel; varying float vAo, vLit, vInk; varying vec4 vIn; uniform float uFade, uGain, uGlare; uniform vec4 uEdge; uniform vec3 uLamp; float gSky = 1.;
     /** 제 화면을 올려다보는 면이 화면에서 받는 빛: 화면의 아래 끝과 위 끝을 올려다보는 각도의 차이만큼 */
     vec3 lamp() {
       vec2 p = vec2(vIn.z, vIn.y), a = p - uEdge.yx, b = p - uEdge.wz;
@@ -119,9 +120,11 @@ const FRAG = [
     #ifdef CUPS
       { vec4 c = cups(normal); normal = c.xyz; gSky = c.w; }
     #endif`],
-  ['#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse *= gSky * vLit; reflectedLight.directSpecular *= gSky * vLit;'],
+  ['#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse *= gSky * vLit; reflectedLight.directSpecular *= gSky * vLit;\n{ vec3 d = reflectedLight.directSpecular; reflectedLight.directSpecular /= 1. + 5. * vInk * max(d.r, max(d.g, d.b)); }'],
   ['#include <aomap_fragment>', '#ifdef PLATE\ngSky = 1. - plate();\nreflectedLight.directDiffuse *= gSky; reflectedLight.directSpecular *= gSky;\n#endif\n{ float o = vAo * gSky; reflectedLight.indirectDiffuse *= o; reflectedLight.indirectSpecular *= o * mix(.12, 1., o); }'],
-  ['#include <opaque_fragment>', 'outgoingLight = outgoingLight * uGain + (diffuseColor.rgb * .9 + .012) * lamp() * vAo;\n#include <opaque_fragment>'],
+  ['#include <opaque_fragment>', `
+    { vec3 veil = outgoingLight * .34 * uGlare; veil /= 1. + 2.2 * max(veil.r, max(veil.g, veil.b)); outgoingLight = mix(outgoingLight * uGain, veil, vInk); }     // 화면과 한 장인 유리라, 비스듬히 볼 때 뜨는 정도가 화면과 같아야 합니다
+    outgoingLight += (diffuseColor.rgb * .9 + .012) * lamp() * vAo;\n#include <opaque_fragment>`],
 ];
 
 /** 표 하나를 나눠 쓰는 재질. kind: solid 속이 찬 것, glass 비치는 것, cups 격자. apart는 떼어 놓거나 닫았을 때의 그늘이 따로 적혀 있는 것 */
@@ -179,6 +182,7 @@ export function pane() {
           vec3 lamp = mix(texture2D(uPhoto, uCut.xy + c / vec2(64., 36.) * uCut.zw).rgb * 1.6, vec3(1.), smoothstep(6., 0., uRows)) * bead;
           return mix(pic, lamp, smoothstep(6., 1.5, uRows - far)) * (far < .5 ? 1. : smoothstep(0., 1.5, uRows - far));
         }`)
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n{ vec3 d = reflectedLight.directSpecular; reflectedLight.directSpecular /= 1. + 5. * max(d.r, max(d.g, d.b)); }')      // 조명이 유리 위를 지나갈 때 번쩍이지 않게
       .replace('#include <opaque_fragment>', `
         vec3 glare = outgoingLight * .34 * uGlare;
         glare /= 1. + 2.2 * max(glare.r, max(glare.g, glare.b));   // 비스듬히 볼 때 화면이 하얗게 날아가지 않게
@@ -222,8 +226,9 @@ class Device {
     this.glow = { value: new T.Color(0, 0, 0) };            // 화면이 제 자판과 받침을 비추는 빛
     const edge = { value: new T.Vector4() };
     if (this.face) { const { o: [, y, z], v, h } = this.face; edge.value.set(y + v[1] * h, z + v[2] * h, y, z); }   // 화면의 아래 끝과 위 끝의 높이와 깊이
+    this.glare = { value: 1 };                              // 화면과 그 둘레의 까만 유리에 비치는 방의 진하기
     this.apart = { value: 0 };                              // 자판이나 펜슬을 떼어 놓은 정도나 덮개를 닫은 정도. 서로에게 드리운 그늘이 달라집니다
-    const u = { uTable: { value: this.table }, uFade: this.fade, uGain: this.gain, uEdge: edge, uLamp: this.glow, uApart: this.apart };
+    const u = { uTable: { value: this.table }, uFade: this.fade, uGain: this.gain, uEdge: edge, uLamp: this.glow, uApart: this.apart, uGlare: this.glare, uFront: { value: this.face ? new T.Vector3(0, this.face.v[2], -this.face.v[1]) : new T.Vector3() } };
     this.part = {};
     if (book.apart === 'kit' || book.hinge) this.plate = Array.from({ length: 4 }, () => new T.Vector3());   // 자판 위에 떠 있는 판이나 덮개의 네 모서리. 자판에 그늘을 드리웁니다
     if (book.hinge) {
@@ -279,6 +284,7 @@ class Device {
     const m = pane();
     this.view = m.userData.u;
     this.view.uFade = this.fade;
+    this.view.uGlare = this.glare;
     this.aspect = w / h;
     return m;
   }

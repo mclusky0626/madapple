@@ -195,6 +195,7 @@ function frame(dt) {
   tower.aurora.u.uOn.value = tower.dark * 0.9;
   tower.aurora.u.uT.value = tower.time;
   all.floor.u.uDark.value = 1 - st.night;
+  all.spark.value = clamp(st.k);
 
   pose(st);
   const v = camera(st.cam);

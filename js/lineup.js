@@ -27,7 +27,7 @@ const SIZE = { i18: [PHONE.w, PHONE.h, 0.0138], duo: [0.142, 0.1125, 0.062], ipa
 
 /* ---------- 스며들기 ----------
    보이는 정도 u.value를 재질마다 끼워 넣습니다. 비치지 않는 것은 색과 함께 덜어, 겹친 부품이 드러나지 않고 바탕으로 스며듭니다 */
-export function fading(root, u) {
+export function fading(root, u, spark) {
   const done = new Set();
   root.traverse((o) => {
     const m = o.isMesh && o.material;
@@ -47,8 +47,11 @@ export function fading(root, u) {
       before.call(this, s, gl);
       s.uniforms.uFade = u;
       s.fragmentShader = tail(s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uFade;'), 'gl_FragColor');
+      if (!spark) return;
+      s.uniforms.uSpark = spark;                                                     // 매끈한 유리에 비친 조명이 번쩍 지나가지 않게 누릅니다
+      s.fragmentShader = s.fragmentShader.replace('uniform float uFade;', 'uniform float uFade, uSpark;').replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n{ vec3 d = reflectedLight.directSpecular; reflectedLight.directSpecular /= 1. + 14. * uSpark * smoothstep(.4, .12, material.roughness) * max(d.r, max(d.g, d.b)); }');
     };
-    m.customProgramCacheKey = () => `${key}-fade${only}`;
+    m.customProgramCacheKey = () => `${key}-fade${only}${spark ? '-spark' : ''}`;
     m.needsUpdate = true;
   });
 }
@@ -125,7 +128,8 @@ export class Lineup {
     this.kin = new Family();
     this.root.add(this.kin.root);
     this.fade = { set: { value: 1 }, kit: { value: 0 }, mac: { value: 1 }, desk: { value: 1 }, pods: { value: 1 }, duo: { value: 0 } };
-    for (const [what, u] of [[set.pad, 'set'], [set.pencil, 'kit'], [set.kit, 'kit'], [mac.base, 'mac'], [mac.lid, 'mac'], [mac.desk, 'desk'], [pods.root, 'pods']]) fading(what, this.fade[u]);
+    this.spark = { value: 0 };                             // iPad Pro의 유리에 비치는 조명을 누르는 정도
+    for (const [what, u] of [[set.pad, 'set'], [set.pencil, 'kit'], [set.kit, 'kit'], [mac.base, 'mac'], [mac.lid, 'mac'], [mac.desk, 'desk'], [pods.root, 'pods']]) fading(what, this.fade[u], what === set.pad && this.spark);
     this.floor = new Ground(24);
     this.root.add(this.floor.mesh);
     this.spot = {};          // 이름 → 지금의 자리 (바닥에서 잰 행렬)
