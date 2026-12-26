@@ -10,7 +10,7 @@
 
 /* ---------- 뒤에 선 글자 ----------
    이름과 같은 자리, 같은 크기로 무리의 이름이 섭니다. 스크롤이 한 자씩 지우고 칩니다 (js/letters.js) */
-.home__words { position: sticky; z-index: 0; top: 0; height: 100vh; height: 100lvh; margin-bottom: -100vh; margin-bottom: -100lvh; pointer-events: none; }
+.home__words { position: sticky; z-index: 0; top: 0; height: 100vh; height: 100lvh; margin-bottom: -100vh; margin-bottom: -100lvh; overflow: clip; pointer-events: none; }
 .home__mask { position: absolute; inset: 0; }
 .home__sky { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .home__sky[hidden] { display: none; }
@@ -57,7 +57,7 @@
 @keyframes caret-blink { 0%, 48% { opacity: 1; } 58%, 90% { opacity: 0; } 100% { opacity: 1; } }
 
 @media (max-width: 760px), (max-aspect-ratio: 4/5) {
-  .home__name { top: calc(var(--nav) + 1vh); font-size: min(39vw, 27vh); line-height: .8; }
+  .home__name { top: calc(var(--nav) + 1vh); font-size: min(39vw, 27vh, 180vw / var(--len, 1)); line-height: .8; }
   .home__name > span:not(.key) { display: block; }
   .home__name:not(.is-set) .key { --x: calc(var(--m) * .075em); }
 }

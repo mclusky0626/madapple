@@ -62,6 +62,7 @@ export class Letters {
     if (text in this.index) return this.index[text];
     const el = Object.assign(document.createElement('p'), { className: 'home__name is-set' });
     el.setAttribute('aria-hidden', 'true');
+    el.style.setProperty('--len', text.length);
     const keys = [...text].map(span);
     el.append(...keys);
     this.name.parentElement.append(el);
