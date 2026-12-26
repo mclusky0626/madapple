@@ -300,18 +300,28 @@ function write({ words, says, now: stop }) {
   now = stop;
   for (const a of links) { if (a.hash === `#${now === 'desk' ? 'mac' : now}`) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); }
 }
-/** 이름을 저마다의 발치에 놓습니다. 바닥에서 가장 앞으로 나온 자리의 바로 밑입니다 */
-function label({ names }) {
+/** 이름을 저마다의 발치에 놓습니다. 바닥에서 가장 앞으로 나온 자리의 바로 밑입니다. 왼쪽 아래의 한마디에 닿을 것 같으면 옅어지고, 가리키고 있는 이름은 옆으로 비킵니다 */
+let quiet = [];                                                         // 장면마다 한마디가 놓인 네모
+function measure() {
+  quiet = stops.map((p) => p.says[0]?.getBoundingClientRect());
+  for (const t of tags) t.box = [t.el.offsetWidth / 2, t.el.offsetHeight];
+}
+function label({ names, says }) {
   for (const t of tags) {
     const name = t.is === 'i18' ? 'i18-black' : t.is;
-    const o = come(name) * Math.max(...t.at.map((i) => names[i]), over && !star.name && tagOf(over) === t ? 1 : 0);
+    const held = over && !star.name && tagOf(over) === t;
+    let o = come(name) * (held ? 1 : Math.max(...t.at.map((i) => names[i])));
+    if (o) {
+      const [, x, z, yaw] = PLACE[name];
+      const [w, , d] = all.size(name);
+      const front = (Math.abs(Math.cos(yaw * RAD)) * d + Math.abs(Math.sin(yaw * RAD)) * w) / 2;
+      let [px, py] = stage.project(t.is === 'i18' ? 0.439 : x, GROUND, z + front);
+      py += 6;
+      const box = quiet.find((q, i) => q && says[i] > 0 && py < q.bottom && py + t.box[1] > q.top);
+      if (box) { const gap = px - t.box[0] - box.right; if (held) px += Math.max(0, 8 - gap); else o *= clamp(gap / 24); }
+      t.el.style.transform = `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px) translateX(-50%)`;
+    }
     if (t.o !== o) { t.o = o; t.el.style.opacity = o; t.el.classList.toggle('is-on', o > 0.5); }
-    if (!o) continue;
-    const [, x, z, yaw] = PLACE[name];
-    const [w, , d] = all.size(name);
-    const front = (Math.abs(Math.cos(yaw * RAD)) * d + Math.abs(Math.sin(yaw * RAD)) * w) / 2;
-    const [px, py] = stage.project(t.is === 'i18' ? 0.439 : x, GROUND, z + front);
-    t.el.style.transform = `translate(${px.toFixed(1)}px, ${(py + 6).toFixed(1)}px) translateX(-50%)`;
   }
 }
 
@@ -489,7 +499,7 @@ addEventListener('pointercancel', release);
 
 /* ---------- 시작 ---------- */
 stage.onratio = (w, h) => tower.size(w, h);
-stage.onresize = () => { if (all) layout(); };
+stage.onresize = () => { if (all) { layout(); measure(); } };
 stage.start(async (s) => {
   await tower.load({ skin, app });
   all = new Lineup(tower, app);
@@ -507,6 +517,8 @@ stage.start(async (s) => {
   s.onframe = frame;
   letters.typed.then(() => tower.legs.forEach((b, i) => { b.wait = 0.02 + i * 0.17; }));               // 이름을 다 친 다음에 떨어집니다
   show.classList.add('is-live');
+  measure();
+  document.fonts?.ready.then(() => { measure(); stage.wake(); });
   document.documentElement.dataset.ready = '';
   window.__ready = true;
   rest();
