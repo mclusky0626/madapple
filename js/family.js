@@ -196,6 +196,8 @@ class Device {
     this.body = new T.Group();                             // 받침을 뺀 나머지. 모니터가 고개를 끄덕일 때 씁니다
     this.root.add(this.body);
     this.fade = { value: 1 };
+    this.prop = { value: 1 };                               // 받침과 자판, 펜슬. 선으로 누울 때 먼저 스며듭니다
+    this.keep = 1;
     this.gain = { value: GAIN[name] || 1 };
     this.table = Array.from({ length: ROWS * 2 }, () => new T.Vector4(0, 0, 0, 1));
     this.paint(this.mats = book.mats);
@@ -217,7 +219,7 @@ class Device {
       const lid = this.lid && /lid|screen/.test(key);
       let m;
       if (key === 'screen') m = this.glass(g);
-      else m = paint(key.startsWith('glass') ? 'glass' : key === 'grille' ? 'cups' : 'solid', lid ? { ...u, uLamp: DARK } : u, { cups: key === 'grille' && new T.Vector2(...book.cups), apart: g.attributes._mat.itemSize === 3, plate: key === 'kit' && this.plate });
+      else m = paint(key.startsWith('glass') ? 'glass' : key === 'grille' ? 'cups' : 'solid', { ...u, ...(lid && { uLamp: DARK }), ...(/kit|stand|pencil/.test(key) && { uFade: this.prop }) }, { cups: key === 'grille' && new T.Vector2(...book.cups), apart: g.attributes._mat.itemSize === 3, plate: key === 'kit' && this.plate });
       if (lid) g.translate(0, -book.hinge[0], -book.hinge[1]);
       const o = new T.Mesh(g, m);
       o.name = `${name}/${key}`;

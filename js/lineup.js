@@ -155,7 +155,7 @@ export class Lineup {
   put(name, m, show) {
     (this.spot[name] ||= new T.Matrix4()).copy(m);
     const d = this.kin.of[name];
-    if (d) { d.root.matrix.copy(m); d.root.matrixWorldNeedsUpdate = true; d.fade.value = show; d.root.visible = show > 0.004; return; }
+    if (d) { d.root.matrix.copy(m); d.root.matrixWorldNeedsUpdate = true; d.fade.value = show; d.prop.value = show * d.keep; d.root.visible = show > 0.004; return; }
     const i = PRO.indexOf(name);
     if (i >= 0) { this.fleet.set(i, { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, ax: 0, ay: -PHONE.h / 2, az: 0, scale: 1, show }, m); return; }
     if (name === 'duo' && this.duo) { this.duo.set(0, N.copy(m).multiply(M.makeTranslation(0, DUO, 0))); this.fade.duo.value = show; this.duo.root.visible = show > 0.004; return; }

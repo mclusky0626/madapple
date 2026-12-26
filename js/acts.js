@@ -91,7 +91,7 @@ export const ACTS = {
      덮개보다 앞에 나와 있어야 도는 동안 모서리가 덮개에 닿지 않습니다. 돌아갈 때는 몸을 먼저 돌려 세우고 물러납니다 */
   ipadair: {
     long: 3, home: 1.1,
-    to: (t, d, { k, wheel }) => {
+    to: (t, d, { k, wheel, lie }) => {
       d.pad ||= d.bundle('body', 'screen', 'glass:body', 'pencil');
       const { o, v, w, h } = d.face;
       const c = [o[0] + w / 2, o[1] + (v[1] * h) / 2, o[2] + (v[2] * h) / 2];
@@ -100,7 +100,8 @@ export const ACTS = {
       const out = go(t, 0.6, 1.8) * far;                                             // 자판 위로 나와 똑바로 선 정도
       const own = go(t, 1.5, 2.1);
       const at = [0, v[2], -v[1]].map((n, i) => c[i] + 0.028 * n * off);
-      swing(d.pad, c, [(Math.atan2(v[2], -v[1]) / RAD) * out, (-66 * go(t, 1.5, 2.9) + wheel.a * own) * face], at.map((p, i) => lerp(p, AIR[i], out) - c[i]));
+      const down = go(lie, 0, 0.76);                                                 // 제 페이지로 건너가며 허공에 누운 정도
+      swing(d.pad, c, [(Math.atan2(v[2], -v[1]) / RAD) * out - 90 * down, (-66 * go(t, 1.5, 2.9) + wheel.a * own) * face * (1 - down)], at.map((p, i) => lerp(p, AIR[i], Math.max(out, down)) - c[i]));
       d.apart.value = smooth(off);
       d.pad.updateMatrix();
       d.plate.forEach((p, i) => p.set(c[0] + (i % 3 ? 0.1407 : -0.1407), c[1] + (i < 2 ? -1 : 1) * v[1] * 0.1075, c[2] + (i < 2 ? -1 : 1) * v[2] * 0.1075).applyMatrix4(d.pad.matrix));

@@ -6,6 +6,8 @@
      LINE.ipadpro.w                      다음 페이지의 선 전체에 맞출 너비 (m)
      LINE.ipadpro.put(out, [x, y, z], i) 선으로 누운 기기의 행렬. 제 받침 위에서 도는 기기에는 없습니다
      LINE.i18.thick                      누운 두께 (m). 다음 페이지의 선이 이보다 가늘면 그만큼 눌러 둡니다
+     LINE.imac.el, yaw                   옆이 아니라 위에서 보아야 선이 되는 것. 내려다보는 각도와 돌아선 각도 (도)
+     LINE.i18.part                       선 전체에서 이 기기가 차지하는 토막 [왼쪽 끝, 오른쪽 끝] (0 – 1). 선은 여기서 양옆으로 뻗습니다
      LINE.ipadpro.night                  어두운 방으로 건너갑니다
 
    이름은 js/cast.js의 이름이며, 여기 없는 기기는 제자리에서 납작해집니다.
@@ -25,13 +27,15 @@ export const press = (m, y, k) => m.premultiply(M.makeScale(1, k, 1).setPosition
 
 export const LINE = {
   /* 네 대가 나란히 누우면 다음 페이지에 누워 있는 열두 대의 한가운데 토막이 됩니다 */
-  i18: { w: 12 * PHONE.w, thick: PHONE.d, at: ([x, y, z]) => [x, y + 0.075, z], put: (out, [x, y, z], i) => lie(out, x + (i - 1.5) * PHONE.w, y + 0.075, z) },
+  i18: { w: 12 * PHONE.w, thick: PHONE.d, part: [1 / 3, 2 / 3], at: ([x, y, z]) => [x, y + 0.075, z], put: (out, [x, y, z], i) => lie(out, x + (i - 1.5) * PHONE.w, y + 0.075, z) },
   /* 접힌 채 옆으로 눕습니다. 등뼈는 왼쪽, 위쪽 옆날이 앞을 봅니다 */
   duo: { w: 0.083, at: ([x, y, z]) => [x, y + 0.056, z], put: (out, [x, y, z]) => out.set(0, 0, 1, x - 0.0415, 1, 0, 0, y + 0.056, 0, 1, 0, z - 0.1188, 0, 0, 0, 1) },
   ipadpro: { w: PAD.w, at: ([x, y, z]) => [x, y - PAD.d / 2, z + PAD.h / 2], put: (out, [x, y, z]) => lie(out, x, y, z) },
   ipadair: { w: 0.2814, at: ([x, y, z]) => [x, y + 0.134, z + 0.1815] },
   /* 덮개와 몸통 사이의 틈 */
   mbp: { w: MAC.w * 0.975, at: ([x, y, z]) => [x, y + 0.0038 - MAC.foot, z + MAC.d / 2], put: flat, night: true },
+  /* 다음 페이지에는 일곱 색이 등을 보이며 60cm마다 한 대씩 서 있습니다. 화면이 8도 누워 있어, 이만큼 내려다보면 옆날만 남습니다. 여기 있는 것은 맨 왼쪽의 파란색입니다 */
+  imac: { w: 4.2, el: 82, yaw: 180, part: [0, 0.131], at: ([x, y, z]) => [x + 1.8255, y + 0.46, z + 0.0129] },
   sdx: { w: 0.5952, at: ([x, y, z], { face: { o, v, h } }) => [x, y + o[1] + v[1] * h * (0.5 + 0.5 / 36), z + o[2]], night: true },
   /* 뚜껑과 케이스의 이음새 */
   airpods: { w: 0.062, at: ([x, y, z]) => [x, y + 0.0324, z], put: flat },

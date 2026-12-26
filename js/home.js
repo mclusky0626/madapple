@@ -316,11 +316,12 @@ function pose({ k, see, ...st }) {
     const d = all.kin.of[name];
     const act = star.act(name, name === 'duo' ? all.duo : d);
     let face = turn + star.turn(name) + act.yaw;
-    if (goes(name) && !LINE[name]?.put) face = lerp(face, 360 * Math.round(face / 360), smoother(lie));
+    if (goes(name) && !LINE[name]?.put) { const { yaw = 0 } = LINE[name] || {}; face = lerp(face, yaw + 360 * Math.round((face - yaw) / 360), smoother(lie)); }
     if (goes(name) && !LINE[name]) Object.assign(act, { mid: d.size[1] / 2, flat: 0.99 * smoother(lie) });
     all.stand(name, px, pz, face, { ...act, show: k > 0 ? on(name) * come(name) : 0, shade: act.shade * (goes(name) ? 1 - lie : 1), then: LINE[name]?.put && ((m) => down(m, name)) });
     if (name === 'duo' && all.duo) all.duo.fold(0, lerp(act.fold ?? FOLD, 1, goes('duo') ? smoother(lie) : 0));
     if (!d) continue;
+    d.keep = goes(name) ? rest : 1;
     if (d.lid) d.open(110 * smoother(span(near, 0.62, 1.12)) * (1 - act.shut));
     if (d.view) d.view.uOn.value = smooth(span(near, -0.1, 0.45));
   }
@@ -352,12 +353,13 @@ function lay(st) {
     stage.canvas.__u = u;
     stage.canvas.style.opacity = u > 0.8 ? 1 - smooth(span(u, 0.8, 0.98)) : '';
     if (u) cross.show(smooth(span(u, 0.7, 0.88)));
-    if (u && trip.is === 'i18') cross.line.style.clipPath = `inset(0 ${(33.34 * (1 - smoother(span(u, 0.72, 1)))).toFixed(2)}%)`;      // 네 대가 누운 한가운데 토막에서 양옆으로 뻗습니다
+    const { part } = LINE[trip?.is] || {};
+    if (u && part) { const w = 100 * (1 - smoother(span(u, 0.72, 1))); cross.line.style.clipPath = `inset(0 ${((1 - part[1]) * w).toFixed(2)}% 0 ${(part[0] * w).toFixed(2)}%)`; }      // 기기가 누운 토막에서 양옆으로 뻗습니다
   }
   if (!u) return st;
   const { goal } = cross;
   const [size, line] = [all.size(trip.name), LINE[trip.is]];
-  const to = { at: line ? line.at(trip.at, all.kin.of[trip.is]) : [trip.at[0], trip.at[1] + size[1] / 2, trip.at[2]], d: ((line ? line.w : size[0]) * stage.w) / goal.w / (2 * at.tan * at.asp), el: 0, az: 0, cy: goal.y / stage.h };
+  const to = { at: line ? line.at(trip.at, all.kin.of[trip.is]) : [trip.at[0], trip.at[1] + size[1] / 2, trip.at[2]], d: ((line ? line.w : size[0]) * stage.w) / goal.w / (2 * at.tan * at.asp), el: line?.el || 0, az: 0, cy: goal.y / stage.h };
   const left = 1 - span(u, 0, 0.42);
   const less = (v) => v * left;
   return { ...st, cam: blend(st.cam, to, smoother(span(u, 0, 0.8))), words: Object.fromEntries(Object.entries(st.words).map(([i, n]) => [i, less(n)])), says: st.says.map(less), names: st.names.map(less), dusk: line?.night ? Math.max(st.dusk || 0, smooth(span(u, 0.08, 0.6))) : (st.dusk || 0) * left };
