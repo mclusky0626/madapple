@@ -197,7 +197,7 @@ function frame(dt) {
   cross.step(dt);
   const wink = Math.sin(Math.PI * smooth(cross.in));       // 선이 iPad로 열려 화면을 보였다가 다시 선이 됩니다
   const go = smoother(span(cross.out, 0, 0.8));             // 떠나며 다음 페이지의 자리로 내려가는 정도
-  const night = smooth(span(cross.out, 0.1, 0.7));          // 그동안 꺼지는 방의 불
+  const night = smooth(span(cross.out, 0.1, 0.7)) * !cross.day; // 그동안 꺼지는 방의 불. 흰 방으로 이어질 때는 켜 둡니다
   if (cross.in < 1) cross.show(1 - smooth(span(cross.in, 0.03, 0.12)));
   voices.step(dt);
   needles((i) => voices.at(i));
@@ -263,9 +263,11 @@ function frame(dt) {
   const drift = calm ? 0 : 7 * Math.sin(time * 0.42) * sway.v * span(s, P - 0.3 * H, P + 0.3 * H) * (1 - span(s, P + 1.6 * H, P + 2.1 * H));
   const az = (read('az', s) + drift - (docked ? spin.v : 0)) * RAD;
   const el = clamp(read('el', s) + (docked ? tip.v : 0), -8, 74) * RAD;
-  const d = read('d', s) + 0.14 * wink;
+  // 다음도 iPad면 옆모습 그대로 물러나며 다음 선의 너비가 됩니다
+  const d = lerp(read('d', s) + 0.14 * wink, (0.2816 * H) / (2 * Math.tan((FOV * RAD) / 2) * (cross.goal?.w || 1)), cross.day ? go : 0);
+  stage.canvas.style.opacity = cross.day && cross.out > 0.6 ? 1 - smooth(span(cross.out, 0.6, 0.9)) : '';
   const v = stage.view;
-  Object.assign(v, { tx: 0, ty: lerp(read('ty', s) + lift, SLIT, go), tz: read('tz', s), q: null, near: 0.02, fov: FOV });
+  Object.assign(v, { tx: 0, ty: lerp(read('ty', s) + lift, SLIT, cross.day ? 0 : go), tz: read('tz', s), q: null, near: 0.02, fov: FOV });
   Object.assign(v, { x: v.tx + d * Math.sin(az) * Math.cos(el), y: v.ty + d * Math.sin(el), z: v.tz + d * Math.cos(az) * Math.cos(el) });
   v.sx = (read('cx', s) - 0.5) * stage.w;
   v.sy = (read('cy', s) - 0.5) * H - Math.max(0, raw - at.end); // 바닥글이 올라오면 무대도 함께 밀려납니다
