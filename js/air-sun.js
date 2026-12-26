@@ -83,7 +83,7 @@ export class Sun {
   set({ x, y, light, limb, warm, low = 0, white = 0 }) {
     const { u } = this;
     u.uAt.value.set(x, y);
-    u.uLight.value = light;
+    u.uLight.value = light * Math.min(1, light / 0.4);                             // 갓 켜진 해는 빛갈래 없이 옅게 시작합니다
     u.uLimb.value = limb;
     u.uWarm.value = warm;
     u.uWhite.value = white;
