@@ -1,0 +1,178 @@
+/* =====================================================================
+   가족사진에 서는 기기 스물하나. 저마다 다른 모듈에서 온 모델을 같은 방법으로 다룹니다.
+
+     const all = new Lineup({ fleet, set, mac, pods });      탑에 쌓여 있던 기기는 넘겨받습니다
+     stage.scene.add(all.root);
+     await all.load('mac');                                  나머지는 무리마다 뒤늦게 받습니다
+     all.stand('imac', x, z, yaw, { lift, show });           바닥의 한 점에 세웁니다
+     all.put('imac', matrix, show); all.shadow('imac', matrix, show);      자리를 행렬로 줄 때. 그늘은 따로 놓습니다
+     all.commit();
+
+   원점은 바닥에 닿은 한가운데, 앞은 +z, 단위는 미터입니다. 크기는 모두 실제 치수 그대로입니다.
+   ===================================================================== */
+import { T, RAD, picture, asset } from './stage.js';
+import { FINISH, PHONE } from './fleet.js';
+import { FLOOR as KIT } from './tablet.js';
+import { BODY as MAC } from './laptop.js';
+import { Family } from './family.js';
+import { loadDuo } from './duo.js';
+
+/** 탑이 놓인 바닥의 높이. 탑은 iPad의 화면을 0으로 셉니다 */
+export const GROUND = -0.0226;
+const DUO = 0.0594;                                          // Duo의 아래 끝에서 한가운데까지
+const PRO = FINISH.map((f) => `i18-${f}`);                   // iPhone 18 Pro는 네 가지 색이 함께 섭니다
+/** 제 페이지의 모델을 쓰는 기기의 크기 (너비, 높이, 깊이). 나머지는 모델에 적혀 있습니다 */
+const SIZE = { i18: [PHONE.w, PHONE.h, 0.0138], duo: [0.142, 0.1125, 0.062], ipadpro: [0.2816, 0.223, 0.23], mbp: [MAC.w, 0.215, 0.29], airpods: [0.0622, 0.0473, 0.0218] };
+
+/* ---------- 스며들기 ----------
+   보이는 정도 u.value를 재질마다 끼워 넣습니다. 비치지 않는 것은 색과 함께 덜어, 겹친 부품이 드러나지 않고 바탕으로 스며듭니다 */
+export function fading(root, u) {
+  const done = new Set();
+  root.traverse((o) => {
+    const m = o.isMesh && o.material;
+    if (!m || done.has(m)) return;
+    done.add(m);
+    if (m.userData.u?.uFade) { m.userData.u.uFade = u; return; }                    // 제 것이 있는 재질 (js/family.js의 화면)
+    const only = m.transparent && m.blending === T.NormalBlending ? '.a' : '';
+    const tail = (code, out) => code.replace(/}\s*$/, `${out}${only} *= uFade; }`);
+    if (m.isShaderMaterial) {
+      m.uniforms.uFade = u;
+      m.fragmentShader = tail(m.fragmentShader.replace(/(void main\s*\()/, 'uniform float uFade;\n$1'), m.glslVersion ? 'color' : 'gl_FragColor');
+      m.needsUpdate = true;
+      return;
+    }
+    const [before, key] = [m.onBeforeCompile, m.customProgramCacheKey.bind(m)()];
+    m.onBeforeCompile = function (s, gl) {
+      before.call(this, s, gl);
+      s.uniforms.uFade = u;
+      s.fragmentShader = tail(s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uFade;'), 'gl_FragColor');
+    };
+    m.customProgramCacheKey = () => `${key}-fade${only}`;
+    m.needsUpdate = true;
+  });
+}
+
+/* ---------- 바닥의 그늘 ----------
+   기기마다 미리 재어 둔 그늘을 그림 한 장에서 오려, 기기를 따라 놓고 함께 돌립니다 */
+class Ground {
+  constructor(max) {
+    const g = new T.InstancedBufferGeometry();
+    g.setAttribute('position', new T.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0], 3));
+    g.setIndex([0, 2, 1, 0, 3, 2]);
+    this.at = new T.InstancedBufferAttribute(new Float32Array(max * 4), 4);       // 네모의 왼쪽 뒤, 오른쪽 앞 (m)
+    this.uv = new T.InstancedBufferAttribute(new Float32Array(max * 4), 4);
+    this.put = new T.InstancedBufferAttribute(new Float32Array(max * 4), 4).setUsage(T.DynamicDrawUsage);   // 자리 x, z와 돌아선 각도, 진하기
+    this.more = new T.InstancedBufferAttribute(new Float32Array(max * 2).fill(1), 2).setUsage(T.DynamicDrawUsage); // 눕힌 기기의 그늘을 가로로 늘인 배수, 떠오른 만큼 번진 정도
+    g.setAttribute('aAt', this.at);
+    g.setAttribute('aUv', this.uv);
+    g.setAttribute('aPut', this.put);
+    g.setAttribute('aMore', this.more);
+    this.u = { uShade: { value: null }, uDark: { value: 1 }, uY: { value: GROUND } };
+    this.mesh = new T.Mesh(g, new T.ShaderMaterial({
+      uniforms: this.u, transparent: true, depthWrite: false, side: T.DoubleSide,
+      vertexShader: `attribute vec4 aAt, aUv, aPut; attribute vec2 aMore; uniform float uY; varying vec2 vUv; varying float vK, vBlur;
+        void main() {
+          vec2 p = mix(aAt.xy, aAt.zw, position.xy) * vec2(aMore.x, 1.); float c = cos(aPut.z), s = sin(aPut.z);
+          vUv = mix(aUv.xy, aUv.zw, position.xy); vK = aPut.w; vBlur = aMore.y;
+          gl_Position = vK > .001 ? projectionMatrix * viewMatrix * vec4(p.x * c + p.y * s + aPut.x, uY, p.y * c - p.x * s + aPut.y, 1.) : vec4(2., 2., 2., 1.);
+        }`,
+      fragmentShader: `uniform sampler2D uShade; uniform float uDark; varying vec2 vUv; varying float vK, vBlur;
+        void main() {
+          vec2 px = vUv * vec2(textureSize(uShade, 0));
+          float a = textureLod(uShade, vUv, max(vBlur, log2(max(length(dFdx(px)), length(dFdy(px)))))).r;   // 떠오를수록 작은 그림을 늘려 번지게 합니다
+          a = a * (.5 + .34 * a) * vK * uDark;
+          a += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) / 255. * step(.002, a);
+          gl_FragColor = vec4(.10, .10, .125, a);
+        }`,
+    }));
+    this.mesh.frustumCulled = false;
+    this.mesh.renderOrder = -2;
+    g.instanceCount = 0;
+  }
+  async load() {
+    const [book, img] = await Promise.all([fetch(asset('assets/home/floor.json')).then((r) => r.json()), picture('assets/home/floor.webp')]);
+    this.book = book;
+    const t = new T.Texture(img);
+    t.flipY = false;
+    t.needsUpdate = true;
+    this.u.uShade.value = t;
+  }
+  /** i번째 그늘은 name의 것입니다 */
+  name(i, name) { const { at, uv } = this.book[name]; this.at.array.set(at, i * 4); this.uv.array.set(uv, i * 4); this.at.needsUpdate = this.uv.needsUpdate = true; this.mesh.geometry.instanceCount = Math.max(this.mesh.geometry.instanceCount, i + 1); }
+  set(i, x, z, yaw, k, wide = 1, blur = 0) { this.put.setXYZW(i, x, z, yaw, k); this.more.setXY(i, wide, blur); }
+  commit() { this.put.needsUpdate = this.more.needsUpdate = true; }
+}
+
+const M = new T.Matrix4();
+const N = new T.Matrix4();
+const H = new T.Matrix4();
+const BOX = new T.Box3();
+const P = new T.Vector3();
+const Q = new T.Quaternion();
+const S = new T.Vector3();
+const E = new T.Euler(0, 0, 0, 'YXZ');
+export class Lineup {
+  constructor({ fleet, set, mac, pods }) {
+    Object.assign(this, { fleet, set, mac, pods });
+    this.root = new T.Group();
+    this.kin = new Family();
+    this.root.add(this.kin.root);
+    this.fade = { set: { value: 1 }, kit: { value: 0 }, mac: { value: 1 }, desk: { value: 1 }, pods: { value: 1 }, duo: { value: 0 } };
+    for (const [what, u] of [[set.pad, 'set'], [set.pencil, 'kit'], [set.kit, 'kit'], [mac.base, 'mac'], [mac.lid, 'mac'], [mac.desk, 'desk'], [pods.root, 'pods']]) fading(what, this.fade[u]);
+    this.floor = new Ground(24);
+    this.root.add(this.floor.mesh);
+    this.spot = {};          // 이름 → 지금의 자리 (바닥에서 잰 행렬)
+    this.row = {};
+  }
+  async load(group) {
+    const more = [];
+    if (group === 'iphone') more.push(loadDuo(1).then((duo) => { this.duo = duo; duo.night(0, 0); fading(duo.root, this.fade.duo); this.root.add(duo.root); }));
+    if (!this.floor.book) more.push(this.floor.load());
+    const [names] = await Promise.all([this.kin.load(group), ...more]);
+    for (const n of names) this.kin.of[n].root.matrixAutoUpdate = false;
+    return names;
+  }
+  /** 바닥의 한 점에 세웁니다. pitch와 roll은 바닥에서 mid만큼 위의 점을 축으로 기운 각도입니다 */
+  stand(name, x, z, yaw, { lift = 0, pitch = 0, roll = 0, mid = 0, rise = lift, show = 1, shade = 1, wide = 1 } = {}) {
+    Q.setFromEuler(E.set(pitch * RAD, yaw * RAD, roll * RAD));
+    this.put(name, H.compose(P.set(0, -mid, 0).applyQuaternion(Q).add(S.set(x, GROUND + lift + mid, z)), Q, S.set(1, 1, 1)), show);
+    this.shade(name, x, z, yaw * RAD, rise, show * shade, wide);
+  }
+  shadow(name, m, k) { const e = m.elements; this.shade(name, e[12], e[14], Math.atan2(e[8], e[10]), e[13] - GROUND, k); }
+  /** 바닥의 그늘. 떠오를수록 옅어집니다 */
+  shade(name, x, z, yaw, lift, k, wide) {
+    const { floor, row } = this;
+    if (!floor.book) return;
+    if (!(name in row)) floor.name(row[name] = Object.keys(row).length, name.split('-')[0]);
+    floor.set(row[name], x, z, yaw, k * Math.exp(-Math.max(0, lift) / 0.05), wide, Math.min(4.5, Math.max(0, lift) * 60));
+  }
+  put(name, m, show) {
+    (this.spot[name] ||= new T.Matrix4()).copy(m);
+    const d = this.kin.of[name];
+    if (d) { d.root.matrix.copy(m); d.root.matrixWorldNeedsUpdate = true; d.fade.value = show; d.root.visible = show > 0.004; return; }
+    const i = PRO.indexOf(name);
+    if (i >= 0) { this.fleet.set(i, { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, ax: 0, ay: -PHONE.h / 2, az: 0, scale: 1, show }, m); return; }
+    if (name === 'duo' && this.duo) { this.duo.set(0, N.copy(m).multiply(M.makeTranslation(0, DUO, 0))); this.fade.duo.value = show; this.duo.root.visible = show > 0.004; return; }
+    if (name === 'ipadpro') { m.decompose(this.set.kit.position, this.set.kit.quaternion, S); this.set.kit.position.y -= KIT; this.fade.kit.value = show; this.set.kit.visible = show > 0.004; return; }
+    if (name === 'mbp') { this.mac.root.matrix.copy(m).multiply(M.makeTranslation(0, -MAC.foot, 0)); this.mac.root.matrixWorldNeedsUpdate = true; this.fade.mac.value = show; this.mac.root.visible = show > 0.004; return; }
+    if (name === 'airpods') { this.pods.root.matrix.copy(m).multiply(M.makeScale(0.01, 0.01, 0.01)); this.fade.pods.value = show; this.pods.root.visible = show > 0.004; }
+  }
+  size(name) { return this.kin.of[name]?.size || SIZE[name.split('-')[0]]; }
+  /** 광선이 가장 먼저 닿는 기기의 이름. list는 보이는 기기들입니다 */
+  pick(ray, list) {
+    let [best, near] = ['', Infinity];
+    for (const name of list) {
+      const m = this.spot[name];
+      if (!m) continue;
+      const [w, h, d] = this.size(name);
+      BOX.min.set(-w / 2 - 0.004, 0, -d / 2 - 0.004);
+      BOX.max.set(w / 2 + 0.004, h + 0.004, d / 2 + 0.004);
+      const p = ray.clone().applyMatrix4(N.copy(m).invert()).intersectBox(BOX, P);
+      if (!p) continue;
+      const far = p.applyMatrix4(m).distanceTo(ray.origin);
+      if (far < near) [best, near] = [name, far];
+    }
+    return best;
+  }
+  commit() { this.fleet.commit(); if (this.duo) this.duo.commit(); this.floor.commit(); }
+}

@@ -1,0 +1,40 @@
+/* =====================================================================
+   첫 페이지에 서는 기기들의 자리와, 장면마다의 구도. 길이는 미터, 각도는 도입니다.
+   장면의 차례와 머무는 길이, 이름과 글은 index.html에 있습니다.
+   ===================================================================== */
+
+/** 기기: [무리, x, z, 돌아선 각도]. 0도면 앞을 봅니다. 탑의 맨 밑에 있던 맥북 프로는 한가운데에 그대로 있고, 나머지가 그 둘레에 모입니다 */
+export const PLACE = {
+  pdx: ['desk', 0, -1, 0], sd: ['desk', -0.64, -0.8, 14], sdx: ['desk', 0.64, -0.8, -14], imac: ['desk', -1.1, -0.42, 24], pro: ['desk', 1.12, -0.42, -34],
+  macstudio: ['desk', 0.7, 0.1, -12], macmini: ['desk', 0.93, 0.2, -18],
+  mba15: ['note', -0.77, 0.06, 13], neo: ['note', -0.37, 0.03, 6], mbp: ['note', 0, 0, 0], mba13: ['note', 0.36, 0.03, -6],
+  ipadpro: ['ipad', -0.8, 0.78, 16], ipadair: ['ipad', -0.42, 0.84, 8], ipad: ['ipad', -0.09, 0.8, 5], mini: ['ipad', 0.11, 0.86, -3],
+  // 18 Pro 네 대는 뒷모습으로 겹쳐 서고, 에어는 옆날을, 17은 화면을, 17e는 카메라 하나뿐인 뒷면을 보입니다. Duo는 반쯤 펼칩니다
+  'i18-burgundy': ['iphone', 0.33, 0.8, 166], 'i18-glacier': ['iphone', 0.395, 0.845, 174], 'i18-silver': ['iphone', 0.46, 0.89, 182], 'i18-black': ['iphone', 0.525, 0.935, 190],
+  air: ['iphone', 0.625, 0.93, -66], i17: ['iphone', 0.715, 0.94, -14], i17e: ['iphone', 0.82, 0.93, 164], duo: ['iphone', 0.955, 0.93, -18],
+  airpods: ['airpods', 0.01, 1.12, 0],
+};
+/** 탑만 서 있을 때 물러나 있는 거리 [x, z]. 첫 화면의 바깥입니다. 뒷줄은 뒤에서, 가운데 줄은 옆에서, 앞줄은 앞에서 모여듭니다 */
+export const AWAY = ([, x, z]) => (z < -0.3 ? [x * 0.9, -1.1] : z > 0.5 ? [x * 0.5, 0.55] : [x * 0.6 + Math.sign(x) * 0.5, 0]);
+
+/** 장면마다 보이는 무리 */
+export const SEEN = { family: 'iphone ipad note desk airpods', iphone: 'iphone', ipad: 'ipad', mac: 'note desk', desk: 'desk', airpods: 'airpods', night: 'iphone ipad note desk airpods' };
+
+/** 구도: 보는 곳, 담을 너비와 높이, 고도와 방위, 보는 곳이 놓일 화면의 자리 (0 – 1). to에 적은 것은 떠날 때의 값입니다 */
+export const SHOT = {
+  family: { at: [0, 0.2, -0.1], w: 2.84, h: 1.72, el: 15, az: 0, cy: 0.557 },
+  iphone: { at: [0.655, 0.07, 0.9], w: 0.87, h: 0.52, el: 10, az: 10, cy: 0.63, to: { az: 2 } },
+  ipad: { at: [-0.42, 0.1, 0.8], w: 1.3, h: 0.76, el: 13, az: -12, cy: 0.63, to: { az: -4 } },
+  mac: { at: [0.02, 0.2, -0.2], w: 2.62, h: 1.36, el: 11, az: 0, cy: 0.6 },
+  desk: { at: [-0.62, 0.25, -0.6], w: 1.55, h: 0.95, el: 7, az: 14, cy: 0.6, to: { at: [0.66, 0.25, -0.6], az: -14 } },
+  airpods: { at: [0.01, 0.036, 1.12], w: 0.32, h: 0.19, el: 12, az: 0, cy: 0.64 },
+  night: { at: [0, 0.2, -0.1], w: 2.6, h: 1.62, el: 4, az: 0, cy: 0.6 },
+};
+
+/** 화면에 걸 사진: [그림, 가운데로 삼을 자리 x, y (0 – 1)] */
+export const PHOTO = {
+  ipadpro: ['duo/balloons.webp', 0.5, 0.5], ipadair: ['display/lake.webp', 0.5, 0.5], ipad: ['display/jelly.webp', 0.5, 0.5], mini: ['display/aurora.webp', 0.3, 0.5],
+  air: ['display/storm.webp', 0.3, 0.5], i17: ['display/canyon.webp', 0.5, 0.5], i17e: ['display/lake.webp', 0.3, 0.5], duo: ['duo/cliffs.webp', 0.5, 0.5],
+  mba15: ['display/aurora.webp', 0.5, 0.5], neo: ['duo/balloons.webp', 0.3, 0.5], mbp: ['display/canyon.webp', 0.5, 0.5], mba13: ['display/lake.webp', 0.5, 0.5],
+  imac: ['display/jelly.webp', 0.5, 0.5], sd: ['display/storm.webp', 0.5, 0.5], sdx: ['duo/cliffs.webp', 0.5, 0.5], pdx: ['display/canyon.webp', 0.5, 0.5],
+};
