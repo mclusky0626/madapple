@@ -43,6 +43,7 @@ const PHONES = FINISH.map((f) => `i18-${f}`);
 const STACK = new Set([...PHONES, 'ipadpro', 'mbp', 'airpods']);       // 탑에 쌓여 있던 것
 const LATE = { iphone: 'iphone', ipad: 'ipad', note: 'mac', desk: 'mac' };                             // 뒤늦게 받는 무리와 그 파일
 const here = Object.fromEntries(['iphone', 'ipad', 'mac'].map((g) => [g, new Spring(0, 30, 11)]));     // 받은 다음 스며드는 정도
+const come = (name) => (STACK.has(name) ? 1 : clamp(here[LATE[PLACE[name][0]]].v));                    // 받아 둔 정도. 탑에 있던 것은 처음부터 있습니다
 const scroll = new Spring(0, 260, 32);
 const watch = new Watch();
 const star = new Star(letters);
@@ -146,6 +147,8 @@ function frame(dt) {
   if (far > 0.6 && last && !calm) leap = { from: last, t: 0, long: lerp(1.1, 1.7, span(far, 1, 6)) };   // 메뉴를 누르거나 뒤로 가기로 단숨에 옮겨 왔습니다
   if (calm || leap) scroll.jump(raw); else { scroll.to = raw; scroll.step(dt); }
   let st = state(scroll.v);
+  // 탑이 아닌 자리에서 열렸습니다. 이름이 지워지고 그 자리의 낱말이 쳐지는 동안 기기가 스며듭니다
+  if (!last && st.k > 0 && !calm) leap = { from: { ...st, see: {}, words: { 0: 8 }, says: st.says.map(() => 0), names: st.names.map(() => 0) }, t: 0, long: 1.3 };
   if (leap) { leap.t += dt / leap.long; if (leap.t < 1) st = mix(leap.from, st, leap.t); else leap = null; }
   last = st;
   if (star.on && Math.abs(raw - star.from) > 0.02) star.back();
@@ -266,7 +269,7 @@ function pose({ k, see, ...st }) {
     const { at: [px, pz, turn], t: near } = glide(k, name);
     const d = all.kin.of[name];
     const act = star.act(name, d);
-    all.stand(name, px, pz, turn + star.turn(name) + act.yaw, { ...act, show: k > 0 ? on(name) * clamp(here[LATE[group]].v) : 0 });
+    all.stand(name, px, pz, turn + star.turn(name) + act.yaw, { ...act, show: k > 0 ? on(name) * come(name) : 0 });
     if (!d) continue;
     if (d.lid) d.open(110 * smoother(span(near, 0.62, 1.12)) * (1 - act.shut));
     if (d.view) d.view.uOn.value = smooth(span(near, -0.1, 0.45));
@@ -300,10 +303,10 @@ function write({ words, says, now: stop }) {
 /** 이름을 저마다의 발치에 놓습니다. 바닥에서 가장 앞으로 나온 자리의 바로 밑입니다 */
 function label({ names }) {
   for (const t of tags) {
-    const o = Math.max(...t.at.map((i) => names[i]), over && !star.name && tagOf(over) === t ? 1 : 0);
+    const name = t.is === 'i18' ? 'i18-black' : t.is;
+    const o = come(name) * Math.max(...t.at.map((i) => names[i]), over && !star.name && tagOf(over) === t ? 1 : 0);
     if (t.o !== o) { t.o = o; t.el.style.opacity = o; t.el.classList.toggle('is-on', o > 0.5); }
     if (!o) continue;
-    const name = t.is === 'i18' ? 'i18-black' : t.is;
     const [, x, z, yaw] = PLACE[name];
     const [w, , d] = all.size(name);
     const front = (Math.abs(Math.cos(yaw * RAD)) * d + Math.abs(Math.sin(yaw * RAD)) * w) / 2;
@@ -364,7 +367,7 @@ function lookout({ night, raise, see, cam }) {
   for (const name of ORDER) {
     const [group, x] = PLACE[name];
     const up = smoother(span(raise, (x + 1.15) * 0.2, (x + 1.15) * 0.2 + 0.52));                       // 왼쪽부터 걷힙니다
-    const on = see[group] * star.leave(name) * (LATE[group] ? clamp(here[LATE[group]].v) : 1) * night;
+    const on = see[group] * star.leave(name) * come(name) * night;
     const d = all.kin.of[name];
     const glass = ([face, deep], m, id = name) => sky.pane(id, m, { ...face, o: face.o.map((o, i) => o + face.v[i] * face.h * (1 - up)), h: Math.max(1e-3, face.h * up) }, { on: up > 0 ? on : 0, front: deep });
     if (d) {
@@ -402,7 +405,7 @@ function pick(x, y) {
   if (!all) return '';
   if (atTower()) return tower.pick(x, y);
   if (!around()) return '';
-  return all.pick(stage.ray(x, y), Object.keys(PLACE).filter((n) => last.see[PLACE[n][0]] * star.leave(n) > 0.5 && (STACK.has(n) || here[LATE[PLACE[n][0]]].v > 0.5)));
+  return all.pick(stage.ray(x, y), Object.keys(PLACE).filter((n) => last.see[PLACE[n][0]] * star.leave(n) > 0.5 && come(n) > 0.5));
 }
 function point(what) {
   if (what === over) return;
@@ -428,6 +431,7 @@ function press(what, x, y) {
 }
 /** 기기를 앞으로 부릅니다. 제 페이지가 있으면 앞으로 나온 다음 그 페이지로 이어집니다 */
 function call(name) {
+  if (come(name) < 0.5) return;
   const tag = tagOf(name);
   star.call(name, tag, all.size(name), [...PLACE[name].slice(0, 3), yawOf(name)], clamp(scrollY / stage.h, 0, END));
   point('');
