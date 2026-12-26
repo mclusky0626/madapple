@@ -181,6 +181,8 @@ function frame(dt) {
   if (c !== room.__c) room.style.background = room.__c = c;
   ink(dark > 0.4);
   tint(dark > 0.5 ? '#000' : '');
+  const haze = (st.haze || 0).toFixed(3);
+  if (haze !== room.__haze) document.getElementById('nav').style.setProperty('--haze', room.__haze = haze);
   show.classList.toggle('is-dark', dark > 0.4);
   show.classList.toggle('is-away', st.k > 0);
   show.classList.toggle('is-front', star.on);

@@ -11,6 +11,7 @@
        side, flat       옆으로 비켜선 거리 (m)와 위아래로 눌린 정도
        dusk             방의 불이 꺼진 정도
        ajar, fold, off·out, seat      맥북 프로의 덮개가 벌어진 각도, Duo가 접힌 정도, iPad Pro가 자판에서 떨어지고 누운 정도, AirPods가 떠오른 정도
+       haze             위쪽 막대 뒤를 안개처럼 흐린 정도. 가까이 다가간 기기가 막대의 글자와 겹칠 때 적습니다
        rest(device)     제자리로 돌아간 다음에 한 번 부릅니다
        home             제자리로 돌아가는 데 걸리는 시간 (초). 적지 않으면 0.8초입니다
        loop             끝난 모습이 첫 모습과 같은 것. 다시 누르면 되감지 않고 곧장 이어 합니다
@@ -181,7 +182,8 @@ export const ACTS = {
       const yaw = 11 * go(t, 1.4, 5.6);
       const a = (FACE.pro + (star.free ? 0 : yaw) + star.wheel.a) * RAD;
       const [x, z] = [-0.093, 0.225];                                                    // 앞판 격자의 왼쪽 끝. 카메라는 이 끝을 화면의 3분의 1쯤에 둡니다. 그 왼쪽에 글이 섭니다
-      return { yaw, near: go(t, 0.3, 2.6) * (1 - smooth(star.touch)), shot: { at: [x * Math.cos(a) + z * Math.sin(a) + 0.022, 0.31, z * Math.cos(a) - x * Math.sin(a)], w: 0.15, h: 0.1, el: 5, az: -34, cy: 0.5 } };
+      const near = go(t, 0.3, 2.6) * (1 - smooth(star.touch));
+      return { yaw, near, haze: near, shot: { at: [x * Math.cos(a) + z * Math.sin(a) + 0.022, 0.31, z * Math.cos(a) - x * Math.sin(a)], w: 0.15, h: 0.1, el: 5, az: -34, cy: 0.5 } };
     },
   },
 };

@@ -135,6 +135,6 @@ export class Star {
     const words = Object.fromEntries(Object.entries(st.words).map(([i, n]) => [i, +i === word ? n : n * gone]));
     words[word] = Math.max(words[word] || 0, tag.word.length * span(f, 0.4, 0.85));
     if (tag.line) { const o = span(f, 0.55, 0.9) * (1 - span(this.lie, 0, 0.2)); tag.line.style.opacity = o; tag.line.style.visibility = o > 0 ? 'visible' : 'hidden'; }
-    return { ...st, dusk: (pose.dusk || 0) * (this.on ? 1 : smoother(f)), night: st.night * out, raise: st.raise * out, cam: blend(st.cam, to, smoother(f)), words, says: st.says.map(less), names: st.names.map(less) };
+    return { ...st, dusk: (pose.dusk || 0) * (this.on ? 1 : smoother(f)), haze: (pose.haze || 0) * (this.on ? 1 : smoother(f)), night: st.night * out, raise: st.raise * out, cam: blend(st.cam, to, smoother(f)), words, says: st.says.map(less), names: st.names.map(less) };
   }
 }

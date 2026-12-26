@@ -7,6 +7,7 @@
 .home.is-turning { cursor: grabbing; }
 .home.is-dark { color: #fff; }
 .home.is-dark ~ .foot { color: rgb(255 255 255 / .6); }
+.nav::before { content: ""; position: absolute; z-index: -1; inset: 0 0 -64px; background: linear-gradient(rgb(245 245 247 / .95), rgb(245 245 247 / .93) 22%, rgb(245 245 247 / .82) 36%, rgb(245 245 247 / .52) 54%, rgb(245 245 247 / .22) 74%, rgb(245 245 247 / .06) 89%, rgb(245 245 247 / 0)); opacity: var(--haze, 0); } /* 가까이 다가간 기기가 막대의 글자와 겹치면 그 뒤만 안개처럼 흐립니다 */
 
 /* ---------- 뒤에 선 글자 ----------
    이름과 같은 자리, 같은 크기로 무리의 이름이 섭니다. 스크롤이 한 자씩 지우고 칩니다 (js/letters.js) */
