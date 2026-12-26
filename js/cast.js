@@ -31,10 +31,10 @@ export const SHOT = {
   night: { at: [0, 0.2, -0.1], w: 2.6, h: 1.62, el: 4, az: 0, cy: 0.6 },
 };
 
-/** 화면에 걸 사진: [그림, 가운데로 삼을 자리 x, y (0 – 1)] */
+/** 화면에 걸 사진. 열여섯 장이 모두 다릅니다: [그림, 가운데로 삼을 자리 x, y (0 – 1)] */
 export const PHOTO = {
-  ipadpro: ['duo/balloons.webp', 0.5, 0.5], ipadair: ['display/lake.webp', 0.5, 0.5], ipad: ['display/jelly.webp', 0.5, 0.5], mini: ['display/aurora.webp', 0.3, 0.5],
-  air: ['display/storm.webp', 0.3, 0.5], i17: ['display/canyon.webp', 0.5, 0.5], i17e: ['display/lake.webp', 0.3, 0.5], duo: ['duo/cliffs.webp', 0.5, 0.5],
-  mba15: ['display/aurora.webp', 0.5, 0.5], neo: ['duo/balloons.webp', 0.3, 0.5], mbp: ['display/canyon.webp', 0.5, 0.5], mba13: ['display/lake.webp', 0.5, 0.5],
-  imac: ['display/jelly.webp', 0.5, 0.5], sd: ['display/storm.webp', 0.5, 0.5], sdx: ['duo/cliffs.webp', 0.5, 0.5], pdx: ['display/canyon.webp', 0.5, 0.5],
+  ipadpro: ['home/lavender.webp', 0.5, 0.5], ipadair: ['home/salt.webp', 0.5, 0.5], ipad: ['display/jelly.webp', 0.5, 0.5], mini: ['home/peak.webp', 0.5, 0.5],
+  air: ['home/clouds.webp', 0.5, 0.5], i17: ['home/dune.webp', 0.5, 0.5], i17e: ['home/glacier.webp', 0.5, 0.5], duo: ['home/tiles.webp', 0.5, 0.5],
+  mba15: ['display/aurora.webp', 0.5, 0.5], neo: ['duo/balloons.webp', 0.3, 0.5], mbp: ['home/river.webp', 0.5, 0.5], mba13: ['display/lake.webp', 0.5, 0.5],
+  imac: ['home/island.webp', 0.5, 0.5], sd: ['display/storm.webp', 0.5, 0.5], sdx: ['duo/cliffs.webp', 0.5, 0.5], pdx: ['display/canyon.webp', 0.5, 0.5],
 };
