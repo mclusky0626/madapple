@@ -7,7 +7,10 @@
        wide, shade      그늘을 가로로 늘인 배수와 진하기
        shut             덮개를 닫은 정도 (0 – 1)
        near, shot       카메라가 shot의 구도로 더 다가간 정도와 그 구도. at은 기기의 발밑에서 잰 자리입니다
+       own              손으로 돌린 만큼을 기기 대신 떨어져 나온 부품이 넘겨받은 정도
        rest(device)     제자리로 돌아간 다음에 한 번 부릅니다
+       home             제자리로 돌아가는 데 걸리는 시간 (초). 적지 않으면 0.8초입니다
+       loop             끝난 모습이 첫 모습과 같은 것. 다시 누르면 되감지 않고 곧장 이어 합니다
 
    FACE는 앞으로 나왔을 때 돌아서는 각도, NEAR는 [너비의 몇 배, 높이의 몇 배를 담을지, 내려다보는 각도, 놓일 높이 (0 – 1)]입니다.
    ===================================================================== */
@@ -27,6 +30,7 @@ function swing(group, p, [pitch = 0, yaw = 0, roll = 0], [x, y, z] = [0, 0, 0]) 
   group.quaternion.setFromEuler(E.set(pitch * RAD, yaw * RAD, roll * RAD));
   group.position.copy(P.set(-p[0], -p[1], -p[2]).applyQuaternion(group.quaternion)).add(P.set(p[0] + x, p[1] + y, p[2] + z));
 }
+const AIR = [0, 0.137, 0.074];          // 자판에서 떨어진 iPad Air의 한가운데 (m)
 const middle = ({ lo, hi }) => lo.map((v, i) => (v + hi[i]) / 2);
 /** 네모를 왼쪽으로 deg만큼 굴릴 때, 모서리가 바닥에 닿은 채로 한가운데가 놓이는 높이 */
 const tumble = (w, h, deg) => (h * Math.abs(Math.cos(deg * RAD)) + w * Math.abs(Math.sin(deg * RAD))) / 2;
@@ -36,7 +40,7 @@ export const ACTS = {
   air: { long: 2, to: (t) => ({ yaw: -90 * go(t, 0.35, 1.9) }) },
   /* 한 바퀴마다 다른 색. 손으로 돌려도 바뀝니다. 앞을 보는 동안 등 뒤에서 갈아입습니다 */
   i17: {
-    long: 7.4,
+    long: 7.4, loop: true,
     to: (t, d, star) => {
       const yaw = 1800 * go(t, -0.6, 7.6);
       if (star.on) {
@@ -52,16 +56,24 @@ export const ACTS = {
   /* 뒤집으면 카메라가 하나 */
   i17e: { long: 1.9, to: (t) => ({ yaw: 180 * go(t, 0.35, 1.8) }) },
 
-  /* 자판에서 떼어 옆으로 세우면 6.1mm */
+  /* 자판에서 앞으로 떨어져 나와 옆으로 서면 6.1mm. 떨어진 다음에는 손을 따라 iPad만 돕니다.
+     덮개보다 앞에 나와 있어야 도는 동안 모서리가 덮개에 닿지 않습니다. 돌아갈 때는 몸을 먼저 돌려 세우고 물러납니다 */
   ipadair: {
-    long: 2.6,
-    to: (t, d, { k }) => {
+    long: 3, home: 1.1,
+    to: (t, d, { k, wheel }) => {
       d.pad ||= d.bundle('body', 'screen', 'glass:body', 'pencil');
       const { o, v, w, h } = d.face;
-      const up = go(t, 0.25, 1.4) * k;
-      const lean = Math.atan2(v[2], -v[1]) / RAD;                                    // 자판에 붙어 기댄 각도
-      swing(d.pad, [o[0] + w / 2, o[1] + (v[1] * h) / 2, o[2] + (v[2] * h) / 2], [lean * up, -66 * go(t, 1, 2.5) * k], [0, 0.05 * up, 0.06 * up]);
-      return {};
+      const c = [o[0] + w / 2, o[1] + (v[1] * h) / 2, o[2] + (v[2] * h) / 2];
+      const [far, face] = [smooth(span(k, 0, 0.6)), smooth(span(k, 0.45, 1))];
+      const off = go(t, 0.2, 0.95) * far;                                            // 자석이 떨어지며 화면이 보는 쪽으로 물러난 정도
+      const out = go(t, 0.6, 1.8) * far;                                             // 자판 위로 나와 똑바로 선 정도
+      const own = go(t, 1.5, 2.1);
+      const at = [0, v[2], -v[1]].map((n, i) => c[i] + 0.028 * n * off);
+      swing(d.pad, c, [(Math.atan2(v[2], -v[1]) / RAD) * out, (-66 * go(t, 1.5, 2.9) + wheel.a * own) * face], at.map((p, i) => lerp(p, AIR[i], out) - c[i]));
+      d.apart.value = smooth(off);
+      d.pad.updateMatrix();
+      d.plate.forEach((p, i) => p.set(c[0] + (i % 3 ? 0.1407 : -0.1407), c[1] + (i < 2 ? -1 : 1) * v[1] * 0.1075, c[2] + (i < 2 ? -1 : 1) * v[2] * 0.1075).applyMatrix4(d.pad.matrix));
+      return { own };
     },
   },
   /* 눕히면 화면도 눕습니다 */
@@ -78,11 +90,12 @@ export const ACTS = {
   },
   /* 펜슬이 화면 앞으로 나와 한 획을 긋고, 자석에 이끌려 찰칵 붙습니다 */
   mini: {
-    long: 3.6,
+    long: 3.6, loop: true,
     to: (t, d, { k }) => {
       const home = 1 - span(t, 2.42, 2.7) ** 2;
       const [out, over] = [go(t, 0.25, 0.95) * home * k, go(t, 0.6, 1.5) * home * k];     // 옆으로 떨어진 다음 화면 앞으로 옵니다
       const draw = Math.sin(span(t, 1.4, 2.4) * Math.PI * 2) * over;
+      d.apart.value = smooth(span(out, 0, 0.6));
       swing(d.part.pencil, middle(d.nodes.pencil), [16 * over, 0, -34 * over], [0.035 * out - 0.085 * over + 0.02 * draw, 0.012 * over, 0.012 * out + 0.034 * over]);
       const hit = Math.max(0, t - 2.7);
       return { yaw: hit ? -1.6 * Math.sin(hit * 34) * Math.exp(-hit * 7) : 0 };
@@ -95,7 +108,7 @@ export const ACTS = {
   mba15: { long: 2, to: (t, d, { f }) => ({ shut: smooth(span(f, 0, 0.7)) * (1 - go(t, 0.35, 1.8)), yaw: 18 * go(t, 0.6, 2) }) },
   /* 닫았다 열 때마다 다른 색 */
   neo: {
-    long: 7.2,
+    long: 7.2, loop: true,
     to: (t, d, { on }) => {
       const beat = Math.min(3.9999, t / 1.8);
       const u = beat % 1;
@@ -118,7 +131,7 @@ export const ACTS = {
   /* 뒤로 돌리면 꽂을 곳이 아홉 */
   macstudio: { long: 2, to: (t) => ({ yaw: 180 * go(t, 0.3, 1.9) }) },
   /* 들면 25도, 숙이면 5도 */
-  sd: { long: 3.9, to: (t, d, { k }) => { swing(d.body, [0, 0.212, -0.002], [(-25 * (go(t, 0.3, 1.5) - go(t, 1.7, 3)) + 5 * (go(t, 1.7, 3) - go(t, 3.1, 3.8))) * k]); return {}; } },
+  sd: { long: 3.9, loop: true, to: (t, d, { k }) => { swing(d.body, [0, 0.212, -0.002], [(-25 * (go(t, 0.3, 1.5) - go(t, 1.7, 3)) + 5 * (go(t, 1.7, 3) - go(t, 3.1, 3.8))) * k]); return {}; } },
   /* 돌리면 세로로 섭니다 */
   pdx: {
     long: 2.6,
@@ -129,14 +142,14 @@ export const ACTS = {
       return {};
     },
   },
-  /* 가까이 보면 반구가 맞물려 있습니다 */
+  /* 가까이 보면 반구가 맞물려 있습니다. 손으로 돌리기 시작하면 다시 물러나 통째로 보입니다 */
   pro: {
     long: 5.6,
     to: (t, d, star) => {
       const yaw = 11 * go(t, 1.4, 5.6);
       const a = (FACE.pro + (star.free ? 0 : yaw) + star.wheel.a) * RAD;
       const [x, z] = [-0.093, 0.225];                                                    // 앞판 격자의 왼쪽 끝. 카메라는 이 끝을 화면의 3분의 1쯤에 둡니다. 그 왼쪽에 글이 섭니다
-      return { yaw, near: go(t, 0.3, 2.6), shot: { at: [x * Math.cos(a) + z * Math.sin(a) + 0.022, 0.31, z * Math.cos(a) - x * Math.sin(a)], w: 0.15, h: 0.1, el: 5, az: -34, cy: 0.5 } };
+      return { yaw, near: go(t, 0.3, 2.6) * (1 - smooth(star.touch)), shot: { at: [x * Math.cos(a) + z * Math.sin(a) + 0.022, 0.31, z * Math.cos(a) - x * Math.sin(a)], w: 0.15, h: 0.1, el: 5, az: -34, cy: 0.5 } };
     },
   },
 };

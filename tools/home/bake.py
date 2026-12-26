@@ -3,7 +3,7 @@
     1. 면 위에 고르게 점을 찍고, 점마다 반구로 광선을 쏘아 기기 자신과 바닥에 막힌 만큼을 잽니다
     2. 꼭짓점의 값은 그 자리에서 재지 않고, 면을 고르게 채웠을 때 잰 점들과 가장 덜 어긋나는 값을 풀어서 정합니다.
        꼭짓점에서 바로 재면 구석에 걸친 꼭짓점 하나가 커다란 면 전체를 얼룩지게 합니다
-    3. 그래도 어긋나는 면은 반으로 나누고, 나눈 것만 다시 잽니다
+    3. 그래도 어긋나는 면은 반으로 나누고, 나눈 것만 다시 잽니다. 다 나눈 다음에는 촘촘하게 다시 재고 잔얼룩을 폅니다
     4. 자판이나 펜슬처럼 떼어 놓는 것이 있으면, 함께 있을 때와 따로 있을 때를 모두 잽니다
 면이 보는 방향은 건드리지 않습니다. 나누며 새로 생긴 꼭짓점은 양 끝의 가운데 방향을 봅니다.
 """
@@ -20,10 +20,12 @@ FAR, RAYS, WIDE = .12, 48, 11                               # FAR보다 멀리�
 def read(f, n):
     v = n['verts']; b = np.fromfile(f, '<f4', v * WIDE).astype('f8'); I = np.fromfile(f, '<u4', offset=v * WIDE * 4).reshape(-1, 3).astype(int)
     return b[:v * 3].reshape(-1, 3), b[v * 3:v * 6].reshape(-1, 3), b[v * 6:v * 9].reshape(-1, 3), b[v * 9:].reshape(-1, 2), I
-def measure(sets, p, n, I, rng):
-    """면마다 점을 찍어 잽니다: 면의 번호, 세 꼭짓점의 몫, 점 하나가 맡은 넓이, 하늘이 보이는 정도 [점, 경우, 광선의 두 절반], 덮여서 보이지 않는지 [점, 경우]"""
+def measure(sets, p, n, I, rng, fine=False):
+    """면마다 점을 찍어 잽니다: 면의 번호, 세 꼭짓점의 몫, 점 하나가 맡은 넓이, 하늘이 보이는 정도 [점, 경우, 광선의 두 절반], 덮여서 보이지 않는지 [점, 경우]. fine이면 면마다 점을 네 배 넘게 찍습니다"""
+    if fine and len(I) > 3000:                                                               # 한꺼번에 재기에는 광선이 너무 많아 나누어 잽니다
+        got = [measure(sets, p, n, I[i:i + 3000], rng, True) for i in range(0, len(I), 3000)]; return [np.concatenate([g[k] + i * 3000 if k == 0 else g[k] for i, g in enumerate(got)]) for k in range(5)]
     a, b, c = p[I[:, 0]], p[I[:, 1]], p[I[:, 2]]; cross = np.cross(b - a, c - a); area = np.linalg.norm(cross, axis=1) / 2; face = np.where(area[:, None] > 1e-13, cross / np.maximum(area * 2, 1e-14)[:, None], n[I[:, 0]])
-    k = np.clip(np.ceil(area / 6e-6), 4, 160).astype(int); t = np.repeat(np.arange(len(I)), k); r1, r2 = np.sqrt(rng.random(len(t))), rng.random(len(t))
+    k = np.clip(np.ceil(area / (1.5e-6 if fine else 6e-6)), 20 if fine else 4, 400 if fine else 160).astype(int); t = np.repeat(np.arange(len(I)), k); r1, r2 = np.sqrt(rng.random(len(t))), rng.random(len(t))
     w = np.stack([1 - r1, r1 * (1 - r2), r1 * r2], 1); nn = face[t]; O = (p[I[t]] * w[..., None]).sum(1) + nn * 3e-4                     # 0.3mm 안에 겹쳐 놓인 면은 가리는 것으로 치지 않습니다
     D = hemi(nn, RAYS, rng); down = -D[..., 1]; floor = np.where(down > .02, np.clip(1 - (O[:, 1:2] / np.maximum(down, .02)) / FAR, 0, 1), 0) * .4      # 흰 바닥은 빛을 되돌려 주므로 반도 가리지 않습니다
     sky, under = np.empty((len(t), len(sets), 2)), np.empty((len(t), len(sets)), bool)
@@ -32,7 +34,7 @@ def measure(sets, p, n, I, rng):
         sky[:, i] = 1 - np.stack([hit[:, ::2].mean(1), hit[:, 1::2].mean(1)], 1); under[:, i] = (R.cast(O, nn, far=.0015)[0] >= 0) | (sky[:, i].mean(1) < .03)      # 로고처럼 얇은 것에 바로 덮인 자리도 셈에서 뺍니다
     return t, w, np.repeat(area / k, k), sky, under
 def solve(count, I, t, w, want, area, stiff=.02):
-    """점마다 잰 값 want에 가장 가까운 꼭짓점의 값. stiff는 이웃한 꼭짓점끼리 닮으려는 정도"""
+    """점마다 잰 값 want에 가장 가까운 꼭짓점의 값. stiff는 이웃한 꼭짓점끼리 닮으려는 정도 (변마다 달리 줄 수 있습니다)"""
     row = np.repeat(np.arange(len(t)), 3); B = coo_matrix((w.ravel(), (row, I[t].ravel())), (len(t), count)).tocsr(); W = diags(area + 1e-9)
     e = np.concatenate([I[:, [0, 1]], I[:, [1, 2]], I[:, [2, 0]]]); g = coo_matrix((np.concatenate([np.ones(len(e)), -np.ones(len(e))]), (np.tile(np.arange(len(e)), 2), e.T.ravel())), (len(e), count)).tocsr()
     q = np.repeat(np.bincount(t, area, len(I)) / 3, 3).reshape(-1, 3).T.ravel(); M = B.T @ W @ B + g.T @ diags(q * stiff) @ g + diags(np.full(count, 1e-10))
@@ -92,6 +94,10 @@ for name in sys.argv[4:] or sorted(f.stem for f in MID.glob('*.json')):
                 p, n, m, u, I, keep = split(p, n, m, u, I, bad); I, same = plump(p, n, I); id_ = np.full(len(keep), -1); id_[keep] = np.arange(keep.sum()); id_[keep] = np.where(same[:keep.sum()], id_[keep], -1)
                 new = np.concatenate([np.where(~same[:keep.sum()])[0], np.arange(keep.sum(), len(I))]); more = measure(sets, p, n, I[new], rng); stay = id_[t] >= 0            # 나누거나 고쳐 그은 면만 다시 잽니다
                 got = [np.concatenate([a, b]) for a, b in zip((id_[t[stay]], w[stay], area[stay], sky[stay], under[stay]), (new[more[0]], *more[1:]))]
+            if key not in ('inside', 'grille'): t, w, area, sky, under = measure(sets, p, n, I, rng, True)     # 다 나눈 다음 촘촘하게 다시 잽니다. 잘게 나눈 면은 처음에 광선을 몇 개 맞지 못해 저마다 조금씩 다릅니다
+            x = np.stack([solve(len(p), I, t, w, sky[:, i].mean(1), area * np.where(under[:, i], 1e-3, 1)) for i in range(len(sets))], 1)
+            for i in range(len(sets)):                                                         # 남은 잔얼룩을 폅니다. 이웃과 조금 다르면 고르게 하고, 크게 다르면 진짜 그늘의 경계이니 그대로 둡니다
+                for _ in range(3): e = np.concatenate([I[:, [0, 1]], I[:, [1, 2]], I[:, [2, 0]]]); x[:, i] = solve(len(p), I, t, w, sky[:, i].mean(1), area * np.where(under[:, i], 1e-3, 1), .02 + 1.5 / (1 + ((x[e[:, 0], i] - x[e[:, 1], i]) / .025) ** 2) ** 2)
             m[:, 1:] *= x if len(sets) == 2 else np.repeat(x, 2, 1)
         node.update(verts=len(p), tris=len(I)); say.append(f'{key} {first}->{len(I)}')
         with open(OUT / node['file'], 'wb') as f:

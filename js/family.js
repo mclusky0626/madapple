@@ -23,7 +23,7 @@ import { view, OUTSIDE } from './sky.js';
 const ROWS = 48;           // 재질이 가장 많은 맥 프로가 마흔일곱 가지입니다
 const LATTICE = 40;        // 격자의 자리는 40cm를 1로 적어 두었습니다
 // 흰 종이 위에 서므로, 밝은 기기는 바탕과 갈라져 보일 만큼 가라앉힙니다
-const GAIN = { pro: 0.7, sd: 0.76, sdx: 0.76, pdx: 0.76, macmini: 0.78, macstudio: 0.78, ipadair: 0.8, neo: 0.84, i17e: 0.84, i17: 0.82, mini: 0.84, mba13: 0.92, mba15: 0.92, imac: 0.92 };
+const GAIN = { pro: 0.7, sd: 0.76, sdx: 0.76, pdx: 0.76, macmini: 0.78, macstudio: 0.78, ipadair: 0.72, neo: 0.84, i17e: 0.84, i17: 0.82, mini: 0.84, mba13: 0.92, mba15: 0.92, imac: 0.92 };
 
 const VERT = [
   ['#include <common>', `#include <common>
@@ -35,11 +35,17 @@ const VERT = [
     uniform vec4 uTable[${ROWS * 2}]; flat varying vec4 vPaint; flat varying vec2 vFeel; varying float vAo; varying vec4 vIn;
     #ifdef CUPS
       attribute vec2 _cup; varying vec2 vCup; varying vec3 vAt;
+    #endif
+    #ifdef PLATE
+      varying vec3 vFace;
     #endif`],
   ['#include <begin_vertex>', `#include <begin_vertex>
     { int row = int(_mat.x * 255. + .5) * 2; vPaint = uTable[row]; vec4 more = uTable[row + 1]; vFeel = vec2(vPaint.a, more.x); vPaint.a = more.y; vAo = _mat.y; vIn = vec4(position, normal.y); }
     #ifdef APART
       vAo = mix(_mat.y, _mat.z, uApart);
+    #endif
+    #ifdef PLATE
+      vFace = normal;
     #endif
     #ifdef CUPS
       vCup = _cup * ${LATTICE}.; vAt = (modelViewMatrix * vec4(position, 1.)).xyz;
@@ -94,6 +100,17 @@ const FRAG = [
     }
     #ifdef CUPS
       ${CUPS}
+    #endif
+    #ifdef PLATE
+      uniform vec3 uPlate[4]; uniform float uApart; varying vec3 vFace;
+      /** 떨어져 떠 있는 판이 이 자리의 하늘을 가린 몫. 판의 네 변이 벌어진 각도를 더합니다 */
+      float plate() {
+        vec3 a[4], f = vec3(0.);
+        for (int i = 0; i < 4; i++) a[i] = normalize(uPlate[i] - vIn.xyz);
+        for (int i = 0; i < 4; i++) { vec3 p = a[i], q = a[(i + 1) & 3], c = cross(p, q); f += c * acos(clamp(dot(p, q), -1., 1.)) / max(length(c), 1e-5); }
+        f *= sign(dot(f, a[0] + a[2])) / 6.2832; float l = length(f);
+        return uApart * max(0., (l * l + dot(f, normalize(vFace))) / (l + 1.));
+      }
     #endif`],
   ['#include <color_fragment>', 'diffuseColor = vPaint;'],
   ['#include <roughnessmap_fragment>', 'float roughnessFactor = max(vFeel.x, .06);'],
@@ -103,23 +120,23 @@ const FRAG = [
       { vec4 c = cups(normal); normal = c.xyz; gSky = c.w; }
     #endif`],
   ['#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse *= gSky; reflectedLight.directSpecular *= gSky;'],
-  ['#include <aomap_fragment>', '{ float o = vAo * gSky; reflectedLight.indirectDiffuse *= o; reflectedLight.indirectSpecular *= o * mix(.12, 1., o); }'],
+  ['#include <aomap_fragment>', '#ifdef PLATE\ngSky = 1. - plate();\nreflectedLight.directDiffuse *= gSky;\n#endif\n{ float o = vAo * gSky; reflectedLight.indirectDiffuse *= o; reflectedLight.indirectSpecular *= o * mix(.12, 1., o); }'],
   ['#include <opaque_fragment>', 'outgoingLight = outgoingLight * uGain + (diffuseColor.rgb * .9 + .012) * lamp() * vAo;\n#include <opaque_fragment>'],
 ];
 
 /** 표 하나를 나눠 쓰는 재질. kind: solid 속이 찬 것, glass 비치는 것, cups 격자. apart는 떼어 놓았을 때의 그늘이 따로 적혀 있는 것 */
-function paint(kind, u, { cups, apart }) {
+function paint(kind, u, { cups, apart, plate }) {
   const m = new T.MeshStandardMaterial({ dithering: true });
   if (kind === 'glass') { m.transparent = true; m.depthWrite = false; }
-  m.defines = { ...m.defines, ...(cups && { CUPS: 1 }), ...(apart && { APART: 1 }) };
+  m.defines = { ...m.defines, ...(cups && { CUPS: 1 }), ...(apart && { APART: 1 }), ...(plate && { PLATE: 1 }) };
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, u, cups ? { uCups: { value: cups } } : null);
+    Object.assign(s.uniforms, u, cups && { uCups: { value: cups } }, plate && { uPlate: { value: plate } });
     for (const [a, b] of VERT) s.vertexShader = s.vertexShader.replace(a, b);
     for (const [a, b] of FRAG) s.fragmentShader = s.fragmentShader.replace(a, b);
     // 덜 보이는 기기는 투명해지지 않고 바탕으로 스며듭니다. 앞뒤로 겹친 부품이 비치지 않습니다
     s.fragmentShader = s.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>\ngl_FragColor${kind === 'glass' ? '.a' : ''} *= uFade;`);
   };
-  m.customProgramCacheKey = () => `family-${kind}${apart ? '-apart' : ''}`;
+  m.customProgramCacheKey = () => `family-${kind}${apart ? '-apart' : ''}${plate ? '-plate' : ''}`;
   return m;
 }
 
@@ -179,6 +196,7 @@ class Device {
     this.apart = { value: 0 };                              // 자판이나 펜슬을 떼어 놓은 정도. 서로에게 드리운 그늘이 걷힙니다
     const u = { uTable: { value: this.table }, uFade: this.fade, uGain: this.gain, uEdge: edge, uLamp: this.glow, uApart: this.apart };
     this.part = {};
+    if (book.apart === 'kit') this.plate = Array.from({ length: 4 }, () => new T.Vector3());                 // 자판 위에 떠 있는 판의 네 모서리. 자판에 그늘을 드리웁니다
     if (book.hinge) {
       this.lid = new T.Group();
       this.lid.position.set(0, book.hinge[0], book.hinge[1]);
@@ -190,7 +208,7 @@ class Device {
       const lid = this.lid && /lid|screen/.test(key);
       let m;
       if (key === 'screen') m = this.glass(g);
-      else m = paint(key.startsWith('glass') ? 'glass' : key === 'grille' ? 'cups' : 'solid', lid ? { ...u, uLamp: DARK } : u, { cups: key === 'grille' && new T.Vector2(...book.cups), apart: g.attributes._mat.itemSize === 3 });
+      else m = paint(key.startsWith('glass') ? 'glass' : key === 'grille' ? 'cups' : 'solid', lid ? { ...u, uLamp: DARK } : u, { cups: key === 'grille' && new T.Vector2(...book.cups), apart: g.attributes._mat.itemSize === 3, plate: key === 'kit' && this.plate });
       if (lid) g.translate(0, -book.hinge[0], -book.hinge[1]);
       const o = new T.Mesh(g, m);
       o.name = `${name}/${key}`;
