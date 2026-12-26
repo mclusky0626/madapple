@@ -39,7 +39,7 @@ button { font: inherit; }
 .nav__sound i { display: flex; align-items: flex-end; gap: 2.5px; height: 15px; }
 .nav__sound b { width: 3px; height: 100%; border-radius: 2px; background: currentColor; transform: scaleY(var(--v, .25)); transform-origin: 50% 100%; }
 
-@media (max-width: 440px) { .nav { gap: 14px; } .nav nav { gap: 13px; font-size: 14px; } }
+@media (max-width: 440px) { .nav { gap: 10px; } .nav nav { gap: clamp(7px, 2.6vw, 11px); font-size: 13px; } .nav__home { font-size: 15px; } }
 
 /* ---------- 단추 ---------- */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 48px; padding: 0 24px; border: 0; border-radius: 999px; background: var(--ink); color: #fff; font-size: 17px; font-weight: 600; letter-spacing: -.02em; text-decoration: none; cursor: pointer; transition: transform .35s cubic-bezier(.3, 1.6, .5, 1), background .2s; -webkit-tap-highlight-color: transparent; }
@@ -79,6 +79,9 @@ button { font: inherit; }
 .seam--ipad { --w: calc((100vw - 2 * var(--gutter)) * .968); --h: calc(var(--w) * .019); --y: 61.5vh; --y: 61.5svh; --seam: linear-gradient(#58585c, #2c2c2f 22% 78%, #161618); --run: rgb(255 255 255 / .7); }
 .seam--mac { z-index: 2; --w: calc((100vw - 2 * var(--gutter)) * .975); --h: 3px; --y: 60vh; --y: 60svh; --seam: linear-gradient(90deg, #ff8a2a, #ff5a4a, #ff3d8f, #9a52ff, #4a6dff, #28b8ff); }
 .seam--mac::before { content: ""; position: absolute; inset: -26px 0 -42px; background: inherit; filter: blur(26px); opacity: .5; } /* 틈에서 번지는 빛 */
+.seam--display { --w: calc((100vw - 2 * var(--gutter)) * .9); --h: calc(var(--w) / 64); --y: 60vh; --y: 60svh; --bead: radial-gradient(circle, #fff 24%, rgb(170 200 255 / .5) 34%, transparent 62%) 0 0 / calc(var(--w) / 64) 100%; --seam: var(--bead); border-radius: 0; } /* 조명 예순네 칸 */
+.seam--display.is-out { --bead: radial-gradient(circle, #aebfdc 26%, transparent 58%) 0 0 / calc(var(--w) / 64) 100%; } /* 흰 방으로 건너갑니다 */
+.seam--display i { -webkit-mask: var(--bead); mask: var(--bead); }
 .seam--airpods { --w: min(58.3vh, 42.1vw); --h: 2px; --y: 57.6vh; --y: 57.6svh; --seam: #c3c3c8; }
 @media (max-width: 760px), (max-aspect-ratio: 4/5) {
   .seam--iphone { --y: max(69vh, 456px); --y: max(69svh, 456px); } /* 작은 휴대폰에서는 위의 글 밑으로 내려섭니다. js/iphone.js의 첫 자리와 같은 값입니다 */

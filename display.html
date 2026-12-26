@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ko" data-seam style="--fold: 60vh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Studio Display XDR · madapple</title>
+<meta name="description" content="한 줄로 켜진 조명이 밤바다의 불꽃놀이가 되고, 화면이 다섯 겹으로 벌어지면 조명 2,304칸이 하나씩 켜집니다.">
+<meta name="theme-color" content="#000000">
+<style>html, body { background: #000; } @media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } } /* 페이지를 옮길 때 앞 장면이 선으로 접힙니다(css/site.css) */</style>
+<link rel="preload" as="fetch" href="assets/display/display.glb" crossorigin>
+<link rel="modulepreload" href="vendor/three.min.js">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400..800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/display.css">
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header class="nav is-light" id="nav">
+  <a class="nav__home" href="./">madapple</a>
+  <nav aria-label="기기"><a href="iphone.html">iPhone</a><a href="ipad.html">iPad</a><a href="mac.html">Mac</a><a href="display.html" aria-current="page">Display</a><a href="airpods.html">AirPods</a></nav>
+</header>
+
+<main id="main" class="show is-night">
+  <div class="seam seam--display" aria-hidden="true"><i></i></div>
+  <div class="show__stage" id="stage"></div>
+
+  <section class="part s-line">
+    <h1 class="title line__words over"><span>빛으로</span><br><span>그린 밤</span></h1>
+    <p class="lead line__lead over"><span>Studio Display XDR. 화면 뒤의 조명이 2,304칸으로 나뉘어 따로 켜집니다.</span></p>
+  </section>
+
+  <section class="part s-zone">
+    <div class="pin over"><div class="text">
+      <h2 class="headline">켤 곳만<br>켭니다</h2>
+      <p class="lead">왼쪽은 한 판으로 켠 조명, 오른쪽은 칸마다 따로 켠 조명입니다. 불꽃이 없는 하늘은 정말로 꺼져 있습니다.</p>
+    </div></div>
+  </section>
+
+  <section class="part s-apart">
+    <div class="pin over"><div class="text">
+      <h2 class="headline"><span class="count" id="count">2,304</span>칸</h2>
+      <p class="lead">유리, 액정, 확산판이 차례로 떨어지면 맨 뒤에 조명판이 있습니다. 넘기는 만큼 한 칸씩 켜집니다.</p>
+    </div></div>
+  </section>
+
+  <section class="part s-through">
+    <div class="pin over"><div class="text">
+      <h2 class="headline">점이<br>그림이 되기까지</h2>
+      <p class="lead">조명은 밝기만 그립니다. 확산판이 점을 펴고, 액정이 색을 입힙니다.</p>
+    </div></div>
+  </section>
+
+  <section class="part s-noon">
+    <div class="pin over"><div class="text">
+      <h2 class="headline">2,000니트,<br>한낮</h2>
+      <p class="lead">가장 밝을 때의 화면이 방의 불까지 켭니다.</p>
+    </div></div>
+  </section>
+
+  <section class="part s-stand">
+    <div class="pin over"><div class="text">
+      <h2 class="headline">위아래로<br>105mm</h2>
+      <p class="lead">팔 하나가 화면을 든 채로 오르내리고, 화면은 뒤로 25도까지 눕습니다.</p>
+    </div></div>
+  </section>
+
+  <section class="part s-back">
+    <div class="pin over"><div class="text">
+      <h2 class="headline">돌려 세워도<br>반듯합니다</h2>
+      <p class="lead">단자 넷과 전원선 하나, 사과 하나. 뒷면에 있는 것은 이게 전부입니다.</p>
+    </div></div>
+  </section>
+
+  <section class="part s-end">
+    <div class="pin over"><div class="text">
+      <h2 class="headline">화면을 끄고,<br>소리를 켤 차례</h2>
+      <a class="btn" href="airpods.html" data-cross="display">AirPods 보러 가기</a>
+    </div></div>
+  </section>
+</main>
+
+<footer class="foot">
+  <p>조명 구역의 수와 밝기, 스탠드가 움직이는 폭은 <a href="https://support.apple.com/en-us/126323">Apple의 제품 사양</a>을 따랐습니다. 구역을 가로 64, 세로 36칸으로 놓은 것과 화면 속의 층은 이 페이지에서 그린 것이고, 한 판으로 켠 조명의 뿌연 검정은 알아보기 쉽게 밝혔습니다. Studio Display XDR 모델과 배경화면의 저작권은 Apple에 있습니다. 이 페이지는 Apple과 관련이 없는 개인 작업이며, 출처는 <a href="https://github.com/mclusky0626/madapple#출처">저장소</a>에 적었습니다.</p>
+</footer>
+
+<script type="module" src="js/display.js"></script>
+</body>
+</html>
