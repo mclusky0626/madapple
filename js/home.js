@@ -166,7 +166,7 @@ function frame(dt) {
   if (star.on && !trip && Math.abs(raw - star.from) > 0.02) star.back();
   star.lie = trip ? cross.out : 0;
   star.step(dt, calm);
-  st = lay(star.over(st, blend, aim));
+  st = lay(star.over(st, blend, aim, at.asp));
   letters.step(dt);
   for (const g of Object.values(here)) if (calm) g.jump(g.to); else g.step(dt);
   tower.night = st.night;

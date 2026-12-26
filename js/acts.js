@@ -15,7 +15,7 @@
        home             제자리로 돌아가는 데 걸리는 시간 (초). 적지 않으면 0.8초입니다
        loop             끝난 모습이 첫 모습과 같은 것. 다시 누르면 되감지 않고 곧장 이어 합니다
 
-   FACE는 앞으로 나왔을 때 돌아서는 각도, NEAR는 [너비의 몇 배, 높이의 몇 배를 담을지, 내려다보는 각도, 놓일 높이 (0 – 1)]입니다.
+   FACE는 앞으로 나왔을 때 돌아서는 각도, NEAR는 [너비의 몇 배, 높이의 몇 배를 담을지, 내려다보는 각도, 놓일 높이 (0 – 1), 넓은 창에서 물러날지 (0 또는 1. 적지 않으면 옆으로 넓은 것만)]입니다.
    ===================================================================== */
 import { T, RAD, lerp, smooth, smoother, span } from './stage.js';
 import { LENS, PHONE as I18 } from './fleet.js';
@@ -27,7 +27,7 @@ export const FOLD = 0.36;
 export const FACE = { i18: 158, air: 0, i17: 180, i17e: 0, duo: -18, ipadpro: -22, ipadair: -24, ipad: 0, mini: -24, mba15: -18, neo: -24, mbp: -16, mba13: -30, imac: -20, macmini: -24, macstudio: -20, sd: -58, sdx: -16, pdx: 0, pro: -34, airpods: 0 };
 const PHONE = [2, 1.62, 5, 0.61];
 const BOOK = [2.05, 1.85, 9, 0.57];
-export const NEAR = { i18: PHONE, air: PHONE, i17: PHONE, i17e: PHONE, macmini: [2.6, 3, 16], macstudio: [2.3, 2.6, 13], mba13: BOOK, mba15: BOOK, neo: BOOK, mbp: BOOK, ipadair: BOOK, ipadpro: BOOK, airpods: [3, 3.1, 9, 0.67], pdx: [1.9, 1.95, 6, 0.6] };
+export const NEAR = { i18: PHONE, air: PHONE, i17: PHONE, i17e: PHONE, macmini: [2.6, 3, 16], macstudio: [2.3, 2.6, 13], mba13: BOOK, mba15: BOOK, neo: BOOK, mbp: BOOK, ipadair: BOOK, ipadpro: BOOK, airpods: [3, 3.1, 9, 0.67, 0], pdx: [1.9, 1.95, 6, 0.6] };
 
 /* 부품 묶음을 한 점 p를 축으로 돌리고 옮깁니다 */
 const E = new T.Euler(0, 0, 0, 'YXZ');

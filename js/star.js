@@ -6,7 +6,7 @@
      star.call('air', tag, size, place, 자리);      앞으로 부릅니다. 자리는 부른 때의 스크롤입니다
      star.again(); star.back();                     몸짓을 다시 하거나 제자리로 돌려놓습니다
      star.step(dt);
-     star.over(state, blend, aim);                  장면의 상태에 앞으로 나온 만큼을 더해 돌려줍니다
+     star.over(state, blend, aim, 1.6);             장면의 상태에 앞으로 나온 만큼을 더해 돌려줍니다. 끝의 수는 창의 비율입니다
      star.leave(name), star.turn(name), star.act(name, device)      기기마다의 보이는 정도, 돌아선 각도, 몸짓
      star.wheel                                     옆으로 끌어 돌린 각도와 빠르기
      star.ondone = () => …                          제 페이지가 있는 기기가 몸짓을 마치고 잠깐 선 다음에 부릅니다. 손으로 돌리면 부르지 않습니다
@@ -122,14 +122,15 @@ export class Star {
     if (this.on) return pose;
     return { ...pose, yaw: near(pose.yaw) * k, pitch: pose.pitch * k, roll: pose.roll * k, lift: pose.lift * k, shut: pose.shut * k, ajar: (pose.ajar || 0) * k, seat: (pose.seat || 0) * k };
   }
-  over(st, blend, aim) {
+  over(st, blend, aim, asp) {
     if (!this.name) return st;
     const { f, size: [w, h, d], place: [, x, z], tag, word, pose } = this;
-    const [wide = 2, tall = 1.75, el = 7, cy = 0.58] = NEAR[kind(this.name)] || [];
+    const [wide = 2, tall = 1.75, el = 7, cy = 0.58, step = +(w > h)] = NEAR[kind(this.name)] || [];
+    const low = step * span(asp, 1.5, 2.2);                                                         // 낮고 넓은 창에서는 이름이 커지므로, 옆으로 넓은 기기는 이름이 읽힐 만큼 물러나 낮게 섭니다
     const gone = 1 - span(f, 0, 0.3);
     const out = 1 - smooth(span(f, 0, 0.7));                                                        // 불 꺼진 방에서 부르면 불을 켜고 봅니다
     const less = (v) => v * gone;
-    let to = aim({ at: [x, h / 2, z], w: Math.max(w, d) * wide, h: h * tall, el, az: 0, cy });
+    let to = aim({ at: [x, h / 2, z], w: Math.max(w, d) * wide * (step ? Math.max(1, asp / 1.6) : 1), h: h * tall * (1 + 0.12 * low), el, az: 0, cy: cy + 0.035 * low });
     if (pose.near) to = blend(to, aim({ el, az: 0, cy: 0.55, ...pose.shot, at: [x + pose.shot.at[0], pose.shot.at[1], z + pose.shot.at[2]] }), pose.near);
     const words = Object.fromEntries(Object.entries(st.words).map(([i, n]) => [i, +i === word ? n : n * gone]));
     words[word] = Math.max(words[word] || 0, tag.word.length * span(f, 0.4, 0.85));
