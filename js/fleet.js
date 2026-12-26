@@ -73,6 +73,33 @@ function take(g, far) {
   g.setAttribute('_out', new T.BufferAttribute(out, 2));
 }
 
+/* 라이다와 플래시. 창은 각이 져 있는데 그것이 앉은 구멍은 둥글어, 틈으로 구멍의 벽과 휴대폰 너머가 비칩니다.
+   창 바로 밑에 같은 빛깔의 둥근 테를 깔고 벽도 그 빛깔로 칠해(well) 둘레를 둥글게 잇습니다. 라이다 창의 옆면은 비스듬한 빛에 하얀 금으로 보여 뺍니다.
+   [x, y, 테가 놓이는 z, 테의 안쪽 반지름 (mm), 부품 번호, 이보다 안쪽에 있는 면은 뺍니다] */
+const WELL = { r: 3.36, z: -7.02, at: [[-22.155, 40.78, -6.99, 3, 2, -7.05], [-22.142, 61.086, -6.7, 3.1, 12, 0]] };
+function brim(g) {
+  const [from, n] = [g.attributes.position.count, 64];
+  const { _part, position } = g.attributes;
+  const deep = (i) => WELL.at.some((w) => Math.round(_part.getX(i)) === w[4] && position.getZ(i) * 1000 > w[5]);
+  const ix = [...g.index.array].filter((_, i, all) => !all.slice(i - i % 3, i - i % 3 + 3).some(deep));
+  for (const [k, a] of Object.entries(g.attributes)) {
+    const d = new Float32Array((from + WELL.at.length * n * 2) * a.itemSize);
+    for (let i = 0; i < from; i++) for (let c = 0; c < a.itemSize; c++) d[i * a.itemSize + c] = a.getComponent(i, c);
+    WELL.at.forEach(([x, y, z, r, part], w) => {
+      for (let i = 0; i < n * 2; i++) {
+        const [t, far] = [(i >> 1) * Math.PI * 2 / n, i & 1 ? WELL.r : r];
+        const v = { position: [x + far * Math.cos(t), y + far * Math.sin(t), z].map((m) => m / 1000), normal: [0, 0, -1], _part: [part], _ao: [1] }[k];
+        if (v) d.set(v, (from + w * n * 2 + i) * a.itemSize);
+      }
+    });
+    g.setAttribute(k, new T.BufferAttribute(d, a.itemSize));
+  }
+  WELL.at.forEach((_, w) => {
+    for (let i = 0; i < n; i++) { const [a, b] = [i, (i + 1) % n].map((j) => from + (w * n + j) * 2); ix.push(a, b + 1, a + 1, a, b, b + 1); }
+  });
+  g.setIndex(ix);
+}
+
 const num = (v) => v.toFixed(5);
 const vec = (a, n) => `vec${n}(${a.slice(0, n).map(num).join(',')})`;
 
@@ -95,10 +122,16 @@ varying float vShow; varying vec3 vWorld; flat varying int vF; flat varying int 
 #ifdef F_APART
   attribute vec2 _out; varying vec2 vOut;
 #endif
+#ifdef F_WELL
+  varying vec3 vIn;
+#endif
 `;
 const VERT = `
 #include <begin_vertex>
 vShow = iMore.x; vF = int(iFin.x + .5);
+#ifdef F_WELL
+  vIn = position * 1000.;
+#endif
 #if defined(F_LAYER) || defined(F_PANE)
   vFuv = fuv;
 #endif
@@ -152,6 +185,11 @@ float others() {
 #ifdef F_APART
   varying vec2 vOut;
 #endif
+#ifdef F_WELL
+  varying vec3 vIn;
+  /* 구멍의 벽인지 (x는 라이다, y는 플래시) */
+  vec2 well() { return step(vec2(${WELL.at.map((w) => `distance(vIn.xy, vec2(${num(w[0])}, ${num(w[1])}))`).join(', ')}), vec2(${num(WELL.r)})) * step(${num(WELL.z)}, vIn.z); }
+#endif
 `;
 /* 색마다 밝기를 조금씩 맞춥니다. 밝은 종이 위에서 실버와 글레이셔는 하얗게 날아가고 블랙과 버건디는 가라앉습니다 */
 const EVEN = [1.12, 0.82, 0.74, 1.3];
@@ -175,6 +213,13 @@ function dress(mat, name, uniforms, defines, count) {
         : defines.F_PANE ? 'pane(vF)' : pick(row(name), c);
       f = f.replace('#include <color_fragment>', `diffuseColor.rgb = ${color};`)
         .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\nmetalnessFactor = ${pick(row(name), m)};`);
+      if (defines.F_WELL) f = f.replace('#include <normal_fragment_begin>', `{
+        vec2 at = well();
+        diffuseColor.rgb = mix(mix(diffuseColor.rgb, vec3(.012), at.x), ${pick(parts[12].v, c)}, at.y);
+        roughnessFactor = mix(mix(roughnessFactor, .08, at.x), .4, at.y);
+        metalnessFactor = mix(mix(metalnessFactor, 1., at.x), 0., at.y);
+      }
+      #include <normal_fragment_begin>`);
     }
     if (defines.F_PART) {
       f = f.replace('#include <color_fragment>', 'diffuseColor = vC;')
@@ -376,6 +421,8 @@ class Fleet {
       }
       if (g.attributes._part) { defines.F_PART = 1; uniforms.uTable = uTable; if (name === 'clear') mat.transparent = true; }
       if (name === 'blades') defines.F_BLADE = 1;
+      if (name === 'body') defines.F_WELL = 1;
+      if (name === 'bits') brim(g);
       if (TAKE[name]) { defines.F_APART = 1; take(g, TAKE[name]); }
       if (name === 'bezel') { mat.color.set(0); mat.roughness = 0.6; mat.clearcoat = 0.06; mat.specularIntensity = 0.35; }
       if (name === 'blades') mat.color.setScalar(2.6);
