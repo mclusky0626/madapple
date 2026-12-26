@@ -90,12 +90,13 @@ export class Star {
     const { f, size: [w, h, d], place: [, x, z], tag, word, pose } = this;
     const [wide = 2, tall = 1.75, el = 7, cy = 0.58] = NEAR[kind(this.name)] || [];
     const gone = 1 - span(f, 0, 0.3);
+    const out = 1 - smooth(span(f, 0, 0.7));                                                        // 불 꺼진 방에서 부르면 불을 켜고 봅니다
     const less = (v) => v * gone;
     let to = aim({ at: [x, h / 2, z], w: Math.max(w, d) * wide, h: h * tall, el, az: 0, cy });
     if (pose.near) to = blend(to, aim({ el, az: 0, cy: 0.55, ...pose.shot, at: [x + pose.shot.at[0], pose.shot.at[1], z + pose.shot.at[2]] }), pose.near);
     const words = Object.fromEntries(Object.entries(st.words).map(([i, n]) => [i, +i === word ? n : n * gone]));
     words[word] = Math.max(words[word] || 0, tag.word.length * span(f, 0.4, 0.85));
     if (tag.line) { const o = span(f, 0.55, 0.9); tag.line.style.opacity = o; tag.line.style.visibility = o > 0 ? 'visible' : 'hidden'; }
-    return { ...st, cam: blend(st.cam, to, smoother(f)), words, says: st.says.map(less), names: st.names.map(less) };
+    return { ...st, night: st.night * out, raise: st.raise * out, cam: blend(st.cam, to, smoother(f)), words, says: st.says.map(less), names: st.names.map(less) };
   }
 }

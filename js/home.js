@@ -10,14 +10,17 @@
    지금의 상태에서 그 자리의 상태로 곧장 날아갑니다 (mix). 기기를 누르면 그 위에 한 대만 앞으로 나온 만큼을 더합니다 (js/star.js).
    ===================================================================== */
 import { T, Stage, Spring, Watch, RAD, clamp, lerp, smooth, smoother, span, reduced, picture, texture, wait, breath } from './stage.js';
-import { FINISH } from './fleet.js';
+import { FINISH, PHONE, SCREEN as FACE } from './fleet.js';
 import { shared as light, SCREEN } from './laptop.js';
+import { PAD } from './tablet.js';
+import { INNER } from './duo.js';
 import { Tower } from './tower.js';
 import { Lineup, GROUND } from './lineup.js';
 import { Letters } from './letters.js';
 import { Star } from './star.js';
+import { Sky, OUTSIDE, view } from './sky.js';
 import { pane, crop } from './family.js';
-import { PLACE, AWAY, SEEN, SHOT, PHOTO } from './cast.js';
+import { PLACE, FRONT, AWAY, SEEN, SHOT, PHOTO } from './cast.js';
 import { ink, tint, flat, unclick } from './site.js';
 
 const $ = (q) => document.querySelector(q);
@@ -26,9 +29,6 @@ const show = $('#main');
 const stage = new Stage($('#stage'));
 const room = Object.assign(document.createElement('div'), { className: 'room' });
 show.prepend(room);
-/* 맨 끝에서 무대가 밀려 올라갈 때, 막대 밑으로 들어간 큰 글자의 윗부분만 방의 색으로 덮습니다 */
-const brow = Object.assign(document.createElement('div'), { className: 'home__brow' });
-$('.home__words').after(brow);
 const tower = new Tower(stage);
 const letters = new Letters($('.home__name'));
 tower.onland = (i) => letters.stamp(i);
@@ -119,10 +119,12 @@ function state(s) {
     k: span(s, AT.tower[1], AT.family[0]),                              // 탑이 풀린 정도
     see: Object.fromEntries([...seen.family].map((g) => [g, sight(g, a, b, u)])),
     night: b !== 'night' ? 0 : a === 'night' ? 1 : smooth(span(u, 0.35, 0.9)),
+    front: b !== 'night' ? 0 : a === 'night' ? 1 : span(u, 0.3, 0.92),   // 아이폰이 돌아선 정도
+    raise: span(s, AT.night[0] - 0.14, AT.night[0] + 0.34),             // 화면의 사진이 걷힌 정도
     lift: Math.min(span(s, AT.airpods[0] - 0.02, AT.airpods[0] + 0.5), 1 - span(s, AT.airpods[1] - 0.04, AT.airpods[1] + 0.25)),
     cam: a === b ? frameOf(a, u) : blend(frameOf(a, 1), frameOf(b), smoother(u)),
     words,                                                              // 낱말마다 보이는 글자 수
-    says: stops.map(({ at: [p, q] }) => Math.min(p > 0 ? span(s, p - 0.32, p - 0.06) : 1, q < END ? 1 - span(s, q + 0.02, q + 0.24) : 1)),
+    says: stops.map(({ at: [p, q] }) => Math.min(p > 0 ? span(s, p - 0.32, p - 0.06) : 1, q < END ? 1 - span(s, q + 0.02, q + 0.24) : 1 - span(scrollY / stage.h, END, END + 0.08))),   // 마지막 글은 맨 밑의 작은 글이 올라올 때 비킵니다
     names: stops.map(({ at: [p, q] }) => Math.min(span(s, p - 0.16, p - 0.02), 1 - span(s, q + 0.02, q + 0.16))),
     now: u > 0.5 ? b : a,
   };
@@ -133,7 +135,7 @@ function mix(a, b, t) {
   const each = (x, y, f) => (Array.isArray(y) ? y.map((v, i) => f(x[i], v)) : Object.fromEntries(Object.keys(y).map((k) => [k, f(x[k] || 0, y[k])])));
   const go = (x, y) => lerp(x, y, u);
   const swap = (x, y) => (x === y ? y : Math.max(x * (1 - span(t, 0, 0.35)), y * span(t, 0.55, 0.95)));
-  return { k: go(a.k, b.k), see: each(a.see, b.see, go), night: go(a.night, b.night), lift: go(a.lift, b.lift), cam: blend(a.cam, b.cam, u), words: each(a.words, b.words, swap), says: each(a.says, b.says, swap), names: each(a.names, b.names, swap), now: b.now };
+  return { k: go(a.k, b.k), see: each(a.see, b.see, go), night: go(a.night, b.night), front: go(a.front, b.front), raise: go(a.raise, b.raise), lift: go(a.lift, b.lift), cam: blend(a.cam, b.cam, u), words: each(a.words, b.words, swap), says: each(a.says, b.says, swap), names: each(a.names, b.names, swap), now: b.now };
 }
 
 /* ---------- 매 프레임 ---------- */
@@ -158,15 +160,16 @@ function frame(dt) {
 
   // 방의 불
   const c = `rgb(${[245, 245, 247].map((v) => Math.round(v * (1 - dark) ** 1.6)).join()})`;
-  if (c !== room.__c) { room.style.background = room.__c = c; brow.style.setProperty('--room', c); }
+  if (c !== room.__c) room.style.background = room.__c = c;
   ink(dark > 0.4);
   tint(dark > 0.5 ? '#000' : '');
   show.classList.toggle('is-dark', dark > 0.4);
   show.classList.toggle('is-away', st.k > 0);
   show.classList.toggle('is-front', star.on);
-  stage.scene.environmentIntensity = lerp(1, 0.28, dark);
-  tower.key.intensity = lerp(0.8, 0.12, dark);
-  tower.fleet.sun.intensity = lerp(1.1, 0.25, dark);
+  stage.scene.environmentIntensity = lerp(lerp(1, 0.28, dark), 0.07, st.night);
+  tower.key.intensity = lerp(lerp(0.8, 0.12, dark), 0.5, st.night);
+  tower.key.position.set(-0.4, lerp(0.85, 0.5, st.night), lerp(0.7, -0.9, st.night));                    // 밤에는 뒤에서 비쳐 윤곽만 남습니다
+  tower.fleet.sun.intensity = lerp(lerp(1.1, 0.25, dark), 0.06, st.night);
   tower.set.room(lerp(1, 0.45, dark), 0);
   tower.set.show(0, false, lerp(1, 0.5, dark));
   tower.mac.room(1 - dark);
@@ -177,11 +180,12 @@ function frame(dt) {
 
   pose(st);
   const v = camera(st.cam);
+  lookout(st);
   write(st);
 
   const { fleet, set, mac: book, pods } = tower;
   const moved = watch.moved(fleet.iMat.array, fleet.iMore.array, book.root.matrix.elements, set.pad.matrix.elements, pods.root.matrix.elements, star.marks, Object.values(st.see), Object.values(here).map((g) => g.v),
-    [v.x, v.y, v.z, v.tx, v.ty, v.tz, v.sx, v.sy, st.k, dark, tower.ajar, tower.cover, pods.left.position.y, pods.right.position.y]);
+    [v.x, v.y, v.z, v.tx, v.ty, v.tz, v.sx, v.sy, st.k, st.raise, dark, tower.ajar, tower.cover, pods.left.position.y, pods.right.position.y]);
   if (!moved && !tower.wet && !(tower.dark > 0) && !fresh.length) return false;
   tower.settle(0.09 * tower.dark);
   book.mist(stage.cam);
@@ -194,7 +198,10 @@ function frame(dt) {
 const [A, B, C] = [new T.Matrix4(), new T.Matrix4(), new T.Matrix4()];
 const [PA, PB, QA, QB, SC] = [new T.Vector3(), new T.Vector3(), new T.Quaternion(), new T.Quaternion(), new T.Vector3()];
 const E = new T.Euler(0, 0, 0, 'YXZ');
-const floor = (out, name) => { const [, x, z, yaw] = PLACE[name]; return out.compose(PA.set(x, GROUND, z), QA.setFromEuler(E.set(0, (yaw + star.turn(name)) * RAD, 0)), SC.set(1, 1, 1)); };
+let front = 0;
+/** 돌아선 각도. 불이 꺼지면 아이폰은 왼쪽부터 차례로 화면을 보입니다 */
+const yawOf = (name) => { const [, x, , yaw] = PLACE[name]; return FRONT[name] === undefined ? yaw : lerp(yaw, FRONT[name], smoother(span(front, (x - 0.34) * 0.6, (x - 0.34) * 0.6 + 0.62))); };
+const floor = (out, name) => { const [, x, z] = PLACE[name]; return out.compose(PA.set(x, GROUND, z), QA.setFromEuler(E.set(0, (yawOf(name) + star.turn(name)) * RAD, 0)), SC.set(1, 1, 1)); };
 /** 자리 a에서 b로 포물선을 그리며 옮깁니다 */
 function fly(out, a, b, t, hop) {
   if (t <= 0) return out.copy(a);
@@ -209,14 +216,15 @@ function fly(out, a, b, t, hop) {
 /** 모여드는 기기의 지금 자리 [x, z, 돌아선 각도]와 다가온 정도. 가운데에서 가까운 것이 먼저 서고, 뒷줄의 큰 것들은 맨 나중에 옵니다 */
 function glide(k, name) {
   const p = PLACE[name];
-  const [, x, z, yaw] = p;
+  const [, x, z] = p;
   const t = (k - (z < -0.3 ? 0.42 : 0.14 + 0.16 * Math.abs(x))) / 0.52;
   const left = (1 - clamp(t)) ** 3;
   const [dx, dz] = AWAY(p);
-  return { at: [x + dx * left, z + dz * left, yaw], t };
+  return { at: [x + dx * left, z + dz * left, yawOf(name)], t };
 }
 /** 모두의 자리. 카메라가 물러나는 만큼 뒤늦게 내려앉아, 뛰어내린 것이 화면 밖으로 나가지 않습니다 */
-function pose({ k, see }) {
+function pose({ k, see, ...st }) {
+  front = st.front;
   const { set, mac: book } = tower;
   const on = (name) => see[PLACE[name][0]] * star.leave(name);
   // 아이폰 네 대는 차례로 뛰어내립니다
@@ -304,10 +312,14 @@ function label({ names }) {
   }
 }
 
-/* ---------- 화면에 걸 사진 ---------- */
-const slate = { uPhoto: { value: null }, uPhotoCut: { value: new T.Vector4(0, 0, 1, 1) }, uPhotoOn: { value: 0 } };
+/* ---------- 화면 ----------
+   저마다의 사진을 걸어 두었다가, 불이 꺼지면 블라인드처럼 걷고 창밖을 보입니다 */
+const slate = { ...view, uPhoto: { value: null }, uPhotoCut: { value: new T.Vector4(0, 0, 1, 1) }, uPhotoOn: { value: 0 }, uRaise: { value: 0 } };
+const leaf = { ...view, uRaise: { value: 0 } };
 const app = {
-  pad: { key: 'home-pad', uniforms: slate, head: 'uniform sampler2D uPhoto; uniform vec4 uPhotoCut; uniform float uPhotoOn;', body: 'if (uPhotoOn > 0.) pic = mix(pic, texture2D(uPhoto, uPhotoCut.xy + at * uPhotoCut.zw).rgb, uPhotoOn);' },
+  phone: { key: 'home', uniforms: view, head: `uniform float uUp; ${OUTSIDE}`, body: 'if (uUp > 0.) { vec2 p = vS + vec2(0., uUp); pic = p.y > 1. ? outside(p.y - 1., uUp) : texture2D(uA, p).rgb; }' },
+  pad: { key: 'home-pad', uniforms: slate, head: `uniform sampler2D uPhoto; uniform vec4 uPhotoCut; uniform float uPhotoOn, uRaise; ${OUTSIDE}`, body: 'if (uPhotoOn > 0.) { vec2 p = at + vec2(0., uRaise); pic = mix(pic, p.y > 1. ? outside(p.y - 1., uRaise) : texture2D(uPhoto, uPhotoCut.xy + p * uPhotoCut.zw).rgb, uPhotoOn); }' },
+  duo: { key: 'home', uniforms: leaf, head: `uniform float uRaise; ${OUTSIDE}`, body: 'if (uRaise > 0.) { vec2 p = vMapUv + vec2(0., uRaise); shown.rgb = p.y > 1. ? outside(p.y - 1., uRaise) : texture2D(uShow, uCrop.xy + p * uCrop.zw).rgb; }' },
 };
 /** 맥북 프로의 화면도 다른 기기와 같은 재질로 그립니다 */
 function skin(g) {
@@ -319,6 +331,56 @@ function skin(g) {
   mac = m.userData.u;
   return m;
 }
+
+const heaven = $('.home__sky');
+/* 창이 된 화면들. 화면의 네모는 저마다의 발밑에서 잽니다: [네모, 앞에 펼친 자판의 깊이] */
+const DOWN = [0, -1, 0];
+const FOLD = 0.36;                                                      // Duo가 접힌 정도
+const [cf, sf] = [Math.cos(FOLD * 90 * RAD), Math.sin(FOLD * 90 * RAD)];
+const HALF = { v: DOWN, w: INNER.w / 2, h: INNER.h };
+const PANES = {
+  i18: [{ o: [FACE.x, FACE.y + PHONE.h / 2, FACE.z], v: DOWN, w: FACE.w, h: FACE.h }, 0],
+  ipadpro: [{ o: [PAD.x, PAD.y, PAD.z], v: DOWN, w: PAD.w, h: PAD.h }, 0.16],
+  mbp: [{ o: [SCREEN.x, SCREEN.y, SCREEN.z], v: DOWN, w: SCREEN.w, h: SCREEN.h }, 0.21],
+  duoL: [{ ...HALF, o: [-HALF.w * cf, 0.115, HALF.w * sf], u: [cf, 0, -sf] }, 0],
+  duoR: [{ ...HALF, o: [0, 0.115, 0], u: [cf, 0, sf] }, 0],
+};
+const ORDER = Object.keys(PLACE).filter((n) => !['airpods', 'macmini', 'macstudio', 'pro'].includes(n)).sort((a, b) => PLACE[b][2] - PLACE[a][2]);   // 앞에 선 것부터
+const sky = new Sky({ y: GROUND, names: ORDER.flatMap((n) => (n === 'duo' ? ['duoL', 'duoR'] : n)) });
+const lamps = Array.from({ length: 8 }, () => new T.Color());
+function lookout({ night, raise, see, cam }) {
+  const { set, mac: laptop, fleet } = tower;
+  sky.aim(stage, cam.el, cam.az);
+  sky.commit(raise > 0 ? night : 0);
+  // 뒤에 선 글자도 아래부터 창이 됩니다
+  const open = !!sky.img && raise > 0 && night > 0.999;
+  if (open !== !heaven.hidden) { heaven.hidden = !open; show.classList.toggle('is-window', open); }
+  if (open) {
+    const [k, { y, w }] = [smoother(span(raise, 0.3, 1)), view.uSkyAt.value];
+    const place = sky.place(stage);
+    if (heaven.__at !== place) heaven.style.transform = heaven.__at = place;
+    if (heaven.__k !== k) { heaven.__k = k; heaven.style.clipPath = k < 1 ? `inset(${((y + (0.42 - 0.4 * k) * w) * 100).toFixed(2)}% 0 0)` : ''; }
+  }
+  for (const name of ORDER) {
+    const [group, x] = PLACE[name];
+    const up = smoother(span(raise, (x + 1.15) * 0.2, (x + 1.15) * 0.2 + 0.52));                       // 왼쪽부터 걷힙니다
+    const on = see[group] * star.leave(name) * (LATE[group] ? clamp(here[LATE[group]].v) : 1) * night;
+    const d = all.kin.of[name];
+    const glass = ([face, deep], m, id = name) => sky.pane(id, m, { ...face, o: face.o.map((o, i) => o + face.v[i] * face.h * (1 - up)), h: Math.max(1e-3, face.h * up) }, { on: up > 0 ? on : 0, front: deep });
+    if (d) {
+      d.view.uRaise.value = up;
+      const { o, v, h } = d.face;
+      const c = glass([d.face, d.lid || name === 'ipadair' ? (d.size[2] / 2 - o[2] - v[2] * h) * 0.92 : 0], all.spot[name]);
+      d.glow.value.copy(c).multiplyScalar(1.8 * on * up);
+    } else if (name === 'ipadpro') { slate.uRaise.value = up; glass(PANES.ipadpro, set.pad.matrix); }
+    else if (name === 'mbp') {
+      mac.uRaise.value = up;
+      const c = glass(PANES.mbp, laptop.lid.matrixWorld);
+      if (night > 0) laptop.shine(lamps.map((l) => l.copy(c)), 0.7 * on * up);
+    } else if (name === 'duo') { leaf.uRaise.value = up; if (all.duo) { glass(PANES.duoL, all.spot.duo, 'duoL'); glass(PANES.duoR, all.spot.duo, 'duoR'); } }
+    else if (PHONES.includes(name)) { fleet.app(PHONES.indexOf(name), up); glass(PANES.i18, all.spot[name]); }
+  }
+}
 const maps = {};
 async function hang(name) {
   if (!PHOTO[name]) return;
@@ -326,8 +388,8 @@ async function hang(name) {
   maps[file] ||= picture(`assets/${file}`).then((img) => texture(img));
   const map = await maps[file];
   if (name === 'ipadpro') { slate.uPhoto.value = map; crop(slate.uPhotoCut.value, map, 1.33, mid); return; }
-  if (name === 'mbp') { mac.uA.value = map; crop(mac.uCutA.value, map, SCREEN.w / SCREEN.h, mid); return; }
-  if (name === 'duo') { const { duo } = all; duo.inner(map); duo.outer(map); duo.crop([0.1, 0.1, 0.8, 0.8]); duo.fold(0, 0.36); return; }
+  if (name === 'mbp') { mac.uPhoto.value = map; crop(mac.uCut.value, map, SCREEN.w / SCREEN.h, mid); return; }
+  if (name === 'duo') { const { duo } = all; duo.inner(map); duo.outer(map); duo.crop([0.1, 0.1, 0.8, 0.8]); duo.fold(0, FOLD); return; }
   all.kin.of[name].show(map, mid);
 }
 
@@ -367,7 +429,7 @@ function press(what, x, y) {
 /** 기기를 앞으로 부릅니다. 제 페이지가 있으면 앞으로 나온 다음 그 페이지로 이어집니다 */
 function call(name) {
   const tag = tagOf(name);
-  star.call(name, tag, all.size(name), PLACE[name], clamp(scrollY / stage.h, 0, END));
+  star.call(name, tag, all.size(name), [...PLACE[name].slice(0, 3), yawOf(name)], clamp(scrollY / stage.h, 0, END));
   point('');
   if (tag.el.href) setTimeout(() => { if (star.on && star.name === name) location.href = tag.el.href; }, reduced() ? 0 : 760);
 }
@@ -419,21 +481,18 @@ function release(e) {
 }
 addEventListener('pointerup', release);
 addEventListener('pointercancel', release);
-const lower = () => { brow.style.transform = `translateY(${clamp(scrollY - END * stage.h, 0, 68)}px)`; };
-addEventListener('scroll', lower, { passive: true });
 
 /* ---------- 시작 ---------- */
 stage.onratio = (w, h) => tower.size(w, h);
 stage.onresize = () => { if (all) layout(); };
 stage.start(async (s) => {
   await tower.load({ skin, app });
-  all = new Lineup(tower);
-  s.scene.add(all.root);
+  all = new Lineup(tower, app);
+  s.scene.add(all.root, sky.floor);
   s.onrender = (gl, cam) => { if (fresh.length) seat(fresh.shift()); tower.render(gl, cam, last.k); };
   // 유리에 비친 모습과 오로라도 여는 동안 한 번 그려 둡니다. 첫 프레임에 맡기면 셰이더를 만드느라 1초 넘게 멎습니다
   s.onwarm = (gl, cam) => { tower.aurora.u.uOn.value = 1; tower.render(gl, cam, 0); };
   layout();
-  lower();
   if (!reduced()) tower.wheel.w = 210;
   scroll.jump(clamp(scrollY / stage.h, 0, END));
   frame(0.001);
@@ -465,6 +524,8 @@ async function rest() {
     while (fresh.length) await breath();
     here[group].to = 1;
   }
+  await sky.load('assets/home/night.webp');
+  heaven.src = sky.img.src;
   window.__all = true;
 }
 const eye = stage.cam.clone();
@@ -483,4 +544,4 @@ function seat(root) {
   for (const [o, culled] of parts) { o.layers.disable(1); o.frustumCulled = culled; }
   root.visible = visible;
 }
-Object.assign(window, { __page: { stage, tower, scroll, star, letters, at, here, fresh, hang, pick, call, get last() { return last; }, get all() { return all; }, tick(n = 1) { for (let i = 0; i < n; i++) frame(1 / 60); stage.draw(); } } });
+Object.assign(window, { __page: { sky, stage, tower, scroll, star, letters, at, here, fresh, hang, pick, call, get last() { return last; }, get all() { return all; }, tick(n = 1) { for (let i = 0; i < n; i++) frame(1 / 60); stage.draw(); } } });

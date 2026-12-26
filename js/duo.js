@@ -1,7 +1,7 @@
 /* =====================================================================
    iPhone Duo. 접힌 정도 하나로 양쪽 반과 등뼈, 휘는 화면이 함께 움직입니다.
 
-     const duo = await loadDuo(1);
+     const duo = await loadDuo(1);                    두 번째 값으로 그림을 바꿔 그리는 셰이더 조각을 줄 수 있습니다 { key, uniforms, head, body }
      stage.scene.add(duo.root);
      duo.set(0, matrix);                 자리 (T.Matrix4). 원점은 경첩 축의 한가운데입니다
      duo.fold(0, 0.5);                   0 펼침 – 0.5 직각 – 1 닫힘
@@ -98,7 +98,7 @@ const paint = (shade) => (s) => {
     .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= duoShade; reflectedLight.indirectSpecular *= mix(1.0, duoShade, 0.85); reflectedLight.directDiffuse *= mix(1.0, duoShade, 0.5); reflectedLight.directSpecular *= mix(1.0, duoShade, 0.7);');
 };
 
-export async function loadDuo(count = 1) {
+export async function loadDuo(count = 1, app = null) {
   const [file, shared] = await Promise.all([glb('assets/duo/duo.glb'), table || (table = bend())]);
   const uniforms = { ...shared, uClear: { value: 0 } };
   const root = new T.Group();
@@ -143,14 +143,15 @@ export async function loadDuo(count = 1) {
     none.needsUpdate = true;
     const u = { uShow: { value: none }, uLit: { value: 1 }, uGlare: { value: 1 }, uCrop: { value: new T.Vector4(0, 0, 1, 1) }, uNext: { value: none }, uWipe: { value: 0 } };
     // 화면의 그림은 방의 밝기에 맞춰 다듬지 않고 본디 색 그대로 내보냅니다. 그 위에 유리의 반사만 얹습니다
-    const mesh = add(name, () => folding(solid({ map: none, roughness: 0.5 }), { ...uniforms, ...u }, 'glow', (s) => {
+    const mesh = add(name, () => folding(solid({ map: none, roughness: 0.5 }), { ...uniforms, ...u, ...app?.uniforms }, app ? `glow-${app.key}` : 'glow', (s) => {
       s.fragmentShader = s.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform sampler2D uShow, uNext; uniform float uLit, uGlare, uWipe; uniform vec4 uCrop;')
+        .replace('#include <common>', '#include <common>\nuniform sampler2D uShow, uNext; uniform float uLit, uGlare, uWipe; uniform vec4 uCrop;' + (app ? app.head : ''))
         .replace('#include <map_fragment>', '').replace('#include <color_fragment>', 'diffuseColor.rgb = vec3(0.0);')
         .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat = 0.25;')
         .replace('#include <colorspace_fragment>', `#include <colorspace_fragment>
           vec4 shown = texture2D(uShow, uCrop.xy + vMapUv * uCrop.zw);
           if (uWipe > 0.0) shown = mix(shown, texture2D(uNext, vMapUv), 1.0 - smoothstep(uWipe * 1.4 - 0.4, uWipe * 1.4, vMapUv.x));
+          ${app ? app.body : ''}
           vec3 seen = sRGBTransferOETF(shown).rgb * uLit;
           gl_FragColor.rgb = 1.0 - (1.0 - clamp(gl_FragColor.rgb * uGlare, 0.0, 1.0)) * (1.0 - seen);`);
     }));

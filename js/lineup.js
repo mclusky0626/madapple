@@ -1,7 +1,7 @@
 /* =====================================================================
    가족사진에 서는 기기 스물하나. 저마다 다른 모듈에서 온 모델을 같은 방법으로 다룹니다.
 
-     const all = new Lineup({ fleet, set, mac, pods });      탑에 쌓여 있던 기기는 넘겨받습니다
+     const all = new Lineup({ fleet, set, mac, pods }, { duo });      탑에 쌓여 있던 기기는 넘겨받습니다. duo는 Duo의 화면을 그리는 셰이더 조각입니다
      stage.scene.add(all.root);
      await all.load('mac');                                  나머지는 무리마다 뒤늦게 받습니다
      all.stand('imac', x, z, yaw, { lift, show });           바닥의 한 점에 세웁니다
@@ -112,8 +112,8 @@ const Q = new T.Quaternion();
 const S = new T.Vector3();
 const E = new T.Euler(0, 0, 0, 'YXZ');
 export class Lineup {
-  constructor({ fleet, set, mac, pods }) {
-    Object.assign(this, { fleet, set, mac, pods });
+  constructor({ fleet, set, mac, pods }, app = {}) {
+    Object.assign(this, { fleet, set, mac, pods, app });
     this.root = new T.Group();
     this.kin = new Family();
     this.root.add(this.kin.root);
@@ -126,7 +126,7 @@ export class Lineup {
   }
   async load(group) {
     const more = [];
-    if (group === 'iphone') more.push(loadDuo(1).then((duo) => { this.duo = duo; duo.night(0, 0); fading(duo.root, this.fade.duo); this.root.add(duo.root); }));
+    if (group === 'iphone') more.push(loadDuo(1, this.app.duo).then((duo) => { this.duo = duo; duo.night(0, 0); fading(duo.root, this.fade.duo); this.root.add(duo.root); }));
     if (!this.floor.book) more.push(this.floor.load());
     const [names] = await Promise.all([this.kin.load(group), ...more]);
     for (const n of names) this.kin.of[n].root.matrixAutoUpdate = false;

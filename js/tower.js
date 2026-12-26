@@ -45,7 +45,7 @@ const SHELL = new T.Box3(new T.Vector3(-3.1, 0, -1.1), new T.Vector3(3.1, 4.73, 
 
 /* AirPods를 비추는 조명. 탑에서는 둘러선 화면이 비치고, 바닥에 내려서면 흰 방의 소프트박스가, 불이 꺼지면 뒤에서 오는 가는 빛이 비칩니다. 차례: 앞, 오른쪽, 뒤, 왼쪽, 위 */
 const DAY = [{ az: 20, el: 24, w: 0.8, h: 0.7, soft: 0.4, light: 0.54 }, { az: 92, el: 14, w: 0.2, h: 1.5, soft: 0.04, light: 2 }, { az: 180, el: 26, w: 0.5, h: 0.8, soft: 0.1, light: 0 }, { az: 272, el: 10, w: 0.3, h: 1.6, soft: 0.05, light: 2.3 }, { az: 0, el: 78, w: 0.9, h: 0.6, soft: 0.16, light: 1.5 }];
-const NIGHT = [{ az: 20, el: 24, w: 0.8, h: 0.7, soft: 0.4, light: 0.05 }, { az: 116, el: 12, w: 0.12, h: 1.5, soft: 0.05, light: 3.4 }, { az: 180, el: 44, w: 0.8, h: 0.4, soft: 0.2, light: 1.8 }, { az: 244, el: 12, w: 0.14, h: 1.5, soft: 0.05, light: 3.8 }, { az: 0, el: 78, w: 0.9, h: 0.6, soft: 0.3, light: 0.1 }];
+const NIGHT = [{ az: 20, el: 24, w: 0.8, h: 0.7, soft: 0.4, light: 0.03 }, { az: 116, el: 12, w: 0.12, h: 1.5, soft: 0.05, light: 1.3 }, { az: 180, el: 44, w: 0.8, h: 0.4, soft: 0.2, light: 0.9 }, { az: 244, el: 12, w: 0.14, h: 1.5, soft: 0.05, light: 1.5 }, { az: 0, el: 78, w: 0.9, h: 0.6, soft: 0.3, light: 0.1 }];
 const between = (a, b, t) => Object.fromEntries(Object.keys(b).map((k) => [k, lerp(a[k], b[k], t)]));
 
 export class Tower {

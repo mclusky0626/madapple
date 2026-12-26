@@ -16,6 +16,7 @@
    그래서 표를 바꾸면 기기의 색이 바뀝니다. 모델을 다듬은 과정은 tools/home/에 있습니다.
    ===================================================================== */
 import { T, RAD, lerp, glb, asset, unpack } from './stage.js';
+import { view, OUTSIDE } from './sky.js';
 
 const ROWS = 48;           // 재질이 가장 많은 맥 프로가 마흔일곱 가지입니다
 const LATTICE = 40;        // 격자의 자리는 40cm를 1로 적어 두었습니다
@@ -24,12 +25,12 @@ const GAIN = { pro: 0.7, sd: 0.76, sdx: 0.76, pdx: 0.76, macmini: 0.78, macstudi
 
 const VERT = [
   ['#include <common>', `#include <common>
-    attribute vec2 _mat; uniform vec4 uTable[${ROWS * 2}]; flat varying vec4 vPaint; flat varying vec2 vFeel; varying float vAo;
+    attribute vec2 _mat; uniform vec4 uTable[${ROWS * 2}]; flat varying vec4 vPaint; flat varying vec2 vFeel; varying float vAo; varying vec4 vIn;
     #ifdef CUPS
       attribute vec2 _cup; varying vec2 vCup; varying vec3 vAt;
     #endif`],
   ['#include <begin_vertex>', `#include <begin_vertex>
-    { int row = int(_mat.x * 255. + .5) * 2; vPaint = uTable[row]; vec4 more = uTable[row + 1]; vFeel = vec2(vPaint.a, more.x); vPaint.a = more.y; vAo = _mat.y; }
+    { int row = int(_mat.x * 255. + .5) * 2; vPaint = uTable[row]; vec4 more = uTable[row + 1]; vFeel = vec2(vPaint.a, more.x); vPaint.a = more.y; vAo = _mat.y; vIn = vec4(position, normal.y); }
     #ifdef CUPS
       vCup = _cup * ${LATTICE}.; vAt = (modelViewMatrix * vec4(position, 1.)).xyz;
     #endif`],
@@ -74,7 +75,13 @@ const CUPS = `
   }`;
 const FRAG = [
   ['#include <common>', `#include <common>
-    flat varying vec4 vPaint; flat varying vec2 vFeel; varying float vAo; uniform float uFade, uGain; float gSky = 1.;
+    flat varying vec4 vPaint; flat varying vec2 vFeel; varying float vAo; varying vec4 vIn; uniform float uFade, uGain; uniform vec4 uEdge; uniform vec3 uLamp; float gSky = 1.;
+    /** 제 화면을 올려다보는 면이 화면에서 받는 빛: 화면의 아래 끝과 위 끝을 올려다보는 각도의 차이만큼 */
+    vec3 lamp() {
+      vec2 p = vec2(vIn.z, vIn.y), a = p - uEdge.yx, b = p - uEdge.wz;
+      if (uLamp.r + uLamp.g + uLamp.b <= 0. || a.x * (uEdge.z - uEdge.x) - (uEdge.w - uEdge.y) * a.y <= 0.) return vec3(0.);
+      return uLamp * max(0., a.x / length(vec2(a.x, min(a.y, 0.))) - b.x / length(b)) * .5 * clamp(vIn.w, 0., 1.);
+    }
     #ifdef CUPS
       ${CUPS}
     #endif`],
@@ -87,7 +94,7 @@ const FRAG = [
     #endif`],
   ['#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse *= gSky; reflectedLight.directSpecular *= gSky;'],
   ['#include <aomap_fragment>', '{ float o = vAo * gSky; reflectedLight.indirectDiffuse *= o; reflectedLight.indirectSpecular *= o * mix(.12, 1., o); }'],
-  ['#include <opaque_fragment>', 'outgoingLight *= uGain;\n#include <opaque_fragment>'],
+  ['#include <opaque_fragment>', 'outgoingLight = outgoingLight * uGain + (diffuseColor.rgb * .9 + .012) * lamp() * vAo;\n#include <opaque_fragment>'],
 ];
 
 /** 표 하나를 나눠 쓰는 재질. kind: solid 속이 찬 것, glass 비치는 것, cups 격자 */
@@ -108,12 +115,11 @@ function paint(kind, u, cups) {
 
 /* ---------- 화면 ----------
    사진은 방의 밝기에 맞춰 다듬지 않고 본디 색 그대로 내보내고, 그 위에 유리의 반사만 얹습니다.
-   사진은 둘까지 걸어 두고 uMix로 넘깁니다. uCut은 사진에서 화면에 보일 네모, uTwist는 그 네모가 돌아간 만큼입니다 */
+   uCut은 사진에서 화면에 보일 네모, uTwist는 그 네모가 돌아간 만큼입니다. uRaise만큼 사진이 블라인드처럼 걷히고 창밖(js/sky.js)이 보입니다 */
 const none = new T.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
 none.needsUpdate = true;
 export function pane() {
-  const whole = () => ({ value: new T.Vector4(0, 0, 1, 1) });
-  const u = { uA: { value: none }, uB: { value: none }, uCutA: whole(), uCutB: whole(), uTwist: { value: new T.Vector2() }, uMix: { value: 0 }, uOn: { value: 1 }, uGlare: { value: 1 }, uFade: { value: 1 } };
+  const u = { ...view, uPhoto: { value: none }, uCut: { value: new T.Vector4(0, 0, 1, 1) }, uTwist: { value: new T.Vector2() }, uRaise: { value: 0 }, uOn: { value: 1 }, uGlare: { value: 1 }, uFade: { value: 1 } };
   const m = new T.MeshStandardMaterial({ color: 0, roughness: 0.07, metalness: 0 });
   m.toneMapped = false;
   m.blending = T.NoBlending;
@@ -121,12 +127,12 @@ export function pane() {
     Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vS;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvS = uv;');
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec2 vS; uniform sampler2D uA, uB; uniform vec4 uCutA, uCutB; uniform vec2 uTwist; uniform float uMix, uOn, uGlare, uFade;')
+      .replace('#include <common>', `#include <common>\nvarying vec2 vS; uniform sampler2D uPhoto; uniform vec4 uCut; uniform vec2 uTwist; uniform float uRaise, uOn, uGlare, uFade;${OUTSIDE}`)
       .replace('#include <opaque_fragment>', `
         vec3 glare = outgoingLight * .34 * uGlare;
         glare /= 1. + 2.2 * max(glare.r, max(glare.g, glare.b));   // 비스듬히 볼 때 화면이 하얗게 날아가지 않게
-        vec3 pic = texture2D(uA, uCutA.xy + vS * uCutA.zw + vS.yx * uTwist).rgb;
-        if (uMix > 0.) pic = mix(pic, texture2D(uB, uCutB.xy + vS * uCutB.zw).rgb, uMix);
+        vec2 at = vS + vec2(0., uRaise);
+        vec3 pic = at.y > 1. ? outside(at.y - 1., uRaise) : texture2D(uPhoto, uCut.xy + at * uCut.zw + at.yx * uTwist).rgb;
         gl_FragColor = vec4(glare + pic * uOn * (1. - dot(glare, vec3(.333))), 1.);`)
       .replace('#include <dithering_fragment>', 'gl_FragColor *= uFade;');
   };
@@ -142,6 +148,7 @@ export function crop(out, map, aspect, at = [0.5, 0.5]) {
 }
 
 const CUT = [new T.Vector4(), new T.Vector4()];
+const DARK = { value: new T.Color(0, 0, 0) };
 class Device {
   constructor(name, book, meshes) {
     this.name = name;
@@ -156,7 +163,10 @@ class Device {
     this.gain = { value: GAIN[name] || 1 };
     this.table = Array.from({ length: ROWS * 2 }, () => new T.Vector4(0, 0, 0, 1));
     this.paint(this.mats = book.mats);
-    const u = { uTable: { value: this.table }, uFade: this.fade, uGain: this.gain };
+    this.glow = { value: new T.Color(0, 0, 0) };            // 화면이 제 자판과 받침을 비추는 빛
+    const edge = { value: new T.Vector4() };
+    if (this.face) { const { o: [, y, z], v, h } = this.face; edge.value.set(y + v[1] * h, z + v[2] * h, y, z); }   // 화면의 아래 끝과 위 끝의 높이와 깊이
+    const u = { uTable: { value: this.table }, uFade: this.fade, uGain: this.gain, uEdge: edge, uLamp: this.glow };
     this.part = {};
     if (book.hinge) {
       this.lid = new T.Group();
@@ -169,7 +179,7 @@ class Device {
       const lid = this.lid && /lid|screen/.test(key);
       let m;
       if (key === 'screen') m = this.glass(g);
-      else m = paint(key.startsWith('glass') ? 'glass' : key === 'grille' ? 'cups' : 'solid', u, key === 'grille' && new T.Vector2(...(book.cups || [])));
+      else m = paint(key.startsWith('glass') ? 'glass' : key === 'grille' ? 'cups' : 'solid', lid ? { ...u, uLamp: DARK } : u, key === 'grille' && new T.Vector2(...(book.cups || [])));
       if (lid) g.translate(0, -book.hinge[0], -book.hinge[1]);
       const o = new T.Mesh(g, m);
       o.name = `${name}/${key}`;
@@ -198,12 +208,12 @@ class Device {
     return m;
   }
   /** 화면에 사진을 겁니다. at은 가운데로 삼을 자리 */
-  show(map, at = [0.5, 0.5]) { this.hung = { map, at }; this.view.uA.value = map; crop(this.view.uCutA.value, map, this.aspect, at); this.view.uTwist.value.set(0, 0); }
+  show(map, at = [0.5, 0.5]) { this.hung = { map, at }; this.view.uPhoto.value = map; crop(this.view.uCut.value, map, this.aspect, at); this.view.uTwist.value.set(0, 0); }
   /** 기기를 눕힌 각도 (도, 왼쪽으로). 사진은 보는 이에게 바로 선 채로 화면을 다시 채웁니다 */
   spin(deg) {
     if (!this.hung || deg === this.turned) return;
     this.turned = deg;
-    const { hung: { map, at }, aspect: k, view: { uCutA: { value: cut }, uTwist: { value: twist } } } = this;
+    const { hung: { map, at }, aspect: k, view: { uCut: { value: cut }, uTwist: { value: twist } } } = this;
     const [a, b, u] = [crop(CUT[0], map, k, at), crop(CUT[1], map, 1 / k, at), Math.abs(deg) / 90];
     const [c, s, zoom] = [Math.cos(deg * RAD), Math.sin(deg * RAD), 1 - 0.18 * Math.sin(Math.min(1, u) * Math.PI)];     // 도는 동안에는 모서리가 비지 않게 조금 당깁니다
     const [x, y, w, h] = [lerp(a.x + a.z / 2, b.x + b.z / 2, u), lerp(a.y + a.w / 2, b.y + b.w / 2, u), lerp(a.z / k, b.z, u) * zoom, lerp(a.w, b.w / k, u) * zoom];

@@ -6,11 +6,15 @@
 .home.is-over { cursor: pointer; }
 .home.is-turning { cursor: grabbing; }
 .home.is-dark { color: #fff; }
-.home__brow { position: fixed; z-index: 0; inset: -68px 0 auto; height: calc(var(--nav) + 68px); background: linear-gradient(var(--room, var(--paper)) 30%, transparent); pointer-events: none; }
+.home.is-dark ~ .foot { color: rgb(255 255 255 / .6); }
 
 /* ---------- 뒤에 선 글자 ----------
    이름과 같은 자리, 같은 크기로 무리의 이름이 섭니다. 스크롤이 한 자씩 지우고 칩니다 (js/letters.js) */
 .home__words { position: sticky; z-index: 0; top: 0; height: 100vh; height: 100lvh; margin-bottom: -100vh; margin-bottom: -100lvh; pointer-events: none; }
+.home__mask { position: absolute; inset: 0; }
+.home__sky { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.home__sky[hidden] { display: none; }
+.is-window .home__mask { background: #000; mix-blend-mode: multiply; }      /* 불이 꺼지면 글자도 창입니다. 검은 벽을 글자 모양으로 뚫어 뒤의 하늘을 보입니다 */
 .home__name { position: absolute; left: 0; right: 0; top: calc(var(--nav) + 3vh); margin: 0; text-align: center; font-size: min(20.6vw, 50vh); text-indent: -.06em; line-height: .86; font-weight: 800; letter-spacing: -.065em; white-space: nowrap; color: var(--ink); -webkit-user-select: none; user-select: none; }
 .is-dark .home__name { color: #fff; }
 .home__name .key { position: relative; display: inline-block; text-indent: 0; }
