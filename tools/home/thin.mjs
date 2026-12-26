@@ -15,6 +15,8 @@ const WANT = {
   sd: { body: [5000, 0.25], stand: [2000, 0.3] }, sdx: { body: [5000, 0.25], stand: [2800, 0.3] }, pdx: { body: [2600, 0.3], stand: [2800, 0.4] },
   pro: { case: [6000, 0.3], body: [6000, 0.3], inside: [24000, 1.5, 'Permissive'] },
 };
+// 줄이지 않고 그대로 두는 세모: 맥 미니의 바닥에 닿는 둥근 판과 거기 새긴 이름, 전원 버튼의 표시. 세모의 한가운데 [x, y, z] (m)로 고릅니다
+const KEEP = { macmini: ([x, y, z]) => (y < 0.0012 && Math.hypot(x, z) < 0.0485) || (y > 0.006 && y < 0.0072 && Math.hypot(x + 0.0471, z + 0.047) < 0.0045) };
 for (const name of only.length ? only : Object.keys(WANT)) {
   const j = JSON.parse(fs.readFileSync(path.join(from, `${name}.json`)));
   const line = [];
@@ -31,7 +33,16 @@ for (const name of only.length ? only : Object.keys(WANT)) {
       const e = j.err / 1000 / S.getScale(all[0], 3);
       const near = new Float32Array(v * 4);
       for (let i = 0; i < v; i++) { near.set(all[1].subarray(i * 3, i * 3 + 3), i * 4); near[i * 4 + 3] = all[2][i * 2 + 1]; }
-      [ix, got] = S.simplifyWithAttributes(ix, all[0], 3, near, 4, [e / 0.1, e / 0.1, e / 0.1, e / 0.2], null, Math.min(want * 3, ix.length), far / 1000, ['ErrorAbsolute', 'Prune', ...more]);
+      const stay = [];
+      let lock = null;
+      if (KEEP[name] && key === 'body') {
+        lock = new Uint8Array(v);
+        const rest = [];
+        for (let i = 0; i < ix.length; i += 3) { const t = [ix[i], ix[i + 1], ix[i + 2]]; const keep = KEEP[name]([0, 1, 2].map((c) => (all[0][t[0] * 3 + c] + all[0][t[1] * 3 + c] + all[0][t[2] * 3 + c]) / 3)); (keep ? stay : rest).push(...t); if (keep) for (const k of t) lock[k] = 1; }
+        ix = Uint32Array.from(rest);
+      }
+      [ix, got] = S.simplifyWithAttributes(ix, all[0], 3, near, 4, [e / 0.1, e / 0.1, e / 0.1, e / 0.2], lock, Math.min(want * 3, ix.length), far / 1000, ['ErrorAbsolute', 'Prune', ...more]);
+      if (stay.length) ix = Uint32Array.from([...ix, ...stay]);
     }
     const id = new Int32Array(v).fill(-1);
     let count = 0;

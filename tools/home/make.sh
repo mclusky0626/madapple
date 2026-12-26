@@ -30,8 +30,11 @@ mbp macbook-pro-14-in-space-black-variant
 pro-on case-on
 pro-off case-off
 LIST
+for c in Blush Indigo Silver; do python -I "$HERE/extract.py" "$USDZ/macbook-neo.usdz" "$WORK/ex/neo-$c" "Color=$c"; done
 python "$HERE/family.py" "$WORK/ex" "$USDZ" "$WORK/raw"          # 세우고, 나누고, 보이지 않는 속을 덜어 냅니다
 MODULES=$WORK node "$HERE/thin.mjs" "$WORK/raw" "$WORK/mid"      # 면을 줄입니다
 python "$HERE/bake.py" "$WORK/raw" "$WORK/mid" "$WORK/fin"       # 그늘과 면의 방향을 다시 잽니다
 MODULES=$WORK node "$HERE/pack.mjs" "$WORK/fin" "$TO"            # 무리마다 파일 하나로 묶습니다
 python "$HERE/shade.py" "$WORK/raw" "$WORK/ex" "$TO"             # 바닥에 드리우는 그늘
+# 색이 여럿인 기기의 다른 옷. iPhone 17의 다섯 가지 색은 apple.com/iphone-17의 제품 사진(colors_색.jpg)을 $WORK/swatch에 받아 두고 잽니다
+python -I "$HERE/wear.py" "$WORK/ex" "$WORK/swatch" "$TO/family.json"

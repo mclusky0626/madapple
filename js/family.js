@@ -9,11 +9,13 @@
      air.show(texture, [0.5, 0.4]);         화면에 걸 사진과, 가운데로 삼을 자리 (0 – 1)
      air.fade.value = 0.4;                  0이면 종이 바탕으로 스며들어 보이지 않습니다
      air.open(60);                          덮개가 있는 것만. 원본은 110도로 열려 있습니다
+     air.spin(90);                          기기를 눕힌 만큼 화면 속 사진을 돌려 세웁니다
+     air.wear(1.5);                         색이 여럿인 것만. 1번 옷에서 2번 옷으로 반쯤 갈아입은 색입니다
 
    색과 거칠기는 꼭짓점에 새기지 않고 표(assets/home/family.json)에 두고, 꼭짓점에는 표의 몇 번째 줄인지만 적어 두었습니다.
    그래서 표를 바꾸면 기기의 색이 바뀝니다. 모델을 다듬은 과정은 tools/home/에 있습니다.
    ===================================================================== */
-import { T, RAD, glb, asset, unpack } from './stage.js';
+import { T, RAD, lerp, glb, asset, unpack } from './stage.js';
 
 const ROWS = 48;           // 재질이 가장 많은 맥 프로가 마흔일곱 가지입니다
 const LATTICE = 40;        // 격자의 자리는 40cm를 1로 적어 두었습니다
@@ -106,12 +108,12 @@ function paint(kind, u, cups) {
 
 /* ---------- 화면 ----------
    사진은 방의 밝기에 맞춰 다듬지 않고 본디 색 그대로 내보내고, 그 위에 유리의 반사만 얹습니다.
-   사진은 둘까지 걸어 두고 uMix로 넘깁니다. uCut은 사진에서 화면에 보일 네모입니다 */
+   사진은 둘까지 걸어 두고 uMix로 넘깁니다. uCut은 사진에서 화면에 보일 네모, uTwist는 그 네모가 돌아간 만큼입니다 */
 const none = new T.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
 none.needsUpdate = true;
 export function pane() {
   const whole = () => ({ value: new T.Vector4(0, 0, 1, 1) });
-  const u = { uA: { value: none }, uB: { value: none }, uCutA: whole(), uCutB: whole(), uMix: { value: 0 }, uOn: { value: 1 }, uGlare: { value: 1 }, uFade: { value: 1 } };
+  const u = { uA: { value: none }, uB: { value: none }, uCutA: whole(), uCutB: whole(), uTwist: { value: new T.Vector2() }, uMix: { value: 0 }, uOn: { value: 1 }, uGlare: { value: 1 }, uFade: { value: 1 } };
   const m = new T.MeshStandardMaterial({ color: 0, roughness: 0.07, metalness: 0 });
   m.toneMapped = false;
   m.blending = T.NoBlending;
@@ -119,11 +121,11 @@ export function pane() {
     Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vS;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvS = uv;');
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec2 vS; uniform sampler2D uA, uB; uniform vec4 uCutA, uCutB; uniform float uMix, uOn, uGlare, uFade;')
+      .replace('#include <common>', '#include <common>\nvarying vec2 vS; uniform sampler2D uA, uB; uniform vec4 uCutA, uCutB; uniform vec2 uTwist; uniform float uMix, uOn, uGlare, uFade;')
       .replace('#include <opaque_fragment>', `
         vec3 glare = outgoingLight * .34 * uGlare;
         glare /= 1. + 2.2 * max(glare.r, max(glare.g, glare.b));   // 비스듬히 볼 때 화면이 하얗게 날아가지 않게
-        vec3 pic = texture2D(uA, uCutA.xy + vS * uCutA.zw).rgb;
+        vec3 pic = texture2D(uA, uCutA.xy + vS * uCutA.zw + vS.yx * uTwist).rgb;
         if (uMix > 0.) pic = mix(pic, texture2D(uB, uCutB.xy + vS * uCutB.zw).rgb, uMix);
         gl_FragColor = vec4(glare + pic * uOn * (1. - dot(glare, vec3(.333))), 1.);`)
       .replace('#include <dithering_fragment>', 'gl_FragColor *= uFade;');
@@ -139,11 +141,14 @@ export function crop(out, map, aspect, at = [0.5, 0.5]) {
   return out.set(Math.min(1 - w, Math.max(0, at[0] - w / 2)), Math.min(1 - h, Math.max(0, at[1] - h / 2)), w, h);
 }
 
+const CUT = [new T.Vector4(), new T.Vector4()];
 class Device {
   constructor(name, book, meshes) {
     this.name = name;
     this.size = book.size;
     this.face = book.face;
+    this.nodes = book.nodes;                               // 부품마다의 [가장 작은 자리, 가장 큰 자리]
+    this.clothes = book.wear;
     this.root = new T.Group();
     this.body = new T.Group();                             // 받침을 뺀 나머지. 모니터가 고개를 끄덕일 때 씁니다
     this.root.add(this.body);
@@ -193,7 +198,27 @@ class Device {
     return m;
   }
   /** 화면에 사진을 겁니다. at은 가운데로 삼을 자리 */
-  show(map, at) { this.view.uA.value = map; crop(this.view.uCutA.value, map, this.aspect, at); }
+  show(map, at = [0.5, 0.5]) { this.hung = { map, at }; this.view.uA.value = map; crop(this.view.uCutA.value, map, this.aspect, at); this.view.uTwist.value.set(0, 0); }
+  /** 기기를 눕힌 각도 (도, 왼쪽으로). 사진은 보는 이에게 바로 선 채로 화면을 다시 채웁니다 */
+  spin(deg) {
+    if (!this.hung || deg === this.turned) return;
+    this.turned = deg;
+    const { hung: { map, at }, aspect: k, view: { uCutA: { value: cut }, uTwist: { value: twist } } } = this;
+    const [a, b, u] = [crop(CUT[0], map, k, at), crop(CUT[1], map, 1 / k, at), Math.abs(deg) / 90];
+    const [c, s, zoom] = [Math.cos(deg * RAD), Math.sin(deg * RAD), 1 - 0.18 * Math.sin(Math.min(1, u) * Math.PI)];     // 도는 동안에는 모서리가 비지 않게 조금 당깁니다
+    const [x, y, w, h] = [lerp(a.x + a.z / 2, b.x + b.z / 2, u), lerp(a.y + a.w / 2, b.y + b.w / 2, u), lerp(a.z / k, b.z, u) * zoom, lerp(a.w, b.w / k, u) * zoom];
+    twist.set(s * w, -s * k * h);
+    cut.set(x - (c * k * w + twist.x) / 2, y - (c * h + twist.y) / 2, c * k * w, c * h);
+  }
+  /** at번째 옷. 1.5면 1번과 2번의 가운데 색입니다 */
+  wear(at) {
+    const n = this.clothes.length;
+    const i = Math.floor(at);
+    const [a, b, t] = [this.clothes[((i % n) + n) % n], this.clothes[(((i + 1) % n) + n) % n], at - i];
+    a.forEach((p, k) => { const v = p.map((x, c) => lerp(x, b[k][c], t)); this.table[p[0] * 2].set(v[1], v[2], v[3], v[4]); this.table[p[0] * 2 + 1].x = v[5]; });
+  }
+  /** 따로 움직일 부품을 한데 묶습니다 */
+  bundle(...keys) { const g = new T.Group(); this.body.add(g); for (const k of keys) g.add(this.part[k]); return g; }
   paint(mats) { mats.forEach(([r, g, b, rough, metal, alpha], i) => { this.table[i * 2].set(r, g, b, rough); this.table[i * 2 + 1].set(metal, alpha, 0, 0); }); }
   open(deg) { this.angle = deg; this.lid.rotation.x = (this.rest - deg) * RAD; }
 }
