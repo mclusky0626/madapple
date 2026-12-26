@@ -31,7 +31,7 @@ const go = (t, a, b) => smoother(span(t, a, b));
 /** iPhone Duo가 가족사진에서 접혀 있는 정도 */
 export const FOLD = 0.36;
 export const FACE = { i18: 158, air: 0, i17: 180, i17e: 0, duo: -18, ipadpro: -22, ipadair: -24, ipad: 0, mini: -24, mba15: -18, neo: -24, mbp: -16, mba13: -30, imac: -20, macmini: -24, macstudio: -20, sd: -58, sdx: -16, pdx: 0, pro: -34, airpods: 0 };
-const PHONE = [2, 1.62, 5, 0.61];
+const PHONE = [2.5, 1.62, 5, 0.61];
 const BOOK = [2.05, 1.85, 9, 0.57];
 export const NEAR = { i18: PHONE, air: PHONE, i17: PHONE, i17e: PHONE, macmini: [2.6, 3, 16], macstudio: [2.3, 2.6, 13], mba13: BOOK, mba15: BOOK, neo: BOOK, mbp: BOOK, ipadair: BOOK, ipadpro: BOOK, airpods: [3, 3.1, 9, 0.67, 0], pdx: [1.9, 1.95, 6, 0.6] };
 
@@ -53,7 +53,7 @@ export const ACTS = {
     long: 2.6,
     to: (t, d, { k, touch, asp }) => {
       d.iris(lerp(1.48, 4, (go(t, 0.95, 1.5) - go(t, 1.95, 2.6)) * k));
-      return { yaw: 13 * go(t, 0.1, 1.2), near: go(t, 0.1, 1.3) * (1 - smooth(touch)), shot: { at: [0, LENS.y + I18.h / 2, 0], w: 0.15, h: 0.062, el: 3, cy: lens(asp) } };
+      return { yaw: 13 * go(t, 0.1, 1.2), near: go(t, 0.1, 1.3) * (1 - smooth(touch)), shot: { at: [0, LENS.y + I18.h / 2, 0], w: 0.178, h: 0.062, el: 3, cy: lens(asp) } };
     },
   },
   /* 다 펼쳐 보였다가 접습니다. 접히면 등뼈가 왼쪽으로 가고 바깥 화면이 앞을 봅니다 */
