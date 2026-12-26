@@ -263,9 +263,9 @@ const SPIN = `vec3 spun(sampler2D t, vec2 uv, float k) {
   vec2 in01 = step(vec2(0.), q) * step(q, vec2(1.));
   return texture2D(t, q).rgb * in01.x * in01.y;
 }`;
-/* 물결: uDrops = (떨어진 자리 u, v, 지난 시간, 세기). 유리에 서 있는 것은 uMirror에 뒤집어 그려 둔 그림으로 비칩니다 */
+/* 물결: uDrops = (떨어진 자리 u, v, 지난 시간, 세기). 유리에 서 있는 것은 uMirror에 뒤집어 그려 둔 그림으로 비칩니다. uPond는 비치는 정도 */
 const POND = `
-  uniform vec4 uDrops[8]; uniform sampler2D uMirror;
+  uniform vec4 uDrops[8]; uniform sampler2D uMirror; uniform float uPond;
   vec3 pond(vec2 at) {
     vec3 sum = vec3(0.);
     for (int i = 0; i < 8; i++) {
@@ -285,7 +285,7 @@ export function screenMaterial(gain = 1, clear = 1, pond = false, flow = null, a
   const m = new T.MeshStandardMaterial({ color: 0, roughness: 0.07, metalness: 0, envMapIntensity: 0.34 });
   m.toneMapped = false;
   m.blending = T.NoBlending;
-  if (pond) { m.defines = { ...m.defines, F_POND: 1 }; u.uDrops = { value: Array.from({ length: 8 }, () => new T.Vector4(0.5, 0.5, 99, 0)) }; u.uMirror = { value: blank }; }
+  if (pond) { m.defines = { ...m.defines, F_POND: 1 }; u.uDrops = { value: Array.from({ length: 8 }, () => new T.Vector4(0.5, 0.5, 99, 0)) }; u.uMirror = { value: blank }; u.uPond = { value: 1 }; }
   if (flow) { m.defines = { ...m.defines, F_FLOW: 1 }; u.uLit = { value: 0 }; }
   if (app) u.uUp = { value: 0 };
   m.onBeforeCompile = (s) => {
@@ -301,7 +301,7 @@ export function screenMaterial(gain = 1, clear = 1, pond = false, flow = null, a
           vec3 wave = pond(vS);
           at += wave.xy * vec2(.0113, .015);
           vec3 seen = texture2D(uMirror, gl_FragCoord.xy / uRes + wave.xy * .012).rgb;
-          glare += seen / (1. + seen) * (.12 + 1.1 * pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 4.)) + max(wave.z, 0.) * vec3(.085, .1, .12);
+          glare += seen / (1. + seen) * uPond * (.12 + 1.1 * pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 4.)) + max(wave.z, 0.) * vec3(.085, .1, .12);
         #endif
         vec3 pic = uMix < 0. ? texture2D(uA, at).rgb : mix(spun(uA, at, uSpin), spun(uB, at, uSpin - 1.), uMix);
         #ifdef F_FLOW

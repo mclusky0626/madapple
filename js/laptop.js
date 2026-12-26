@@ -173,25 +173,25 @@ function caps(g) {
 
 export const sunset = (out, x) => { x = clamp(x, 0, 4.999); const i = Math.floor(x); return out.copy(SUNSET[i]).lerp(SUNSET[i + 1], x - i); };
 
-/** shut이면 닫힌 채로만 쓸 맥입니다. 덮개에 가려 보이지 않는 부품은 뺍니다 */
-export async function loadMac({ shut = false } = {}) {
-  const [gltf, wall] = await Promise.all([glb('assets/mac/mac.glb'), shut ? null : picture('assets/mac/wall-soft.webp')]);
-  return new Mac(gltf.scene, shut, wall && texture(wall));
+/** skin(도형)이 재질을 돌려주면 화면을 그것으로 그립니다. 그런 맥은 벌어지지 않으므로 벌어질 때의 빛은 만들지 않습니다 (첫 페이지) */
+export async function loadMac({ skin = null } = {}) {
+  const [gltf, wall] = await Promise.all([glb('assets/mac/mac.glb'), skin ? null : picture('assets/mac/wall-soft.webp')]);
+  return new Mac(gltf.scene, wall && texture(wall), skin);
 }
 
 class Mac {
-  constructor(model, shut, wall) {
+  constructor(model, wall, skin) {
     this.wall = wall;
+    this.skin = skin;
     this.root = new T.Group();
     this.base = model.getObjectByName('base');
     this.lid = model.getObjectByName('lid');
     this.lid.position.set(...HINGE);
     this.lid.quaternion.identity();
     this.root.add(this.base, this.lid);
-    if (shut) for (const o of [...this.base.children, ...this.lid.children]) if (!/metal|bits|trackpad/.test(o.name)) o.removeFromParent();
     this.parts = {};
     for (const o of [...this.base.children, ...this.lid.children]) { this.parts[o.name] = o; this.dress(o); }
-    if (!shut) { this.root.add(this.beams = beams()); this.lid.add(this.halo = halo(wall)); this.root.add(this.belly = belly()); }
+    if (!skin) { this.root.add(this.beams = beams()); this.lid.add(this.halo = halo(wall)); this.root.add(this.belly = belly()); }
     this.desk = desk();
     this.haze = haze();
     this.down = new Float32Array(80);
@@ -214,7 +214,7 @@ class Mac {
     if (name === 'screen') { // 테두리 유리 밑으로 조금 밀어 넣어, 맞닿은 선에 틈이 생기지 않게 합니다
       this.screen = o;
       o.geometry.translate(0, -(SCREEN.y - SCREEN.h / 2), 0).scale(1.004, 1.006, 1).translate(0, SCREEN.y - SCREEN.h / 2, -0.00006);
-      o.material = screen(this.wall);
+      o.material = this.skin ? this.skin(o.geometry) : screen(this.wall);
       o.renderOrder = -1;
       return;
     }

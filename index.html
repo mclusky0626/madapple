@@ -18,23 +18,75 @@
 <link rel="modulepreload" href="vendor/three.min.js">
 </head>
 <body>
-<a class="skip" href="#go">기기 고르기로 건너뛰기</a>
+<a class="skip" href="#iphone">기기 고르기로 건너뛰기</a>
 <header class="nav" id="nav">
-  <nav aria-label="기기"><a href="iphone.html">iPhone</a><a href="duo.html">Duo</a><a href="ipad.html">iPad</a><a href="mac.html">Mac</a><a href="display.html">Display</a><a href="airpods.html">AirPods</a></nav>
+  <nav aria-label="기기"><a href="#iphone">iPhone</a><a href="#ipad">iPad</a><a href="#mac">Mac</a><a href="#airpods">AirPods</a></nav>
 </header>
 
-<main id="main" class="show home">
+<main id="main" class="show home" style="--end:11.6">
   <div class="show__stage" id="stage"></div>
-  <h1 class="home__name under" aria-label="madapple"><span aria-hidden="true"><span class="key key--start" style="--n:-3.5;--m:-1"></span><span class="key" style="--n:-3.5;--m:-1;--t:0.32s;--u:0.45s">m</span><span class="key" style="--n:-2.5;--m:0;--t:0.45s;--u:0.56s">a</span><span class="key" style="--n:-1.5;--m:1;--t:0.56s;--u:0.84s">d</span></span><span aria-hidden="true"><span class="key" style="--n:-0.5;--m:-2;--t:0.84s;--u:0.96s">a</span><span class="key" style="--n:0.5;--m:-1;--t:0.96s;--u:1.06s">p</span><span class="key" style="--n:1.5;--m:0;--t:1.06s;--u:1.19s">p</span><span class="key" style="--n:2.5;--m:1;--t:1.19s;--u:1.33s">l</span><span class="key" style="--n:3.5;--m:2;--t:1.33s">e</span></span></h1>
-  <p class="home__say over">힘껏 돌리면,<br>밤이 옵니다.</p>
-  <div class="home__go over" id="go">
-    <a class="btn" href="iphone.html" data-go="iphone">iPhone</a>
-    <a class="btn" href="duo.html" data-go="duo">Duo</a>
-    <a class="btn" href="ipad.html" data-go="ipad">iPad</a>
-    <a class="btn" href="mac.html" data-go="mac">Mac</a>
-    <a class="btn" href="display.html" data-go="display">Display</a>
-    <a class="btn" href="airpods.html" data-go="airpods">AirPods</a>
-  </div>
+  <div class="home__words"><h1 class="home__name" aria-label="madapple"><span aria-hidden="true"><span class="key key--start" style="--n:-3.5;--m:-1"></span><span class="key" style="--n:-3.5;--m:-1;--t:0.32s;--u:0.45s">m</span><span class="key" style="--n:-2.5;--m:0;--t:0.45s;--u:0.56s">a</span><span class="key" style="--n:-1.5;--m:1;--t:0.56s;--u:0.84s">d</span></span><span aria-hidden="true"><span class="key" style="--n:-0.5;--m:-2;--t:0.84s;--u:0.96s">a</span><span class="key" style="--n:0.5;--m:-1;--t:0.96s;--u:1.06s">p</span><span class="key" style="--n:1.5;--m:0;--t:1.06s;--u:1.19s">p</span><span class="key" style="--n:2.5;--m:1;--t:1.19s;--u:1.33s">l</span><span class="key" style="--n:3.5;--m:2;--t:1.33s">e</span></span></h1></div>
+
+  <!-- 장면마다 [도착하는 자리 --at, 떠나는 자리 --out]를 화면 높이의 배수로 적습니다. 카메라의 구도와 기기의 자리는 js/cast.js에 있습니다 -->
+  <section class="stop" id="tower" style="--at:0;--out:.05"><div>
+    <p class="home__say">힘껏 돌리면,<br>밤이 옵니다.</p>
+    <p class="home__say home__say--end">아래로 내리면,<br>다 모입니다.</p>
+  </div></section>
+  <section class="stop" id="family" style="--at:1.45;--out:1.9"><div>
+    <p class="home__say">누르면,<br>앞으로 나옵니다.</p>
+  </div></section>
+  <section class="stop" id="iphone" data-word="iPhone" style="--at:2.85;--out:3.45"><div>
+    <h2>iPhone</h2>
+    <p class="home__say">등을 보면,<br>누군지 압니다.</p>
+    <ul class="tags">
+      <li data-is="i18" data-word="Pro"><a href="iphone.html">iPhone 18 Pro</a></li>
+      <li data-is="air" data-word="Air"><button type="button">iPhone Air</button><p class="home__say">옆으로 서면,<br>5.64mm입니다.</p></li>
+      <li data-is="i17" data-word="17"><button type="button">iPhone 17</button><p class="home__say">한 바퀴마다,<br>옷을 갈아입습니다.</p></li>
+      <li data-is="i17e" data-word="17e"><button type="button">iPhone 17e</button><p class="home__say">뒤집으면,<br>카메라는 하나.</p></li>
+      <li data-is="duo" data-word="Duo"><a href="duo.html">iPhone Duo</a></li>
+    </ul>
+  </div></section>
+  <section class="stop" id="ipad" data-word="iPad" style="--at:4.35;--out:4.9"><div>
+    <h2>iPad</h2>
+    <p class="home__say">붙이면 노트북,<br>떼면 공책.</p>
+    <ul class="tags">
+      <li data-is="ipadpro" data-word="Pro"><a href="ipad.html">iPad Pro</a></li>
+      <li data-is="ipadair" data-word="Air"><button type="button">iPad Air</button><p class="home__say">떼면,<br>6.1mm입니다.</p></li>
+      <li data-is="ipad" data-word="iPad"><button type="button">iPad</button><p class="home__say">눕히면,<br>화면도 눕습니다.</p></li>
+      <li data-is="mini" data-word="mini"><button type="button">iPad mini</button><p class="home__say">붙이면,<br>펜슬이 충전됩니다.</p></li>
+    </ul>
+  </div></section>
+  <section class="stop" id="mac" data-word="Mac" style="--at:5.85;--out:6.4"><div>
+    <h2>Mac</h2>
+    <p class="home__say">열고, 놓고,<br>세웁니다.</p>
+    <ul class="tags">
+      <li data-is="mba15" data-word="Air"><button type="button">MacBook Air 15</button><p class="home__say">열면,<br>대각선 38.9cm.</p></li>
+      <li data-is="neo" data-word="Neo"><button type="button">MacBook Neo</button><p class="home__say">닫았다 열면,<br>색이 바뀝니다.</p></li>
+      <li data-is="mbp" data-word="Pro"><a href="mac.html">MacBook Pro</a></li>
+      <li data-is="mba13" data-word="Air"><button type="button">MacBook Air 13</button><p class="home__say">닫으면,<br>1.13cm입니다.</p></li>
+      <li data-is="macstudio" data-word="Studio" data-at="mac desk"><button type="button">Mac Studio</button><p class="home__say">뒤로 돌리면,<br>꽂을 곳이 아홉.</p></li>
+      <li data-is="macmini" data-word="mini" data-at="mac desk"><button type="button">Mac mini</button><p class="home__say">뒤집으면,<br>전원 버튼이 나옵니다.</p></li>
+      <li data-is="imac" data-word="iMac" data-at="desk"><button type="button">iMac</button><p class="home__say">옆에서 보면,<br>11.5mm입니다.</p></li>
+      <li data-is="sd" data-word="Display" data-at="desk"><button type="button">Studio Display</button><p class="home__say">들면 25도,<br>숙이면 5도.</p></li>
+      <li data-is="pdx" data-word="XDR" data-at="desk"><button type="button">Pro Display XDR</button><p class="home__say">돌리면,<br>세로로 섭니다.</p></li>
+      <li data-is="sdx" data-word="XDR" data-at="desk"><a href="display.html">Studio Display XDR</a></li>
+      <li data-is="pro" data-word="Pro" data-at="desk"><button type="button">Mac Pro</button><p class="home__say">가까이 보면,<br>반구가 맞물려 있습니다.</p></li>
+    </ul>
+  </div></section>
+  <section class="stop" id="desk" style="--at:7.3;--out:8.2"><div>
+    <p class="home__say">가장 큰 것은<br>71.8cm.</p>
+  </div></section>
+  <section class="stop" id="airpods" data-word="AirPods" style="--at:9.2;--out:9.9"><div>
+    <h2>AirPods</h2>
+    <p class="home__say">가장 작은 것은<br>귀에 들어갑니다.</p>
+    <ul class="tags">
+      <li data-is="airpods" data-word="Pro"><a href="airpods.html">AirPods Pro</a></li>
+    </ul>
+  </div></section>
+  <section class="stop" id="night" data-word="madapple" style="--at:11;--out:11.6"><div>
+    <p class="home__say">불을 끄면,<br>창문이 됩니다.</p>
+  </div></section>
+  <button class="btn home__back" type="button" hidden>돌려놓기</button>
 </main>
 
 <footer class="foot">

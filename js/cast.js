@@ -15,7 +15,7 @@ export const PLACE = {
   airpods: ['airpods', 0.01, 1.12, 0],
 };
 /** 탑만 서 있을 때 물러나 있는 거리 [x, z]. 첫 화면의 바깥입니다. 뒷줄은 뒤에서, 가운데 줄은 옆에서, 앞줄은 앞에서 모여듭니다 */
-export const AWAY = ([, x, z]) => (z < -0.3 ? [x * 0.9, -1.1] : z > 0.5 ? [x * 0.5, 0.55] : [x * 0.6 + Math.sign(x) * 0.5, 0]);
+export const AWAY = ([, x, z]) => (z < -0.3 ? [x * 1.6, -2.4] : z > 0.5 ? [x * 0.5, 0.55] : [x * 0.6 + Math.sign(x) * 0.5, 0]);
 
 /** 장면마다 보이는 무리 */
 export const SEEN = { family: 'iphone ipad note desk airpods', iphone: 'iphone', ipad: 'ipad', mac: 'note desk', desk: 'desk', airpods: 'airpods', night: 'iphone ipad note desk airpods' };

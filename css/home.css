@@ -1,20 +1,45 @@
-/* 첫 페이지. 이름이 뒤에 크게 서고 그 앞에서 기기가 돕니다 */
+/* 첫 페이지. 이름이 뒤에 크게 서고 그 앞에서 기기가 돕니다. 아래로 넘기면 탑이 풀려 모두 바닥에 섭니다 */
 .room { position: fixed; z-index: -1; inset: 0; background: var(--paper); }
-.home { height: 100vh; min-height: 520px; cursor: grab; transition: color .25s; }
+.home { height: calc((var(--end) + 1) * 100vh); height: calc((var(--end) + 1) * 100lvh); cursor: grab; transition: color .25s; }
+.home.is-away { cursor: auto; }            /* 탑을 떠나면 돌릴 것이 없습니다 */
+.home.is-front { cursor: grab; }           /* 앞으로 나온 기기는 끌어서 돌립니다 */
 .home.is-over { cursor: pointer; }
+.home.is-turning { cursor: grabbing; }
 .home.is-dark { color: #fff; }
-.home__name { position: absolute; left: 0; right: 0; top: calc(var(--nav) + 3vh); margin: 0; text-align: center; font-size: min(20.6vw, 50vh); text-indent: -.06em; line-height: .86; font-weight: 800; letter-spacing: -.065em; white-space: nowrap; color: var(--ink); -webkit-user-select: none; user-select: none; }
 .home__brow { position: fixed; z-index: 0; inset: -68px 0 auto; height: calc(var(--nav) + 68px); background: linear-gradient(var(--room, var(--paper)) 30%, transparent); pointer-events: none; }
+
+/* ---------- 뒤에 선 글자 ----------
+   이름과 같은 자리, 같은 크기로 무리의 이름이 섭니다. 스크롤이 한 자씩 지우고 칩니다 (js/letters.js) */
+.home__words { position: sticky; z-index: 0; top: 0; height: 100vh; height: 100lvh; margin-bottom: -100vh; margin-bottom: -100lvh; pointer-events: none; }
+.home__name { position: absolute; left: 0; right: 0; top: calc(var(--nav) + 3vh); margin: 0; text-align: center; font-size: min(20.6vw, 50vh); text-indent: -.06em; line-height: .86; font-weight: 800; letter-spacing: -.065em; white-space: nowrap; color: var(--ink); -webkit-user-select: none; user-select: none; }
+.is-dark .home__name { color: #fff; }
 .home__name .key { position: relative; display: inline-block; text-indent: 0; }
 .home__name .key--start { width: 0; letter-spacing: 0; }
 .home__name .key--start::before { content: "\200b"; }
+.home__name .caret { position: absolute; top: -.02em; width: .034em; height: .92em; margin-left: .06em; border-radius: .02em; background: var(--blue); }
+
+/* ---------- 멈추는 자리 ----------
+   높이는 머무는 만큼에 앞뒤로 조금(--run)씩 더한 것이고, 그동안 글은 화면에 붙어 있습니다. 주소에 #이름을 붙이면 머무는 자리의 첫머리로 갑니다 */
+.stop { --in: min(var(--at), .4); --run: min(var(--end) - var(--out), .4); position: absolute; z-index: 2; left: 0; right: 0; top: calc((var(--at) - var(--in)) * 100vh); top: calc((var(--at) - var(--in)) * 100lvh); height: calc((var(--out) - var(--at) + var(--in) + var(--run) + 1) * 100vh); height: calc((var(--out) - var(--at) + var(--in) + var(--run) + 1) * 100lvh); scroll-margin-top: calc(var(--in) * -100vh); scroll-margin-top: calc(var(--in) * -100lvh); pointer-events: none; }
+.stop > div { position: sticky; top: 0; height: 100vh; height: 100lvh; }
 .home__say { position: absolute; left: var(--gutter); bottom: calc(6.5vh + var(--bar)); font-size: clamp(21px, 1rem + .7vw, 30px); line-height: 1.32; font-weight: 700; letter-spacing: -.04em; }
-.home__go { position: absolute; right: var(--gutter); bottom: calc(6.5vh + var(--bar)); display: grid; grid-template-columns: repeat(3, auto); gap: 10px; }
-.home__go .btn { transition: transform .35s cubic-bezier(.3, 1.6, .5, 1), background .25s, color .25s; }
-.home__go .btn.is-on { transform: scale(1.05); }
+.home__say--end { left: auto; right: var(--gutter); text-align: right; }
+.stop h2 { position: absolute; left: var(--gutter); top: calc(var(--nav) + 3vh); font-size: clamp(36px, 1.2rem + 3.7vw, 72px); letter-spacing: -.045em; }
+.is-live .stop h2 { width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* 뒤에 선 글자가 대신합니다 */
+
+/* 기기의 이름과, 앞으로 나왔을 때의 한마디. 3D가 서면 이름은 저마다의 발치로 옮겨 갑니다 (js/home.js) */
+.tags { position: absolute; right: var(--gutter); bottom: calc(6.5vh + var(--bar)); margin: 0; padding: 0; list-style: none; text-align: right; }
+.tags :is(a, button) { display: inline-block; padding: 5px 9px; border: 0; background: none; color: inherit; font-size: 15px; line-height: 1.3; font-weight: 600; letter-spacing: -.02em; text-decoration: none; white-space: nowrap; cursor: pointer; pointer-events: auto; }
+.home:not(.is-live) .tags .home__say { position: static; margin: 0 9px 10px; font-size: 13px; font-weight: 500; }
+.is-live .tags { position: static; }
+.is-live .tags :is(a, button) { position: fixed; left: 0; top: 0; opacity: 0; will-change: transform, opacity; }
+.is-live .tags :is(a, button):not(.is-on) { pointer-events: none; }
+.is-live .tags .home__say { position: fixed; opacity: 0; visibility: hidden; text-align: left; }
+.home__back { position: fixed; z-index: 3; right: var(--gutter); bottom: calc(6.5vh + var(--bar)); }
+.home__back[hidden] { display: none; }
 
 /* ---------- 이름을 치는 동안 ----------
-   작고 성긴 글자로 한 자씩 찍히고, 휴대폰이 떨어질 때마다 두 자씩 제 크기로 조판됩니다(js/home.js).
+   작고 성긴 글자로 한 자씩 찍히고, 휴대폰이 떨어질 때마다 두 자씩 제 크기로 조판됩니다(js/letters.js).
    첫 화면이 그려지는 순간부터 움직이도록 치는 동작은 CSS만으로 합니다 */
 @media (prefers-reduced-motion: no-preference) {
   .home__name:not(.is-set) { transform: scale(.74); transform-origin: 50% 66%; }
@@ -32,14 +57,7 @@
 
 @media (max-width: 760px), (max-aspect-ratio: 4/5) {
   .home__name { top: calc(var(--nav) + 1vh); font-size: min(39vw, 27vh); line-height: .8; }
-  .home__name > span { display: block; }
+  .home__name > span:not(.key) { display: block; }
   .home__name:not(.is-set) .key { --x: calc(var(--m) * .075em); }
-  .home__say { bottom: calc(5vh + 124px + var(--bar)); }
-  .home__go { left: var(--gutter); bottom: calc(5vh + var(--bar)); max-width: 420px; grid-template-columns: repeat(3, 1fr); }
-  .home__go .btn { padding: 0 12px; font-size: 16px; }
 }
-@media (max-width: 440px) { .home__go { gap: 6px; } .home__go .btn { padding: 0 8px; font-size: 14.5px; } }
-@media (max-height: 480px) and (min-aspect-ratio: 4/5) {
-  .home { min-height: 0; }
-  .home__say { font-size: 18px; }
-}
+@media (max-height: 480px) and (min-aspect-ratio: 4/5) { .home__say { font-size: 18px; } }
