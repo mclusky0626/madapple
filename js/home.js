@@ -122,7 +122,7 @@ function state(s) {
     night: b !== 'night' ? 0 : a === 'night' ? 1 : smooth(span(u, 0.35, 0.9)),
     front: b !== 'night' ? 0 : a === 'night' ? 1 : span(u, 0.3, 0.92),   // 아이폰이 돌아선 정도
     raise: span(s, AT.night[0] - 0.14, AT.night[0] + 0.34),             // 화면의 사진이 걷힌 정도
-    lift: Math.min(span(s, AT.airpods[0] - 0.02, AT.airpods[0] + 0.5), 1 - span(s, AT.airpods[1] - 0.04, AT.airpods[1] + 0.25)),
+    lift: Math.min(span(s, AT.airpods[0] - 0.45, AT.airpods[0] + 0.42), 1 - span(s, AT.airpods[1] - 0.04, AT.airpods[1] + 0.25)),   // 다 왔을 때 뚜껑이 열려 있고, 머무는 동안 두 쪽이 떠오릅니다
     cam: a === b ? frameOf(a, u) : blend(frameOf(a, 1), frameOf(b), smoother(u)),
     words,                                                              // 낱말마다 보이는 글자 수
     says: stops.map(({ at: [p, q] }) => Math.min(p > 0 ? span(s, p - 0.32, p - 0.06) : 1, q < END ? 1 - span(s, q + 0.02, q + 0.24) : 1 - span(scrollY / stage.h, END, END + 0.08))),   // 마지막 글은 맨 밑의 작은 글이 올라올 때 비킵니다
@@ -144,7 +144,7 @@ function frame(dt) {
   const calm = reduced();
   const raw = clamp(scrollY / stage.h, 0, END);
   const far = Math.abs(raw - scroll.to);
-  if (far > 0.6 && last && !calm) leap = { from: last, t: 0, long: lerp(1.1, 1.7, span(far, 1, 6)) };   // 메뉴를 누르거나 뒤로 가기로 단숨에 옮겨 왔습니다
+  if (far > 0.6 && last && !calm && !(leap?.t < 0.15)) leap = { from: last, t: 0, long: lerp(1.1, 1.7, span(far, 1, 6)) };   // 메뉴를 누르거나 뒤로 가기로 단숨에 옮겨 왔습니다. 막 떠난 참이면 그대로 갑니다
   if (calm || leap) scroll.jump(raw); else { scroll.to = raw; scroll.step(dt); }
   let st = state(scroll.v);
   // 탑이 아닌 자리에서 열렸습니다. 이름이 지워지고 그 자리의 낱말이 쳐지는 동안 기기가 스며듭니다
