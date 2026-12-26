@@ -27,13 +27,13 @@ items = {f.stem.replace('-solid', ''): np.load(f)['P'] for f in sorted(RAW.glob(
 items |= dict(i18=box(.0719, .1497, .0087, r=.0043), ipadpro=dump('ipadpro'), mbp=dump('mbp'), airpods=box(.0606, .0452, .0217, r=.0108), duo=duo(34))
 rng = np.random.default_rng(3); cells = []
 for name, P in items.items():
-    lo, hi = P.min((0, 1)), P.max((0, 1)); m = np.clip(.55 * hi[1], .035, .2); x0, x1, z0, z1 = lo[0] - m, hi[0] + m, lo[2] - m, hi[2] + m
-    step = max(x1 - x0, z1 - z0) / (150 if hi[1] > .2 else 120); W, H = int(np.ceil((x1 - x0) / step)), int(np.ceil((z1 - z0) / step))
+    lo, hi = P.min((0, 1)), P.max((0, 1)); m = np.clip(.55 * hi[1], .085, .2); x0, x1, z0, z1 = lo[0] - m, hi[0] + m, lo[2] - m, hi[2] + m
+    step = max(x1 - x0, z1 - z0) / (150 if hi[1] > .2 else 180 if hi[1] < .1 else 120); W, H = int(np.ceil((x1 - x0) / step)), int(np.ceil((z1 - z0) / step))
     X, Z = np.meshgrid(x0 + (np.arange(W) + .5) / W * (x1 - x0), z0 + (np.arange(H) + .5) / H * (z1 - z0)); O = np.stack([X.ravel(), np.full(X.size, 2e-4), Z.ravel()], 1); k = 192
     D = hemi(np.tile([0, 1., 0], (len(O), 1)), k, rng); t = Rays(P).cast(np.repeat(O, k, 0), D.reshape(-1, 3))[0].reshape(-1, k)
     g = (t >= 0).mean(1).reshape(H, W); far = (g < .62).astype('f4'); soft = nd.gaussian_filter(g * far, 2.4) / np.maximum(nd.gaussian_filter(far, 2.4), 1e-3)      # 맞닿은 곳은 또렷하게 두고 먼 곳의 알갱이만 고릅니다
     g = nd.gaussian_filter(np.where(far > 0, soft, g), .6)
-    edge = np.minimum.reduce([np.minimum(np.arange(W), np.arange(W)[::-1])[None].repeat(H, 0) / W, np.minimum(np.arange(H), np.arange(H)[::-1])[:, None].repeat(W, 1) / H]); g = np.clip(g - .012, 0, 1) * np.clip(edge * 9, 0, 1)      # 가장자리에서 네모난 자국이 남지 않게 걷어 냅니다
+    qx, qz = (np.abs(np.linspace(-1, 1, n)) for n in (W, H)); fall = np.clip((1 - (qx[None] ** 3 + qz[:, None] ** 3) ** (1 / 3)) / .34, 0, 1); g = np.clip(g - .012, 0, 1) * fall * fall * (3 - 2 * fall)      # 가장자리로 갈수록 둥글게 걷어 내, 네모난 자국이 남지 않습니다
     cells.append((name, g, [float(v) for v in (x0, z0, x1, z1)]))
 cells.sort(key=lambda c: -c[1].shape[0]); S = 512; x = y = row = 0; place = {}
 for name, g, r in cells:
