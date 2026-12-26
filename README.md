@@ -1,11 +1,11 @@
 # madapple
 Yee
 
-웹에서 3D로 만든 iPhone과 iPhone Duo, iPad, Mac, Studio Display, AirPods입니다. 기기마다 페이지가 하나씩 있고, 페이지는 모두 가로선 하나에서 열려 그 선으로 다음 기기에 이어집니다. iPhone과 iPad, 맥에서는 카메라가 화면 속 앱으로 날아들고, 화면이 없는 AirPods에서는 소리가 눈에 보입니다.
+웹에서 3D로 만든 Apple 기기 스물한 가지입니다. 첫 페이지에는 모두가 실제 크기 비율로 한자리에 서고, 그 가운데 iPhone 18 Pro와 iPhone Duo, iPad Pro, MacBook Pro, Studio Display XDR, AirPods Pro에는 페이지가 하나씩 더 있습니다. 이 페이지들은 모두 가로선 하나에서 열려 그 선으로 다음 기기에 이어집니다. iPhone과 iPad, 맥에서는 카메라가 화면 속 앱으로 날아들고, 화면이 없는 AirPods에서는 소리가 눈에 보입니다.
 
 | 페이지 | 볼 것 |
 | --- | --- |
-| `index.html` | madapple이 타자로 찍히고, iPhone 네 대가 누운 iPad 위로 떨어질 때마다 두 글자씩 큰 글자로 조판됩니다. iPad 밑에는 덮인 맥이 깔려 있고, 휴대폰 사이로 AirPods가 보입니다. 세게 돌리면 휴대폰이 꽃잎처럼 벌어지고 방의 불이 꺼지면서, 꽃술 자리의 AirPods가 열리고, iPad에서는 배경화면의 빛이 솟고, 맥의 덮개 틈에서는 노을빛이 새어 바닥을 훑습니다. |
+| `index.html` | madapple이 타자로 찍히고, iPhone 네 대가 누운 iPad 위로 떨어질 때마다 두 글자씩 큰 글자로 조판됩니다. 세게 돌리면 휴대폰이 꽃잎처럼 벌어지고 방의 불이 꺼지면서, 꽃술 자리의 AirPods가 열리고 맥의 덮개 틈에서 노을빛이 샙니다. 아래로 내리면 쌓여 있던 기기가 바닥으로 뛰어내리고 나머지가 화면 밖에서 모여들어, 스물한 가지가 가족사진처럼 섭니다. 뒤의 큰 글자가 iPhone, iPad, Mac, AirPods로 지워졌다 다시 쳐지는 동안 카메라가 무리마다 들릅니다. 누른 기기는 앞으로 나와 한 번 움직이거나 제 페이지로 이어집니다. 끝에서 불이 꺼지면 화면마다 걸려 있던 사진이 블라인드처럼 걷히고, 모든 화면과 madapple 글자가 한 장의 밤하늘로 이어집니다. |
 | `iphone.html` | 네 가지 색 iPhone 18 Pro 열두 대입니다. 노래를 틀면 화면 열두 장이 앨범의 빛깔로 한 폭처럼 이어집니다. 음악 앱을 든 iPhone에서 표지를 누르면 그 노래가 나오고, 뒤의 다른 iPhone을 누르면 앞으로 걸어 나와 앱을 넘겨받습니다. 재생 막대의 유리가 화면에서 떨어져 나와 녹으면 카메라가 그 속으로 잠수해, 앨범 표지가 끝없이 깔린 바닥 위를 날다가 버건디의 바다로 떠오릅니다. 조리개처럼 닫히는 색 벽을 지나면 카메라가 덮개 유리, 경통, 조리개 날, 렌즈로 한 줄로 벌어집니다. 그 사이를 뚫고 나가면 밤이 펼쳐지고, 조리개를 조이는 만큼 또렷해집니다. |
 | `duo.html` | 접힌 iPhone Duo가 펼쳐지며 바깥 화면의 열기구가 안쪽 화면의 하늘로 넓어지고, 누우면 5.2mm의 선 하나가 됩니다. 경첩의 티타늄이 투명해지면 분해 사진대로 만든 톱니바퀴와 용수철이 맞물려 돕니다. 카파도키아와 용골자리 성운의 사진이 화면에서 일어서고, 열기구가 접히는 선을 넘어 우주로 들어갑니다. 액자와 노트북을 거쳐 텐트처럼 서면 방이 어두워져 지금 시각을 알리는 붉은 시계만 남았다가, 빛이 돌아오고 처음처럼 닫힙니다. |
 | `ipad.html` | iPad Pro의 옆모습인 5.1mm 수평선에서 시작해 배경화면의 빛이 솟고, Apple Pencil이 그 빛을 찍어 허공에 나선을 긋습니다. 끌면 그 자리에 직접 그릴 수 있습니다. 불 꺼진 바닥은 물에 젖은 듯 그 모습을 비추고, 수면 위로 솟은 Magic Keyboard에 iPad와 Pencil이 자석처럼 붙습니다. 음악 앱에서는 카메라가 글쇠 위 1cm를 스치며 날고, 글쇠 틈에서 앨범의 빛깔이 솟고, 표지가 화면에서 떨어져 나와 뒤집힐 때마다 다음 곡으로 넘어갑니다. Numbers에서는 커피 한 잔이 유리 블록 하나가 되어 표에서 솟아 막대로 쌓이고, 금요일의 99잔이 iPad 위로 1.99m짜리 탑을 세우는 동안 카메라가 그 꼭대기까지 따라 올랐다가 떨어집니다. |
@@ -25,6 +25,10 @@ npx serve .
 
 ## 만든 방법
 
+- **실제 크기 비율의 가족사진.** Apple이 제품 페이지에서 AR로 보여 주는 모델을 실제 치수 그대로 한 바닥에 세웠습니다. 보이지 않는 속 부품을 덜어 내고 면을 줄여, 새로 더한 열여섯 가지가 파일 셋에 2.4MB입니다. 바닥의 그늘은 기기마다 미리 재어 두고 기기와 함께 옮기고 돌립니다. (`js/family.js`, `js/lineup.js`, `tools/home/`)
+- **탑과 가족사진 사이.** 장면은 스크롤 자리에서만 나오므로, 거꾸로 올리면 흩어졌던 기기가 탑으로 되쌓입니다. 메뉴를 누르면 지금의 상태와 그 자리의 상태를 섞어 곧장 날아가고, 뒤의 글자도 그 사이에 지워졌다 다시 쳐집니다. 기기의 자리와 장면마다의 구도는 표 하나에 있습니다. (`js/home.js`, `js/cast.js`, `js/letters.js`)
+- **몸짓 열다섯 가지.** 페이지가 없는 기기는 앞으로 나와 한 번 움직입니다. iPhone Air는 옆날을, iPhone 17은 다섯 가지 색을, Mac mini는 밑면의 전원 버튼을 보이고, 노트북과 디스플레이는 모델에 들어 있던 축에서 접히고 돕니다. (`js/acts.js`, `js/star.js`)
+- **창문이 된 화면.** 불이 꺼지면 어느 화면이든 무대의 같은 점에서 하늘의 같은 점을 보여 주므로, 떨어져 있는 화면과 뒤의 글자가 사진 한 장으로 이어집니다. 하늘은 멀리 있어 카메라가 고개를 돌린 만큼만 움직입니다. 바닥은 장면을 뒤집어 다시 그리지 않고, 되튄 눈길이 어느 창의 어디에 닿는지를 바닥의 점마다 셈합니다. (`js/sky.js`)
 - **누를 수 있는 그림.** iPhone 속 음악 앱은 끝까지 길게 찍어 둔 그림을 화면 재질이 넘겨 가며 비춘 것입니다. 손끝에서 나간 선이 화면의 어디에 닿는지 셈해 그 자리의 표지나 단추를 찾으므로, 웹 요소를 겹치지 않아도 누를 수 있습니다. (`js/feed.js`)
 - **유리 속의 바다.** 재생 막대와 탭 막대의 유리가 녹아 화면을 덮으면 카메라가 그 속으로 들어갑니다. 유리도 물결도 도형 없이 식으로 둡니다. 유리에 들고 나는 빛은 진짜 유리만큼 꺾이고, 얕은 각도로 올려다본 수면은 바닥을 거울처럼 되비춥니다. 바닥에 어른거리는 그물 무늬는 물결이 렌즈처럼 모은 빛이라, 물결을 두 번 미분하면 그대로 나옵니다. 버건디가 지평선에서 밀려오면 카메라는 바다 위로 떠올라, 그 사이에 칠해 둔 벽 앞에 섭니다. (`js/pool.js`)
 - **페이지를 건너는 선.** 다섯 페이지는 저마다 다른 HTML이라 3D를 들고 건너갈 수 없습니다. 그래서 어느 기기나 옆에서 보면 가로선이 된다는 점을 씁니다. 마지막 단추를 누르면 기기가 다음 페이지의 선으로 눕고, 다음 페이지는 3D를 읽는 동안 HTML로 그린 같은 선을 같은 자리에 세워 두었다가 기기로 폅니다. 선의 자리는 한 곳에만 적혀 있습니다. (`css/site.css`, `js/cross.js`)
@@ -80,7 +84,7 @@ tools/    모델과 그림, 소리, 글자의 윤곽을 만든 스크립트. 페
 
 ## 출처
 
-**기기 모델과 배경화면.** iPhone 18 Pro, iPad Pro, Magic Keyboard, Apple Pencil Pro, MacBook Pro, Studio Display XDR, AirPods Pro, iPhone Duo의 3D 모델과 배경화면은 저작권이 Apple에 있습니다. 모델은 Apple의 AR용 USDZ를 웹에서 쓸 수 있도록 GLB로 바꾼 것입니다.
+**기기 모델과 배경화면.** iPhone 18 Pro, iPhone Air, iPhone 17, iPhone 17e, iPhone Duo, iPad Pro, iPad Air, iPad, iPad mini, MacBook Pro, MacBook Air, MacBook Neo, iMac, Mac mini, Mac Studio, Mac Pro, Studio Display, Studio Display XDR, Pro Display XDR, AirPods Pro와 딸린 자판, 펜슬의 3D 모델과 배경화면은 저작권이 Apple에 있습니다. 모델은 Apple의 AR용 USDZ를 웹에서 쓸 수 있도록 GLB로 바꾼 것입니다. 첫 페이지에 선 모델의 주소는 [AppleModels](https://github.com/wbreiler/AppleModels)에 모인 목록에서 찾아 모두 Apple에서 받았고, 만든 순서는 `tools/home/make.sh`에 있습니다. iPhone 17은 AR 모델이 라벤더뿐이라, 나머지 네 가지 색을 [Apple의 제품 사진](https://www.apple.com/iphone-17/)에서 재었습니다. 사진은 저장소에 담지 않았습니다. 기기마다 적은 치수는 [Apple의 제품 사양](https://support.apple.com/specs)을 따랐습니다.
 
 **iPhone Duo.** 화면의 크기는 [Apple의 제품 소개](https://www.apple.com/iphone-duo/)를 따랐습니다. 화면 속 사진은 Taryn Elliott가 찍은 [열기구](https://www.pexels.com/photo/hot-air-balloons-flying-over-the-mountains-3889704/)([Pexels 이용 조건](https://www.pexels.com/license/))와 웹 우주망원경이 찍은 [용골자리 성운의 가장자리](https://science.nasa.gov/asset/webb/cosmic-cliffs-in-the-carina-nebula-nircam-image/)입니다(NASA, ESA, CSA, STScI. [NASA 이용 안내](https://www.nasa.gov/nasa-brand-center/images-and-media/)). 만든 방법은 `tools/duo/`에 있습니다. 화면에서 일어서는 풍경은 같은 두 사진을 `tools/duo/pop.py`로 이어 만들었고, 깊이는 짐작한 값입니다. 노트북처럼 세웠을 때의 화면도 같은 열기구 사진입니다. 떠다니는 열기구는 `js/pop.js`에서 만든 모형이며 무늬와 색을 사진 속 열기구에서 가져왔습니다. 경첩 속의 부품은 `js/hinge.js`에서 만든 모형입니다. 부품의 자리와 크기는 [iFixit](https://www.ifixit.com/)의 분해 사진과, [iClarified](https://www.iclarified.com/)에 실린 HTX Studio의 CT 사진을 보고 쟀습니다. 사진은 참고만 하고 저장소에 담지 않았으며, 가려져 보이지 않는 곳은 짐작해 채웠습니다. Apple의 설계도가 아닙니다.
 
