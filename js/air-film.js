@@ -102,7 +102,7 @@ export function Beam(film) {
         vec3 a = (lo - uEye) / d, b = (hi - uEye) / d, n = min(a, b), x = max(a, b); float t0 = max(max(n.x, max(n.y, n.z)), 0.), t1 = min(x.x, min(x.y, x.z)), dt = (t1 - t0) / 26.;
         float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); vec3 c = vec3(0.);
         for (int i = 0; i < 26; i++) { vec3 p = uEye + d * (t0 + dt * (float(i) + j)); vec3 s = spill(p); if (s.r + s.g + s.b > .001) c += s * (.35 + 1.1 * noise(p * vec3(.16, .2, .1) + vec3(uTime * .1, -uTime * .05, -uTime * .22))) * dt; }
-        c = pow(1. - exp(-c * .085 * uBeam), vec3(1. / 2.2)); gl_FragColor = vec4(c, 0.);
+        c = 1. - exp(-c * .085 * uBeam); c = pow(c * c / (c + .006), vec3(1. / 2.2)); gl_FragColor = vec4(c, 0.);
       }` }));
   m.frustumCulled = false;
   m.renderOrder = 30;

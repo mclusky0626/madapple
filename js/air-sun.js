@@ -53,7 +53,7 @@ export class Sun {
     // 먼저 그려 두면 iPad가 그 위를 덮습니다 (투명한 것으로 두면 맨 나중에 그려집니다)
     this.behind = over(`
       float d = far(vUv);
-      vec3 c = texture2D(uGlow, vUv).rgb + mix(vec3(1.), vec3(1., .86, .66), uWarm) * smoothstep(.017, .013, d) * 9. * min(uLight, 1.);
+      vec3 c = texture2D(uGlow, vUv).rgb + mix(vec3(1.), vec3(1., .86, .66), uWarm) * smoothstep(.017, .013, d) * 9. * smoothstep(.02, .5, uLight);
       gl_FragColor = vec4(tone(c) + (grain(gl_FragCoord.xy) - .5) / 255., 0.);`, -20);
     this.front = over(`
       vec2 q = (vUv - uAt) * vec2(uAsp, 1.); float d = length(q), open = 0.;
