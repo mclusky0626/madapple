@@ -285,6 +285,7 @@ function camera(cam) {
   v.z = v.tz + cam.d * Math.cos(az) * Math.cos(el);
   v.sy = (cam.cy - 0.5) * stage.h;
   v.near = clamp(cam.d * 0.05, 0.012, 0.2);
+  stage.cam.far = Math.max(12, cam.d + 6);                              // 폭이 좁은 화면에서는 카메라가 멀찍이 물러납니다
   stage.aim();
   return v;
 }
