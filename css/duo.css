@@ -7,6 +7,7 @@
 .s-sky { height: 200vh; }
 .s-line { height: 270vh; }
 .s-hinge { height: 400vh; }
+.s-pop { height: 440vh; }
 .pin { position: sticky; top: 0; height: 100vh; display: flex; align-items: flex-end; padding: 0 var(--gutter) max(6.5vh, 34px); pointer-events: none; }
 .pin .text { width: min(27vw, 380px); }
 .pin .headline { font-size: clamp(34px, 1.1rem + 2.7vw, 60px); white-space: nowrap; }
