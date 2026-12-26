@@ -157,7 +157,7 @@ export class Worlds {
     this.glassZ = o[2] + (v[2] * h) / 2;                   // 화면 한가운데의 깊이
     for (let k = 1; k <= LAST; k++) {
       const p = this.org[k - 1];
-      this.org[k].set(p.x + (k === LAST ? 0 : aside), 0, p.z + this.glassZ - (k === LAST ? Math.max(STEP, white + 0.1) : step));
+      this.org[k].set(p.x + aside * (k === LAST ? 0.6 : 1), 0, p.z + this.glassZ - (k === LAST ? Math.max(STEP, white + 0.1) : step));
       this.ref[k].set(p.x, EYE, p.z + this.glassZ + NEAR);
     }
     const high = Math.max(tan, (tan * asp) / (2304 / 1296));
