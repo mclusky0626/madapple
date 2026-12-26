@@ -126,9 +126,9 @@ export function Dust(film, count = 640) {
         vec3 w = aAt.xyz * uSpan + uSpan * vec3(.012, -.009, .007) * uTime * (.4 + aAt.w) + .6 * sin(uTime * .3 * (aAt.w + .4) + aAt.yzx * 20.) * uSpan * .012;
         w = mod(w - uMid + uSpan * .5, uSpan) - uSpan * .5 + uMid;                    // 카메라가 가는 곳마다 둘레를 채웁니다
         vec4 v = viewMatrix * vec4(w, 1.); float z = -v.z, px = projectionMatrix[1][1] * uH * .5 / max(z, .1);
-        float blur = abs(z - uFocus) / max(z, .1) * uSpan * .0022 * px, own = .5 + .012 * uSpan * .04 * px, size = clamp(own + blur, .8, 15.);
+        float blur = abs(z - uFocus) / max(z, .1) * uSpan * .0022 * px, own = .5 + .012 * uSpan * .04 * px, size = clamp(own + blur, .8, 11.);
         vec3 d = normalize(w - cameraPosition); float on = pow(max(dot(d, uSun), 0.), 14.);
-        vC = (uSunC * (on * .11 + .003) + spill((uIn * vec4(w, 1.)).xyz) * uBeam * 1.6) * (.3 + aAt.w) * smoothstep(uSpan * .02, uSpan * .08, z) * min(1., own * own * 3. / (size * size));
+        vC = (uSunC * (on * .11 + .003) + spill((uIn * vec4(w, 1.)).xyz) * uBeam * 1.6) * (.3 + aAt.w) * smoothstep(uSpan * .02, uSpan * .08, z) * min(1., own * own * 1.7 / (size * size));
         vQ = position.xy; vS = size; vec4 c = projectionMatrix * v; c.xy += position.xy * size / vec2(uH * projectionMatrix[1][1] / projectionMatrix[0][0], uH) * 2. * c.w;
         gl_Position = z > .05 && vC.r + vC.g + vC.b > .0006 ? c : vec4(2., 2., 2., 1.);
       }`,

@@ -73,7 +73,7 @@ function light(day, az, fill, pure) {
 }
 
 /* ---------- 구도 ---------- */
-const FIRST = { az: 0, el: 0, d: 1, x: 0, y: 0, z: 0, fov: 22, cx: 0.5, cy: 0.5, yaw: 0, pitch: 0, roll: 0, sa: 0, sb: -20, sun: 0, limb: 0, warm: 0, fill: 0 };
+const FIRST = { az: 0, el: 0, d: 1, x: 0, y: 0, z: 0, fov: 22, cx: 0.5, cy: 0.5, yaw: 0, pitch: 0, roll: 0, sa: 0, sb: -20, sun: 0, limb: 0, warm: 0, low: 0, fill: 0 };
 function layout() {
   const H = stage.h;
   const zero = show.getBoundingClientRect().top;
@@ -86,18 +86,18 @@ function layout() {
   const way = (list) => { let last = { ...FIRST, w: 40, h: 30 }; return path(list.map(([s, o]) => { last = { ...last, ...o }; return [s, { ...last, d: see(last) }]; }), FIRST); };
   // 흰 방. 등을 보이며 떠 있습니다
   days = way([
-    [0, { az: 0, el: 3, w: n ? 33 : 52, h: n ? 62 : 33, cx: n ? 0.5 : 0.64, cy: n ? 0.56 : 0.54, yaw: 148, pitch: -7, roll: -5 }],
+    [0, { az: 0, el: 3, w: n ? 33 : 54, h: n ? 62 : 36, cx: n ? 0.5 : 0.64, cy: n ? 0.56 : 0.47, yaw: 148, pitch: -7, roll: -5 }],
     [at.off + 0.5 * H, { yaw: 172, pitch: -3, roll: -2, w: n ? 32 : 47, h: n ? 60 : 30 }],
   ]);
   const lens = { x: LENS[0], y: 0.3, z: LENS[1] };
   nights = way([
     // 옆날이 지평선이 됩니다. 등을 위로 하고 누워, 위쪽 가장자리가 앞을 봅니다
-    [at.off, { pitch: 90, az: 13, el: 0.4, x: n ? 9 : 5.5, y: 0, z: 10.6, w: n ? 13 : 25, h: 8, fov: 20, cy: 0.56, sa: n ? 1 : 2, sb: 0.1, sun: 0, limb: 0.75, warm: 0.1 }],
+    [at.off, { pitch: 90, az: 13, el: 0.4, x: n ? 9 : 5.5, y: 0, z: 10.6, w: n ? 13 : 25, h: 8, fov: 20, cy: 0.56, sa: n ? 1 : 2, sb: 0.1, sun: 0, limb: 0.75, warm: 0.1, low: 1 }],
     [L + 0.5 * H, { az: 9, el: 0.7, sb: 0.15, sun: 0.35, limb: 1, warm: 0.6 }],
-    [L + 1.15 * H, { az: 4, el: 1.2, sb: 0.72, sun: 0.8, limb: 1.15, warm: 1 }],
-    [L + 1.75 * H, { az: 0, el: 3.2, x: n ? 4 : 2.5, z: 7, w: n ? 20 : 33, sa: 1, sb: 2.4, sun: 0.9, limb: 0.85, warm: 0.85 }],
+    [L + 1.15 * H, { az: 4, el: 1.2, sb: 0.72, sun: 0.8, limb: 1.15, warm: 1, low: 0.9 }],
+    [L + 1.75 * H, { az: 0, el: 3.2, x: n ? 4 : 2.5, z: 7, w: n ? 20 : 33, sa: 1, sb: 2.4, sun: 0.9, limb: 0.85, warm: 0.85, low: 0.6 }],
     // 등판 위로 떠오릅니다. 해는 먼 가장자리 너머에 낮게 걸려 있습니다
-    [B - 0.1 * H, { az: -14, el: 13, x: 0, z: 1, w: n ? 30 : 38, h: 20, cx: n ? 0.5 : 0.58, cy: n ? 0.42 : 0.55, fov: 24, sa: 3, sb: 8, sun: 0.85, limb: 0.4, warm: 0.6, fill: 0.5 }],
+    [B - 0.1 * H, { az: -14, el: 13, x: 0, z: 1, w: n ? 30 : 38, h: 20, cx: n ? 0.5 : 0.58, cy: n ? 0.42 : 0.55, fov: 24, sa: 3, sb: 8, sun: 0.85, limb: 0.4, warm: 0.6, low: 0, fill: 0.3 }],
     [B + 0.85 * H, { az: 10, el: 21, x: -0.3, z: 0.4, w: n ? 9 : 15, h: 9, cx: n ? 0.5 : 0.6, cy: 0.5, sa: -6, sb: 24, sun: 0.9, warm: 0.45 }],
     [B + 1.35 * H, { az: 17, el: 22, w: n ? 8.4 : 13.6, sa: 5, sb: 24 }],
     [B + 2.35 * H, { ...lens, az: -34, el: 18, w: n ? 4.6 : 7.4, h: 4.6, cx: n ? 0.5 : 0.6, sa: 20, sb: 26, sun: 0.9 }],
@@ -110,7 +110,7 @@ function layout() {
     [F + 2.45 * H, { w: SCREEN.w - 0.1 }],
     // 물러나며 눕고, 네 겹이 됩니다
     [C - 0.15 * H, { az: 20, el: 4, w: n ? 37 : 60, h: 34, cx: n ? 0.5 : 0.62, cy: n ? 0.4 : 0.5, pitch: 40, fill: 0.9, sa: -4, sb: -9, warm: 0.4 }],
-    [C + 0.65 * H, { az: 27, el: 8, w: n ? 40 : 58, h: 31, pitch: 90, fill: 1.5, sun: 0.1, limb: 0.6, sa: -3, sb: -7, w: n ? 40 : 58 }],
+    [C + 0.65 * H, { az: 27, el: 8, h: 31, pitch: 90, fill: 1.5, sun: 0.1, limb: 0.6, sa: -3, sb: -7, w: n ? 40 : 58 }],
     [C + 1.75 * H, { az: 12, el: 7, w: n ? 39 : 54, h: 29, sun: 0.75, limb: 0.8, sa: -4, sb: 0.4, warm: 1 }],
     [at.on, { az: 2, el: 6, w: n ? 38 : 51, h: 28, sun: 1.3, limb: 1, sa: -3, sb: 6.4, warm: 0.7 }],
   ]);
@@ -118,9 +118,13 @@ function layout() {
     [at.on - 0.2 * H, { az: 0, el: 3, w: n ? 33 : 46, h: n ? 62 : 31, cx: 0.5, cy: n ? 0.42 : 0.41, yaw: -24, pitch: -4, roll: 2 }],
     [at.end, { yaw: -9, pitch: -3, roll: 0 }],
   ]);
+  // 자막은 영상 밑의 검은 띠 한가운데에. 띠가 얇으면 영상 안으로 올립니다
+  const bar = H / 2 - (stage.w * 9) / 32;
+  const line = says.offsetHeight || 33;
+  says.parentNode.style.paddingBottom = `${Math.round(bar > line + 14 ? Math.min((bar - line) / 2, bar - line - 14) : Math.max(0, bar) + 22)}px`;
   Object.assign(tr, {
     on: [[N - 0.55 * H, 0], [N + 0.05 * H, 1], [F + 2.7 * H, 1], [C + 0.2 * H, 0]],
-    beam: [[N - 0.45 * H, 0], [N + 0.45 * H, 1], [F - 0.35 * H, 1], [F + 0.25 * H, 0], [F + 2.5 * H, 0], [F + 2.75 * H, 0.7], [C + 0.1 * H, 0]],
+    beam: [[N - 0.45 * H, 0], [N + 0.45 * H, 1], [F - 0.85 * H, 1], [F - 0.2 * H, 0], [F + 2.5 * H, 0], [F + 2.75 * H, 0.7], [C + 0.1 * H, 0]],
     fit: [[F - 0.75 * H, 0], [F + 0.45 * H, 1, smoother], [F + 2.45 * H, 1], [C - 0.1 * H, 0]],
     apart: [[C - 0.2 * H, 0], [C + 0.8 * H, 1, smoother]],
     says: [[F + 0.3 * H, 0], [F + 0.5 * H, 1], [F + 2.4 * H, 1], [F + 2.55 * H, 0]],
@@ -203,7 +207,7 @@ function frame(dt) {
   const [px, py] = stage.project(...V.copy(stage.cam.position).addScaledVector(D, 200).toArray());
   const power = night ? o.sun * lit : 0;
   const seen = 1 - smooth(span(Math.abs(o.sa), 26, 46));
-  sun.set({ x: px / stage.w, y: 1 - py / H, light: power * seen, limb: night ? o.limb * smooth(span(cut.lit, 0, 0.7)) * seen : 0, warm: o.warm, white });
+  sun.set({ x: px / stage.w, y: 1 - py / H, light: power * seen, limb: night ? o.limb * smooth(span(cut.lit, 0, 0.7)) * seen : 0, warm: o.warm, low: o.low, white });
   const { u } = kin;
   u.uSun.value.copy(D);
   const heat = [1, lerp(0.96, 0.8, o.warm), lerp(0.92, 0.6, o.warm)];
@@ -220,7 +224,7 @@ function frame(dt) {
   if (night) film.load();
   u.uOn.value = on * (scene === 0 ? 0 : 1);
   u.uFit.value = fit;
-  u.uCoat.value = 1 - 0.9 * fit;
+  u.uCoat.value = night ? 1 - 0.9 * fit : 0.35;
   u.uDim.value = night ? (hold > 0 ? 0 : dim) : dim;
   u.uVeil.value = veil;
   const glow = night ? read('beam', s) * lit * (calm ? 0.8 : 1) : 0;
@@ -249,7 +253,7 @@ function frame(dt) {
   if (tint_ !== mark.room) { mark.room = tint_; room.style.background = tint_; }
   floor.visible = !night;
   floor.material.uniforms.uOn.value = dim * (1 - edge) * (1 - veil);
-  floor.position.y = -PAD.h / 2 - 5.2;
+  floor.position.y = -PAD.h / 2 - 3.6;
   const black = night && white < 0.6;
   ink(black || dim < 0.5);
   tint(black ? '#000' : '');
@@ -277,7 +281,7 @@ function frame(dt) {
 function shadow() {
   const m = new T.Mesh(new T.PlaneGeometry(90, 50), new T.ShaderMaterial({ uniforms: { uOn: { value: 1 } }, transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor,
     vertexShader: 'varying vec2 vP; void main() { vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    fragmentShader: `varying vec2 vP; uniform float uOn; void main() { vec2 q = max(abs(vP) - vec2(8., .5), 0.); float a = .2 * exp(-dot(q, q) * .018) + .1 * exp(-dot(q, q) * .1); a += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) / 255.; gl_FragColor = vec4(0., 0., 0., max(a, 0.) * uOn); }` }));
+    fragmentShader: `varying vec2 vP; uniform float uOn; void main() { vec2 q = max(abs(vP) - vec2(6., .2), 0.); float a = .1 * exp(-dot(q, q) * .02) + .1 * exp(-dot(q, q) * .07); a += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) / 255.; gl_FragColor = vec4(0., 0., 0., max(a, 0.) * uOn); }` }));
   m.rotation.x = -Math.PI / 2;
   m.renderOrder = -2;
   m.frustumCulled = false;
