@@ -357,7 +357,8 @@ const nod = {
   iphone: () => legs.forEach((l, i) => { if (l.y === 0) { l.wait = i * 0.07; l.v = 0.4; } }),
   ipad: () => drip(0, 0, 0.8),
   mac: () => { hint = 'mac'; },
-  display: () => {},                      // 이 페이지의 무대에는 없는 기기입니다
+  duo: () => {},                          // 이 페이지의 무대에는 없는 기기입니다
+  display: () => {},                      // 이 기기도 없습니다
   airpods: () => { hint = 'airpods'; },
 };
 for (const [k, b] of Object.entries(buttons)) {

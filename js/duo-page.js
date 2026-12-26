@@ -197,6 +197,7 @@ function frame(dt) {
     cx = lerp(cx, x / stage.w, edge);
     cy = lerp(cy, (y + Math.max(0, raw - at.end)) / at.H, edge);
     cross.show(cross.out > 0 ? smooth(span(cross.out, 0.5, 0.66)) : 1 - smooth(span(cross.in, 0.02, 0.14)));
+    stage.canvas.style.opacity = cross.out > 0.66 ? 1 - smooth(span(cross.out, 0.66, 0.9)) : '';   // 카메라 언덕까지 선 속으로 사라집니다
   }
   const out = d * Math.cos(el);
   Object.assign(v, { x: out * Math.sin(az), y: ty + d * Math.sin(el), z: tz + out * Math.cos(az), tx: 0, ty, tz, near: clamp(d * 0.1, 0.002, 0.02), fov: FOV, sx: (cx - 0.5) * stage.w, sy: (cy - 0.5) * stage.h - Math.max(0, raw - at.end) });

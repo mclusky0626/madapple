@@ -17,6 +17,7 @@
 .pin .text { width: min(27vw, 380px); }
 .pin .headline { font-size: clamp(34px, 1.1rem + 2.7vw, 60px); white-space: nowrap; }
 .pin .lead { margin-top: 16px; }
+.pin .btn { margin-top: 24px; pointer-events: auto; }
 @media (max-width: 760px), (max-aspect-ratio: 4/5) {
   .open__lead, .pin .text { width: auto; right: var(--gutter); }
 }

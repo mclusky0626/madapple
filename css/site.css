@@ -40,6 +40,7 @@ button { font: inherit; }
 .nav__sound b { width: 3px; height: 100%; border-radius: 2px; background: currentColor; transform: scaleY(var(--v, .25)); transform-origin: 50% 100%; }
 
 @media (max-width: 440px) { .nav { gap: 10px; } .nav nav { gap: clamp(7px, 2.6vw, 11px); font-size: 13px; } .nav__home { font-size: 15px; } }
+@media (max-width: 380px) { .nav { gap: 6px; } .nav nav { gap: 1.7vw; font-size: clamp(11px, 3.3vw, 12.5px); } .nav__home { font-size: 13.5px; } }
 
 /* ---------- 단추 ---------- */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 48px; padding: 0 24px; border: 0; border-radius: 999px; background: var(--ink); color: #fff; font-size: 17px; font-weight: 600; letter-spacing: -.02em; text-decoration: none; cursor: pointer; transition: transform .35s cubic-bezier(.3, 1.6, .5, 1), background .2s; -webkit-tap-highlight-color: transparent; }
