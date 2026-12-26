@@ -81,6 +81,8 @@ tools/    모델과 그림, 소리, 글자의 윤곽을 만든 스크립트. 페
 
 **기기 모델과 배경화면.** iPhone 18 Pro, iPad Pro, Magic Keyboard, Apple Pencil Pro, MacBook Pro, Studio Display XDR, AirPods Pro, iPhone Duo의 3D 모델과 배경화면은 저작권이 Apple에 있습니다. 모델은 Apple의 AR용 USDZ를 웹에서 쓸 수 있도록 GLB로 바꾼 것입니다.
 
+**iPhone Duo.** 화면의 크기는 [Apple의 제품 소개](https://www.apple.com/iphone-duo/)를 따랐습니다. 화면 속 사진은 Poly Haven의 [red_wall](https://polyhaven.com/a/red_wall)에 딸린 사진 DSC07378입니다(CC0). 만든 방법은 `tools/duo/`에 있습니다.
+
 **Studio Display XDR.** 조명 구역의 수, 밝기, 스탠드가 움직이는 폭은 [Apple의 제품 사양](https://support.apple.com/en-us/126323)을 따랐습니다. [Apple의 모델](https://www.apple.com/studio-display-xdr/)에는 속이 없어 액정, 확산판, 조명판은 새로 그렸고, 구역을 가로 64, 세로 36칸으로 놓은 것도 이 저장소에서 정한 것입니다. 모델은 `tools/display/model.py`로 바꾸었습니다.
 
 **디스플레이 속 영상.** Netflix와 Production I.G의 애니메이션 [「Sol Levante」](https://opencontent.netflix.com/)(2020)를 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.ko)에 따라 썼습니다. 일곱 장면을 골라 1600×900으로 줄이고 이어 붙였고, 우주 장면은 느리게 늘려 앞뒤로 되풀이합니다. 소리는 뺐습니다.

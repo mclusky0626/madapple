@@ -7,6 +7,8 @@
      duo.fold(0, 0.5);                   0 펼침 – 0.5 직각 – 1 닫힘
      duo.night(0, 1);                    0 Star White – 1 Night Sky
      duo.inner(texture); duo.outer(texture);      화면 그림. null이면 꺼진 화면
+     duo.crop([x, y, w, h]);             안쪽 화면에 그림의 어느 네모를 채울지 (0 – 1, 왼쪽 위에서). 바깥 화면에는 그 오른쪽 절반이 같은 크기로 이어집니다
+     duo.light(1, 0);                    안쪽과 바깥쪽 화면의 밝기
      duo.commit();
      duo.half(fold, side, out);          한쪽 반의 자리 (side: 1 카메라 쪽, -1 바깥 화면 쪽). 화면 위에 무엇을 세울 때 씁니다
 
@@ -17,7 +19,7 @@ import { T, clamp, glb, asset, unpack } from './stage.js';
 
 /** 펼친 화면과 바깥 화면의 크기 */
 export const INNER = { w: 0.15799, h: 0.11103, z: -0.000261 };
-export const OUTER = { w: 0.07739, h: 0.11251, z: -0.0055 };
+export const OUTER = { w: 0.07739, h: 0.11251, z: -0.0055, edge: 0.00234 };
 
 /* aDuo: 접힌 정도, 색. duoKind: 0 카메라 쪽 반, 1 바깥 화면 쪽 반, 2 등뼈, 3 휘는 것 */
 const HEAD = /* glsl */`
@@ -115,16 +117,20 @@ export async function loadDuo(count = 1) {
   const glow = (name) => {
     const none = new T.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
     none.needsUpdate = true;
-    const u = { uShow: { value: none }, uLit: { value: 1 } };
+    const u = { uShow: { value: none }, uLit: { value: 1 }, uCrop: { value: new T.Vector4(0, 0, 1, 1) } };
+    // 화면의 그림은 방의 밝기에 맞춰 다듬지 않고 본디 색 그대로 내보냅니다. 그 위에 유리의 반사만 얹습니다
     const mesh = add(name, () => folding(solid({ map: none, roughness: 0.5 }), { ...uniforms, ...u }, 'glow', (s) => {
       s.fragmentShader = s.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform sampler2D uShow; uniform float uLit;')
+        .replace('#include <common>', '#include <common>\nuniform sampler2D uShow; uniform float uLit; uniform vec4 uCrop;')
         .replace('#include <map_fragment>', '').replace('#include <color_fragment>', 'diffuseColor.rgb = vec3(0.0);')
         .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat = 0.25;')
-        .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance = texture2D(uShow, vMapUv).rgb * uLit;');
+        .replace('#include <colorspace_fragment>', `#include <colorspace_fragment>
+          vec3 seen = sRGBTransferOETF(texture2D(uShow, uCrop.xy + vMapUv * uCrop.zw)).rgb * uLit;
+          gl_FragColor.rgb = 1.0 - (1.0 - clamp(gl_FragColor.rgb, 0.0, 1.0)) * (1.0 - seen);`);
     }));
     mesh.userData.show = (t) => { u.uShow.value = t || none; };
     mesh.userData.lit = u.uLit;
+    mesh.userData.crop = u.uCrop.value;
     return mesh;
   };
   glow('inner');
@@ -139,6 +145,13 @@ export async function loadDuo(count = 1) {
     night(i, v) { state.array[i * 2 + 1] = clamp(v); },
     inner(t) { part.inner.userData.show(t); },
     outer(t) { part.outer.userData.show(t); },
+    crop([x, y, w, h]) {
+      part.inner.userData.crop.set(x, y, w, h);
+      // 바깥 화면의 왼쪽 끝은 경첩에서 2.34mm 떨어져 있습니다
+      const k = w / INNER.w;
+      const tall = (OUTER.h / INNER.h) * h;
+      part.outer.userData.crop.set(x + w / 2 + OUTER.edge * k, y - (tall - h) / 2, OUTER.w * k, tall);
+    },
     light(inner, outer = inner) { part.inner.userData.lit.value = inner; part.outer.userData.lit.value = outer; },
     commit() { state.needsUpdate = true; for (const m of all) m.instanceMatrix.needsUpdate = true; },
     half(v, side = 1, out = new T.Matrix4()) { return out.makeRotationY(-clamp(v) * Math.PI / 2 * side); },
