@@ -1,7 +1,7 @@
 # madapple
 Yee
 
-웹에서 3D로 만든 Apple 기기 스물한 가지입니다. 첫 페이지에는 모두가 실제 크기 비율로 한자리에 서고, 그 가운데 iPhone 18 Pro와 iPhone Duo, iPad Pro, MacBook Pro, Studio Display XDR, AirPods Pro에는 페이지가 하나씩 더 있습니다. 이 페이지들은 모두 가로선 하나에서 열려 그 선으로 다음 기기에 이어집니다. iPhone과 iPad, 맥에서는 카메라가 화면 속 앱으로 날아들고, 화면이 없는 AirPods에서는 소리가 눈에 보입니다.
+웹에서 3D로 만든 Apple 기기 스물한 가지입니다. 첫 페이지에는 모두가 실제 크기 비율로 한자리에 서고, 그 가운데 iPhone 18 Pro와 iPhone Duo, iPad Pro, MacBook Pro, iMac, Studio Display XDR, AirPods Pro에는 페이지가 하나씩 더 있습니다. 이 페이지들은 모두 가로선 하나에서 열려 그 선으로 다음 기기에 이어집니다. iPhone과 iPad, 맥에서는 카메라가 화면 속 앱으로 날아들고, 화면이 없는 AirPods에서는 소리가 눈에 보입니다.
 
 | 페이지 | 볼 것 |
 | --- | --- |
@@ -10,6 +10,7 @@ Yee
 | `duo.html` | 접힌 iPhone Duo가 펼쳐지며 바깥 화면의 열기구가 안쪽 화면의 하늘로 넓어지고, 누우면 5.2mm의 선 하나가 됩니다. 경첩의 티타늄이 투명해지면 분해 사진대로 만든 톱니바퀴와 용수철이 맞물려 돕니다. 카파도키아와 용골자리 성운의 사진이 화면에서 일어서고, 열기구가 접히는 선을 넘어 우주로 들어갑니다. 액자와 노트북을 거쳐 텐트처럼 서면 방이 어두워져 지금 시각을 알리는 붉은 시계만 남았다가, 빛이 돌아오고 처음처럼 닫힙니다. |
 | `ipad.html` | iPad Pro의 옆모습인 5.1mm 수평선에서 시작해 배경화면의 빛이 솟고, Apple Pencil이 그 빛을 찍어 허공에 나선을 긋습니다. 끌면 그 자리에 직접 그릴 수 있습니다. 불 꺼진 바닥은 물에 젖은 듯 그 모습을 비추고, 수면 위로 솟은 Magic Keyboard에 iPad와 Pencil이 자석처럼 붙습니다. 음악 앱에서는 카메라가 글쇠 위 1cm를 스치며 날고, 글쇠 틈에서 앨범의 빛깔이 솟고, 표지가 화면에서 떨어져 나와 뒤집힐 때마다 다음 곡으로 넘어갑니다. Numbers에서는 커피 한 잔이 유리 블록 하나가 되어 표에서 솟아 막대로 쌓이고, 금요일의 99잔이 iPad 위로 1.99m짜리 탑을 세우는 동안 카메라가 그 꼭대기까지 따라 올랐다가 떨어집니다. |
 | `mac.html` | 덮인 MacBook Pro의 틈으로 샌 빛이 젖은 바닥에 번지고, 덮개가 열리는 만큼 방이 밝아집니다. 음악 앱의 앨범 표지 마흔네 장이 두께를 얻어 터져 나와 방을 둥글게 두르고, 카메라가 그 한가운데를 돕니다. 자판을 누르면 글자가 Pages로 날아가고, 카메라가 그 뒤를 따라 종이 속으로 들어가 madapple이 다섯 줄로 솟는 사이를 누빕니다. Finder, 음악, Pages, 사진, Xcode의 창을 테두리 밖으로 끌어내 던지고, 중력을 켜 책상에 쏟을 수 있습니다. 화면에 비친 iPhone은 테두리를 넘으며 두께를 얻고, 코드 속 숫자를 밀면 맥이 따라 움직입니다. 그다음 맥은 유리부터 밑판까지 여덟 겹으로 벌어지고, 키캡 80개가 빛기둥 위에서 물결칩니다. |
+| `imac.html` | 일곱 색 선 하나가 일어서 iMac 일곱 대의 뒷면이 되고, 차례로 돌아서며 화면이 켜집니다. 가운데 화면 속으로 들어가면 파란 iMac이 얼어붙은 호수에 서 있고, 그 화면 속에는 라벤더밭의 보라색 iMac이 있습니다. 카메라는 멈추지 않고 화면을 일곱 번 지나 흰 방으로 나옵니다. 옆모습 11.5mm를 보인 iMac은 한 바퀴 돌 때마다 색을 갈아입고, 불이 꺼지면 화면만 남습니다. |
 | `display.html` | Studio Display XDR의 조명 한 줄이 위아래로 번지며 밤하늘의 오로라가 됩니다. 한 판으로 켠 조명과 칸마다 따로 켠 조명을 나란히 견주고, 화면이 유리, 액정, 확산판, 조명판, 몸통으로 벌어지면 조명 2,304칸이 하나씩 켜집니다. 카메라가 그 빛기둥 사이를 지나 나오면 화면이 2,000니트까지 밝아져 방이 낮이 되고, 스탠드가 105mm를 오르내리고 화면이 25도까지 눕습니다. |
 | `airpods.html` | AirPods Pro의 뚜껑이 '탁' 열리면 케이스 둘레로 액체 유리가 물결치고 글자가 들썩입니다. 마이크를 덮은 그물코 사이로 들어가면 밤의 도시가 경적과 사이렌으로 빛나고, 문턱을 넘는 순간 고요가 번져 흰 방만 남습니다. 노래는 앨범 표지가 되어 바닥에서 솟고, 누가 부르면 노래가 비켜서며 그 말이 활자로 솟습니다. 뚜껑이 닫히면 노래가 그치고 도시가 돌아옵니다. 누를 것 없이 굴리기만 하면 됩니다. 도시는 시험 삼아 세 가지를 두었습니다. 구석의 단추로 강물에 비친 서울, 공중에 멈춘 비, 원래 도시를 바꿔 볼 수 있습니다. |
 
@@ -25,7 +26,7 @@ npx serve .
 
 ## 만든 방법
 
-- **실제 크기 비율의 가족사진.** Apple이 제품 페이지에서 AR로 보여 주는 모델을 실제 치수 그대로 한 바닥에 세웠습니다. 보이지 않는 속 부품을 덜어 내고 눈에 띄지 않을 만큼만 면을 줄여, 새로 더한 열여섯 가지가 파일 셋에 4.2MB입니다. 무리 지어 작게 보일 때는 그보다 성긴 면으로 바꾸어 그립니다. 바닥의 그늘은 기기마다 미리 재어 두고 기기와 함께 옮기고 돌립니다. (`js/family.js`, `js/lineup.js`, `tools/home/`)
+- **실제 크기 비율의 가족사진.** Apple이 제품 페이지에서 AR로 보여 주는 모델을 실제 치수 그대로 한 바닥에 세웠습니다. 보이지 않는 속 부품을 덜어 내고 눈에 띄지 않을 만큼만 면을 줄여, 새로 더한 열여섯 가지가 파일 셋에 5.8MB입니다. 무리 지어 작게 보일 때는 그보다 성긴 면으로 바꾸어 그립니다. 바닥의 그늘은 기기마다 미리 재어 두고 기기와 함께 옮기고 돌립니다. (`js/family.js`, `js/lineup.js`, `tools/home/`)
 - **탑과 가족사진 사이.** 장면은 스크롤 자리에서만 나오므로, 거꾸로 올리면 흩어졌던 기기가 탑으로 되쌓입니다. 메뉴를 누르면 지금의 상태와 그 자리의 상태를 섞어 곧장 날아가고, 뒤의 글자도 그 사이에 지워졌다 다시 쳐집니다. 기기의 자리와 장면마다의 구도는 표 하나에 있습니다. (`js/home.js`, `js/cast.js`, `js/letters.js`)
 - **몸짓 스물한 가지.** 누른 기기는 앞으로 나와 한 번 움직입니다. iPhone 18 Pro는 조리개를 조이고, iPhone 17은 다섯 가지 색을, Mac mini는 밑면의 전원 버튼을 보이고, 노트북과 디스플레이는 모델에 들어 있던 축에서 접히고 돕니다. MacBook Pro를 덮으면 방의 불이 꺼지고 틈으로 빛이 샙니다. 제 페이지가 있는 기기는 몸짓을 마치면 저절로 건너가고, 그 전에 끌어서 돌려 보면 그대로 남아 있습니다. (`js/acts.js`, `js/star.js`)
 - **창문이 된 화면.** 불이 꺼지면 어느 화면이든 무대의 같은 점에서 하늘의 같은 점을 보여 주므로, 떨어져 있는 화면과 뒤의 글자가 사진 한 장으로 이어집니다. 하늘은 멀리 있어 카메라가 고개를 돌린 만큼만 움직입니다. 바닥은 장면을 뒤집어 다시 그리지 않고, 되튄 눈길이 어느 창의 어디에 닿는지를 바닥의 점마다 셈합니다. (`js/sky.js`)
@@ -56,6 +57,8 @@ npx serve .
 - **구르는 숫자.** 코드 창에서 바뀌는 것은 숫자뿐이라, 0부터 9까지 적은 띠 하나를 계기판처럼 굴려 칸마다 비춥니다. (`js/editor.js`)
 - **기기를 건너는 노래.** 맥에서 iPhone으로 넘기면 노래가 듣던 마디부터 이어집니다. (`js/song.js`)
 - **소리가 보이는 바닥.** 네모 기둥 4만 개가 깔린 바닥 하나가 도시도, 앨범 표지도, 활자도, 케이스를 빚는 틀도 됩니다. 기둥마다의 높이와 빠르기를 작은 그림 한 장에 담아 GPU에서 용수철처럼 움직이고, 그늘과 그림자도 같은 크기의 그림에서 한 번에 구합니다. 솟은 것이 없는 흰 바닥은 기둥을 세우지 않고 네모 한 장에 그늘만 셈합니다. (`js/pins.js`, `js/town.js`)
+- **화면 속의 화면.** 방 아홉 개가 한 줄로 늘어서 있고, 앞방의 iMac 화면이 다음 방의 창입니다. 가장 안쪽 방부터 그린 다음 화면 자리만 뚫어 놓은 바깥 방을 겹치므로, 화면마다 그림을 따로 뜨지 않아 아무리 다가가도 흐려지지 않습니다. 화면이 시야를 다 채우는 순간 바깥 방은 그리지 않습니다. (`js/worlds.js`)
+- **사진 한 장으로 만든 땅.** 사진의 지평선을 iMac을 보는 눈높이에 맞추면 그 아래의 점은 모두 바닥의 어느 한 자리가 됩니다. 픽셀마다 눈길이 바닥이나 먼 벽의 어디에 닿는지 셈해 그 자리의 사진을 읽으므로, 다가가면 땅은 발밑으로 흐르고 산은 멀리 남습니다. 얼음과 호수에는 iMac이 비치고, 꽃과 풀은 받침대의 발치를 덮습니다. (`js/worlds.js`, `tools/imac/photos.py`)
 - **스크롤로 넘기는 사진.** 화면에는 풍경 사진 다섯 장과 우주 영상 한 편이 나옵니다. 어느 것을 보일지, 얼마나 다가갈지는 스크롤이 정합니다. 번개로는 조명이 다 꺼진 사이에, 호수로는 화면이 하얗게 찬 사이에 갈아 끼웁니다. 사진마다 밝기를 따로 주어, 종이에 맞춰 눌러 둔 빛을 화면만큼 되살립니다. (`js/reel.js`, `tools/display/photos.sh`)
 - **조명 2,304칸.** 화면의 그림을 가로 64, 세로 36칸으로 줄이면 그대로 조명판의 밝기가 됩니다. 칸마다의 불빛, 확산판까지 뻗은 빛기둥, 확산판에 번진 빛, 바닥에 떨어진 빛이 모두 이 작은 그림 하나를 읽으므로, 사진이 바뀌면 네 곳의 빛깔이 함께 바뀝니다. (`js/panel.js`)
 - **움직이는 스탠드.** 팔은 기둥의 축에서, 화면은 팔 끝의 축에서 돕니다. 두 축의 자리를 모델의 나사에서 재어, 팔이 도는 각도에서 화면의 높이 105mm가 나옵니다. (`js/panel.js`)
@@ -92,6 +95,8 @@ tools/    모델과 그림, 소리, 글자의 윤곽을 만든 스크립트. 페
 
 - 밤하늘과 몽블랑 [David Pinheiro](https://www.pexels.com/photo/scenic-view-of-alps-under-a-starry-night-sky-5793501/), 섬 [Abdulla Musab](https://www.pexels.com/photo/tropical-island-from-a-birds-eye-view-18369455/), 강줄기 [Denitsa Kireva](https://www.pexels.com/photo/aerial-footage-of-a-muddy-soil-18169907/), 라벤더 [Le sixième rêve](https://www.pexels.com/photo/vibrant-lavender-fields-at-sunset-in-provence-33486886/)
 - 소금 호수 [하나](https://www.pexels.com/photo/drone-photography-of-pink-and-blue-ocean-water-8414049/)와 [둘](https://www.pexels.com/photo/drone-photography-of-pink-land-8414032/) Mikhail Nilov, 바위산 [Yusheng ALF](https://www.pexels.com/photo/snowcapped-mountain-peak-above-clouds-14255773/), 구름 [Connor Scott McManus](https://www.pexels.com/photo/a-sea-of-clouds-13258030/), 모래 언덕 [光曦 刘](https://www.pexels.com/photo/orange-sand-dunes-9045042/), 빙하 [Rino Adamo](https://www.pexels.com/photo/stunning-aerial-view-of-icelandic-glacier-landscape-34612545/)
+
+**iMac.** 두께 11.5mm는 Apple이 이 디자인을 [처음 발표한 글](https://www.apple.com/newsroom/2021/04/imac-features-all-new-design-in-vibrant-colors-m1-chip-and-45k-retina-display/)을, 색은 [제품 사양](https://www.apple.com/imac/specs/)을 따랐습니다. 모델은 `tools/imac/make.sh`로 만들었습니다. 화면 속 풍경은 모두 [Pexels 이용 조건](https://www.pexels.com/license/)을 따르는 사진이고, 지평선이 가운데에 오도록 잘랐습니다(`tools/imac/photos.py`): 얼어붙은 호수 [Riccardo](https://www.pexels.com/photo/ice-river-photography-300857/), 라벤더밭 [Le sixième rêve](https://www.pexels.com/photo/lavender-field-at-sunset-27273983/), 노을 진 호수 [Aslak Sønderland](https://www.pexels.com/photo/scenic-photo-of-lake-during-dawn-2878019/), 데드플라이의 나무 [Bruno Almeida](https://www.pexels.com/photo/dead-trees-in-deadvlei-namibia-26968203/), 유채밭 [Cristian Mihaila](https://www.pexels.com/photo/yellow-flower-field-under-the-blue-sky-11970733/), 풀밭과 산 [Francesco Ungaro](https://www.pexels.com/photo/green-grass-field-464321/), 녹기 시작한 호수 [Eberhard Grossgasteiger](https://www.pexels.com/photo/alps-mountain-1048256/).
 
 **Studio Display XDR.** 조명 구역의 수, 밝기, 스탠드가 움직이는 폭은 [Apple의 제품 사양](https://support.apple.com/en-us/126323)을 따랐습니다. [Apple의 모델](https://www.apple.com/studio-display-xdr/)에는 속이 없어 액정, 확산판, 조명판은 새로 그렸고, 구역을 가로 64, 세로 36칸으로 놓은 것도 이 저장소에서 정한 것입니다. 모델은 `tools/display/model.py`로 바꾸었습니다.
 
