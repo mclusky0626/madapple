@@ -16,7 +16,7 @@ import { T } from './stage.js';
 const flat = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
 const quad = (m) => { const q = new T.Mesh(new T.PlaneGeometry(2, 2), m); q.frustumCulled = false; return q; };
 const COMMON = /* glsl */`
-  varying vec2 vUv; uniform sampler2D uCut, uGlow, uRays; uniform vec2 uAt, uPx; uniform float uAsp, uLight, uLimb, uWarm, uWhite;
+  varying vec2 vUv; uniform sampler2D uCut, uGlow, uRays; uniform vec2 uAt, uPx; uniform float uAsp, uLight, uLimb, uWarm, uWhite, uLow;
   float cut(vec2 p, float l) { vec2 o = uPx * exp2(l) * .5; return (textureLod(uCut, p + o, l).r + textureLod(uCut, p - o, l).r + textureLod(uCut, p + vec2(o.x, -o.y), l).r + textureLod(uCut, p + vec2(-o.x, o.y), l).r) * .25; }
   float far(vec2 p) { return length((p - uAt) * vec2(uAsp, 1.)); }
   float grain(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
@@ -29,7 +29,7 @@ export class Sun {
     this.mask = rt({ samples: 4, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter });
     this.glow = rt({ type: T.HalfFloatType });
     this.rays = rt({ type: T.HalfFloatType });
-    this.u = { uCut: { value: this.mask.texture }, uGlow: { value: this.glow.texture }, uRays: { value: this.rays.texture }, uAt: { value: new T.Vector2(0.5, 0.5) }, uPx: { value: new T.Vector2(1, 1) }, uAsp: { value: 1 }, uLight: { value: 0 }, uLimb: { value: 0 }, uWarm: { value: 0 }, uWhite: { value: 0 } };
+    this.u = { uCut: { value: this.mask.texture }, uGlow: { value: this.glow.texture }, uRays: { value: this.rays.texture }, uAt: { value: new T.Vector2(0.5, 0.5) }, uPx: { value: new T.Vector2(1, 1) }, uAsp: { value: 1 }, uLight: { value: 0 }, uLimb: { value: 0 }, uWarm: { value: 0 }, uWhite: { value: 0 }, uLow: { value: 0 } };
     this.eye = new T.PerspectiveCamera();
     const pass = (body) => new T.Scene().add(quad(new T.ShaderMaterial({ uniforms: this.u, depthTest: false, depthWrite: false, blending: T.NoBlending, vertexShader: flat, fragmentShader: `${COMMON} void main() { ${body} }` })));
     this.limb = pass(`
@@ -40,14 +40,15 @@ export class Sun {
       float dusk = exp(-d * 3.2) * uWarm;
       vec3 s = mix(vec3(.8, .95, 1.), vec3(1., .8, .52), dusk) * (a * a * 3. + b * b * 1.6) + mix(vec3(.2, .56, 1.), vec3(1., .42, .08), dusk) * (b * .5 + c * c * 1.5) + mix(vec3(.04, .2, .95), vec3(.7, .16, .06), dusk * .7) * e * e * 1.05 + vec3(.015, .06, .45) * f * f * .8;
       s *= lit * uLimb;
+      float under = smoothstep(0., .12, uAt.y - vUv.y) * uLow;                                                        // 해가 지평선에 걸린 동안 그 아래는 어둡습니다
       // 해 둘레의 넓은 빛무리. 안쪽은 노을, 바깥은 푸른 공기
-      vec3 g = mix(vec3(.75, .88, 1.), vec3(1., .52, .14), uWarm) * exp(-d * 11.) * .75 + mix(vec3(.9, .95, 1.), vec3(1., .7, .36), uWarm) * .0011 / (d * d + .0016) * exp(-d * 5.) + mix(vec3(.02, .1, .5), vec3(.16, .05, .16), uWarm * .5) * exp(-d * 3.4) * .13;
-      gl_FragColor = vec4(s + g * uLight, 1.);`);
+      vec3 g = mix(vec3(.75, .88, 1.), vec3(1., .52, .14), uWarm) * exp(-d * 11.) * .75 + mix(vec3(.9, .95, 1.), vec3(1., .7, .36), uWarm) * .0011 / (d * d + .0016) * exp(-d * 6.5) + mix(vec3(.02, .1, .5), vec3(.16, .05, .16), uWarm * .5) * exp(-d * 3.4) * .085;
+      gl_FragColor = vec4(s * (1. - under * .75) + g * uLight * (1. - under), 1.);`);
     this.shafts = pass(`
       vec2 go = uAt - vUv; float j = grain(gl_FragCoord.xy), all = 0., k = 1.;
       for (int i = 0; i < 44; i++) { vec2 p = vUv + go * (float(i) + j) / 44. * .97; float d = far(p); all += (1. - textureLod(uCut, p, 1.5).r) * exp(-d * 9.) * k; k *= .985; }
       float d = far(vUv);
-      gl_FragColor = vec4(mix(vec3(.3, .55, 1.), vec3(1., .5, .18), clamp(uWarm * (.45 + exp(-d * 4.)), 0., 1.)) * all / 44. * exp(-d * 2.6) * uLight, 1.);`);
+      gl_FragColor = vec4(mix(vec3(.3, .55, 1.), vec3(1., .5, .18), clamp(uWarm * (.45 + exp(-d * 4.)), 0., 1.)) * all / 44. * exp(-d * 2.6) * uLight * (1. - smoothstep(0., .12, uAt.y - vUv.y) * uLow * .8), 1.);`);
     const over = (body, order) => { const q = quad(new T.ShaderMaterial({ uniforms: this.u, transparent: order > 0, depthTest: false, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, vertexShader: flat, fragmentShader: `${COMMON} void main() { ${body} }` })); q.renderOrder = order; return q; };
     // 먼저 그려 두면 iPad가 그 위를 덮습니다 (투명한 것으로 두면 맨 나중에 그려집니다)
     this.behind = over(`
@@ -57,11 +58,11 @@ export class Sun {
     this.front = over(`
       vec2 q = (vUv - uAt) * vec2(uAsp, 1.); float d = length(q), open = 0.;
       for (int i = 0; i < 9; i++) { float a = float(i) * 2.4, r = sqrt(float(i) / 9.) * .016; open += 1. - textureLod(uCut, uAt + vec2(cos(a) / uAsp, sin(a)) * r, 0.).r; }
-      open = open / 9. * uLight;
+      open = open / 9. * uLight; float under = 1. - smoothstep(0., .1, -q.y) * uLow * .7;
       vec3 c = texture2D(uRays, vUv).rgb * .8;
       float a = atan(q.y, q.x);
       float star = pow(abs(cos(a * 7. + .3)), 60.) * exp(-d * 9.) + pow(abs(cos(a * 7. + .3 + 1.57)), 160.) * exp(-d * 15.) * .6;   // 조리개 날이 만드는 빛갈래
-      c += vec3(1., .95, .88) * star * open * 1.3 * smoothstep(0., .02, d);
+      c += vec3(1., .95, .88) * star * open * under * 1.3 * smoothstep(0., .02, d);
       c += vec3(.24, .5, 1.) * exp(-abs(q.y) * 230.) * exp(-abs(q.x) * 1.9) * open * .9 + vec3(.2, .42, 1.) * exp(-abs(q.y) * 40.) * exp(-abs(q.x) * 2.6) * open * .1;
       c += mix(vec3(1.), vec3(1., .74, .42), uWarm) * exp(-d * 17.) * open * .55;
       vec2 m = (vUv - .5) * vec2(uAsp, 1.), s = (uAt - .5) * vec2(uAsp, 1.);                                                              // 렌즈 속에서 되튄 빛
@@ -79,13 +80,14 @@ export class Sun {
     this.u.uPx.value.set(2 / w, 2 / h);
     this.u.uAsp.value = w / h;
   }
-  set({ x, y, light, limb, warm, white = 0 }) {
+  set({ x, y, light, limb, warm, low = 0, white = 0 }) {
     const { u } = this;
     u.uAt.value.set(x, y);
     u.uLight.value = light;
     u.uLimb.value = limb;
     u.uWarm.value = warm;
     u.uWhite.value = white;
+    u.uLow.value = low;
     this.on = light + limb > 0.0005;
     this.behind.visible = this.front.visible = this.on;
     this.flood.visible = white > 0;

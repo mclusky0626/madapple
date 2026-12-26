@@ -41,7 +41,7 @@ const fragment = /* glsl */`
   }
   void main() {
     vec3 V = normalize(cameraPosition - vW), N = normalize(vN) * (gl_FrontFacing ? 1. : -1.);
-    vec3 base = mix(uHue, uHue * uHue * 1.18, uDeep); float rough = .36, metal = 1., coat = 0., gloss = .04, sun = 1., soft = 0., ao = 1.; vec3 glow = vec3(0.);
+    vec3 base = mix(uHue, pow(uHue, vec3(2.7)) * 1.5, uDeep); float rough = .36, metal = 1., coat = 0., gloss = .04, sun = 1., soft = 0., ao = 1.; vec3 glow = vec3(0.);
     if (vPart == 0) {
       soft = .3;
       // 모래로 두드린 고운 결. 멀어서 화소보다 잘아지면 지웁니다
@@ -61,7 +61,7 @@ const fragment = /* glsl */`
         }
       }
     }
-    else if (vPart == 1) { rough = .1; base = uHue * .82; }
+    else if (vPart == 1) { float k = smoothstep(0., .3, uDeep); rough = mix(.1, .16, k); base = uHue * mix(.82, .2, k); sun = .5; }
     else if (vPart == 2) { metal = 0.; base = uHue * .62; rough = .6; }
     else if (vPart == 3) { metal = 0.; base = vec3(.0015); coat = 1.; }
     else if (vPart == 4 || vPart == 6) { metal = 0.; base = vec3(.002); ao = .3; }
