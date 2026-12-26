@@ -42,7 +42,7 @@ const tagOf = (name) => tags.find((t) => t.is === name.split('-')[0]);
 const PHONES = FINISH.map((f) => `i18-${f}`);
 const STACK = new Set([...PHONES, 'ipadpro', 'mbp', 'airpods']);       // 탑에 쌓여 있던 것
 const LATE = { iphone: 'iphone', ipad: 'ipad', note: 'mac', desk: 'mac' };                             // 뒤늦게 받는 무리와 그 파일
-const here = Object.fromEntries(['iphone', 'ipad', 'mac'].map((g) => [g, new Spring(0, 30, 11)]));     // 받은 다음 스며드는 정도
+const here = Object.fromEntries(['iphone', 'ipad', 'mac', 'night'].map((g) => [g, new Spring(0, 30, 11)]));   // 받은 다음 스며드는 정도. night는 창밖의 밤하늘입니다
 const come = (name) => (STACK.has(name) ? 1 : clamp(here[LATE[PLACE[name][0]]].v));                    // 받아 둔 정도. 탑에 있던 것은 처음부터 있습니다
 const scroll = new Spring(0, 260, 32);
 const watch = new Watch();
@@ -351,12 +351,13 @@ const PANES = {
 const ORDER = Object.keys(PLACE).filter((n) => !['airpods', 'macmini', 'macstudio', 'pro'].includes(n)).sort((a, b) => PLACE[b][2] - PLACE[a][2]);   // 앞에 선 것부터
 const sky = new Sky({ y: GROUND, names: ORDER.flatMap((n) => (n === 'duo' ? ['duoL', 'duoR'] : n)) });
 const lamps = Array.from({ length: 8 }, () => new T.Color());
-function lookout({ night, raise, see, cam }) {
+function lookout({ night, see, cam, ...st }) {
   const { set, mac: laptop, fleet } = tower;
+  const raise = st.raise * clamp(here.night.v);                         // 하늘을 받기 전에는 사진을 걷지 않습니다
   sky.aim(stage, cam.el, cam.az);
   sky.commit(raise > 0 ? night : 0);
   // 뒤에 선 글자도 아래부터 창이 됩니다
-  const open = !!sky.img && raise > 0 && night > 0.999;
+  const open = raise > 0 && night > 0.999;
   if (open !== !heaven.hidden) { heaven.hidden = !open; show.classList.toggle('is-window', open); }
   if (open) {
     const [k, { y, w }] = [smoother(span(raise, 0.3, 1)), view.uSkyAt.value];
@@ -538,7 +539,7 @@ async function rest() {
     while (fresh.length) await breath();
     here[group].to = 1;
   }
-  await sky.load('assets/home/night.webp').then(() => { heaven.src = sky.img.src; }, () => {});
+  await sky.load('assets/home/night.webp').then(() => { heaven.src = sky.img.src; here.night.to = 1; }, () => {});
   window.__all = true;
 }
 const eye = stage.cam.clone();
