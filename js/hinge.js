@@ -89,7 +89,7 @@ export class Hinge {
     // 축을 따라 네 군데에 같은 묶음이 섭니다. 끝의 둘은 바깥을 향해 톱니부터 보입니다
     const units = [[-57.2, 1], [-21, 1], [21, -1], [57.2, -1]];
     const along = ([y, way], from, depth) => (way > 0 ? y + from : y - from - depth);
-    const rod = solid(disc(0.36), 113.6, 0.08);
+    const rod = solid(disc(0.36), 113, 0.08);
     const cap = solid(screw(0.5), 0.5, 0.06);
     const teeth = [solid(gear(0), 4.2, 0.05), solid(gear(0.5), 4.2, 0.05)];
     const spring = coil(11, 0.62, 0.13, 13);
@@ -100,8 +100,8 @@ export class Hinge {
       const eye = new T.Shape();                         // 톱니바퀴에 붙어 도는 팔
       eye.absarc(0, 0, 0.8, Math.PI / 2, Math.PI * 1.5); eye.lineTo(8.6, -0.42); eye.absarc(8.6, 0, 0.42, -Math.PI / 2, Math.PI / 2); eye.closePath();
       const lever = solid(outline(eye.getPoints(10).map((q) => [q.x * side, q.y])), 2.2, 0.08);
-      main.add(rod, PALE, 0, -56.8, 0);
-      idle.add(rod, PALE, 0, -56.8, 0);
+      main.add(rod, PALE, 0, -56.5, 0);
+      idle.add(rod, PALE, 0, -56.5, 0);
       for (const u of units) {
         main.add(teeth[side > 0 ? 0 : 1], STEEL, 0, along(u, 0.4, 4.2), 0).add(cap, PALE, 0, along(u, 0, 0.5), 0)
           .add(lever, PALE, 0, along(u, 4.8, 2.2), 0).add(spring, WARM, 0, along(u, 8.6, 11), 0);
