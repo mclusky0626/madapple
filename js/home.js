@@ -36,8 +36,8 @@ tower.onland = (i) => letters.stamp(i);
 const stops = $$('.stop').map((el) => ({ id: el.id, el, at: ['--at', '--out'].map((n) => +el.style.getPropertyValue(n)), says: [...el.querySelectorAll(':scope > div > .home__say')] }));
 const AT = Object.fromEntries(stops.map((p) => [p.id, p.at]));
 const END = AT.night[1];
-/* 기기의 이름표. at은 이름이 보이는 장면들입니다 */
-const tags = $$('.tags li').map((li) => ({ is: li.dataset.is, el: li.firstElementChild, line: li.querySelector('.home__say'), word: li.dataset.word, at: (li.dataset.at || li.closest('.stop').id).split(' ').map((id) => stops.findIndex((p) => p.id === id)) }));
+/* 기기의 이름표. 한 장면의 이름은 왼쪽부터 적혀 있고, at은 그 장면입니다 */
+const tags = $$('.tags li').map((li) => ({ is: li.dataset.is, el: li.firstElementChild, line: li.querySelector('.home__say'), word: li.dataset.word, at: stops.findIndex((p) => p.id === (li.dataset.at || li.closest('.stop').id)) }));
 const tagOf = (name) => tags.find((t) => t.is === name.split('-')[0]);
 const PHONES = FINISH.map((f) => `i18-${f}`);
 const STACK = new Set([...PHONES, 'ipadpro', 'mbp', 'airpods']);       // 탑에 쌓여 있던 것
@@ -301,26 +301,36 @@ function write({ words, says, now: stop }) {
   now = stop;
   for (const a of links) { if (a.hash === `#${now === 'desk' ? 'mac' : now}`) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); }
 }
-/** 이름을 저마다의 발치에 놓습니다. 바닥에서 가장 앞으로 나온 자리의 바로 밑입니다. 왼쪽 아래의 한마디에 닿을 것 같으면 옅어지고, 가리키고 있는 이름은 옆으로 비킵니다 */
+/** 이름을 저마다의 발치에 놓습니다. 바닥에서 가장 앞으로 나온 자리의 바로 밑입니다. 왼쪽 아래의 한마디에 닿을 것 같으면 옅어지고, 가리키고 있는 이름은 옆으로 비킵니다.
+    창이 좁아 이웃한 이름끼리 닿으면 그 장면의 이름은 함께 거둡니다 */
 let quiet = [];                                                         // 장면마다 한마디가 놓인 네모
+const slack = stops.map(() => 1);                                       // 장면마다 이름이 나란히 설 틈이 있는지
 function measure() {
   quiet = stops.map((p) => p.says[0]?.getBoundingClientRect());
-  for (const t of tags) t.box = [t.el.offsetWidth / 2, t.el.offsetHeight];
+  for (const t of tags) t.box = [t.el.offsetWidth / 2, t.el.offsetHeight, parseFloat(getComputedStyle(t.el).paddingLeft)];
 }
 function label({ names, says }) {
+  slack.fill(1);
+  let left = null;
   for (const t of tags) {
     const name = t.is === 'i18' ? 'i18-black' : t.is;
-    const held = over && !star.name && tagOf(over) === t;
-    let o = come(name) * (held ? 1 : Math.max(...t.at.map((i) => names[i])));
+    t.held = over && !star.name && tagOf(over) === t;
+    t.to = come(name) * (t.held ? 1 : names[t.at]);
+    if (!t.to) continue;
+    const [, x, z, yaw] = PLACE[name];
+    const [w, , d] = all.size(name);
+    const front = (Math.abs(Math.cos(yaw * RAD)) * d + Math.abs(Math.sin(yaw * RAD)) * w) / 2;
+    [t.x, t.y] = stage.project(t.is === 'i18' ? 0.439 : x, GROUND, z + front);
+    t.y += 6;
+    if (left?.at === t.at && Math.abs(t.y - left.y) < 14) slack[t.at] = Math.min(slack[t.at], clamp((t.x - left.x - t.box[0] - left.box[0] + 2 * t.box[2] - 4) / 2));
+    left = t;
+  }
+  for (const t of tags) {
+    let o = t.held ? t.to : t.to * slack[t.at];
     if (o) {
-      const [, x, z, yaw] = PLACE[name];
-      const [w, , d] = all.size(name);
-      const front = (Math.abs(Math.cos(yaw * RAD)) * d + Math.abs(Math.sin(yaw * RAD)) * w) / 2;
-      let [px, py] = stage.project(t.is === 'i18' ? 0.439 : x, GROUND, z + front);
-      py += 6;
-      const box = quiet.find((q, i) => q && says[i] > 0 && py < q.bottom && py + t.box[1] > q.top);
-      if (box) { const gap = px - t.box[0] - box.right; if (held) px += Math.max(0, 8 - gap); else o *= clamp(gap / 24); }
-      t.el.style.transform = `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px) translateX(-50%)`;
+      const box = quiet.find((q, i) => q && says[i] > 0 && t.y < q.bottom && t.y + t.box[1] > q.top - 18);
+      if (box) { const gap = t.x - t.box[0] - box.right; if (t.held) t.x += Math.max(0, 8 - gap); else o *= clamp(gap / 24); }
+      t.el.style.transform = `translate(${t.x.toFixed(1)}px, ${t.y.toFixed(1)}px) translateX(-50%)`;
     }
     if (t.o !== o) { t.o = o; t.el.style.opacity = o; t.el.classList.toggle('is-on', o > 0.5); }
   }
@@ -456,7 +466,7 @@ for (const t of tags) {
     if (!star.on) call(t.is === 'i18' ? 'i18-black' : t.is);
   });
   // 글쇠로 옮겨 다닐 때는 그 이름이 보이는 자리로 갑니다
-  t.el.addEventListener('focus', () => { if (t.el.matches(':focus-visible') && last && !t.at.some((i) => last.names[i] > 0.5)) scrollTo({ top: stops[t.at[0]].at[0] * stage.h, behavior: 'instant' }); });
+  t.el.addEventListener('focus', () => { if (t.el.matches(':focus-visible') && last && last.names[t.at] <= 0.5) scrollTo({ top: stops[t.at].at[0] * stage.h, behavior: 'instant' }); });
 }
 star.button.addEventListener('click', () => star.back());
 addEventListener('keydown', (e) => { if (e.key === 'Escape') star.back(); });
