@@ -49,17 +49,13 @@ let kin = null, road, opened = Infinity, asked = false, picked = null;
 /* ---------- 고르는 단추 ---------- */
 const press = (list, on) => list.forEach((b) => b.setAttribute('aria-pressed', b === on));
 const works = all('.cpu button'), cards = all('.use button');
-/* 견주는 막대. 코어마다 한 칸이고, 길이와 숫자가 함께 따라갑니다 */
-const rows = all('.bars p').map((el) => {
-  const bar = el.querySelector('i'), n = +bar.dataset.cores;
-  bar.append(...Array.from({ length: n }, (_, i) => { const u = document.createElement('u'); u.style.setProperty('--at', `${Math.round((i / (n - 1)) * 100)}%`); return u; }));
-  return { el, num: el.querySelector('b'), v: new Spring(1, 95, 17) };
-});
+/* 견주는 막대. 큰 숫자와 막대의 길이가 함께 따라갑니다 */
+const rows = all('.bars p').map((el) => ({ el, num: el.querySelector('b'), v: new Spring(1, 95, 17) }));
 function compare(b) {
   press(works, b);
   const { now, imac, app } = b.dataset;
   [now, imac, 1].forEach((v, i) => { rows[i].v.to = +v; });
-  $('#ratio').textContent = `12코어 이전 Mac Pro보다 28코어 Mac Pro는 ${now}배, 18코어 iMac Pro는 ${imac}배 빠릅니다.`;
+  $('#ratio').textContent = `12코어 이전 Mac Pro보다 28코어 Mac Pro는 최대 ${now}배, 18코어 iMac Pro는 최대 ${imac}배 빠릅니다.`;
   $('#app').textContent = app;
   if (reduced() || !kin) settle();
   stage.wake();
@@ -67,11 +63,12 @@ function compare(b) {
 /** 스크롤한 만큼 위에서부터 자라납니다 */
 function draw(s) {
   rows.forEach(({ el, num, v }, i) => {
-    const g = smoother(span(s, 2.34 + i * .1, 2.84 + i * .1));
+    const g = smoother(span(s, 2.34 + i * .08, 2.84 + i * .08));
     el.style.setProperty('--v', v.v.toFixed(3));
     el.style.setProperty('--g', g.toFixed(4));
     num.textContent = i === 2 ? '1배' : `${(v.v * g).toFixed(1)}배`;
   });
+  $('#now').textContent = rows[0].num.textContent;
 }
 function settle() { for (const { v } of rows) v.jump(v.to); draw(9); }
 works.forEach((b) => b.addEventListener('click', () => compare(b)));
