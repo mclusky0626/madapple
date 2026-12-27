@@ -33,7 +33,7 @@ const VERT = [
       attribute vec2 _mat;
     #endif
     uniform vec4 uTable[${ROWS * 2}]; uniform vec3 uFront; flat varying vec4 vPaint, vSeam; flat varying vec2 vFeel; varying float vAo, vLit, vInk; varying vec4 vIn;
-    #ifdef CUPS
+    #if defined(CUPS) || defined(HOLES)
       attribute vec2 _cup; varying vec2 vCup; varying vec3 vAt;
     #endif
     #ifdef PLATE
@@ -48,7 +48,7 @@ const VERT = [
     #ifdef PLATE
       vFace = normal;
     #endif
-    #ifdef CUPS
+    #if defined(CUPS) || defined(HOLES)
       vCup = _cup * ${LATTICE}.; vAt = (modelViewMatrix * vec4(position, 1.)).xyz;
     #endif`],
 ];
@@ -91,6 +91,25 @@ const CUPS = `
     vec3 m = normalize(mix(vec3(0., 0., 1.), face, inside * (1. - far * .8)));
     return vec4(normalize(a * m.x + b * m.y + n * m.z), mix(1., (1. - .72 * deep) * (1. - hole), inside));
   }`;
+/* Mac Studio 뒷면의 통풍구. 지름 1.44mm의 구멍이 1.9mm마다 벌집처럼 엇갈려 이천육백 개 뚫려 있습니다. 구멍 속은 깊이 2mm까지 벽이 보이고 그 너머는 깜깜합니다. 길이는 cm */
+const HOLES = `
+  const float GAP = .18945, LINE = .16446, HOLE = .0721;
+  uniform vec2 uCups;                                     // 첫 줄의 한가운데에서 맨 끝 구멍까지의 칸 수, 마지막 줄의 번호
+  varying vec2 vCup; varying vec3 vAt;
+  /** 이 자리의 빛 가운데 구멍에 빠지지 않고 남는 몫. b는 판의 위쪽 */
+  float holes(vec3 n) {
+    vec3 dx = dFdx(vAt), dy = dFdy(vAt); vec2 ux = dFdx(vCup), uy = dFdy(vCup);
+    vec3 b = normalize((dy * ux.x - dx * uy.x) * sign(ux.x * uy.y - ux.y * uy.x)), a = normalize((dx * uy.y - dy * ux.y) * sign(ux.x * uy.y - ux.y * uy.x)), eye = normalize(vAt);
+    float px = max(length(ux), length(uy));               // 한 픽셀에 담기는 길이
+    float line = clamp(floor(vCup.y / LINE + .5), 0., uCups.y), odd = mod(line, 2.) * .5, end = uCups.x - odd;                 // 줄마다 반 칸씩 어긋납니다
+    vec2 p = vCup - vec2(clamp(floor(vCup.x / GAP - odd + .5) + odd, -end, end) * GAP, line * LINE), v = vec2(dot(eye, a), dot(eye, b));
+    float near = length(p), soft = length(vec2(dot(p, ux), dot(p, uy))) / max(near, 1e-5) * .6;
+    float vv = max(dot(v, v), 1e-6), pv = dot(p, v), k = (sqrt(max(pv * pv - vv * (dot(p, p) - HOLE * HOLE), 0.)) - pv) / vv;           // 눈길이 구멍의 벽에 닿을 때까지의 길이
+    float wall = .5 * exp(k * dot(eye, n) / HOLE) * (.6 - .4 * (p.y + v.y * k) / HOLE);                                                // 얕은 자리일수록, 위를 보는 벽일수록 밝습니다
+    vec2 rim = clamp((vec2(uCups.x + .5, uCups.y * .5 + .5) * vec2(GAP, LINE) - abs(vCup - vec2(0., uCups.y * .5 * LINE))) / px + .5, 0., 1.);
+    float all = .524 - .17 * sqrt(max(1. + dot(eye, n), 0.));                                                                          // 구멍이 가져가는 몫의 평균. 비스듬히 볼수록 벽이 더 보여 옅어집니다
+    return 1. - mix((1. - smoothstep(HOLE - soft, HOLE + soft, near)) * (1. - wall), all * rim.x * rim.y, smoothstep(.045, .085, px));   // 구멍이 픽셀보다 잘아지면 고른 빛깔로 옮겨 갑니다
+  }`;
 const FRAG = [
   ['#include <common>', `#include <common>
     flat varying vec4 vPaint, vSeam; flat varying vec2 vFeel; varying float vAo, vLit, vInk; varying vec4 vIn; uniform float uFade, uGain, uGlare; uniform vec4 uEdge; uniform vec3 uLamp; float gSky = 1., gAo;
@@ -102,6 +121,9 @@ const FRAG = [
     }
     #ifdef CUPS
       ${CUPS}
+    #endif
+    #ifdef HOLES
+      ${HOLES}
     #endif
     #ifdef PLATE
       uniform vec3 uPlate[4]; uniform float uApart; varying vec3 vFace;
@@ -127,14 +149,17 @@ const FRAG = [
   ['#include <aomap_fragment>', '#ifdef PLATE\ngSky = 1. - plate();\nreflectedLight.directDiffuse *= gSky; reflectedLight.directSpecular *= gSky;\n#endif\n{ float o = gAo * gSky; reflectedLight.indirectDiffuse *= o; reflectedLight.indirectSpecular *= o * mix(.12, 1., o); }'],
   ['#include <opaque_fragment>', `
     { vec3 veil = outgoingLight * .34 * uGlare; veil /= 1. + 2.2 * max(veil.r, max(veil.g, veil.b)); outgoingLight = mix(outgoingLight * uGain, veil, vInk); }     // 화면과 한 장인 유리라, 비스듬히 볼 때 뜨는 정도가 화면과 같아야 합니다
-    outgoingLight += (diffuseColor.rgb * .9 + .012) * lamp() * gAo;\n#include <opaque_fragment>`],
+    outgoingLight += (diffuseColor.rgb * .9 + .012) * lamp() * gAo;
+    #ifdef HOLES
+      outgoingLight *= holes(normal);
+    #endif\n#include <opaque_fragment>`],
 ];
 
-/** 표 하나를 나눠 쓰는 재질. kind: solid 속이 찬 것, glass 비치는 것, cups 격자. apart는 떼어 놓거나 닫았을 때의 그늘이 따로 적혀 있는 것 */
+/** 표 하나를 나눠 쓰는 재질. kind: solid 속이 찬 것, glass 비치는 것, cups 반구를 파낸 격자, holes 구멍이 뚫린 판. apart는 떼어 놓거나 닫았을 때의 그늘이 따로 적혀 있는 것 */
 function paint(kind, u, { cups, apart, plate }) {
   const m = new T.MeshStandardMaterial({ dithering: true });
   if (kind === 'glass') { m.transparent = true; m.depthWrite = false; }
-  m.defines = { ...m.defines, ...(cups && { CUPS: 1 }), ...(apart && { APART: 1 }), ...(plate && { PLATE: 1 }) };
+  m.defines = { ...m.defines, ...(cups && { [kind.toUpperCase()]: 1 }), ...(apart && { APART: 1 }), ...(plate && { PLATE: 1 }) };
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u, cups && { uCups: { value: cups } }, plate && { uPlate: { value: plate } });
     for (const [a, b] of VERT) s.vertexShader = s.vertexShader.replace(a, b);
@@ -248,7 +273,7 @@ class Device {
       const deck = key === 'kit' || this.lid && !lid;        // 판이나 덮개가 위에 드리우는 자리
       const own = { ...u, ...(lid && { uLamp: DARK }), ...(this.lid && !lid && { uApart: UNDER }), ...(/kit|stand|pencil/.test(key) && { uFade: this.prop }) };
       const { far, skin } = book.nodes[key];                // 성긴 세모의 [첫머리, 수], 안감의 색이 적힌 줄
-      const m = key === 'screen' ? this.glass(g) : paint(key.startsWith('glass') ? 'glass' : key === 'grille' ? 'cups' : 'solid', own, { cups: key === 'grille' && new T.Vector2(...book.cups), apart: g.attributes._mat.itemSize === 3, plate: deck && this.plate });
+      const m = key === 'screen' ? this.glass(g) : paint(key.startsWith('glass') ? 'glass' : key === 'grille' ? (book.holes ? 'holes' : 'cups') : 'solid', own, { cups: key === 'grille' && new T.Vector2(...(book.holes || book.cups)), apart: g.attributes._mat.itemSize === 3, plate: deck && this.plate });
       if (lid) g.translate(0, -book.hinge[0], -book.hinge[1]);
       const o = new T.Mesh(g, m);
       o.name = `${name}/${key}`;

@@ -17,6 +17,7 @@ await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready, MeshoptSimplifier
 const [, , from, to, ...only] = process.argv;
 const GROUPS = { iphone: ['air', 'i17', 'i17e'], ipad: ['ipad', 'mini', 'ipadair'], mac: ['mba13', 'mba15', 'neo', 'imac', 'macmini', 'macstudio', 'sd', 'sdx', 'pdx', 'pro'] };
 const WIDE = 11;
+const LATTICE = 400;                                          // 격자와 구멍의 자리는 40cm를 1로 적습니다 (mm)
 const FAR = 0.45;                                             // 성긴 세모가 어긋나도 되는 만큼 (mm)
 const round = (v, k = 1e4) => Math.round(v * k) / k;
 /** 꼭짓점은 그대로 두고 세모의 차례만 그래픽카드가 좋아하는 대로 바꿉니다 */
@@ -27,9 +28,9 @@ function tidy(ix) {
   remap.forEach((to, i) => { if (to !== 0xffffffff) back[to] = i; });
   return out.map((i) => back[i]);
 }
-/** 화면의 가장자리를 0.8mm 넓히고 0.05mm 물려 까만 테두리 밑으로 밀어 넣습니다. 둘이 꼭 맞닿기만 하면 자리를 반올림하거나 테두리의 세모를 줄인 만큼 벌어져, 그 사이로 뒤가 한 점씩 비칩니다 */
-function tuck(at, ix, v) {
-  const n = [0, v[2], -v[1]];
+/** 화면이나 통풍구 판의 가장자리를 0.8mm 넓히고 0.05mm 물려 둘레의 테두리 밑으로 밀어 넣습니다. 둘이 꼭 맞닿기만 하면 자리를 반올림하거나 테두리의 세모를 줄인 만큼 벌어져, 그 사이로 뒤가 한 점씩 비칩니다.
+    way(i)는 그 자리의 면이 보는 방향입니다. 점마다 넓힌 만큼(mm)을 돌려줍니다 */
+function tuck(at, ix, way) {
   const [p, id] = [(i) => at.subarray(i * 3, i * 3 + 3), (i) => [...at.subarray(i * 3, i * 3 + 3)].map((x) => Math.round(x * 1e6)).join()];
   const [edge, out] = [new Map(), new Map()];
   for (let t = 0; t < ix.length; t++) {
@@ -38,7 +39,7 @@ function tuck(at, ix, v) {
     edge.set(k, edge.has(k) ? null : [a, b, c]);
   }
   for (const [a, b, c] of [...edge.values()].filter(Boolean)) {   // 한쪽에만 세모가 있는 변이 가장자리입니다
-    const [d, e] = [p(b).map((x, i) => x - p(a)[i]), p(a).map((x, i) => x - p(c)[i])];
+    const [d, e, n] = [p(b).map((x, i) => x - p(a)[i]), p(a).map((x, i) => x - p(c)[i]), way(a)];
     const w = [d[1] * n[2] - d[2] * n[1], d[2] * n[0] - d[0] * n[2], d[0] * n[1] - d[1] * n[0]];
     const s = Math.sign(w[0] * e[0] + w[1] * e[1] + w[2] * e[2]) / (Math.hypot(...w) || 1);
     for (const i of [a, b]) out.set(id(i), [...(out.get(id(i)) || []), w.map((x) => x * s)]);
@@ -46,9 +47,10 @@ function tuck(at, ix, v) {
   const go = Array.from({ length: at.length / 3 }, (_, i) => {
     const [f, g] = out.get(id(i)) || [];
     const k = f ? 0.8 / Math.max(0.5, 1 + f[0] * g[0] + f[1] * g[1] + f[2] * g[2]) : 0;
-    return n.map((x, c) => (k ? (f[c] + g[c]) * k : 0) - x * 0.05);
+    return [0, 1, 2].map((c) => (k ? (f[c] + g[c]) * k : 0));
   });
-  go.forEach((m, i) => m.forEach((x, c) => { at[i * 3 + c] += x / 1000; }));
+  go.forEach((m, i) => m.forEach((x, c) => { at[i * 3 + c] += (x - way(i)[c] * 0.05) / 1000; }));
+  return go;
 }
 const book = {};
 for (const [group, names] of Object.entries(GROUPS)) {
@@ -67,7 +69,9 @@ for (const [group, names] of Object.entries(GROUPS)) {
       const [remap, count] = MeshoptEncoder.reorderMesh(near, true, true);
       const pull = (src, k, cols = [...Array(k).keys()]) => { const o = new Float32Array(count * cols.length); for (let i = 0; i < v; i++) if (remap[i] !== 0xffffffff) cols.forEach((c, x) => { o[remap[i] * cols.length + x] = src[i * k + c]; }); return o; };
       const [at, dir, two] = [pull(f(0, 3), 3), pull(f(3, 3), 3), 'apart' in j && key !== 'screen'];
-      if (key === 'screen') tuck(at, near, j.face.v);
+      const cup = key === 'grille' && pull(f(9, 2), 2);
+      if (key === 'screen') tuck(at, near, () => [0, j.face.v[2], -j.face.v[1]]);
+      if (j.holes && cup) tuck(at, near, (i) => dir.subarray(i * 3, i * 3 + 3)).forEach(([x, y, z], i) => { cup[i * 2] += Math.sign(x) * Math.hypot(x, z) / LATTICE; cup[i * 2 + 1] += y / LATTICE; });      // 넓힌 만큼 구멍의 자리도 옮겨 적습니다
       const mat = pull(f(6, 3), 3, two ? [0, 1, 2] : [0, 1]);
       const wide = two ? 3 : 2;
       nodes[key] = { lo: n.lo.map((x) => round(x)), hi: n.hi.map((x) => round(x)), ...(!/^(screen|glass|grille|inside)/.test(key) && { skin: n.skin }) };
@@ -84,15 +88,15 @@ for (const [group, names] of Object.entries(GROUPS)) {
       const put = (a, t) => doc.createAccessor().setType(t).setArray(a).setBuffer(buffer);
       const prim = doc.createPrimitive().setIndices(put(count < 65536 ? new Uint16Array(ix) : ix, 'SCALAR')).setAttribute('POSITION', put(at, 'VEC3'));
       if (key !== 'screen') prim.setAttribute('NORMAL', put(dir, 'VEC3')).setAttribute('_MAT', put(mat, `VEC${wide}`));
-      if (key === 'grille') prim.setAttribute('_CUP', put(pull(f(9, 2), 2), 'VEC2'));
+      if (cup) prim.setAttribute('_CUP', put(cup, 'VEC2'));
       const id = `${name}/${key}`;
       scene.addChild(doc.createNode(id).setMesh(doc.createMesh(id).addPrimitive(prim)));
     }
     book[name] = { group, size: j.size.map((x) => round(x)), mats: j.mats.map((q) => [...q.color, q.rough, q.metal, q.alpha, ...(j.seam?.[0] === q.name ? [j.seam[1] / 100, j.nodes[j.seam[2]].skin] : [])]), names: j.mats.map((q) => q.name), nodes };
-    for (const k of ['face', 'hinge', 'cups', 'apart']) if (j[k]) book[name][k] = j[k];
+    for (const k of ['face', 'hinge', 'cups', 'holes', 'apart']) if (j[k]) book[name][k] = j[k];
   }
   if (only.length && !only.includes(group)) continue;
-  await doc.transform(quantize({ pattern: /.*/, quantizePosition: 16, quantizeNormal: 12, quantizeGeneric: 8, quantizeTexcoord: 14 }));
+  await doc.transform(quantize({ pattern: /^(?!_CUP)/, quantizePosition: 16, quantizeNormal: 12, quantizeGeneric: 8, quantizeTexcoord: 14 }));
   doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
   const file = path.join(to, `${group}.glb`);
   await new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder }).write(file, doc);

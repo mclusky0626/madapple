@@ -13,6 +13,7 @@ from pathlib import Path
 import numpy as np
 from scipy.sparse import coo_matrix, diags
 from scipy.sparse.linalg import cg
+from scipy.spatial import cKDTree
 sys.path.insert(0, str(Path(__file__).parent))
 from rt import Rays, hemi
 RAW, MID, OUT = (Path(p) for p in sys.argv[1:4]); OUT.mkdir(parents=True, exist_ok=True)
@@ -109,6 +110,8 @@ for name in sys.argv[4:] or sorted(f.stem for f in MID.glob('*.json')):
                 for _ in range(3): e = np.concatenate([I[:, [0, 1]], I[:, [1, 2]], I[:, [2, 0]]]); x[:, i] = solve(len(p), I, t, w, sky[:, i].mean(1), area * np.where(under[:, i], 1e-3, 1), .02 + 1.5 / (1 + ((x[e[:, 0], i] - x[e[:, 1], i]) / .025) ** 2) ** 2)
             thin = np.isin(m[:, 0].round().astype(int), [i for i, q in enumerate(j['mats']) if q['name'] in j.get('clear', ())]); x[thin] = .75 + .25 * np.average(x[thin], 0, m[thin, 1]) if thin.any() else 1         # 유리 속은 둘레의 유리가 빛을 날라 주어 그늘이 고르고 옅습니다
             m[:, 1:] *= x if len(sets) == 2 else np.repeat(x, 2, 1)
+            if key == 'body': skin = cKDTree(p), n, m
+            elif key == 'grille' and 'holes' in j: d, i = skin[0].query(p); at = (d < 1e-5) & ((skin[1][i] * n).sum(1) > .99); m[at, 1:] = skin[2][i[at], 1:]      # 몸체에 끼운 뚫린 판. 맞닿은 가장자리의 그늘을 몸체에서 옮겨 와 이음매를 없앱니다
         node.update(verts=len(p), tris=len(I)); say.append(f'{key} {first}->{len(I)}')
         with open(OUT / node['file'], 'wb') as f:
             for x in (p, n, m, u): f.write(x.astype('<f4').tobytes())

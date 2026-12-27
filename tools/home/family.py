@@ -62,7 +62,7 @@ SPEC = dict(
     neo=dict(src='neo', usdz='macbook-neo', yaw=0, part=laptop('rvnQq')),
     imac=dict(src='imac', usdz='imac-with-accessories-blue', yaw=0, part=imac, unplug=('sPwHL', 'HcXeX')),
     macmini=dict(src='macmini', usdz='mac-mini-silver', yaw=0, part=lambda q: 'body', lined='AeCrp', whole='IByvJ', carve=('AeCrp', .012, 2.3, .6, .075, .3)),
-    macstudio=dict(src='macstudio', usdz='mac-studio-studio', yaw=0, part=lambda q: 'body', lined='Dzmwu'),
+    macstudio=dict(src='macstudio', usdz='mac-studio-studio', yaw=0, part=lambda q: 'grille' if q['name'] == 'aJmMz' else 'body', lined='Dzmwu', shut=True, holes=(45, 28), first=4.324, tone='fHQFF'),
     sd=dict(src='sd', usdz='studio-display', yaw=0, part=monitor({'GoFO', 'Bejs', 'wYdkM', 'XWOHA', 'kuaXi'}, {'AAmIQ', 'LArCn', 'LGUeF', 'ubZlZ', 'cNAyj'}), slots='jwQIc'),
     sdx=dict(src='sdx', usdz='studio-display-xdr', yaw=0, part=monitor({'mrPf', 'IQAX', 'bXYjb', 'WECjZ', 'uVLTm'}, {'LHgiE', 'nNTzx', 'krXFm', 'BAMBu', 'wvkmX', 'ohBiK', 'ELGtD'}), slots='EtLeJ'),
     pdx=dict(src='pdx', usdz='display', yaw=0, part=pdx, pane=(69.72, 39.22, .08, .03), whole='IyklI', plates=panes, skin='HJxex', cups=(15.0, 7)),
@@ -155,6 +155,9 @@ def build(name, s):
     if 'pane' in s:                                         # 화면 네모가 따로 없는 것: (가로, 세로, 가운데 y, z)
         w, h, cy, z = s['pane']; v = [[-w / 2, cy - h / 2, z], [w / 2, cy - h / 2, z], [w / 2, cy + h / 2, z], [-w / 2, cy + h / 2, z]]; q = np.array([[v[0], v[1], v[2]], [v[0], v[2], v[3]]]); nn = np.zeros_like(q); nn[..., 2] = 1
         P, N, A, U, M, K, where = (np.concatenate(x) for x in ((P, q), (N, nn), (A, np.ones((2, 3))), (U, np.zeros((2, 3, 2))), (M, [M[0]] * 2), (K, [K[0]] * 2), (where, ['screen'] * 2)))
+    if 'holes' in s:                                        # 맥 스튜디오의 통풍구: 뚫린 판에 구멍의 자리를 적습니다. 가로는 판의 한가운데에서 휜 면을 따라 잰 길이, 세로는 맨 아랫줄에서의 높이
+        r = where == 'grille'; x, i = np.unique(P[r][..., 0].ravel(), return_index=True); z = P[r][..., 2].ravel()[i]; far = np.concatenate([[0], np.cumsum(np.hypot(np.diff(x), np.diff(z)))])
+        U[r] = np.stack([np.interp(P[r][..., 0], x, far) - np.interp(0, x, far), P[r][..., 1] - s['first']], -1) / LATTICE; M[r] = [i for i, q in enumerate(mats) if q['name'][:5] == s['tone']][0]      # 색은 둘레의 몸체와 한 덩어리로
     if 'plates' in s:
         q, nn, uu = [], [], []
         for at, row, y0, y1, top, *way_up in s['plates']():
@@ -244,7 +247,7 @@ def build(name, s):
     if (where == 'screen').any():                           # 화면 네모: 왼쪽 위 모서리, 오른쪽, 아래쪽, 크기(m)
         p, n = P[where == 'screen'].reshape(-1, 3) / 100, N[where == 'screen'].reshape(-1, 3).mean(0); n /= np.linalg.norm(n); u = np.array([1., 0, 0]); v = -np.cross(n, u); a, b = p @ u, p @ v; o = u * a.min() + v * b.min() + n * (p @ n).mean()
         face = dict(o=o.round(5).tolist(), v=v.round(5).tolist(), w=round(float(np.ptp(a)), 5), h=round(float(np.ptp(b)), 5))
-    info = dict(name=name, **{k: s[k] for k in ('cups', 'clear', 'seam') if k in s}, **({'hinge': axis} if axis else {}), **({'face': face} if face else {}), **({'apart': s['apart']} if 'apart' in s else {'apart': 'lid'} if axis else {}), size=((hi - lo) / 100).round(5).tolist(), lo=(P.min((0, 1)) / 100).round(5).tolist(), hi=(P.max((0, 1)) / 100).round(5).tolist(), mats=table, nodes=index)
+    info = dict(name=name, **{k: s[k] for k in ('cups', 'holes', 'clear', 'seam') if k in s}, **({'hinge': axis} if axis else {}), **({'face': face} if face else {}), **({'apart': s['apart']} if 'apart' in s else {'apart': 'lid'} if axis else {}), size=((hi - lo) / 100).round(5).tolist(), lo=(P.min((0, 1)) / 100).round(5).tolist(), hi=(P.max((0, 1)) / 100).round(5).tolist(), mats=table, nodes=index)
     (OUT / f'{name}.json').write_text(json.dumps(info)); solid = np.where(solid)[0]; np.savez(OUT / f'{name}-solid.npz', P=(P[solid] / 100).astype('f4'), loose=np.isin(where[solid], ['lid', 'screen'] if axis else [s.get('apart', '')]))
     print(f"{name:9s} {len(P):7d} -> " + ', '.join(f"{k} {v['tris']}" for k, v in index.items()), f"| {len(table)} mats, {time.time() - t0:.1f}s", 'size', info['size'])
 if __name__ == '__main__':
