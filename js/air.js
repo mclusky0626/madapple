@@ -1,13 +1,23 @@
-/* iPad Air. 두 대의 기기에서 화면 안으로, 옆면을 지나 네 가지 색의 뒷면으로. */
-import { Stage, Spring, Watch, RAD, clamp, lerp, smooth, smoother, span, picture, reduced } from './stage.js';
-import { loadAir, PAD, SCREEN, HUES } from './air-body.js';
+/* iPad Air. 옆면에서 M4로 다가가고, 그래픽에서 다시 두 화면과 카메라, 네 가지 색으로 물러납니다. */
+import { T, Stage, Spring, Watch, RAD, clamp, lerp, smooth, smoother, span, picture, texture, reduced } from './stage.js';
+import { loadAir, PAD, SCREEN, HUES, LENS } from './air-body.js';
 import { Film } from './air-film.js';
 import { path } from './shots.js';
 import { Cross } from './cross.js';
 
 const $ = (q) => document.querySelector(q);
 const show = $('#main');
-const intro = $('.intro'), cinema = $('.cinema'), profile = $('.profile'), finish = $('.finish');
+const nav = $('#nav');
+const captions = [
+  ['.intro', -1, 0, .04, .255],
+  ['.profile', .91, 1.09, 1.55, 1.718],
+  ['.chip', 2.34, 2.63, 3.33, 3.59],
+  ['.speed', 3.78, 4.04, 4.6, 4.815],
+  ['.graphics', 5.54, 5.74, 6.25, 6.434],
+  ['.display', 6.92, 7.11, 7.61, 7.83],
+  ['.camera', 8.62, 8.9, 9.19, 9.45],
+  ['.finish', 9.89, 10.23, 11, 12],
+].map(([q, ...times]) => [$(q), ...times]);
 const light = $('.light'), sky = $('.sky'), spill = $('.spill'), shadow = $('.shadow');
 const stage = new Stage($('#stage'), { lit: false });
 stage.cam.far = 600;
@@ -19,7 +29,7 @@ const at = {};
 const colors = Object.values(HUES);
 const swatches = [...document.querySelectorAll('.swatches button')];
 const view = 2 * Math.tan(11 * RAD);
-let kin, film, shot, selected = 0, focusPlayer = false;
+let kin, film, shot, selected = 0;
 
 const DAY = { sky: [0.62, 0.62, 0.625], even: [0.3, 0.3, 0.306], earth: [0.5, 0.5, 0.51], panels: [{ az: 0, el: 78, w: 1, h: 0.7, soft: 0.2, light: 1.5 }, { az: -88, el: 10, w: 0.4, h: 1.6, soft: 0.1, light: 1.9 }, { az: 92, el: 14, w: 0.26, h: 1.5, soft: 0.08, light: 1.7 }, { az: 20, el: 24, w: 0.9, h: 0.8, soft: 0.5, light: 0.5 }, { az: 180, el: 26, w: 0.9, h: 0.6, soft: 0.4, light: 0.7 }] };
 
@@ -33,89 +43,120 @@ function studio() {
   u.uSunC.value.set(.45, .48, .55);
 }
 
-/* 1단위는 화면 한 장. 정면에 도착한 뒤에만 4:3 유리에서 16:9 영상으로 엽니다. */
+// 스크롤 한 화면을 한 단위로 씁니다. 카메라의 거리는 화면에 보일 기기의 너비로 정합니다.
 function layout() {
   const { w, h, low } = stage;
   const tall = w <= h;
-  const width = Math.min(w * (tall ? .92 : .84), Math.max(120, Math.min(h * .68, h - (h < 550 ? 164 : 224))) * 16 / 9);
-  const cy = h * .53;
-  const hero = Math.min(tall ? .716 * w : .428 * w, low * (tall ? .474 : .67));
+  const hero = Math.min(tall ? .716 * w : .428 * w, low * (tall ? .48 : .67));
   const back = Math.min(tall ? .628 * w : .386 * w, h * (tall ? .424 : .62));
-  const distance = (size) => h * PAD.w / (size * view);
-  const screen = (size) => h * SCREEN.w / (size * view) + SCREEN.z;
-  Object.assign(at, { h, width, cy, end: show.offsetHeight - h, radius: parseFloat(getComputedStyle($('#film')).borderRadius) });
-  cinema.style.setProperty('--width', width + 'px');
-  cinema.style.setProperty('--cy', cy + 'px');
+  const compare = Math.min(tall ? .665 * w : .424 * w, h * (tall ? .487 : .655));
+  const graphics = Math.min(tall ? .856 * w : .50 * w, h * (tall ? .526 : .76));
+  const inside = Math.max(w * 1.62, h * 2.06);
+  const chip = Math.min(w * (tall ? .5 : .29), h * (tall ? .265 : .485));
+  const distance = (px) => h * PAD.w / (px * view);
+  const glass = (px) => h * SCREEN.w / (px * view) + SCREEN.z;
+  const badge = chip * SCREEN.w / inside;
+  const final = { x: (tall ? .657 : .79) * w, y: (tall ? .69 : .56) * h, d: distance(back), pitch: 180, yaw: -16, roll: 90 };
+  const first = { x: (tall ? .412 : .651) * w, y: (tall ? .627 : .54) * low, d: distance(hero), pitch: -10, yaw: -20, roll: 11, badge, focus: 0 };
+  const flat = { x: .5 * w, y: .62 * h, d: distance(Math.min(.86 * w, 1.48 * h)) + PAD.h / 2, pitch: 90, yaw: 0, roll: 0 };
+  const wide = { x: w / 2 + compare * (tall ? .167 : .46), y: h * (tall ? .565 : h < 550 ? .683 : .62), d: distance(compare), pitch: 0, yaw: 0, roll: 0 };
+  const lens = { x: w * (tall ? .365 : .71), y: h * (tall ? .674 : .406), d: distance(Math.min(2.66 * w, 4.3 * h)), pitch: 180, yaw: -16, roll: tall ? 80 : 97, focus: 1 };
+  Object.assign(at, { h, tall, end: show.offsetHeight - h });
   cross.measure();
-  const start = { x: (tall ? .412 : .651) * w, y: (tall ? .65 : .557) * low, d: distance(hero), pitch: -10, yaw: -20, roll: 11 };
   shot = path([
-    [0, start],
-    [.72, { x: .5 * w, y: cy, d: screen(width * .79), pitch: 0, yaw: 0, roll: 0 }],
-    [1.15, { d: screen(width) }],
-    [1.95, {}],
-    [2.32, { d: screen(width * .83) }],
-    [2.98, { y: .62 * h, d: distance(Math.min(.84 * w, 1.46 * h)) + PAD.h / 2, pitch: 90 }],
-    [3.2, {}],
-    [4.22, { x: (tall ? .657 : .79) * w, y: (tall ? .69 : .56) * h, d: distance(back), pitch: 180, yaw: -16, roll: 90 }],
-  ], start);
+    [0, first],
+    [.55, { x: .5 * w, y: .535 * h, d: distance(Math.min(w * .76, h * 1.04)), pitch: 23, yaw: -10, roll: 6 }],
+    [1.1, flat],
+    [1.55, {}],
+    [2.01, { d: distance(Math.min(w * 1.02, h * 1.17)), pitch: 16, y: .5 * h }],
+    [2.56, { d: glass(inside), pitch: 0, x: w * (tall ? .5 : .277), y: h * (tall ? .249 : .508) }],
+    [3.32, {}],
+    [4.07, { x: .5 * w, y: h * (tall ? .235 : .28), badge: Math.min(.264 * w, .244 * h) * SCREEN.w / inside }],
+    [4.61, {}],
+    [5.18, { x: .5 * w, y: .515 * h, d: distance(Math.min(.885 * w, h * 1.04)), badge: 9.1 }],
+    [5.75, { x: w * (tall ? .5 : .698), y: h * (tall ? .688 : .529), d: distance(graphics), pitch: -7, yaw: -13, roll: 6 }],
+    [6.25, {}],
+    [6.68, { x: .5 * w, y: .526 * h, d: distance(Math.min(w * .91, h * 1.03)), pitch: 0, yaw: 0, roll: 0 }],
+    [7.13, wide],
+    [7.61, {}],
+    [8.12, { x: .5 * w, y: h * .55, pitch: 80, yaw: -10, roll: 6, d: distance(Math.min(.81 * w, 1.14 * h)) }],
+    [8.4, { pitch: 166, yaw: -23, roll: 68, x: .55 * w, y: h * .55, d: distance(Math.min(.67 * w, .9 * h)) }],
+    [8.92, lens],
+    [9.18, { yaw: -9 }],
+    [9.78, { ...final, x: w * .5, y: h * .52, d: distance(Math.min(.73 * w, .725 * h)), focus: 0 }],
+    [10.26, final],
+  ], first);
   watch.a.length = 0;
-}
-
-function reveal(node, opacity) {
-  node.style.opacity = opacity.toFixed(3);
-  node.inert = opacity < .02;
 }
 
 function place(root, x, y, z, pitch, yaw, roll) {
   root.position.set(x, y, z);
   root.rotation.set(pitch * RAD, yaw * RAD, roll * RAD, 'YXZ');
 }
+const lensCenter = new T.Vector3();
+const ramp = (s, a, b) => smooth(span(s, a, b));
+const within = (s, a, b, c, d) => ramp(s, a, b) * (1 - ramp(s, c, d));
 
 function devices(s, o, edge) {
   const { pads, u } = kin;
-  place(pads[0].root, 0, 0, 0, o.pitch, o.yaw, o.roll);
-  const pair = (1 - smooth(span(s, 0, .7))) * (1 - edge);
-  const fan = smooth(span(s, 3.51, 4.26)) * (1 - edge);
-  const blend = smooth(span(s, 3.15, 3.5));
+  const model = pads[0].root;
+  place(model, 0, 0, 0, o.pitch, o.yaw, o.roll);
+  // 근접 장면은 렌즈 한가운데를 기준으로 돕니다. 커지는 동안에도 렌즈가 화면에서 벗어나지 않습니다.
+  if (o.focus) {
+    lensCenter.set(LENS[0], LENS[1], -.55).applyEuler(model.rotation);
+    model.position.copy(lensCenter).multiplyScalar(-o.focus);
+  }
+  const pair = (1 - ramp(s, .02, .48)) * (1 - edge);
+  const sizes = within(s, 6.71, 7.13, 7.61, 8.03);
+  const fan = ramp(s, 9.77, 10.32) * (1 - edge);
+  const blend = ramp(s, 9.3, 9.84);
   for (const [i, pad] of pads.entries()) {
-    const start = colors[i === 0 ? 1 : 0];
-    const end = colors[(i + selected) % colors.length];
+    const start = colors[0], end = colors[(i + selected) % colors.length];
     pad.hue.set(lerp(start[0], end[0], blend), lerp(start[1], end[1], blend), lerp(start[2], end[2], blend));
     if (!i) continue;
     const root = pad.root;
     root.visible = false;
+    root.scale.set(1, 1, 1);
     if (i === 1 && pair > 0) {
       root.visible = true;
       place(root, 8 * pair, 6.3 * pair, -16, 9, 180 - 19 * pair, 9 * pair);
+    } else if (i === 1 && sizes) {
+      // 11인치는 실제 가로세로를 따르고 13인치와 두께는 같습니다.
+      root.visible = true;
+      pad.hue.fromArray(colors[1]);
+      root.scale.set(24.76 / PAD.w, 17.85 / PAD.h, 1);
+      place(root, (at.tall ? -11.2 : -28.3) * sizes, (at.tall ? -13.4 : -1.82) * sizes, -1.1, o.pitch, o.yaw, o.roll);
     } else if (fan > 0) {
       root.visible = true;
       place(root, -5.95 * i * fan, 1.1 * i * fan, -4 * i, o.pitch, o.yaw, o.roll);
     }
   }
-  u.uDim.value = 1 - smooth(span(cross.out, .2, .75));
+  u.uDim.value = 1 - ramp(cross.out, .2, .75);
   u.uDeep.value = .36;
   kin.update();
 }
 
+// 동작 줄이기에서는 회전과 줌 없이 각 장면의 정지 구도로 바로 건너갑니다.
+function still(s) {
+  const scene = captions.find(([, , , end, leave]) => s < (end + leave) / 2) ?? captions.at(-1);
+  return Math.max(0, scene[2]);
+}
+
 function frame(dt) {
   const { w, h } = stage;
-  const calm = reduced();
   const raw = clamp(scrollY, 0, at.end);
+  const calm = reduced();
   scroll.to = raw;
   if (calm || Math.abs(raw - scroll.v) > 2.5 * h) scroll.jump(raw);
   else scroll.step(dt);
   if (raw > h * .1 && cross.in < 1) cross.settle();
   cross.step(dt);
-  let s = scroll.v / h;
-  if (calm) s = s < .65 ? 0 : s < 2.36 ? 1.5 : s < 3.66 ? 3 : 4.3;
+  const s = calm ? still(raw / h) : scroll.v / h;
   const edge = Math.max(1 - smoother(span(cross.in, .1, 1)), smoother(span(cross.out, 0, .62)));
-  const fit = smooth(span(s, .72, 1.15)) * (1 - smooth(span(s, 1.95, 2.32)));
-  const open = fit === 1;
-  const active = s > .43 && s < 2.64 && !edge;
-  film.enter(active);
-  film.sample();
-  const live = film.video.readyState >= 2 && (!film.video.paused || film.video.currentTime > 0) && !film.video.error;
-  if (!watch.moved([s, edge, cross.in, cross.out, selected, live && !open ? film.time ?? -1 : -1])) return false;
+  const motion = within(s, 4.98, 5.26, 6.54, 6.88);
+  if (s > 3.85 && s < 7.55) film.load();
+  const image = film.step(motion > 0 && !edge);
+  if (!watch.moved([s, edge, cross.in, cross.out, selected, motion ? film.frame : 0])) return false;
 
   const o = shot(s);
   if (edge && cross.goal) {
@@ -128,60 +169,39 @@ function frame(dt) {
     o.roll *= 1 - edge;
     cross.show(cross.out > 0 ? smooth(span(cross.out, .5, .72)) : 1 - smooth(span(cross.in, .02, .13)));
   }
-  stage.canvas.style.opacity = cross.out > .66 ? 1 - smooth(span(cross.out, .66, .92)) : '';
+  stage.canvas.style.opacity = cross.out > .66 ? 1 - ramp(cross.out, .66, .92) : '';
   Object.assign(stage.view, { z: o.d, near: o.d * .05, sx: o.x - w / 2, sy: o.y - h / 2 });
   devices(s, o, edge);
 
-  // HTML video와 유리의 실측 너비를 맞춥니다. 재생 중에는 3D를 매 프레임 그리지 않습니다.
   const { u } = kin;
-  kin.root.visible = !open;
-  u.uFilm.value = live ? film.live : film.still;
-  u.uFit.value = fit;
-  u.uMotion.value = live ? smooth(span(s, .46, .82)) : 0;
-  u.uCoat.value = .29 * (1 - fit);
-  u.uSpill.value.fromArray(film.tint).multiplyScalar(.00065 * (1 - fit) * (1 - smooth(span(s, 2.3, 3))));
-  cinema.classList.toggle('on', open);
-  if (fit > 0) {
-    const half = SCREEN.w * h / (2 * view * (o.d - SCREEN.z));
-    const rim = (1 - fit) * half * (PAD.w / SCREEN.w - 1);
-    const radius = lerp(half * .084, at.radius, fit);
-    const x = w / 2 - half - rim;
-    const y = half * lerp(SCREEN.h / SCREEN.w, 9 / 16, fit) + rim;
-    stage.canvas.style.clipPath = `inset(${o.y - y}px ${x}px ${h - o.y - y}px round ${radius}px)`;
-  } else stage.canvas.style.clipPath = '';
+  u.uFilm.value = image ?? u.uWall.value;
+  u.uSilicon.value = within(s, 1.54, 1.87, 4.98, 5.26);
+  u.uBadge.value = o.badge;
+  u.uMotion.value = image ? motion : 0;
+  u.uCoat.value = .26 * (1 - u.uSilicon.value);
+  u.uSpill.value.fromArray(film.tint).multiplyScalar(.0007 * motion);
 
-  const away = smooth(span(s, .03, .31));
-  reveal(intro, (1 - away) * (1 - edge));
-  reveal(cinema, smooth(span(fit, .68, 1)));
-  reveal(profile, smooth(span(s, 2.72, 2.99)) * (1 - smooth(span(s, 3.2, 3.47))));
-  reveal(finish, smooth(span(s, 3.89, 4.23)) * (1 - edge));
-  if (focusPlayer && open) {
-    requestAnimationFrame(() => { if (!cinema.inert) film.toggle.focus({ preventScroll: true }); });
-    focusPlayer = false;
+  for (const [node, ...times] of captions) {
+    const opacity = within(s, ...times) * (1 - edge);
+    node.style.opacity = opacity.toFixed(3);
+    node.inert = opacity < .02;
   }
-
-  const depth = smooth(span(s, 2.24, 2.95));
-  const opacity = (1 - edge) * (1 - fit);
-  sky.style.opacity = (1 - fit * .83) * (1 - smooth(span(s, 3.26, 4.22)) * .76);
-  spill.style.opacity = (1 - edge) * (1 - depth) * (.38 + .28 * fit);
+  const dark = within(s, 1.53, 2.05, 5.03, 5.61);
+  nav.classList.toggle('is-away', (s > 1.89 && s < 2.4) || (s > 4.85 && s < 5.26));
+  nav.classList.toggle('is-light', dark > .56 || cross.out > .54);
+  light.style.opacity = (1 - dark) * (1 - cross.out);
+  sky.style.opacity = 1 - .8 * ramp(s, 5, 5.7) + .41 * within(s, 6.5, 7.75, 9.28, 10.33);
+  spill.style.opacity = .65 * motion;
   spill.style.transform = `translate(${o.x - w / 2}px, ${o.y - h / 2}px)`;
-  shadow.style.opacity = opacity;
   const scale = PAD.w * h / (o.d * view);
-  const under = depth * (1 - smooth(span(s, 3.2, 4.2)));
-  const dx = o.x - w / 2 - .24 * scale * smooth(span(s, 3.55, 4.22));
-  const dy = o.y - h / 2 + scale * (.52 - .4 * under);
+  const side = within(s, .55, 1.1, 1.55, 2.1);
+  const dx = o.x - w / 2 - .24 * scale * ramp(s, 9.77, 10.32);
+  const dy = o.y - h / 2 + scale * (.52 - .4 * side);
+  shadow.style.opacity = (1 - edge) * (1 - within(s, 6.63, 7, 9.46, 9.84));
   shadow.style.transform = `translate(${dx}px, ${dy}px) scale(${scale / w}, .047)`;
-  light.style.opacity = 1 - cross.out;
-  show.style.backgroundColor = cross.out ? `rgb(${Math.round(250 * (1 - cross.out))} ${Math.round(251 * (1 - cross.out))} ${Math.round(253 * (1 - cross.out))})` : '';
   return true;
 }
 
-$('#watch').addEventListener('click', () => {
-  film.manual = true;
-  film.play(true);
-  focusPlayer = true;
-  window.scrollTo({ top: 1.42 * stage.h, behavior: reduced() ? 'instant' : 'smooth' });
-});
 swatches.forEach((button, i) => button.addEventListener('click', () => {
   selected = i;
   swatches.forEach((b) => b.setAttribute('aria-pressed', b === button));
@@ -189,20 +209,32 @@ swatches.forEach((button, i) => button.addEventListener('click', () => {
 }));
 
 function fallback() {
-  const title = $('h1'), video = $('#film'), next = $('.finish a');
-  title.className = 'title';
-  video.controls = true;
+  film?.step(false);
+  nav.classList.remove('is-light', 'is-away');
+  nav.classList.add('nav--flat');
   show.className = 'flat';
-  const note = document.createElement('p');
-  note.textContent = '13인치 화면, 6.1mm 두께. 블루, 퍼플, 스타라이트, 스페이스 그레이.';
-  show.replaceChildren(title, $('.intro p'), video, note, next);
+  const chip = $('.chip img');
+  const hideBrokenChip = () => { if (!chip.naturalWidth) chip.remove(); };
+  if (chip.complete) hideBrokenChip();
+  else chip.addEventListener('error', hideBrokenChip, { once: true });
+  for (const [section, file] of [['intro', 'wallpaper.jpg'], ['graphics', 'graphics.webp']]) {
+    picture('assets/air/' + file).then(() => $('.' + section).classList.add('illustrated')).catch(() => {});
+  }
+  show.querySelector('.seam')?.remove();
+  stage.host.hidden = true;
+  for (const [node] of captions) { node.inert = false; node.style.opacity = ''; }
+  $('#color').textContent = swatches.map((b) => b.getAttribute('aria-label')).join(' · ');
 }
 
 stage.host.addEventListener('stage-lost', fallback, { once: true });
 stage.onresize = () => { if (kin) layout(); };
 stage.start(async () => {
-  film = new Film(await picture('assets/air/pop-in-2.webp'), cinema, spill);
-  kin = await loadAir(film.still);
+  film = new Film(spill);
+  const chip = $('.chip img');
+  const [wall] = await Promise.all([picture('assets/air/wallpaper.jpg'), chip.decode()]);
+  const badge = texture(chip, false);
+  badge.flipY = true;
+  kin = await loadAir(texture(wall, false), badge);
   studio();
   stage.scene.add(kin.root);
   layout();
@@ -211,7 +243,10 @@ stage.start(async () => {
 }).then(() => {
   cross.start();
   stage.onframe = frame;
-  $('#watch').disabled = false;
+  picture('assets/air/wallpaper-purple.jpg').then((img) => {
+    kin.pads[1].wall.value = texture(img, false);
+    watch.a.length = 0;
+  }).catch(() => {});
   document.documentElement.dataset.ready = '';
   window.__ready = true;
 }).catch(fallback);

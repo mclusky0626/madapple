@@ -4,11 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>iPad Air · madapple</title>
-<meta name="description" content="iPad Air의 13인치 화면에서 B小町의 무대가 펼쳐집니다. 6.1mm 옆면과 네 가지 색을 3D로 만나보세요.">
+<meta name="description" content="얇고 가벼운 iPad Air에 담긴 M4의 성능과 11인치, 13인치 Liquid Retina 디스플레이를 3D로 살펴보세요.">
 <meta name="theme-color" content="#c5e7f6">
 <style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } } /* 페이지를 옮길 때 앞 장면이 선으로 접힙니다(css/site.css) */</style>
 <link rel="preload" as="fetch" href="assets/air/air.glb" crossorigin>
-<link rel="preload" as="image" href="assets/air/pop-in-2.webp">
+<link rel="preload" as="image" href="assets/air/wallpaper.jpg">
+<link rel="preload" as="image" href="assets/air/m4.jpg">
 <link rel="modulepreload" href="vendor/three.min.js">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400..800&display=swap" media="print" onload="this.media='all'">
@@ -33,32 +34,40 @@
   <div class="words over">
     <section class="intro">
       <h1>iPad Air</h1>
-      <p>손안에 펼쳐지는 무대.</p>
-      <button class="btn" id="watch" type="button" disabled>
-        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2.3Q2 0 4.2 1.3L14 7Q15.7 8 14 9L4.2 14.7Q2 16 2 13.7Z"/></svg>
-        뮤직비디오 보기
-      </button>
-    </section>
-    <section class="cinema" aria-labelledby="song" inert>
-      <h2 id="song">POP IN 2 <span>B小町</span></h2>
-      <video id="film" width="1920" height="1080" playsinline muted loop preload="none"
-        poster="assets/air/pop-in-2.webp" src="assets/air/pop-in-2.mp4"
-        aria-label="B小町의 세 멤버가 하트 풍선과 선물 상자 사이에서 춤추는 POP IN 2 뮤직비디오, 무음"></video>
-      <div class="controls">
-        <button id="toggle" type="button" aria-label="영상 재생">
-          <svg viewBox="0 0 16 16" aria-hidden="true">
-            <path class="play" d="M3 2.3Q3 0 5.2 1.3L14 7Q15.7 8 14 9L5.2 14.7Q3 16 3 13.7Z"/>
-            <path class="pause" d="M2 2Q2 1 3 1H5.5Q6.5 1 6.5 2V14Q6.5 15 5.5 15H3Q2 15 2 14ZM9.5 2Q9.5 1 10.5 1H13Q14 1 14 2V14Q14 15 13 15H10.5Q9.5 15 9.5 14Z"/>
-          </svg>
-        </button>
-        <input id="seek" type="range" min="0" max="1" step="0.05" value="0" aria-label="영상 재생 위치" disabled>
-        <span id="clock" aria-hidden="true">0:00 / 0:14</span>
-      </div>
-      <p id="error" role="status" hidden>영상을 불러올 수 없습니다.</p>
+      <p>M4의 힘을 이토록 가볍게.</p>
     </section>
     <section class="profile" inert>
       <h2><span>6.1</span>mm</h2>
-      <p>13인치 화면을 담은 두께.</p>
+      <p>11인치도, 13인치도 똑같이 얇게.</p>
+    </section>
+    <section class="chip" inert>
+      <img src="assets/air/m4.jpg" width="1960" height="1102" alt="Apple M4 칩">
+      <h2>M4로 달라진<br>작업의 속도.</h2>
+      <p>사진을 여러 장 겹쳐 합성하고, 4K 영상을 편집하고. M4와 12GB 통합 메모리 덕분에 여러 앱을 오갈 때도 작업이 매끄럽게 이어집니다.</p>
+      <dl class="cores">
+        <div><dt>CPU</dt><dd>8코어</dd></div>
+        <div><dt>GPU</dt><dd>9코어</dd></div>
+        <div><dt>Neural Engine</dt><dd>16코어</dd></div>
+      </dl>
+    </section>
+    <section class="speed" inert>
+      <h2>M1 탑재 iPad Air와 비교하면</h2>
+      <div class="results">
+        <p><strong><small>최대</small> 2.3배</strong>더 빠른 동영상 렌더링<sup>1</sup></p>
+        <p><strong><small>최소</small> 4배</strong>더 빠른 3D 렌더링과 레이 트레이싱<sup>2</sup></p>
+      </div>
+    </section>
+    <section class="graphics story" inert>
+      <h2>빛과 그림자까지<br>생생하게.</h2>
+      <p>M4의 9코어 GPU가 하드웨어 가속형 레이 트레이싱을 지원합니다. 게임 속 수면에 반사된 빛부터 캐릭터가 움직이며 드리우는 그림자까지 섬세하게 표현하죠.</p>
+    </section>
+    <section class="display" inert>
+      <h2>11인치와 13인치. <br>두 가지 크기의 Liquid Retina.</h2>
+      <p>넓은 색영역(P3)으로 풍부한 색을 담고, True Tone으로 주변 조명에 맞춰 화면의 색온도를 조절합니다.</p>
+    </section>
+    <section class="camera story" inert>
+      <h2>4K로 찍고,<br>그 자리에서 편집하고.</h2>
+      <p>12MP 와이드 카메라로 초당 최대 60프레임의 4K 동영상을 촬영하세요. M4의 미디어 엔진이 영상의 인코딩과 디코딩을 맡아 편집부터 내보내기까지 빠르게 처리합니다.</p>
     </section>
     <section class="finish" inert>
       <h2>네 가지 빛깔.</h2>
@@ -75,8 +84,14 @@
 </main>
 
 <footer class="foot">
-  <p>화면 속 영상은 『최애의 아이』 B小町의 「POP IN 2」 MV short 무음 편집본입니다. iPad Air의 두께와 색상은 <a href="https://www.apple.com/kr/ipad-air/specs/">Apple 제품 사양</a>을 따랐습니다. 이 사이트는 Apple 및 작품 제작사와 관련이 없는 개인 작업입니다. <a href="https://github.com/mclusky0626/madapple#출처">자료 출처</a></p>
+  <p>성능 비교는 Apple이 M4 탑재 iPad Air 13과 M1 탑재 iPad Air(5세대)를 대상으로 진행한 테스트 기준입니다. 실제 성능은 사용 환경에 따라 달라집니다.</p>
+  <ol>
+    <li><a href="https://www.apple.com/kr/ipad-air/#footnote-5">DaVinci Resolve에서 ProRes 422 HQ 동영상 렌더링</a></li>
+    <li><a href="https://www.apple.com/kr/ipad-air/#footnote-6">Octane X에서 3D 렌더링 및 레이 트레이싱</a></li>
+  </ol>
+  <p>제품 이미지와 사양은 <a href="https://www.apple.com/kr/ipad-air/specs/">Apple</a>에 근거합니다. 화면 속 애니메이션은 『최애의 아이』 B小町의 「POP IN 2」 MV short 일부로, 그래픽 성능 측정 영상이 아닙니다. 이 사이트는 Apple 및 작품 제작사와 관련이 없는 개인 작업입니다. <a href="https://github.com/mclusky0626/madapple#출처">자료 출처</a></p>
 </footer>
+
 <script type="module" src="js/air.js"></script>
 </body>
 </html>
