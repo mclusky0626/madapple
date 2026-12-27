@@ -1,91 +1,105 @@
-/* Mac Pro 성능 페이지. 글의 자리만 여기서 정하고, 언제 보일지는 js/mac-pro.js가 정합니다 */
-.show { height: 1580vh; height: 1580lvh; }
+/* 알루미늄 케이스의 밝은 방에서 코어만 빛나는 방으로. */
+.show { height: 1515vh; height: 1515lvh; }
 .light, .show .words { position: sticky; top: 0; height: 100vh; height: 100lvh; margin-bottom: -100vh; margin-bottom: -100lvh; pointer-events: none; overflow: clip; }
-.light { background: linear-gradient(162deg, #d3dbe9, #edf0f6 46%, #fdfdfe 82%); }
-.light::before { content: ""; position: absolute; inset: 0; background: #f5f5f7; opacity: var(--even, 0); } /* 선이 놓이는 고른 바탕 */
-/* 스크롤로 닿은 끝에서 Mac Pro가 녹아드는 선. 다음 페이지가 같은 자리에서 이어받습니다 */
+.light { background: linear-gradient(158deg, #dce3ef, #f2f4f8 48%, #fff 83%); }
+.light::before, .light::after { content: ""; position: absolute; inset: 0; background: var(--paper); opacity: var(--even, 0); }
+.light::after { background: radial-gradient(ellipse at 26% 55%, #0a1a32, transparent 51%), #030407; opacity: var(--night, 0); }
 .light--front { z-index: 1; background: none; }
-.light--front::before { content: none; }
+.light--front::before, .light--front::after { content: none; }
 .rest.seam { position: absolute; opacity: 0; view-transition-name: none; }
-.show .words section { position: absolute; translate: -50% -50%; text-align: center; }
+.show .words { z-index: 2; }
+.show.is-leaving .words { visibility: hidden; }
+.show .words section { position: absolute; left: 8%; top: 51%; width: 38%; translate: 0 -50%; }
 .show .words section[inert] { opacity: 0; visibility: hidden; }
 .words a, .words button { pointer-events: auto; }
-.words button { cursor: pointer; }
-.words sup { font-size: .58em; margin-left: .16em; }
-
-.intro { left: 27%; top: 49svh; width: max-content; }
+.words button, .notes button { cursor: pointer; }
+.show .words .intro { width: max-content; top: 49svh; }
 .intro h1 { font-size: min(8.4vw, 16svh); font-weight: 750; line-height: 1.06; letter-spacing: -.062em; }
-.words .intro > p { margin-top: .38em; font-size: min(2.14vw, 3.9svh); line-height: 1.35; letter-spacing: -.04em; font-weight: 650; color: #485476; }
-
-.words h2 { font-size: clamp(32px, min(4.1vw, 7.1vh), 82px); font-weight: 750; line-height: 1.16; letter-spacing: -.055em; text-wrap: balance; }
-.words section > p { margin-top: .95em; color: #595963; font-size: clamp(16px, min(1.46vw, 2.6vh), 24px); font-weight: 550; line-height: 1.55; letter-spacing: -.032em; text-wrap: balance; }
-.show .words :is(.case, .gpu, .ports) { left: 26.5%; top: 50%; width: 40%; }
-.show .words :is(.memory, .fans) { left: 73.5%; top: 50%; width: 40%; }
-.words :is(.case, .gpu, .memory, .fans, .ports) > p { max-width: 21em; margin-inline: auto; }
-.show .words .use { left: 50%; top: 19%; width: 92%; }
-
-.picks { display: inline-flex; margin-top: min(3.4vh, 32px); padding: 4px; border-radius: 40px; background: #d9dfea; }
-.picks button { border: 0; border-radius: inherit; min-width: 4.4em; padding: .76em 1.2em; color: #3e4250; background: transparent; font-size: clamp(13px, min(1.1vw, 1.9vh), 18px); font-weight: 600; letter-spacing: -.02em; transition: background .24s, color .24s; }
+.words .intro > p { margin-top: .4em; font-size: min(2.08vw, 3.9svh); line-height: 1.35; letter-spacing: -.04em; font-weight: 650; color: #475470; }
+.words h2 { font-size: min(4.04vw, 7.3svh); font-weight: 750; line-height: 1.16; letter-spacing: -.055em; text-wrap: balance; }
+.words section > p { max-width: 20em; margin-top: 1.12em; color: #555b65; font-size: clamp(16px, min(1.46vw, 2.6vh), 24px); font-weight: 550; line-height: 1.55; letter-spacing: -.032em; text-wrap: pretty; }
+.show .words :is(.memory, .fans) { left: 61%; width: 32%; }
+.show .words .cpu { left: 55%; width: 42%; top: 52%; }
+.words .cpu { color: white; }
+.words .cpu > p { color: #b2bbc9; max-width: none; margin-top: .68em; }
+.cpu h2 { font-size: min(5vw, 9.4svh); }
+.score { margin-top: min(6vh, 70px); }
+.score p { font-size: clamp(15px, min(1.25vw, 2.4vh), 23px); font-weight: 550; line-height: 1.5; letter-spacing: -.025em; color: #b2bbc9; }
+.score strong { display: block; font-size: min(5.45vw, 9.4svh); font-weight: 700; line-height: 1.25; color: #94dfff; letter-spacing: -.055em; margin: .03em 0 .1em; font-variant-numeric: tabular-nums; }
+.score strong span + span { font-size: .64em; margin-left: .08em; }
+.words dl { display: flex; gap: min(3vw, 60px); margin: min(4.3vh, 46px) 0 0; }
+.words dl div { display: flex; flex-direction: column-reverse; }
+.words dt { font-size: clamp(13px, 1.1vw, 19px); color: #565b66; font-weight: 550; line-height: 1.45; letter-spacing: -.03em; }
+.words dd { margin: 0 0 .12em; color: #394c6d; font-size: min(3.1vw, 5.5vh); line-height: 1.15; font-weight: 700; letter-spacing: -.055em; }
+.words dd span { font-size: .64em; margin-left: .1em; letter-spacing: -.03em; }
+.show .words .use { left: 50%; translate: -50% -50%; top: calc(11.5svh + var(--nav)); width: 92%; text-align: center; }
+.words .use h2 { font-size: min(3.85vw, 6.2svh); }
+.words .use > p { margin: .7em auto 0; max-width: none; text-wrap: balance; }
+.picks { display: inline-flex; margin-top: min(3.4vh, 36px); padding: 4px; border-radius: 44px; background: #d9dfea; }
+.picks button { border: 0; border-radius: inherit; padding: .76em 1.2em; color: #3e4250; background: transparent; font-size: clamp(14px, min(1.14vw, 2vh), 19px); font-weight: 600; letter-spacing: -.025em; transition: background-color .23s, color .23s; }
+.cpu .picks { background: #22262d; }
+.cpu button { color: #d5d9e3; padding-inline: min(1.05em, max(.38em, 3vw - 17px)); }
 .picks button[aria-pressed=true] { background: #fff; color: #16161a; }
-
-/* 검은 방의 곡선 하나. 축은 가늘게, 견줄 것은 회색으로 두고 Mac Pro에만 색을 씁니다 */
-.show .words .cpu { inset: 0; width: auto; translate: none; text-align: left; }
-.words .cpu { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: min(5vw, 78px); padding: calc(var(--nav) + 2vh) max(7vw, (100vw - 158vh) / 2) 5vh; background: #000; color: #fff; text-align: left; }
-.words .cpu h2 { margin-bottom: 1.1em; font-size: clamp(20px, min(2.15vw, 3.8vh), 40px); font-weight: 650; letter-spacing: -.04em; }
-.graph, .facts { opacity: var(--ink, 1); }
-.graph svg { display: block; width: 100%; height: auto; overflow: visible; font-size: 11px; letter-spacing: -.01em; }
-.axis { fill: none; stroke: #6e6e73; }
-.tick, .name { fill: #86868b; }
-.line { fill: none; stroke: url(#pro); stroke-width: 4.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 2; stroke-dashoffset: calc(1.02 - 1.02 * var(--pro, 1)); }
-.line--imac { stroke: #98989d; stroke-dashoffset: calc(1.02 - 1.02 * var(--imac, 1)); }
-.dots { fill: none; stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: 0 7.2; opacity: var(--dots, 1); }
-.mark { fill: #fff; font-size: 16px; font-weight: 650; letter-spacing: -.03em; }
-.mark--pro { opacity: var(--name, 1); }
-.mark--imac { opacity: var(--imac-name, 1); }
-.mark--dots { opacity: var(--dots, 1); }
-.facts { width: max-content; }
-.facts p { opacity: var(--facts, 1); }
-.words .facts p { color: #a1a1a6; font-size: clamp(14px, min(1.25vw, 2.2vh), 21px); font-weight: 500; line-height: 1.45; letter-spacing: -.03em; }
-.words .facts p + p { margin-top: 1.7em; padding-top: 1.7em; border-top: 1px solid #48484c; }
-.facts strong { display: block; margin: .06em 0 .1em -.03em; font-size: clamp(52px, min(5.4vw, 9.6vh), 104px); font-weight: 650; line-height: 1.08; letter-spacing: -.045em; font-variant-numeric: tabular-nums; color: #ff4166; background: linear-gradient(100deg, #ff4a5e, #d83a86); background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-.facts small { font-size: .72em; }
-
-.ports .btn { margin-top: clamp(22px, 4.4vh, 46px); background: var(--blue); font-size: clamp(15px, 1.18vw, 18px); font-weight: 550; }
-.show .ports .btn:not(:focus-visible) { position: absolute; opacity: 0; pointer-events: none; } /* 스크롤로 이어지므로 자판으로 짚을 때만 보입니다 */
-.show .words .notes { left: var(--gutter); right: var(--gutter); top: calc(var(--nav) + (70svh - var(--nav)) / 2); translate: 0 -50%; text-align: left; }
-.notes { color: var(--ink-2); font-size: clamp(11.5px, 1.75svh, 15px); line-height: 1.65; letter-spacing: -.012em; }
-.notes ol { margin-block: 1em; padding-left: 1.5em; }
-.words .notes > p { max-width: 84ch; margin-top: 0; color: inherit; font: inherit; letter-spacing: inherit; text-wrap: initial; }
-.notes a { color: inherit; }
-
+.use .picks { margin-top: min(2vh, 24px); }
+.sources { display: block; padding: 0; margin-top: 1.4em; background: transparent; color: #434f68; font-size: clamp(14px, 1.1vw, 18px); font-weight: 550; border: none; text-decoration: underline; text-underline-offset: .22em; }
+.ports .btn { margin-top: 28px; }
+.show .ports .btn:not(:focus-visible) { position: absolute; opacity: 0; pointer-events: none; }
+html:has(.notes[open]) { overflow: hidden; }
+.notes { width: min(620px, 92vw); border: none; border-radius: 24px; padding: clamp(23px, 4vw, 46px); color: #52525a; font-size: clamp(14px, 1.22vw, 17px); line-height: 1.6; letter-spacing: -.022em; overscroll-behavior: contain; }
+.notes::backdrop { background: #070b166e; }
+.notes h2 { color: var(--ink); margin-bottom: 1em; font-size: 1.55em; letter-spacing: -.045em; }
+.notes button { float: right; border: 0; background: var(--paper); color: var(--ink); font-size: 25px; line-height: 1; width: 36px; height: 36px; border-radius: 50%; }
+.notes ul { padding-left: 1.25em; }
+.notes li + li { margin-top: .6em; }
+.notes a { color: #055ea8; }
 @media (max-aspect-ratio: 1/1) {
-  .show .words :is(.intro, .case, .gpu, .memory, .fans, .use, .ports) { left: 50%; top: 23svh; width: 90%; }
+  .light::after { background: radial-gradient(ellipse at 50% 29%, #0e2340, transparent 50%), #030407; }
+  .show .words section, .show .words :is(.intro, .memory, .fans, .use, .cpu) { left: 50%; top: 23svh; translate: -50% -50%; width: 90%; text-align: center; }
+  .show .words .cpu { top: 70svh; }
+  .show .words :is(.gpu, .memory, .ports) { top: 25svh; }
   .intro h1 { font-size: min(17vw, 10svh); }
   .words .intro > p { font-size: min(5vw, 3.2svh); }
-  .words h2 { font-size: min(8.5vw, 5.6vh); }
-  .words section > p { font-size: clamp(15px, min(4.1vw, 2.2vh), 24px); }
-  .picks button { min-width: 0; padding: .8em 1.15em; }
-  .words .cpu { grid-template-columns: minmax(0, 1fr); align-content: center; row-gap: 5.5vh; padding-inline: var(--gutter); }
-  .words .cpu h2 { font-size: min(6vw, 3.6vh); }
-  .graph svg { font-size: 15px; }
-  .mark { font-size: 23px; }
-  .tick--y { display: none; }
-  .mark--pro { transform: translateX(-34px); }
-  .facts { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
-  .words .facts p { font-size: clamp(13px, min(3.4vw, 1.9vh), 22px); }
-  .words .facts p + p { margin: 0; padding: 0 0 0 5vw; border: 0; border-left: 1px solid #48484c; }
-  .facts strong { font-size: min(15vw, 9vh); }
-  .notes { font-size: clamp(11px, 1.35svh, 15px); line-height: 1.5; }
+  .words h2, .words .use h2 { font-size: min(7.25vw, 5.15svh); }
+  .words h2 br { display: none; }
+  .cpu h2 { font-size: min(9.3vw, 5.2svh); }
+  .words section > p { margin: .78em auto 0; max-width: 25em; font-size: clamp(15px, 2.45vw, 24px); text-wrap: balance; }
+  .words .use > p { max-width: 23em; }
+  .picks { margin-top: min(2.3vh, 3.8vw); }
+  .picks button { font-size: clamp(13px, 2.12vw, 20px); }
+  .cpu .picks button { min-width: min(16.6vw, 10svh); padding-inline: .48em; }
+  .score { margin-top: 3.2svh; }
+  .score p { font-size: clamp(14px, 2.2vw, 22px); }
+  .score strong { font-size: min(12vw, 7.1svh); }
+  .words dl { justify-content: center; gap: 6vw; margin-top: 2.3vh; }
+  .words dd { font-size: min(6.6vw, 4.6svh); }
+  .words dt { font-size: clamp(12px, 1.95vw, 20px); }
+  .sources { margin: 1.2em auto 0; }
 }
-
-/* 3D를 켤 수 없을 때 */
-.nav--flat { background: #f5f5f7f2; }
-.flat { background: #f5f5f7; }
+@media (max-height: 690px) and (max-aspect-ratio: 1/1) {
+  .show .words :is(.cpu) { top: 73svh; }
+  .show .words :is(.gpu, .memory, .ports, .use) { top: 27svh; }
+  .words section > p, .score p { font-size: 13px; }
+  .words .picks button { font-size: 12px; padding-block: .65em; }
+  .score { margin-top: 2.1svh; }
+}
+@media (max-height: 570px) and (orientation: landscape) {
+  .words section > p, .score p, .words dt, .sources { font-size: clamp(12px, 3.22vh, 15px); }
+  .picks button { padding: .58em .78em; font-size: 12px; }
+  .cpu .picks button { padding-inline: min(.65em, 1vw); }
+  .show .words .cpu { width: 47%; left: 52%; top: 55%; }
+  .show .words .use { top: 26%; }
+  .words .use p { display: none; }
+  .words dl, .score { margin-top: 3.2vh; }
+}
+@media (prefers-reduced-motion: reduce) { .picks button { transition: none; } }
+.nav--flat { background: var(--paper); }
 .flat .light { display: none; }
-.flat .words section { margin: 0 auto; padding: 8vh var(--gutter); width: 100%; text-align: center; }
-.flat .words .intro { padding-top: 16vh; }
-.flat .words section > p { max-width: 32em; margin-inline: auto; }
-.flat .words .cpu { padding: 9vh max(var(--gutter), (100% - 1100px) / 2); text-align: left; }
+.flat .words section { margin: 0 calc(-1 * var(--gutter)); padding: 8vh var(--gutter); text-align: center; }
+.flat .words .cpu { background: #050710; }
+.flat .words h2 { font-size: clamp(29px, 5.4vw, 60px); }
+.flat .words .intro { padding-top: 11vh; }
+.flat .words section > p, .flat .sources { margin-inline: auto; }
+.flat .words dl { justify-content: center; }
 .flat .use .picks { display: none; }
 .flat .words :is(.intro, .case, .gpu, .memory, .fans, .use)::after { content: ""; display: block; margin: 5vh auto 0; width: min(88%, 720px); aspect-ratio: 3/2; background: center/contain no-repeat var(--still); }
 .flat .intro { --still: url(../assets/macpro/still/intro.webp); }
@@ -94,5 +108,3 @@
 .flat .memory { --still: url(../assets/macpro/still/memory.webp); }
 .flat .fans { --still: url(../assets/macpro/still/fans.webp); }
 .flat .use { --still: url(../assets/macpro/still/use.webp); }
-.flat .words .notes { text-align: left; }
-.flat .words .notes > p { margin-inline: 0; max-width: 84ch; }
