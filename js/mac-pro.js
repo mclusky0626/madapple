@@ -18,7 +18,7 @@ const show = $('#main');
 const nav = $('#nav');
 const LIFT = [.62, 1.62];                              // 케이스가 올라가는 동안
 const DROP = [9.05, 9.75];                             // 다시 내려오는 동안
-const CARD = [5, 5.5, 6.15, 6.6];                      // 그래픽 모듈이 나왔다 들어가는 동안
+const CARD = [4.6, 5.2, 6.15, 6.6];                      // 그래픽 모듈이 나왔다 들어가는 동안
 const RAM = [6.95, 7.5, 8.1, 8.5];                     // 메모리가 나왔다 들어가는 동안
 const SPLIT = [10.35, 10.75];                          // 영상이 두 줄에서 여섯 줄로 늘어나는 동안
 const FOLD = [13.15, 13.95];                           // 선으로 납작해지는 동안
@@ -26,8 +26,8 @@ const NEXT = $('.ports .btn').href;
 const captions = [
   ['.intro', -1, 0, .21, .57],
   ['.case', 1, 1.28, 1.72, 1.98],
-  ['.cpu', 2.3, 2.56, 3.5, 3.76],
-  ['.gpu', 4.9, 5.2, 5.9, 6.15],
+  ['.cpu', 2.3, 2.56, 3.75, 4],
+  ['.gpu', 4.5, 4.8, 5.9, 6.15],
   ['.memory', 6.9, 7.2, 7.9, 8.15],
   ['.fans', 8.4, 8.6, 9, 9.2],
   ['.use', 9.7, 9.95, 11.2, 11.45],
@@ -180,7 +180,7 @@ function frame(dt) {
   pro.dim.value = Math.max(pro.dim.value, back);         // 뒤에서 보면 단자가 달린 자리가 열려 있습니다
 
   for (const [node, ...times] of captions) {
-    const opacity = within(s, ...times) * (s > 13.5 ? 1 : 1 - line);
+    const opacity = within(s, ...times) * (s > 13.5 ? 1 : 1 - smooth(line * 2.4));   // 본체가 다 일어선 다음에 글이 나옵니다
     node.style.opacity = opacity.toFixed(3);
     node.inert = opacity < .02;
   }
