@@ -143,7 +143,7 @@ export async function loadAir(wall, chip) {
     pads.push(pad);
   }
   return {
-    root, pads, u, rig,
+    root, pads, u, rig, barrel: unpack(file.scene.getObjectByName('pencil')),
     /** 자리를 정한 뒤에 부릅니다 */
     update() {
       root.updateMatrixWorld(true);

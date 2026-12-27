@@ -1,12 +1,12 @@
-"""iPad Air 한 대를 GLB로 묶습니다: python model.py 풀어둔더미(.npz의 앞이름) 나올.glb
+"""iPad Air와 Apple Pencil Pro를 GLB로 묶습니다: python model.py 풀어둔더미(.npz의 앞이름) 나올.glb
 
     python -I tools/home/extract.py ipad-air-blue-with-accessories.usdz 작업/air
     python tools/air/model.py 작업/air 작업/raw.glb
     node tools/airpods/pack.mjs 작업/raw.glb assets/air/air.glb
 
-원본은 키보드에 비스듬히 붙어 있습니다. 키보드와 펜슬을 덜어 내고, 화면이 앞(+z)을 보도록 바로 세워 한가운데를 원점에 둡니다. 길이는 cm입니다.
+원본은 키보드에 비스듬히 붙어 있습니다. 키보드를 덜어 내고, 화면이 앞(+z)을 보도록 바로 세워 한가운데를 원점에 둡니다. 길이는 cm입니다.
 면은 하나도 줄이지 않습니다. 원본의 그늘 그림에는 키보드를 붙였을 때의 그늘이 등판에 구워져 있어 쓰지 않습니다.
-꼭짓점마다 재질의 번호와, 렌즈라면 그 한가운데에서의 거리를 적어 둡니다(_PART: 번호, 거리).
+꼭짓점마다 재질의 번호와 렌즈 중심까지의 거리 또는 펜촉 틈의 밝기를 적어 둡니다(_PART).
 """
 import json, struct, sys
 import numpy as np
@@ -30,9 +30,19 @@ mid = (q.min(0) + q.max(0)) / 2; print('몸체', (q.max(0) - q.min(0)).round(3))
 lens = {}
 for name, par in (('ReAAc', 'oiAva'), ('bJIeX', 'YWume')):
     k = next(i for i, m in enumerate(j['meshes']) if (m['name'], m['parent']) == (name, par)); a = P[K == k].reshape(-1, 3) @ R.T - mid; lens[par] = (a.min(0) + a.max(0)) / 2; print('렌즈', par, lens[par].round(3))
-solid, screen = [], []
+# 펜슬도 본체와 같은 좌표로 둡니다. 검은 안쪽 껍질(gkmii)은 바깥면 바로 밑이라 제외합니다.
+PENCIL = {'OvcNi': 0, 'nQWdr': 1, 'hYBuo': 2}
+solid, screen, pencil = [], [], []
 for k, m in enumerate(j['meshes']):
     key = (m['name'], m['parent'])
+    if m['parent'] == 'WkDTh' and m['name'] in PENCIL:
+        part = PENCIL[m['name']]
+        s = K == k
+        p, n = P[s] @ R.T - mid, N[s] @ R.T
+        # 펜촉 이음새의 그늘만 남깁니다. 몸통에 구워진 iPad의 그림자는 펜을 떼어도 따라옵니다.
+        ao = z['A'][s] if part == 2 else np.ones(p.shape[:2])
+        pencil.append(np.column_stack((p.reshape(-1, 3), n.reshape(-1, 3), np.full(ao.size, part), ao.ravel())))
+        continue
     part = PORT if m['parent'] == 'TotGk' and key not in PARTS else PARTS.get(key)
     if part is None or key == ('lgBBs', 'YWume'): continue
     s = K == k; p = P[s] @ R.T - mid; n = N[s] @ R.T
@@ -47,7 +57,7 @@ def acc(a, kind, target=34962, box=False):
     d = dict(bufferView=len(J['bufferViews']) - 1, componentType=5126 if a.dtype == 'f4' else 5125, count=len(a), type=kind)
     if box: d['min'], d['max'] = a.min(0).tolist(), a.max(0).tolist()
     J['accessors'].append(d); return len(J['accessors']) - 1
-for name, rows in (('body', solid), ('screen', screen)):
+for name, rows in (('body', solid), ('screen', screen), ('pencil', pencil)):
     v = np.concatenate(rows); _, first, inv = np.unique(np.round(v * np.array([2e4] * 3 + [2e3] * 3 + [1, 1e4])), axis=0, return_index=True, return_inverse=True)
     w = v[first].astype('f4'); I = inv.reshape(-1, 3).astype('u4'); I = I[(I[:, 0] != I[:, 1]) & (I[:, 1] != I[:, 2]) & (I[:, 0] != I[:, 2])]
     J['meshes'].append(dict(name=name, primitives=[dict(attributes=dict(POSITION=acc(w[:, :3], 'VEC3', box=True), NORMAL=acc(w[:, 3:6], 'VEC3'), _PART=acc(w[:, 6:], 'VEC2')), indices=acc(I.reshape(-1), 'SCALAR', 34963))]))
