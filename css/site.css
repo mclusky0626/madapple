@@ -80,6 +80,7 @@ button { font: inherit; }
 .seam--iphone { --w: 100vw; --h: 4px; --y: 70.5vh; --y: 70.5svh; --seam: linear-gradient(90deg, #6a2f3b 25%, #b9caf2 25% 50%, #dcdcdf 50% 75%, #2b2b2e 75%) 0 0 / calc(100% / 3) 100%; }
 .seam--iphone-pro { --w: min(34vh, 52vw); --h: calc(var(--w) * .1216); --y: 60vh; --y: 60svh; border-radius: 6px; --seam: linear-gradient(#8a4654, #6a2f3b 30% 72%, #4a1f29); --run: rgb(255 255 255 / .6); } /* 누운 버건디 한 대 */
 .seam--ipad, .seam--ipad-pro { --w: calc((100vw - 2 * var(--gutter)) * .968); --h: calc(var(--w) * .019); --y: 61.5vh; --y: 61.5svh; --seam: linear-gradient(#58585c, #2c2c2f 22% 78%, #161618); --run: rgb(255 255 255 / .7); }
+.seam--ipad-11 { --w: min(76vw, 82vh); --h: calc(var(--w) * .022); --y: 60svh; --seam: linear-gradient(#fda8bc, #e86680 38% 75%, #ab4156); }
 .seam--air { --w: min(66vh, 74vw); --h: calc(var(--w) * .0217); --y: 56vh; --y: 56svh; --seam: linear-gradient(#e4efef, #a9c4c5 24% 70%, #7f9798); }
 .seam--mac { z-index: 2; --w: calc((100vw - 2 * var(--gutter)) * .975); --h: 3px; --y: 60vh; --y: 60svh; --seam: linear-gradient(90deg, #ff8a2a, #ff5a4a, #ff3d8f, #9a52ff, #4a6dff, #28b8ff); }
 .seam--mac::before { content: ""; position: absolute; inset: -26px 0 -42px; background: inherit; filter: blur(26px); opacity: .5; } /* 틈에서 번지는 빛 */
