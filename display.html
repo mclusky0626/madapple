@@ -4,10 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Studio Display XDR · madapple</title>
-<meta name="description" content="한 줄로 켜진 조명이 오로라가 되고, 화면이 다섯 겹으로 벌어지면 조명 2,304칸이 하나씩 켜집니다.">
+<meta name="description" content="Studio Display XDR의 5K 작업 공간과 HDR 밝기를 살펴보세요. 오로라를 비추는 화면이 다섯 겹으로 열리면 조명 2,304칸이 하나씩 켜집니다.">
 <meta name="theme-color" content="#000000">
 <style>html, body { background: #000; } @media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } } /* 페이지를 옮길 때 앞 장면이 선으로 접힙니다(css/site.css) */</style>
 <link rel="preload" as="fetch" href="assets/display/display.glb" crossorigin>
+<link rel="preload" as="image" href="assets/display/wallpaper.jpg">
 <link rel="modulepreload" href="vendor/three.min.js">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400..800&display=swap" media="print" onload="this.media='all'">
@@ -25,8 +26,46 @@
   <div class="seam seam--display" aria-hidden="true"><i></i></div>
   <div class="show__stage" id="stage"></div>
 
+  <div class="s-product">
+    <div class="product">
+      <section class="hero">
+        <h1>Studio<br>Display XDR</h1>
+        <p>27형 5K Retina. 최대 120Hz.</p>
+      </section>
+
+      <section class="resolution" inert>
+        <h2>4K를 다 담고도<br> 남는 5K.</h2>
+        <p>인치당 218픽셀의 선명함. 4K 영상을 원본 크기로 띄우고도 타임라인과 편집 도구를 펼칠 자리가 남습니다.</p>
+        <div class="compare" role="group" aria-label="화면에서 차지하는 면적 비교">
+          <button type="button" aria-pressed="true">4K 영역</button>
+          <button type="button" aria-pressed="false">5K 전체</button>
+        </div>
+        <p class="pixels" aria-live="polite"><span>3,840 × 2,160</span><span hidden>5,120 × 2,880</span> 픽셀</p>
+      </section>
+
+      <section class="gamut" inert>
+        <h2>스크린에서<br> 인화지까지.</h2>
+        <p>영상 작업을 위한 P3와 사진 인쇄를 위한 Adobe&nbsp;RGB. 두 색영역을 모두 지원해 10억 가지 색을 섬세하게 표현합니다.</p>
+      </section>
+
+      <section class="ports" inert>
+        <h2>Thunderbolt 5.</h2>
+        <p>Thunderbolt 5 포트 두 개와 USB-C 포트 두 개.<br> MacBook&nbsp;Pro를 연결하면 최대 140W로 충전할 수 있습니다.</p>
+      </section>
+
+      <section class="hdr" inert>
+        <h2>어둠 속에서<br> 빛나는 디테일.</h2>
+        <p>미니 LED 백라이트가 2,304개 구역의 밝기를 따로 조절합니다. 1,000,000:1 명암비로 검푸른 바다 위에 해파리의 투명한 윤곽까지 선명하게.</p>
+        <dl>
+          <div><dt>최대 SDR 밝기</dt><dd>1,000니트</dd></div>
+          <div><dt>HDR 부분 최대 밝기</dt><dd>2,000니트</dd></div>
+        </dl>
+      </section>
+    </div>
+  </div>
+
   <section class="part s-line">
-    <h1 class="title line__words over"><span>빛으로</span><br><span>그린 밤</span></h1>
+    <h2 class="title line__words over"><span>빛으로</span><br><span>그린 밤</span></h2>
     <p class="lead line__lead over"><span>Studio Display XDR. 화면 뒤의 조명이 2,304칸으로 나뉘어 따로 켜집니다.</span></p>
   </section>
 
@@ -81,7 +120,8 @@
 </main>
 
 <footer class="foot">
-  <p>조명 구역의 수와 밝기, 스탠드가 움직이는 폭은 <a href="https://support.apple.com/en-us/126323">Apple의 제품 사양</a>을 따랐습니다. 구역을 가로 64, 세로 36칸으로 놓은 것과 화면 속의 층은 이 페이지에서 그린 것이고, 한 판으로 켠 조명의 뿌연 검정은 알아보기 쉽게 밝혔습니다. 화면 속 사진은 mizuno-as(오로라)와 vale1ntin0omf(번개)가 <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.ko">CC BY-SA 4.0</a>으로, RaDu GaLaN(해파리)과 Angela Henderson(모노 호수)이 <a href="https://creativecommons.org/licenses/by-sa/3.0/deed.ko">CC BY-SA 3.0</a>으로, Ashim D’Silva(협곡)가 CC0으로 나눈 것을 잘라 밝혔습니다. 우주 영상은 Netflix와 Production I.G의 <a href="https://opencontent.netflix.com/">「Sol Levante」</a>(<a href="https://creativecommons.org/licenses/by/4.0/deed.ko">CC BY 4.0</a>)에서 한 장면을 잘라 늘렸습니다. Studio Display XDR 모델의 저작권은 Apple에 있습니다. 이 페이지는 Apple과 관련이 없는 개인 작업이며, 출처는 <a href="https://github.com/mclusky0626/madapple#출처">저장소</a>에 적었습니다.</p>
+  <p>해상도, 색영역, 밝기, 포트와 스탠드 사양은 <a href="https://www.apple.com/kr/studio-display-xdr/specs/">Apple의 제품 사양</a>을 따랐습니다. 4K와 5K 비교는 각각 3,840 × 2,160 픽셀과 5,120 × 2,880 픽셀이 차지하는 면적을 보여줍니다. 최대 120Hz 재생률은 호환되는 Mac에서 지원됩니다. 2,000니트는 주변 온도 25°C 미만에서 측정한 HDR 부분 최대 밝기입니다. 밝기와 명암 차이는 이해를 돕기 위한 시뮬레이션입니다.</p>
+  <p>구역을 가로 64, 세로 36칸으로 놓은 것과 화면 속의 층은 이 페이지에서 그린 것이고, 한 판으로 켠 조명의 뿌연 검정은 알아보기 쉽게 밝혔습니다. 화면 속 사진은 mizuno-as(오로라)와 vale1ntin0omf(번개)가 <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.ko">CC BY-SA 4.0</a>으로, RaDu GaLaN(해파리)과 Angela Henderson(모노 호수)이 <a href="https://creativecommons.org/licenses/by-sa/3.0/deed.ko">CC BY-SA 3.0</a>으로, Ashim D’Silva(협곡)가 CC0으로 나눈 것을 잘라 밝혔습니다. 우주 영상은 Netflix와 Production I.G의 <a href="https://opencontent.netflix.com/">「Sol Levante」</a>(<a href="https://creativecommons.org/licenses/by/4.0/deed.ko">CC BY 4.0</a>)에서 한 장면을 잘라 늘렸습니다. Studio Display XDR 모델과 배경화면의 저작권은 Apple에 있습니다. 이 페이지는 Apple과 관련이 없는 개인 작업이며, 출처는 <a href="https://github.com/mclusky0626/madapple#출처">저장소</a>에 적었습니다.</p>
 </footer>
 
 <script type="module" src="js/display.js"></script>

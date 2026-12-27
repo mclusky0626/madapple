@@ -1,3 +1,59 @@
+/* 제품부터 조명 한 줄까지 같은 디스플레이를 따라갑니다. */
+.s-product { height: 700vh; height: 700lvh; }
+.show .product { position: sticky; top: 0; z-index: 2; height: 100vh; height: 100lvh; overflow: clip; pointer-events: none; }
+.show .product section { position: absolute; top: 51%; left: 7.5%; width: 35%; translate: 0 -50%; }
+.product [inert] { opacity: 0; visibility: hidden; }
+.product h1, .product h2 { font-weight: 750; line-height: 1.16; letter-spacing: -.055em; }
+.product h1 { font-size: min(6.1vw, 11.5svh); line-height: 1.01; letter-spacing: -.066em; }
+.product h2 { font-size: min(4.1vw, 7.5svh); }
+.product p { color: #565961; font-size: clamp(16px, min(1.46vw, 2.55vh), 25px); font-weight: 550; line-height: 1.56; letter-spacing: -.032em; margin-top: 1.1em; text-wrap: pretty; }
+.show .product .hero { left: 7%; width: max-content; top: 49svh; }
+.hero h1 + p { font-size: min(1.95vw, 3.65svh); font-weight: 650; color: #645580; letter-spacing: -.042em; margin-top: .8em; }
+.show .resolution p { max-width: 20em; }
+.compare { display: inline-flex; padding: 4px; margin-top: min(3.5vh, 36px); background: #dfe0e6; border-radius: 48px; }
+.compare button { pointer-events: auto; color: #51525b; padding: .7em 1.36em; cursor: pointer; background: transparent; border: none; border-radius: inherit; font-size: clamp(14px, min(1.16vw, 2.1vh), 20px); font-weight: 600; letter-spacing: -.02em; transition: background-color .24s, color .24s; }
+.compare [aria-pressed=true] { color: var(--ink); background: white; box-shadow: 0 1px 4px #15132812; }
+.product .pixels { font-size: clamp(13px, 1.1vw, 18px); margin-top: .7em; font-variant-numeric: tabular-nums; }
+.show .product .gamut { left: 63%; width: 30%; }
+.show .product .ports { left: 50%; translate: -50% -50%; text-align: center; top: 24%; width: 90%; }
+.ports p { text-wrap: balance; }
+.product .hdr { color: white; }
+.hdr h2 { font-size: min(3.72vw, 7.1vh); }
+.hdr p { color: #b8bcc9; }
+.hdr dl { display: flex; gap: min(3vw, 48px); margin: min(4.6vh, 52px) 0 0; }
+.hdr dl div { display: flex; flex-direction: column-reverse; }
+.hdr dt { margin-top: .25em; font-size: clamp(13px, 1.06vw, 19px); font-weight: 550; letter-spacing: -.026em; color: #c3c9d5; }
+.hdr dd { margin: 0; font-size: min(2.4vw, 4.25vh); color: #aadaff; font-weight: 700; letter-spacing: -.05em; }
+.foot p + p { margin-top: 1em; }
+@media (max-aspect-ratio: 1/1) {
+  .show .product :is(.hero, .resolution, .gamut, .ports, .hdr) { left: 50%; top: 24svh; width: 90%; text-align: center; translate: -50% -50%; }
+  .product h1 { font-size: min(13.8vw, 9.7svh); }
+  .hero h1 + p { font-size: min(5.15vw, 3.7svh); margin-top: .58em; }
+  .product h2 { font-size: min(7.1vw, 5.4svh); }
+  .product h2 br, .ports br { display: none; }
+  .product p { max-width: 26em; font-size: clamp(15px, 2.33vw, 24px); margin: .85em auto 0; text-wrap: balance; }
+  .show .resolution p { max-width: 26em; }
+  .show .product :is(.resolution, .hdr) { top: 27svh; }
+  .compare { margin-top: 2vh; }
+  .compare button { font-size: clamp(14px, 2.08vw, 20px); }
+  .product .pixels { font-size: clamp(13px, 1.86vw, 18px); }
+  .hdr dl { justify-content: center; gap: 7vw; margin-top: 2.4vh; }
+  .hdr dd { font-size: min(5.55vw, 4.3svh); }
+  .hdr dt { font-size: clamp(12px, 2vw, 19px); }
+}
+@media (max-height: 690px) and (max-aspect-ratio: 1/1) {
+  .product p { font-size: 14px; }
+  .show .product :is(.resolution, .hdr) { top: 29svh; }
+  .compare button { padding: .5em 1.15em; }
+}
+@media (max-height: 570px) and (orientation: landscape) {
+  .product p { font-size: clamp(12px, 3.3vh, 15px); }
+  .product h2 { font-size: 6.85vh; }
+  .show .product .ports { top: 30%; }
+  .compare button { font-size: 12px; padding: .6em 1.25em; }
+  .hdr dt { font-size: 12px; }
+}
+
 /* Display 페이지. 화면만 켜진 밤에서 시작해, 가장 밝은 화면이 방을 낮으로 바꿉니다 */
 .show { background: #000; }
 .room { position: fixed; z-index: -1; inset: 0; background: #000; }
@@ -33,3 +89,21 @@
   .line__lead { top: calc(100vh - 6.5vh - 62px); top: calc(100lvh - 6.5vh - 62px - var(--bar)); }
 }
 @media (max-height: 500px) { :is(.s-zone, .s-apart, .s-through, .s-stand, .s-back) .lead { display: none; } }
+
+.room::before { content: ""; position: absolute; inset: 0; background: linear-gradient(161deg, #e6e4f5, #f3f2f8 45%, #fff 90%); opacity: var(--studio, 0); }
+html:not([data-ready]) .show .product { visibility: hidden; }
+html:has(.flat), body:has(.flat) { background: var(--paper); }
+.nav--flat { background: var(--paper); }
+.flat { text-align: center; }
+.flat .product { max-width: 900px; margin-inline: auto; }
+.flat section { margin: 0 auto 10vh; }
+.flat h1 { font-size: clamp(48px, 10vw, 100px); }
+.flat h2 { font-size: clamp(31px, 6vw, 56px); }
+.flat .hero p { font-size: clamp(18px, 3vw, 30px); }
+.flat p { max-width: 26em; margin-inline: auto; text-wrap: balance; }
+.flat .compare, .flat .pixels { display: none; }
+.flat .hdr { color: var(--ink); }
+.flat .hdr :is(p, dt) { color: #565961; }
+.flat .hdr dl { justify-content: center; }
+.flat .hdr dd { color: #24547e; font-size: clamp(20px, 4.5vw, 39px); }
+.flat .btn { margin-bottom: 4vh; }
