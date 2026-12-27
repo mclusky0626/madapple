@@ -1,0 +1,42 @@
+/* Mac Pro 시네마틱 페이지. 글의 자리만 여기서 정하고, 언제 보일지는 js/mac-wind.js가 정합니다 */
+body { background: #000; }
+.show { height: 1380vh; height: 1380lvh; background: #000; color: #fff; }
+.show .words { position: sticky; top: 0; height: 100vh; height: 100lvh; margin-bottom: -100vh; margin-bottom: -100lvh; pointer-events: none; overflow: clip; }
+.show .words section { position: absolute; }
+.show .words section[inert] { opacity: 0; visibility: hidden; }
+.words a { pointer-events: auto; }
+.words h2 { font-size: clamp(30px, min(3.6vw, 6vh), 72px); font-weight: 700; line-height: 1.18; letter-spacing: -.052em; text-wrap: balance; }
+.words p { margin-top: .9em; max-width: 22em; color: #a9acb8; font-size: clamp(16px, min(1.4vw, 2.5vh), 23px); font-weight: 500; line-height: 1.6; letter-spacing: -.03em; }
+
+.intro { left: calc(var(--gutter) + 1.5vw); top: 50svh; translate: 0 -50%; }
+.intro h1 { font-size: min(7.2vw, 14svh); font-weight: 750; line-height: 1.06; letter-spacing: -.062em; }
+.words .intro p { margin-top: .4em; font-size: min(1.9vw, 3.5svh); font-weight: 600; letter-spacing: -.04em; }
+.words .in { left: calc(var(--gutter) + 1.5vw); bottom: 11vh; }
+.words .in { text-shadow: 0 0 24px #000, 0 0 60px #000; }
+.words :is(.heat, .pull, .apart, .end) { inset: auto var(--gutter) 7vh; text-align: center; }
+.words :is(.heat, .pull) p { max-width: none; margin-top: .6em; }
+.end .btn { margin-top: 26px; }
+.words .end { bottom: calc(6vh + var(--bar)); }
+/* 어두운 방에서 어두운 방으로 건너갑니다 */
+.seam--display.is-out { --bead: radial-gradient(circle, #fff 24%, rgb(170 200 255 / .5) 34%, transparent 62%) 0 0 / calc(var(--w) / 64) 100%; }
+
+@media (max-aspect-ratio: 1/1) {
+  .intro { left: 0; right: 0; top: 12.5svh; text-align: center; }
+  .intro h1 { font-size: min(16vw, 10svh); }
+  .words .intro p { max-width: none; font-size: min(5vw, 3.2svh); }
+  .words .in { left: var(--gutter); right: var(--gutter); bottom: 9vh; }
+  .words h2 { font-size: min(8vw, 5.6vh); }
+}
+
+/* 3D를 켤 수 없을 때 */
+.nav--flat { background: #000c; }
+.flat { min-height: 100vh; padding: 0 0 12vh; background: #000; }
+.flat .words section { padding: 9vh var(--gutter); text-align: center; }
+.flat .words .intro { padding-top: 18vh; }
+.flat .words p { margin-inline: auto; }
+.flat .words :is(.intro, .in, .heat, .pull, .apart)::after { content: ""; display: block; margin: 5vh auto 0; width: min(100%, 860px); aspect-ratio: 3/2; background: center/contain no-repeat var(--still); }
+.flat .intro { --still: url(../assets/macpro/still/dark.webp); }
+.flat .in { --still: url(../assets/macpro/still/inside.webp); }
+.flat .heat { --still: url(../assets/macpro/still/heat.webp); }
+.flat .pull { --still: url(../assets/macpro/still/pull.webp); }
+.flat .apart { --still: url(../assets/macpro/still/apart.webp); }

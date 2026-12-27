@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ko" data-seam style="--fold: 60vh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mac Pro · madapple</title>
+<meta name="description" content="Mac Pro의 격자 속으로 들어가, 공기가 팬과 프로세서, 그래픽 카드를 지나 뒤로 빠져나가는 길을 따라갑니다.">
+<meta name="theme-color" content="#000000">
+<style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } } /* 페이지를 옮길 때 앞 장면이 선으로 접힙니다(css/site.css) */</style>
+<link rel="preload" as="fetch" href="assets/macpro/parts.glb" crossorigin>
+<link rel="preload" as="fetch" href="assets/macpro/studio.glb" crossorigin>
+<link rel="preload" as="fetch" href="assets/home/family.json" crossorigin>
+<link rel="preload" as="image" href="assets/macpro/parts.webp">
+<link rel="modulepreload" href="vendor/three.min.js">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400..800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/mac-wind.css">
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header class="nav is-light" id="nav">
+  <a class="nav__home" href="./">madapple</a>
+  <nav aria-label="기기"><a href="./#iphone">iPhone</a><a href="./#ipad">iPad</a><a href="./#mac" aria-current="true">Mac</a><a href="./#airpods">AirPods</a></nav>
+</header>
+
+<main id="main" class="show is-dark">
+  <div class="seam seam--mac-pro-wind" aria-hidden="true"><i></i></div>
+  <div class="show__stage" id="stage"></div>
+  <div class="words over">
+    <section class="intro">
+      <h1>Mac Pro</h1>
+      <p>바람이 지나는 길.</p>
+    </section>
+    <section class="in" inert>
+      <h2>격자를 지나면, 팬입니다.</h2>
+    </section>
+    <section class="heat" inert>
+      <h2>들어갈 때는 차갑고, 나올 때는 뜨겁습니다.</h2>
+      <p>팬 세 개가 밀어 넣은 공기가 프로세서와 그래픽 카드 사이를 곧장 지나 뒤로 빠져나갑니다.</p>
+    </section>
+    <section class="pull" inert>
+      <h2>반대편은 끌어당깁니다.</h2>
+      <p>블로어 하나가 메모리와 저장 장치 위로 공기를 끌어와, 전원 공급 장치를 지나 내보냅니다.</p>
+    </section>
+    <section class="apart" inert>
+      <h2>바람길을 따라 놓인 부품들.</h2>
+    </section>
+    <section class="end" inert>
+      <h2>다시, 격자만 보입니다.</h2>
+      <a class="btn" href="display.html" data-cross="display">Display 보러 가기</a>
+    </section>
+  </div>
+</main>
+
+<script type="module" src="js/mac-wind.js"></script>
+</body>
+</html>

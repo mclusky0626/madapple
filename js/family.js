@@ -57,6 +57,7 @@ const VERT = [
 const CUPS = `
   const float PITCH = 2.277, ROW = 1.9719, BALL = .975;
   uniform vec2 uCups;                                     // 첫 줄의 한가운데에서 맨 끝 칸까지의 칸 수 (한가운데가 칸과 칸 사이면 반 칸이 붙습니다), 줄의 수
+  uniform float uOpen; float gOpen = 0.;                  // uOpen이 1이면 구멍을 칠하지 않고 정말로 뚫습니다. gOpen은 이 자리가 뚫린 정도
   varying vec2 vCup; varying vec3 vAt;
   /* 돌려주는 값: 면의 방향(xyz)과 하늘이 보이는 정도(w). 구멍이면 w가 0입니다 */
   vec4 cups(vec3 n) {
@@ -80,15 +81,22 @@ const CUPS = `
     float k = -dot(p, v) + sqrt(max(dot(p, v) * dot(p, v) - dot(p, p) + BALL * BALL, 0.));
     vec3 hit = p + v * k, face = -hit / BALL;
     // 뒤에서 파낸 반구 셋 가운데 하나에 닿으면 구멍입니다. 첫 줄의 위와 양옆의 맨 끝에는 뒤에서 파낸 것이 없습니다
-    float hole = 0.;
+    float deep_ = 0., hole = 0., wall = 0.; vec3 side = vec3(0.);
     for (int i = 0; i < 3; i++) {
       float t = float(i) * 2.0944 + 1.5708;
       vec2 o = vec2(cos(t), sin(t)) * PITCH * .57735;
       float h = length(hit - vec3(o, -BALL)), w = min(fwidth(h), px) * .6;
-      hole = max(hole, (1. - smoothstep(BALL - w, BALL + w, h)) * step(abs(best.x + o.x), rim.x) * step(best.y + o.y, rim.y));
+      float in_ = (1. - smoothstep(BALL - w, BALL + w, h)) * step(abs(best.x + o.x), rim.x) * step(best.y + o.y, rim.y);
+      hole = max(hole, in_);
+      if (uOpen > 0. && in_ > .5) {                       // 구멍 너머에 뒤쪽 반구의 벽이 남아 있으면 그 벽을 그립니다
+        vec3 q = hit - vec3(o, -BALL), z = q + v * (sqrt(max(dot(q, v) * dot(q, v) - dot(q, q) + BALL * BALL, 0.)) - dot(q, v));
+        if (z.z > 0.) { wall = 1.; side = -z / BALL; deep_ = clamp(1. - z.z / BALL, 0., 1.); }
+      }
     }
     float deep = clamp(-hit.z / BALL, 0., 1.), far = smoothstep(.5, 1.6, px);
     vec3 m = normalize(mix(vec3(0., 0., 1.), face, inside * (1. - far * .8)));
+    gOpen = uOpen * hole * inside * (1. - wall);
+    if (wall * inside > .5) return vec4(normalize(a * side.x + b * side.y + n * side.z), .3 - .2 * deep_);
     return vec4(normalize(a * m.x + b * m.y + n * m.z), mix(1., (1. - .72 * deep) * (1. - hole), inside));
   }`;
 /* Mac Studio 뒷면의 통풍구. 지름 1.44mm의 구멍이 1.9mm마다 벌집처럼 엇갈려 이천육백 개 뚫려 있습니다. 구멍 속은 깊이 2mm까지 벽이 보이고 그 너머는 깜깜합니다. 길이는 cm */
@@ -158,14 +166,15 @@ const FRAG = [
 /** 표 하나를 나눠 쓰는 재질. kind: solid 속이 찬 것, glass 비치는 것, cups 반구를 파낸 격자, holes 구멍이 뚫린 판. apart는 떼어 놓거나 닫았을 때의 그늘이 따로 적혀 있는 것 */
 function paint(kind, u, { cups, apart, plate }) {
   const m = new T.MeshStandardMaterial({ dithering: true });
+  if (kind === 'cups') m.userData.open = { value: 0 };
   if (kind === 'glass') { m.transparent = true; m.depthWrite = false; }
   m.defines = { ...m.defines, ...(cups && { [kind.toUpperCase()]: 1 }), ...(apart && { APART: 1 }), ...(plate && { PLATE: 1 }) };
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, u, cups && { uCups: { value: cups } }, plate && { uPlate: { value: plate } });
+    Object.assign(s.uniforms, u, cups && { uCups: { value: cups }, uOpen: m.userData.open }, plate && { uPlate: { value: plate } });
     for (const [a, b] of VERT) s.vertexShader = s.vertexShader.replace(a, b);
     for (const [a, b] of FRAG) s.fragmentShader = s.fragmentShader.replace(a, b);
     // 덜 보이는 기기는 투명해지지 않고 바탕으로 스며듭니다. 앞뒤로 겹친 부품이 비치지 않습니다
-    s.fragmentShader = s.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>\ngl_FragColor${kind === 'glass' ? '.a' : ''} *= uFade;`);
+    s.fragmentShader = s.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>\ngl_FragColor${kind === 'glass' ? '.a' : ''} *= uFade;${kind === 'cups' ? '\nif (gOpen > .5) discard;' : ''}`);
   };
   m.customProgramCacheKey = () => `family-${kind}${apart ? '-apart' : ''}${plate ? '-plate' : ''}`;
   return m;
