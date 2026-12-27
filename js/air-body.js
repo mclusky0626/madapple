@@ -1,15 +1,4 @@
-/* =====================================================================
-   iPad Air. 네 가지 색, 낮과 밤의 조명, 화면.
-
-     const kin = await loadAir(film.map);
-     stage.scene.add(kin.root);
-     const pad = kin.pads[0];                 pad.root의 자리와 회전, pad.hue의 색을 정합니다
-     kin.shine(LIGHTS.day);                   방의 조명 (js/pods.js의 Rig)
-     kin.u.uSun, uSunC                        해: 비추는 쪽(xyz)과 빛깔
-
-   길이는 cm. 원점은 iPad의 한가운데, 화면은 +z, 뒷면은 -z를 봅니다. 모델은 tools/air/model.py에서 옵니다.
-   알루미늄은 무엇이 비치느냐로만 보이므로, 해가 낮으면 바다에 비친 햇빛처럼 길게 늘어집니다.
-   ===================================================================== */
+/* iPad Air는 cm 단위입니다. 화면은 +z, 뒷면은 -z를 봅니다. 모델은 tools/air/model.py에서 옵니다. */
 import { T, glb, unpack } from './stage.js';
 import { Rig, LIGHT } from './pods.js';
 
@@ -30,8 +19,8 @@ const vertex = /* glsl */`
 const fragment = /* glsl */`
   precision highp float;
   centroid in vec3 vW, vN; in vec3 vO, vM; in float vFar; flat in int vPart; out vec4 color;
-  uniform vec3 uHue, uSun, uSunC, uSpill; uniform mat3 uBack;
-  uniform sampler2D uFilm; uniform float uOn, uFit, uDeep, uDim, uVeil, uCoat; uniform vec3 uPaper;
+  uniform vec3 uHue, uSun, uSunC, uSpill; uniform mat3 uBack, uAhead; uniform vec3 uCenter; uniform bool uBehind;
+  uniform sampler2D uFilm, uStill; uniform float uMotion, uFit, uDeep, uDim, uCoat;
   ${LIGHT}
   float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
   float lobe(vec3 N, vec3 V, vec3 L, float rough) {
@@ -41,6 +30,18 @@ const fragment = /* glsl */`
   }
   void main() {
     vec3 V = normalize(cameraPosition - vW), N = normalize(vN) * (gl_FrontFacing ? 1. : -1.);
+    if (vPart == 5) {
+      vec2 p = vO.xy, h = vec2(${(SCREEN.w / 2).toFixed(4)}, ${(SCREEN.h / 2).toFixed(4)});
+      // uFit 0이면 화면을 가득 채우고, 1이면 영상의 너비 그대로입니다
+      float wide = mix(h.y * 16. / 9., h.x, uFit); vec2 uv = p / vec2(wide, wide * 9. / 16.) * .5 + .5;
+      vec3 f = mix(texture(uStill, uv).rgb, texture(uFilm, uv).rgb, uMotion);
+      f *= step(abs(uv.y - .5), .5);
+      vec2 o = min(p + h, h - p); f *= smoothstep(0., .03, min(o.x, o.y));
+      // 영상에 스튜디오 노출을 다시 적용하지 않습니다. 유리의 옅은 반사광만 더합니다.
+      vec3 reflection = studio(reflect(-V, N), .04) * .012;
+      color = vec4((f + reflection * (1. - uFit)) * uDim, 1.);
+      return;
+    }
     vec3 base = mix(uHue, pow(uHue, vec3(2.7)) * 1.5, uDeep); float rough = .36, metal = 1., coat = 0., gloss = .04, sun = 1., soft = 0., ao = 1.; vec3 glow = vec3(0.);
     if (vPart == 0) {
       soft = .3;
@@ -65,7 +66,6 @@ const fragment = /* glsl */`
     else if (vPart == 2) { metal = 0.; base = uHue * .62; rough = .6; }
     else if (vPart == 3) { metal = 0.; base = vec3(.0015); coat = 1.; }
     else if (vPart == 4 || vPart == 6) { metal = 0.; base = vec3(.002); ao = .3; }
-    else if (vPart == 5) { metal = 0.; base = vec3(.001); coat = 1.; }
     else if (vPart == 7) {
       // 코팅된 렌즈. 볼록하게 휘어 방이 작게 맺힙니다
       vec2 r = vO.xy - (vO.z < 0. ? vec2(${LENS[0]}, ${LENS[1]}) : vec2(-.952, 10.325)); vec3 out_ = (vec3(r, 0.) * uBack);
@@ -83,54 +83,50 @@ const fragment = /* glsl */`
     c += (F * lobe(N, V, uSun, rough) * metal + base * max(dot(N, uSun), 0.) * .32 * (1. - metal + soft)) * uSunC * sun;
     // 화면에서 되돌아온 빛이 테두리에 묻습니다
     c += base * uSpill * max(0., .5 + .5 * dot(N, transpose(uBack) * vec3(0., 0., 1.))) * step(vPart == 0 ? 0. : 1., 0.);
-    if (vPart == 5) {
-      vec2 p = vO.xy, h = vec2(${(SCREEN.w / 2).toFixed(4)}, ${(SCREEN.h / 2).toFixed(4)});
-      // uFit 0이면 화면을 가득 채우고, 1이면 영상의 너비 그대로입니다
-      float wide = mix(h.y * 16. / 9., h.x, uFit); vec2 uv = p / vec2(wide, wide * 9. / 16.) * .5 + .5;
-      vec3 f = texture(uFilm, uv).rgb * step(abs(uv.y - .5), .5);
-      vec2 o = min(p + h, h - p); f *= smoothstep(0., .03, min(o.x, o.y));
-      glow = f * uOn;
+    // 바로 앞 기기의 좌표로 빛을 따라가며 모서리에서 멀어질수록 그림자를 흐립니다.
+    if (uBehind) {
+      vec3 point = uAhead * (vW - uCenter), ray = uAhead * vec3(-.08, .12, 1.);
+      float t = -point.z / (abs(ray.z) < .01 ? .01 : ray.z);
+      vec2 q = abs(point.xy + ray.xy * t) - vec2(${PAD.w / 2}, ${PAD.h / 2}) + .9;
+      float edge = length(max(q, 0.)) + min(0., max(q.x, q.y)) - .9;
+      float penumbra = max(.3, .48 * t);
+      if (t > 0.) c *= .43 + .57 * smoothstep(-penumbra, penumbra, edge);
     }
     if (coat > 0.) { float k = coat * uCoat * (.04 + .96 * fres); c = c * (1. - k) + studio(R, gloss) * k + lobe(N, V, uSun, .09) * k * uSunC * 3.; }
     vec3 o = film((c + glow) * uDim);
     o += (hash(gl_FragCoord.xy) - .5) / 255.;
-    color = vec4(mix(o, uPaper, uVeil), 1.);
+    color = vec4(o, 1.);
   }`;
 
 export async function loadAir(film) {
   const file = await glb('assets/air/air.glb');
   const rig = new Rig();
   const u = {
-    ...rig.uniforms, uFilm: { value: film }, uSun: { value: new T.Vector3(0, 1, 0) }, uSunC: { value: new T.Vector3() }, uSpill: { value: new T.Vector3() },
-    uOn: { value: 0 }, uFit: { value: 0 }, uDeep: { value: 0 }, uDim: { value: 1 }, uVeil: { value: 0 }, uCoat: { value: 1 }, uPaper: { value: new T.Vector3(245 / 255, 245 / 255, 247 / 255) },
+    ...rig.uniforms, uFilm: { value: film }, uStill: { value: film }, uMotion: { value: 0 },
+    uSun: { value: new T.Vector3(0, 1, 0) }, uSunC: { value: new T.Vector3() }, uSpill: { value: new T.Vector3() },
+    uFit: { value: 0 }, uDeep: { value: 0 }, uDim: { value: 1 }, uCoat: { value: 1 },
   };
   const forms = ['body', 'screen'].map((n) => unpack(file.scene.getObjectByName(n)));
   const root = new T.Group();
-  const cut = new T.Scene();                                                  // 윤곽만 그리는 장면 (js/air-sun.js)
-  const white = new T.MeshBasicMaterial({ side: T.DoubleSide });
-  const pads = Object.values(HUES).map((hue) => {
-    const pad = { root: new T.Group(), hue: new T.Vector3(...hue), back: new T.Matrix3(), shades: [] };
-    const skin = new T.ShaderMaterial({ glslVersion: '300 es', vertexShader: vertex, fragmentShader: fragment, side: T.DoubleSide, uniforms: { ...u, uHue: { value: pad.hue }, uBack: { value: pad.back } } });
+  const pads = [];
+  for (const hue of Object.values(HUES)) {
+    const pad = { root: new T.Group(), hue: new T.Vector3(...hue), back: new T.Matrix3() };
+    const front = pads.at(-1) ?? pad;
+    const skin = new T.ShaderMaterial({ glslVersion: '300 es', vertexShader: vertex, fragmentShader: fragment, side: T.DoubleSide, uniforms: { ...u, uHue: { value: pad.hue }, uBack: { value: pad.back }, uBehind: { value: pad !== front }, uAhead: { value: front.back }, uCenter: { value: front.root.position } } });
     for (const g of forms) {
       const m = new T.Mesh(g, skin);
-      const s = new T.Mesh(g, white);
-      m.frustumCulled = s.frustumCulled = s.matrixAutoUpdate = false;
+      m.frustumCulled = false;
       pad.root.add(m);
-      cut.add(s);
-      pad.shades.push(s);
     }
     root.add(pad.root);
-    return pad;
-  });
+    pads.push(pad);
+  }
   return {
-    root, pads, u, rig, cut,
+    root, pads, u, rig,
     /** 자리를 정한 뒤에 부릅니다 */
     update() {
       root.updateMatrixWorld(true);
-      for (const p of pads) {
-        p.back.setFromMatrix4(p.root.matrixWorld).transpose();
-        for (const s of p.shades) { s.visible = p.root.visible; s.matrix.copy(p.root.matrixWorld); s.matrixWorldNeedsUpdate = true; }
-      }
+      for (const p of pads) p.back.setFromMatrix4(p.root.matrixWorld).transpose();
     },
   };
 }
