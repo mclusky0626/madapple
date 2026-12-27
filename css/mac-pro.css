@@ -1,0 +1,81 @@
+/* Mac Pro 성능 페이지. 글의 자리만 여기서 정하고, 언제 보일지는 js/mac-pro.js가 정합니다 */
+.show { height: 1580vh; height: 1580lvh; }
+.light, .show .words { position: sticky; top: 0; height: 100vh; height: 100lvh; margin-bottom: -100vh; margin-bottom: -100lvh; pointer-events: none; overflow: clip; }
+.light { background: linear-gradient(162deg, #d3dbe9, #edf0f6 46%, #fdfdfe 82%); }
+.light::before { content: ""; position: absolute; inset: 0; background: #f5f5f7; opacity: var(--even, 0); } /* 선이 놓이는 고른 바탕 */
+/* 스크롤로 닿은 끝에서 Mac Pro가 녹아드는 선. 다음 페이지가 같은 자리에서 이어받습니다 */
+.light--front { z-index: 1; background: none; }
+.light--front::before { content: none; }
+.rest.seam { position: absolute; opacity: 0; view-transition-name: none; }
+.show .words section { position: absolute; translate: -50% -50%; text-align: center; }
+.show .words section[inert] { opacity: 0; visibility: hidden; }
+.words a, .words button { pointer-events: auto; }
+.words button { cursor: pointer; }
+.words sup { font-size: .58em; margin-left: .16em; }
+
+.intro { left: 27%; top: 49svh; width: max-content; }
+.intro h1 { font-size: min(8.4vw, 16svh); font-weight: 750; line-height: 1.06; letter-spacing: -.062em; }
+.words .intro > p { margin-top: .38em; font-size: min(2.14vw, 3.9svh); line-height: 1.35; letter-spacing: -.04em; font-weight: 650; color: #485476; }
+
+.words h2 { font-size: clamp(32px, min(4.1vw, 7.1vh), 82px); font-weight: 750; line-height: 1.16; letter-spacing: -.055em; text-wrap: balance; }
+.words section > p { margin-top: .95em; color: #595963; font-size: clamp(16px, min(1.46vw, 2.6vh), 24px); font-weight: 550; line-height: 1.55; letter-spacing: -.032em; text-wrap: balance; }
+.show .words :is(.case, .cpu, .gpu, .ports) { left: 26.5%; top: 50%; width: 40%; }
+.show .words :is(.memory, .fans) { left: 73.5%; top: 50%; width: 40%; }
+.words :is(.case, .gpu, .memory, .fans, .ports) > p { max-width: 21em; margin-inline: auto; }
+.show .words .use { left: 50%; top: 19%; width: 92%; }
+
+.picks { display: inline-flex; margin-top: min(3.4vh, 32px); padding: 4px; border-radius: 40px; background: #d9dfea; }
+.picks button { border: 0; border-radius: inherit; min-width: 4.4em; padding: .76em 1.2em; color: #3e4250; background: transparent; font-size: clamp(13px, min(1.1vw, 1.9vh), 18px); font-weight: 600; letter-spacing: -.02em; transition: background .24s, color .24s; }
+.picks button[aria-pressed=true] { background: #fff; color: #16161a; }
+
+/* 막대의 길이가 곧 배수입니다. 가장 긴 6.5배가 끝까지 닿습니다 */
+.bars { margin-top: min(4vh, 38px); text-align: left; }
+.bars p { display: grid; grid-template-columns: 10em 1fr 3.1em; align-items: center; column-gap: .9em; font-size: clamp(14px, min(1.24vw, 2.2vh), 21px); font-weight: 600; letter-spacing: -.03em; color: #595963; }
+.bars p + p { margin-top: .8em; }
+.bars span { text-align: right; }
+.bars b { font-size: 1.12em; font-variant-numeric: tabular-nums; }
+.bar { display: block; height: 1.5em; border-radius: 5px; background: #a9b2c4; transform: scaleX(calc(var(--v, 1) / 6.5)); transform-origin: 0 50%; transition: transform .5s cubic-bezier(.3, .9, .3, 1); }
+.bar--now { background: #2b3450; }
+.bars p:first-child { color: #1d1d1f; }
+.words .cpu > .fine { margin-top: 1.6em; font-size: clamp(13px, min(1.08vw, 1.95vh), 18px); }
+
+.ports .btn { margin-top: clamp(22px, 4.4vh, 46px); background: var(--blue); font-size: clamp(15px, 1.18vw, 18px); font-weight: 550; }
+.show .ports .btn:not(:focus-visible) { position: absolute; opacity: 0; pointer-events: none; } /* 스크롤로 이어지므로 자판으로 짚을 때만 보입니다 */
+.show .words .notes { left: var(--gutter); right: var(--gutter); top: calc(var(--nav) + (70svh - var(--nav)) / 2); translate: 0 -50%; text-align: left; }
+.notes { color: var(--ink-2); font-size: clamp(11.5px, 1.75svh, 15px); line-height: 1.65; letter-spacing: -.012em; }
+.notes ol { margin-block: 1em; padding-left: 1.5em; }
+.words .notes > p { max-width: 84ch; margin-top: 0; color: inherit; font: inherit; letter-spacing: inherit; text-wrap: initial; }
+.notes a { color: inherit; }
+
+@media (max-aspect-ratio: 1/1) {
+  .show .words :is(.intro, .case, .cpu, .gpu, .memory, .fans, .use, .ports) { left: 50%; top: 23svh; width: 90%; }
+  .show .words .cpu { top: 27svh; }
+  .intro h1 { font-size: min(17vw, 10svh); }
+  .words .intro > p { font-size: min(5vw, 3.2svh); }
+  .words h2 { font-size: min(8.5vw, 5.6vh); }
+  .words section > p { font-size: clamp(15px, min(4.1vw, 2.2vh), 24px); }
+  .picks button { min-width: 0; padding: .8em 1.15em; }
+  .bars { margin-top: 2.4vh; }
+  .bars p { font-size: clamp(13px, 2.2vw, 20px); }
+  .notes { font-size: clamp(11px, 1.35svh, 15px); line-height: 1.5; }
+}
+
+/* 3D를 켤 수 없을 때 */
+.nav--flat { background: #f5f5f7f2; }
+.flat { background: #f5f5f7; }
+.flat .light { display: none; }
+.flat .words section { margin: 0 auto; padding: 8vh var(--gutter); width: 100%; text-align: center; }
+.flat .words .intro { padding-top: 16vh; }
+.flat .words section > p { max-width: 32em; margin-inline: auto; }
+.flat .bars { max-width: 640px; margin-inline: auto; }
+.flat .use .picks { display: none; }
+.flat .words :is(.intro, .case, .cpu, .gpu, .memory, .fans, .use)::after { content: ""; display: block; margin: 5vh auto 0; width: min(88%, 720px); aspect-ratio: 3/2; background: center/contain no-repeat var(--still); }
+.flat .intro { --still: url(../assets/macpro/still/intro.webp); }
+.flat .case { --still: url(../assets/macpro/still/case.webp); }
+.flat .cpu { --still: url(../assets/macpro/still/cpu.webp); }
+.flat .gpu { --still: url(../assets/macpro/still/gpu.webp); }
+.flat .memory { --still: url(../assets/macpro/still/memory.webp); }
+.flat .fans { --still: url(../assets/macpro/still/fans.webp); }
+.flat .use { --still: url(../assets/macpro/still/use.webp); }
+.flat .words .notes { text-align: left; }
+.flat .words .notes > p { margin-inline: 0; max-width: 84ch; }

@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ko" data-seam style="--fold: 60vh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mac Pro 성능 · madapple</title>
+<meta name="description" content="케이스를 들어 올리고 28코어 프로세서와 56테라플롭스 그래픽, 1.5TB 메모리, 세 개의 팬까지 2019년 Mac Pro의 성능을 살펴봅니다.">
+<meta name="theme-color" content="#f5f5f7">
+<style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } } /* 페이지를 옮길 때 앞 장면이 선으로 접힙니다(css/site.css) */</style>
+<link rel="preload" as="fetch" href="assets/macpro/parts.glb" crossorigin>
+<link rel="preload" as="fetch" href="assets/macpro/studio.glb" crossorigin>
+<link rel="preload" as="fetch" href="assets/home/family.json" crossorigin>
+<link rel="preload" as="image" href="assets/macpro/parts.webp">
+<link rel="modulepreload" href="vendor/three.min.js">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400..800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/mac-pro.css">
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header class="nav" id="nav">
+  <a class="nav__home" href="./">madapple</a>
+  <nav aria-label="기기"><a href="./#iphone">iPhone</a><a href="./#ipad">iPad</a><a href="./#mac" aria-current="true">Mac</a><a href="./#airpods">AirPods</a></nav>
+</header>
+
+<main id="main" class="show">
+  <div class="light" aria-hidden="true"></div>
+  <div class="seam seam--mac-pro" aria-hidden="true"><i></i></div>
+  <div class="show__stage" id="stage"></div>
+  <div class="light light--front" aria-hidden="true"><div class="rest seam seam--mac-pro-wind is-out"></div></div>
+  <div class="words over">
+    <section class="intro">
+      <h1>Mac Pro</h1>
+      <p>28코어 Xeon W. 2019년 모델.</p>
+    </section>
+    <section class="case" inert>
+      <h2>케이스를 통째로 들어 올립니다.</h2>
+      <p>알루미늄 케이스가 벗겨지면 스테인리스 스틸 프레임만 남아, 모든 부품에 어느 쪽에서나 손이 닿습니다.<sup>1</sup></p>
+    </section>
+    <section class="cpu" inert>
+      <h2>28코어로 한꺼번에.</h2>
+      <div class="picks" role="group" aria-label="견줄 작업 선택">
+        <button type="button" aria-pressed="true" data-now="6.5" data-imac="3.7" data-app="Logic Pro에서 트랙을 겹쳐 재생할 때">음악</button>
+        <button type="button" aria-pressed="false" data-now="4.7" data-imac="4.3" data-app="Photoshop에서 사진을 다듬을 때">사진</button>
+        <button type="button" aria-pressed="false" data-now="3.9" data-imac="2.7" data-app="Maya에서 Arnold로 렌더링할 때">3D</button>
+        <button type="button" aria-pressed="false" data-now="5.3" data-imac="3.4" data-app="MATLAB에서 모의 실험을 할 때">과학</button>
+        <button type="button" aria-pressed="false" data-now="3.0" data-imac="2.2" data-app="코드를 빌드할 때">개발</button>
+      </div>
+      <div class="bars" aria-live="polite">
+        <p><span>28코어 Mac Pro</span><i class="bar bar--now"></i><b id="now">6.5배</b></p>
+        <p><span>18코어 iMac Pro</span><i class="bar bar--imac"></i><b id="imac">3.7배</b></p>
+        <p><span>12코어 이전 Mac Pro</span><i class="bar bar--old"></i><b>1</b></p>
+      </div>
+      <p class="fine"><span id="app">Logic Pro에서 트랙을 겹쳐 재생할 때</span>. Apple이 잰 값입니다.<sup>2</sup></p>
+    </section>
+    <section class="gpu" inert>
+      <h2>최대 56테라플롭스.</h2>
+      <p>Radeon Pro Vega II Duo 모듈 두 개, 모두 네 개의 GPU를 함께 쓸 때. 그래픽 메모리는 합쳐서 128GB입니다.<sup>3</sup></p>
+    </section>
+    <section class="memory" inert>
+      <h2>메모리 1.5TB.</h2>
+      <p>열두 자리에 꽂은 DDR4 ECC 메모리가 여섯 채널로 나란히 일해, 1초에 최대 140GB를 주고받습니다.<sup>4</sup></p>
+    </section>
+    <section class="fans" inert>
+      <h2>팬은 세 개, 뒤편에 블로어 하나.</h2>
+      <p>팬이 프로세서와 그래픽에 바람을 보내고, 블로어는 메모리와 저장 장치, 전원 공급 장치를 지나도록 공기를 끌어당깁니다.<sup>1</sup></p>
+    </section>
+    <section class="use" inert>
+      <h2><span id="many">8K 영상 두 줄</span>을 한꺼번에.</h2>
+      <div class="picks" role="group" aria-label="Afterburner 유무 선택">
+        <button type="button" aria-pressed="true">프로세서만</button>
+        <button type="button" aria-pressed="false">Afterburner와 함께</button>
+      </div>
+      <p>8K ProRes RAW를 실시간으로 재생할 때 Final Cut Pro가 버티는 줄의 수입니다.<sup>5</sup></p>
+    </section>
+    <section class="ports" inert>
+      <h2>더 꽂을 자리, 여덟 곳.</h2>
+      <p>PCI Express 슬롯 여덟 개가 있고, 10Gb 이더넷 단자 두 개가 기본으로 달려 있습니다.<sup>4</sup></p>
+      <a class="btn" href="mac-pro-wind.html">Mac Pro 계속 보기</a>
+    </section>
+    <section class="notes" inert>
+      <p>성능은 모두 Apple이 공개한 최대 수치이며 이 사이트에서 재지 않았습니다. 이 Mac Pro는 2019년에 나온 Intel 모델이고, Apple은 2026년 3월에 Mac Pro의 판매를 마쳤습니다.</p>
+      <ol>
+        <li><a href="https://www.apple.com/newsroom/2019/06/apple-unveils-powerful-all-new-mac-pro-and-groundbreaking-pro-display-xdr/">Apple 뉴스룸, 2019년 6월</a></li>
+        <li><a href="https://www.apple.com/newsroom/2019/06/apple-unveils-powerful-all-new-mac-pro-and-groundbreaking-pro-display-xdr/">Apple의 Mac Pro 기술 개요, 2021년 8월. 28코어 Mac Pro와 18코어 iMac Pro의 속도를 12코어 이전 Mac Pro에 견준 배수</a></li>
+        <li><a href="https://support.apple.com/ko-kr/118461">Vega II Duo 모듈 하나는 최대 28테라플롭스(단정밀도), 그래픽 메모리 64GB. 화면에 보이는 것은 모듈 하나</a></li>
+        <li><a href="https://support.apple.com/ko-kr/118461">Apple의 Mac Pro(2019) 제원. 1.5TB에는 24코어나 28코어 프로세서 필요</a></li>
+        <li><a href="https://support.apple.com/ko-kr/101662">28코어 Mac Pro와 Final Cut Pro 10.4.7로 Apple이 2019년 11월에 테스트. 프로세서만으로 두 줄, Afterburner 카드를 더해 여섯 줄</a></li>
+      </ol>
+      <p>화면 속 영상은 사진을 움직여 만든 것입니다. 이 사이트는 Apple과 관련이 없는 개인 작업입니다. <a href="https://github.com/mclusky0626/madapple#출처">자료 출처</a></p>
+    </section>
+  </div>
+</main>
+
+<script type="module" src="js/mac-pro.js"></script>
+</body>
+</html>
