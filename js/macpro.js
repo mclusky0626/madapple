@@ -90,5 +90,5 @@ export class MacPro {
 /** 메모리 여섯 개가 한 덩어리로 묶여 있습니다. 위에서부터 몇 번째 것인지 꼭짓점에 적습니다 */
 function slots(g, out, from) {
   const p = g.attributes.position, { min, max } = g.boundingBox;
-  for (let i = 0; i < p.count; i++) out[i] = 1 + from * .5 + Math.min(5, Math.floor((1 - (p.getY(i) - min.y) / (max.y - min.y)) * 6));
+  for (let i = 0; i < p.count; i++) out[i] = 1 + from * .5 + Math.round((max.y - p.getY(i)) / (max.y - min.y) * 5);
 }
