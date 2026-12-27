@@ -22,6 +22,7 @@ body { background: #000; }
   .words h2 { font-size: min(8.5vw, 5.6vh); }
 }
 
+[data-ready] .stage__gl { transition: none; } /* 스크롤한 만큼만 옅어지게 스크립트가 정합니다 */
 /* 3D를 켤 수 없을 때 */
 .nav--flat { background: #000c; color: #fff; }
 .flat { min-height: 100vh; padding: 0 0 12vh; background: #000; color: #fff; }
