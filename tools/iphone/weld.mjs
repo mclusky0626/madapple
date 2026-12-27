@@ -3,7 +3,10 @@
 //
 // 자리는 부품마다 다른 눈금의 정수로 적혀 있어, 원본에서 한자리이던 두 부품의 꼭짓점이 0.002 – 0.006mm씩 어긋납니다. 크게 다가가면 그 틈으로 속이 비쳐
 // 카메라 둘레에 까만 점이 줄지어 찍힙니다. 몸체에 닿는 부품을 모두 몸체의 눈금으로 옮겨 적고, 가까운 꼭짓점은 똑같은 자리로 모읍니다.
-// 한쪽에만 있는 꼭짓점은 맞은편의 변에서 조금 어긋나므로, 그 변 안쪽으로 0.004mm 밀어 넣어 겹치게 합니다. 자리 말고는 한 바이트도 건드리지 않습니다.
+// 한쪽에만 있는 꼭짓점은 맞은편의 변에서 조금 어긋나므로, 그 변 안쪽으로 0.004mm 밀어 넣어 겹치게 합니다.
+// 뒷면 유리와 그것이 앉은 구멍은 각진 자리가 서로 달라 둥근 모서리에서 틈이 0.01 – 0.05mm로 들쭉날쭉하고, 그 틈의 벽이 까만 금으로 끊겨 보입니다.
+// 구멍을 유리의 둘레 바로 안쪽으로 붙이고 벽은 뒷면과 같은 빛을 받게 해서, 유리를 깎은 모서리만 고른 선으로 남깁니다.
+// 자리와 그 벽의 법선·그늘 말고는 한 바이트도 건드리지 않습니다.
 import fs from 'fs';
 import path from 'path';
 const { MeshoptEncoder, MeshoptDecoder } = await import(path.resolve(process.env.MODULES || '.', 'node_modules/meshoptimizer/index.js'));
@@ -11,6 +14,7 @@ await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready]);
 
 const NEAR = 8e-6;                                                      // 이보다 가까운 가장자리의 꼭짓점은 원본에서 한자리이던 것입니다 (m)
 const LAP = 4e-6;                                                       // 맞은편의 변 안으로 밀어 넣는 만큼 (m)
+const SEAT = 8e-5;                                                      // 유리의 둘레에서 이만큼 안에 있는 몸체의 꼭짓점이 구멍의 테두리입니다 (m)
 const ORDER = ['body', 'bands', 'bits', 'flash', 'bezel', 'screen', 'clear'];      // 앞의 것에 뒤의 것을 맞춥니다
 const [, , from, to] = process.argv;
 const file = fs.readFileSync(from);
@@ -101,6 +105,50 @@ for (const [k, v] of ends) {
 }
 for (const p of parts) for (let i = 0; i < p.ints.length; i += 3) { const v = push.get(p.ints.subarray(i, i + 3).join()); if (v) { p.ints.set(v, i); p.moved = true; } }
 console.log('밀어 넣은 꼭짓점', push.size);
+
+/* 뒷면 유리가 앉은 구멍 */
+{
+  const { node, ints, ix } = read('coat'), s = node.scale[0], t = node.translation, body = parts[0];
+  const wide = Array.from({ length: ints.length / 3 }, (_, i) => [0, 1, 2].map((c) => (ints[i * 3 + c] / SPAN) * s + t[c]));
+  const top = Math.min(...wide.map((v) => v[2])), low = Math.max(...wide.map((v) => v[2]));
+  const belt = wide.map((v) => v[2] > top + 5e-5 && v[2] < low - 5e-5);   // 유리가 가장 넓은 자리의 띠
+  const hoop = [];
+  for (let i = 0; i < ix.length; i += 3) for (let c = 0; c < 3; c++) { const [a, b] = [ix[i + c], ix[i + (c + 1) % 3]]; if (belt[a] && belt[b]) hoop.push([wide[a], wide[b]]); }
+  const mid = [0, 1].map((c) => wide.reduce((m, v) => m + v[c], 0) / wide.length);
+  const lip = [], wall = [];                                            // 뒷면 쪽의 테두리와 벽. [꼭짓점, 옮기기 전의 자리]
+  const { attributes } = book.meshes[body.node.mesh].primitives[0];
+  const raw = Object.fromEntries(['NORMAL', 'TEXCOORD_1'].map((k) => {
+    const v = book.accessors[attributes[k]].bufferView, e = book.bufferViews[v].extensions[EXT], out = new Uint8Array(e.count * e.byteStride);
+    MeshoptDecoder.decodeGltfBuffer(out, e.count, e.byteStride, bytes[v], e.mode);                                        // 거르지 않은 그대로
+    return [k, { v, e, out }];
+  }));
+  const face = (() => { const { v, e } = raw.NORMAL, out = new Int8Array(e.count * 4); MeshoptDecoder.decodeGltfBuffer(new Uint8Array(out.buffer), e.count, 4, bytes[v], e.mode, e.filter); return (i) => out[i * 4 + 2] / 127; })();
+  let most = 0;
+  for (let i = 0; i < body.ints.length / 3; i++) {
+    const v = [0, 1, 2].map((c) => (body.ints[i * 3 + c] / SPAN) * S + T[c]);
+    if (v[2] < top - 1e-4 || v[2] > low + 3e-4) continue;
+    let best = null, far = SEAT;
+    for (const [a, b] of hoop) {
+      const w = [b[0] - a[0], b[1] - a[1]], L = Math.hypot(...w);
+      if (L < 1e-6) continue;
+      const k = Math.max(0, Math.min(1, ((v[0] - a[0]) * w[0] + (v[1] - a[1]) * w[1]) / L / L)), q = [a[0] + w[0] * k, a[1] + w[1] * k], d = Math.hypot(v[0] - q[0], v[1] - q[1]);
+      if (d >= far) continue;
+      const n = [-w[1] / L, w[0] / L], side = Math.sign(n[0] * (mid[0] - q[0]) + n[1] * (mid[1] - q[1]));
+      [best, far] = [[q[0] + n[0] * side * LAP, q[1] + n[1] * side * LAP], d];
+    }
+    if (!best) continue;
+    most = Math.max(most, far);
+    best.forEach((x, c) => { body.ints[i * 3 + c] = Math.round(grid(x, c)); });
+    if (Math.abs(face(i)) < 0.5) wall.push([i, v]); else if (v[2] < top + 5e-5) lip.push([i, v]);
+  }
+  for (const [i, v] of wall) {
+    const [j] = lip.reduce((m, [k, q]) => { const d = Math.hypot(q[0] - v[0], q[1] - v[1]); return d < m[1] ? [k, d] : m; }, [-1, 1]);     // 벽에만 있는 꼭짓점은 가장 가까운 테두리를 따릅니다
+    for (const { e, out } of Object.values(raw)) out.copyWithin(i * e.byteStride, j * e.byteStride, (j + 1) * e.byteStride);
+  }
+  for (const { v, e, out } of Object.values(raw)) bytes[v] = Buffer.from(MeshoptEncoder.encodeVertexBuffer(out, e.count, e.byteStride));
+  body.moved = true;
+  console.log('유리가 앉은 구멍', `테두리 ${lip.length} 벽 ${wall.length}`, '가장 멀리 옮긴 것', `${(most * 1e6).toFixed(1)}µm`);
+}
 
 for (const { name, node, at, ints, moved } of parts) {
   if (!moved) continue;
