@@ -24,7 +24,7 @@ import { LINE, press as squash } from './line.js';
 import { Cross, ahead } from './cross.js';
 import { Sky, OUTSIDE, view } from './sky.js';
 import { pane, crop } from './family.js';
-import { PLACE, FRONT, AWAY, SEEN, SHOT, PHOTO } from './cast.js';
+import { PLACE, FRONT, AWAY, SEEN, SHOT, FOOT, PHOTO } from './cast.js';
 import { ink, tint, sorry, unclick } from './site.js';
 
 const $ = (q) => document.querySelector(q);
@@ -87,7 +87,43 @@ const aim = (o) => ({ at: [o.at[0], o.at[1] + GROUND, o.at[2]], d: Math.max(o.w 
 function frameOf(name, u = 0) {
   if (name === 'tower') return { at: [0, 0.058, 0], d: at.d * lerp(1, 1.11, tower.open), el: lerp(at.narrow ? 23 : 19, at.narrow ? 36 : 33, tower.open), az: 0, cy: at.cy };
   const a = aim(SHOT[name]);
-  return u && SHOT[name].to ? blend(a, aim({ ...SHOT[name], ...SHOT[name].to }), u) : a;
+  const o = u && SHOT[name].to ? blend(a, aim({ ...SHOT[name], ...SHOT[name].to }), u) : a;
+  return { ...o, d: o.d * retreat[name], cy: CREST + (o.cy - CREST) / retreat[name] };
+}
+/* 낮고 넓은 창에서는 앞에 선 기기의 발치가 왼쪽 아래의 한마디에 닿습니다. 그런 장면은 위쪽 끝을 제자리에 두고, 닿지 않을 만큼만 물러나 봅니다 */
+const CREST = 0.28;                                                     // 가장 큰 기기의 위쪽 끝이 놓이는 높이 (0 – 1)
+const retreat = Object.fromEntries(Object.keys(SHOT).map((id) => [id, 1]));                            // 장면마다 물러나는 배율
+/** 장면이 머무는 동안 발치가 글줄(rows)에 닿는 때가 있는지 */
+function touches(id, rows) {
+  const stand = Object.keys(FOOT).filter((n) => SEEN[id].split(' ').includes(PLACE[n][0]));
+  for (let u = 0; u < 1.05; u += 0.1) {
+    camera(frameOf(id, u));
+    for (const n of stand) {
+      const [, x, z, yaw] = PLACE[n];
+      const [c, s] = [Math.cos(yaw * RAD) / 2, Math.sin(yaw * RAD) / 2];
+      const ring = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => stage.project(x + i * FOOT[n][0] * c + j * FOOT[n][1] * s, GROUND, z - i * FOOT[n][0] * s + j * FOOT[n][1] * c));
+      for (const { left, right, top } of rows) if (ring.some((p, i) => dip(p, ring[(i + 1) % 4], left - 24, right + 24) > top - 16)) return true;
+    }
+  }
+  return false;
+}
+/** 선분 pq가 두 세로줄 l과 r 사이에서 가장 낮게 내려온 높이 */
+function dip([px, py], [qx, qy], l, r) {
+  if (Math.max(px, qx) < l || Math.min(px, qx) > r) return -Infinity;
+  const on = (x) => lerp(py, qy, clamp((x - px) / (qx - px || 1e-9)));
+  return Math.max(on(l), on(r));
+}
+function recede() {
+  const was = { ...stage.view };
+  const line = document.createRange();
+  for (const { id, says: [say] } of stops) {
+    if (!SHOT[id] || !say) continue;
+    line.selectNodeContents(say);
+    const rows = [...line.getClientRects()].filter((r) => r.width);
+    for (retreat[id] = 1; retreat[id] < 1.3 && touches(id, rows);) retreat[id] += 0.01;
+  }
+  Object.assign(stage.view, was);
+  stage.aim();
 }
 /** 구도 a에서 b로. 너비가 같은 비율로 달라지는 동안 보는 곳도 그만큼씩 옮겨 가고, 서로 멀면 둘이 함께 보일 만큼 물러났다가 다가갑니다 */
 function blend(a, b, t) {
@@ -400,6 +436,7 @@ const slack = stops.map(() => 1);                                       // 장�
 function measure() {
   quiet = stops.map((p) => p.says[0]?.getBoundingClientRect());
   for (const t of tags) t.box = [t.el.offsetWidth / 2, t.el.offsetHeight, parseFloat(getComputedStyle(t.el).paddingLeft)];
+  recede();
 }
 function label({ names, says }) {
   slack.fill(1);
@@ -683,4 +720,4 @@ function seat(root) {
   gl.setViewport(0, 0, stage.w, stage.h);
   for (const [o, visible, culled] of parts) { o.layers.disable(1); o.visible = visible; o.frustumCulled = culled; }
 }
-Object.assign(window, { __page: { sky, stage, tower, scroll, star, letters, cross, at, here, fresh, hang, pick, call, press, get last() { return last; }, get all() { return all; }, tick(n = 1) { for (let i = 0; i < n; i++) frame(1 / 60); stage.draw(); } } });
+Object.assign(window, { __page: { retreat, sky, stage, tower, scroll, star, letters, cross, at, here, fresh, hang, pick, call, press, get last() { return last; }, get all() { return all; }, tick(n = 1) { for (let i = 0; i < n; i++) frame(1 / 60); stage.draw(); } } });
