@@ -1,0 +1,97 @@
+/* MacBook Air 성능 페이지. 글의 자리만 여기서 정하고, 언제 보일지는 js/mba.js가 정합니다 */
+.show { height: 1555vh; height: 1555lvh; background: #f5f5f7; }
+.light, .show .words { position: sticky; top: 0; height: 100vh; height: 100lvh; margin-bottom: -100vh; margin-bottom: -100lvh; pointer-events: none; overflow: clip; }
+.light { background: linear-gradient(168deg, #dce7f1, #f1f5f9 52%, #fff 88%); }
+.light::before, .light::after { content: ""; position: absolute; inset: 0; }
+.light::before { background: #f5f5f7; opacity: var(--even, 0); } /* 다음 페이지의 고른 바탕으로 */
+.light::after { background: #000; opacity: var(--night, 0); }
+.show .words section { position: absolute; translate: -50% -50%; text-align: center; }
+.show .words section[inert] { opacity: 0; visibility: hidden; }
+.words a, .words button { pointer-events: auto; cursor: pointer; }
+.words sup { font-size: .58em; margin-left: .16em; }
+
+.show .words .intro { left: 27%; top: 49svh; width: max-content; }
+.intro h1 { font-size: min(6.3vw, 13svh); font-weight: 750; line-height: 1.06; letter-spacing: -.062em; }
+.words .intro > p { margin-top: .42em; color: #45617c; font-size: min(2.14vw, 3.9svh); line-height: 1.35; letter-spacing: -.04em; font-weight: 650; }
+
+.words h2 { font-size: clamp(32px, min(4.25vw, 7.3vh), 84px); font-weight: 750; line-height: 1.16; letter-spacing: -.055em; text-wrap: balance; }
+.words h2 small { font-size: .4em; letter-spacing: -.04em; margin-right: .1em; }
+.words section > p { margin-top: .95em; color: #595963; font-size: clamp(16px, min(1.46vw, 2.6vh), 24px); font-weight: 550; line-height: 1.55; letter-spacing: -.032em; text-wrap: balance; }
+.show .words .top { left: 50%; top: 23%; width: 92%; }
+.show .words .side { left: 22%; top: 50%; width: 34%; }
+.side > p { max-width: 21em; margin-inline: auto; }
+/* 숫자가 곧 제목인 장면 */
+.words :is(.thin, .video, .chat, .battery) h2 { line-height: 1.02; letter-spacing: -.065em; }
+.words .thin h2 { font-size: min(9.4vw, 16.5vh); }
+.words :is(.video, .chat) h2 { font-size: min(8vw, 14.2vh); }
+.words .battery h2 { font-size: min(6.7vw, 12.4vh); }
+.words .video > p, .words .chat > p { margin-top: .8em; }
+.words .video { color: #a9f0e6; }
+.words .video > p { color: #c3cad0; }
+.words .chat h2 { color: #146f9f; }
+.words .battery h2 { color: #26794f; }
+
+.mark { position: absolute; left: 0; top: 0; opacity: 0; font-size: clamp(14px, min(1.5vw, 2.6vh), 24px); font-weight: 700; letter-spacing: -.03em; line-height: 1; white-space: nowrap; will-change: transform; }
+.mark--m5 { color: #a9f0e6; }
+.mark--m1 { color: #8d9299; }
+
+.chat dl { display: grid; gap: .7em; width: max-content; margin: min(4.6vh, 44px) auto 0; font-size: clamp(16px, min(1.5vw, 2.7vh), 25px); font-weight: 650; letter-spacing: -.035em; text-align: left; }
+.chat dl div { display: grid; grid-template-columns: 2.6em max-content; align-items: baseline; }
+.chat dt { color: #146f9f; }
+.chat dd { margin: 0; }
+.chat div + div dt, .chat dd.is-idle { color: #8b8b93; }
+
+.silicon { background: #000; color: #fff; }
+.show .silicon { position: absolute; inset: 0; display: grid; grid-template-columns: 50% 44%; align-items: center; justify-items: center; }
+.show .silicon[inert] { visibility: hidden; }
+.silicon img { width: min(52vw, 88vh); height: auto; }
+.show .words .silicon section { position: static; translate: none; width: 100%; max-width: 640px; text-align: left; }
+.words .silicon section > p { color: #bcc2ca; max-width: 25em; text-wrap: pretty; }
+.chip dl { display: flex; gap: min(3vw, 56px); margin: min(5vh, 54px) 0 0; }
+.chip dl div { display: flex; flex-direction: column-reverse; }
+.chip dt { margin-top: .22em; line-height: 1.4; color: #c8cdd4; font-size: clamp(14px, 1.1vw, 18px); font-weight: 600; letter-spacing: -.02em; }
+.chip dd { margin: 0; color: #a9f0e6; font-size: min(2.3vw, 4.2vh); font-weight: 700; letter-spacing: -.05em; line-height: 1.3; white-space: nowrap; }
+
+.show .words .finish { left: 75%; }
+.swatches { --size: clamp(38px, 3.5vw, 60px); display: flex; justify-content: center; gap: 2px; margin-top: min(4.2vh, 42px); }
+.swatches button { appearance: none; flex: none; width: var(--size); height: var(--size); border: 0; background: none; padding: 6px; border-radius: 50%; }
+.swatches button::before { content: ""; display: block; width: 100%; height: 100%; border-radius: inherit; background: var(--color); box-shadow: inset 0 1px 3px #0003; }
+.swatches [aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--blue); }
+.words .swatches + p { margin-top: .55em; color: var(--ink); }
+.finish .btn { margin-top: clamp(22px, 4.4vh, 46px); }
+
+.foot ol { margin-block: 1em; padding-left: 1.5em; }
+.foot p { max-width: 84ch; }
+
+@media (max-aspect-ratio: 1/1) {
+  .show .words :is(.intro, .top, .side, .finish) { left: 50%; top: 23svh; width: 90%; }
+  .intro h1 { font-size: min(14vw, 9.5svh); }
+  .words .intro > p { font-size: min(5vw, 3.2svh); }
+  .words h2 { font-size: min(8.5vw, 6vh); }
+  .words .thin h2 { font-size: min(19vw, 12vh); }
+  .words :is(.video, .chat, .battery) h2 { font-size: min(16vw, 10vh); }
+  .chat dl { margin-top: 2.4vh; }
+  .show .silicon { grid-template-columns: 100%; align-content: center; }
+  .silicon img { width: min(86vw, 48vh); }
+  .show .words .silicon section { width: 88%; text-align: center; }
+  .words .silicon section > p { margin-inline: auto; text-wrap: balance; }
+  .chip dl { justify-content: center; gap: 6vw; margin-top: 3.4vh; }
+  .chip dd { font-size: min(5.2vw, 3.4vh); }
+}
+@media (max-height: 560px) and (orientation: landscape) {
+  .words section > p { font-size: 14px; }
+  .show .words .top { top: 25%; }
+}
+
+/* 3D를 켤 수 없을 때 */
+.nav--flat { background: #f5f5f7f2; }
+.flat .light, .flat .mark, .flat .swatches { display: none; }
+.flat { padding: 0; background: #f5f5f7; }
+.flat .words section { margin: 0 auto; padding: 8vh var(--gutter); width: 100%; text-align: center; }
+.flat .intro { padding-top: 16vh !important; }
+.flat .silicon img { display: block; margin: 0 auto; width: min(100%, 560px); mask: none; -webkit-mask: none; }
+.flat .words .silicon section { padding-top: 0; }
+.flat .chip dl { justify-content: center; }
+.flat .words section > p { max-width: 32em; margin-inline: auto; }
+.flat .words .video { background: #000; }
+.flat .words .video::after { content: ""; display: block; margin: 5vh auto 0; width: min(100%, 980px); aspect-ratio: 3920/966; background: center/cover url(../assets/mba/launch.webp); }
