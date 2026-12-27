@@ -173,7 +173,6 @@ function frame(dt) {
   xdr.fade.value = desk;
   xdr.root.position.set(-.56 - .14 * (1 - desk), 0, -.02);
   xdr.root.rotation.y = 5 * RAD;
-  if (desk) film.draw(stage.gl, many.v, s * 3.4);
   floor.lay(1 - line, desk, xdr.root.position.x);
   // 카메라의 왼쪽 위에서 따라다니는 빛. 검은 부품의 모서리가 어느 쪽에서나 드러납니다
   const [la, le] = [a - 38 * RAD, 46 * RAD];
@@ -262,6 +261,7 @@ stage.start(async (st) => {
   film.draw(st.gl, 2, 0);
   pro.xdr.show(film.map);
   kin = { pro, film, lamp, floor };
+  st.onrender = (gl) => { if (pro.xdr.root.visible) film.draw(gl, many.v, at.s * 3.4); };
   layout();
   scroll.jump(scrollY);
   frame(.001);

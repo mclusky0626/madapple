@@ -45,7 +45,14 @@ export class Streams {
     quad.frustumCulled = false;
     this.scene.add(quad);
   }
-  async load() { this.u.uSheet.value = texture(await picture('assets/macpro/streams.webp')); return this; }
+  async load() {
+    const sheet = texture(await picture('assets/macpro/streams.webp'));
+    // 평면에 합칠 때는 기본 필터를 씁니다. WebKit에서 각 칸의 가장자리를 고정한 UV에
+    // 이방성 필터를 적용하면 영상 일부가 검게 잘립니다. 비스듬히 보는 최종 화면에만 적용합니다.
+    sheet.anisotropy = 1;
+    this.u.uSheet.value = sheet;
+    return this;
+  }
   draw(gl, many, time) {
     if (this.key === `${many} ${time}`) return;
     this.key = `${many} ${time}`;
