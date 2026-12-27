@@ -79,6 +79,7 @@ button { font: inherit; }
 @keyframes run { from { transform: translateX(-100%); } 70%, to { transform: translateX(434%); } }
 .seam--iphone { --w: 100vw; --h: 4px; --y: 70.5vh; --y: 70.5svh; --seam: linear-gradient(90deg, #6a2f3b 25%, #b9caf2 25% 50%, #dcdcdf 50% 75%, #2b2b2e 75%) 0 0 / calc(100% / 3) 100%; }
 .seam--ipad { --w: calc((100vw - 2 * var(--gutter)) * .968); --h: calc(var(--w) * .019); --y: 61.5vh; --y: 61.5svh; --seam: linear-gradient(#58585c, #2c2c2f 22% 78%, #161618); --run: rgb(255 255 255 / .7); }
+.seam--air { --w: min(66vh, 74vw); --h: calc(var(--w) * .0217); --y: 56vh; --y: 56svh; --seam: linear-gradient(#e4efef, #a9c4c5 24% 70%, #7f9798); }
 .seam--mac { z-index: 2; --w: calc((100vw - 2 * var(--gutter)) * .975); --h: 3px; --y: 60vh; --y: 60svh; --seam: linear-gradient(90deg, #ff8a2a, #ff5a4a, #ff3d8f, #9a52ff, #4a6dff, #28b8ff); }
 .seam--mac::before { content: ""; position: absolute; inset: -26px 0 -42px; background: inherit; filter: blur(26px); opacity: .5; } /* 틈에서 번지는 빛 */
 /* 위에서 내려다본 iMac 일곱 대. js/imac-page.js의 COLORS와 같은 차례입니다 */
@@ -94,6 +95,7 @@ button { font: inherit; }
 }
 /* 떠나는 동안 글은 비켜 줍니다 */
 .show.is-leaving :is(.over, .under), .show.is-leaving ~ .foot { opacity: 0 !important; transition: opacity .22s; pointer-events: none; }
+.show.is-leaving .stage__gl { transition: none; } /* 기기가 선에 녹는 때는 스크립트가 정합니다 */
 .show.is-leaving :is(.over, .under) * { pointer-events: none; }
 
 /* 페이지를 건널 때: 앞 페이지는 선으로 접히고, 그 밑에 다음 페이지가 이미 펼쳐져 있습니다 */
