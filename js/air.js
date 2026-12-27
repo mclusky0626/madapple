@@ -1,322 +1,220 @@
-/* =====================================================================
-   iPad Air 페이지. 방의 불이 갑자기 꺼지고, 6.1mm 옆날이 지구의 지평선이 됩니다.
-
-     흰 방 → 탁, 불이 꺼지고 → 옆날을 감싼 파란 선 → 해돋이 → 빛이 훑는 등판, 사과, 카메라 → 화면이 켜지고 → 화면 속 지구의 밤 → 네 겹 → 빛이 넘쳐 다시 흰 방
-
-   스크롤은 카메라와 해의 자리를 정합니다. 불이 꺼지고 켜지는 순간만 시간이 정합니다.
-   화면이 새까맣거나 새하얀 사이에 장면을 갈아 끼우므로, 카메라는 영화의 컷처럼 자리를 뛰어넘습니다. 길이는 cm입니다.
-   ===================================================================== */
-import { T, Stage, Spring, Watch, RAD, clamp, lerp, smooth, smoother, span, track, picture, reduced } from './stage.js';
-import { loadAir, PAD, SCREEN, LENS } from './air-body.js';
-import { Sun } from './air-sun.js';
-import { Film, Beam, Dust } from './air-film.js';
+/* iPad Air. 두 대의 기기에서 화면 안으로, 옆면을 지나 네 가지 색의 뒷면으로. */
+import { Stage, Spring, Watch, RAD, clamp, lerp, smooth, smoother, span, picture, reduced } from './stage.js';
+import { loadAir, PAD, SCREEN, HUES } from './air-body.js';
+import { Film } from './air-film.js';
 import { path } from './shots.js';
 import { Cross } from './cross.js';
-import { ink, tint, flat } from './site.js';
 
 const $ = (q) => document.querySelector(q);
 const show = $('#main');
+const intro = $('.intro'), cinema = $('.cinema'), profile = $('.profile'), finish = $('.finish');
+const light = $('.light'), sky = $('.sky'), spill = $('.spill'), shadow = $('.shadow');
 const stage = new Stage($('#stage'), { lit: false });
 stage.cam.far = 600;
-stage.fine = 1.5;
-const room = Object.assign(document.createElement('div'), { className: 'room' });
-show.prepend(room);
-const nav = $('#nav');
-const says = $('#says');
-const cross = new Cross(stage, { come: 1.7, go: 1 });
-const scroll = new Spring(scrollY, 200, 29);
-const look = [new Spring(0, 40, 13), new Spring(0, 40, 13)];
+stage.fine = 1.4;
+const cross = new Cross(stage, { come: 1.1 });
+const scroll = new Spring(scrollY, 210, 29);
 const watch = new Watch();
 const at = {};
-const cut = { scene: -1, dim: 1, veil: 0, white: 0, lit: 0, hold: 0 };   // 지금 걸린 장면(0 흰 방, 1 어둠, 2 아침)과 넘어가는 정도
-let narrow = false;
-let kin;
-let sun;
-let film;
-let beam;
-let dust;
-let floor;
-let days;
-let nights;
-let ends;
-const tr = {};
-const read = (k, s) => track(tr[k], s);
+const colors = Object.values(HUES);
+const swatches = [...document.querySelectorAll('.swatches button')];
+const view = 2 * Math.tan(11 * RAD);
+let kin, film, shot, selected = 0, focusPlayer = false;
 
-/** 영상의 시각(초)에 맞춘 자막 */
-const LINES = [
-  [0.3, 4.6, '불빛이 페르시아만의 해안선을 따라 늘어서 있습니다'],
-  [6.9, 10.3, '주황색 선은 인도와 파키스탄의 국경입니다'],
-  [10.7, 12.7, '하늘의 붉은 띠는 대기가 스스로 내는 빛입니다'],
-  [13, 15.7, '푸른 번쩍임은 구름 속의 번개입니다'],
-  [16.6, 18.9, '스리랑카를 지나면 바다입니다'],
-];
-
-/* ---------- 빛 ---------- */
 const DAY = { sky: [0.62, 0.62, 0.625], even: [0.3, 0.3, 0.306], earth: [0.5, 0.5, 0.51], panels: [{ az: 0, el: 78, w: 1, h: 0.7, soft: 0.2, light: 1.5 }, { az: -88, el: 10, w: 0.4, h: 1.6, soft: 0.1, light: 1.9 }, { az: 92, el: 14, w: 0.26, h: 1.5, soft: 0.08, light: 1.7 }, { az: 20, el: 24, w: 0.9, h: 0.8, soft: 0.5, light: 0.5 }, { az: 180, el: 26, w: 0.9, h: 0.6, soft: 0.4, light: 0.7 }] };
-/** 우주. 해 말고는 뒤에서 스치는 가는 빛뿐입니다. fill은 그 빛의 세기 */
-const SPACE = [{ az: 180, el: 24, w: 1.1, h: 0.16, soft: 0.16, light: 1.3, wash: 0.25, color: [0.5, 0.74, 1] }, { az: -118, el: 12, w: 0.1, h: 1.5, soft: 0.06, light: 3.4, wash: 0.3, color: [0.62, 0.82, 1] }, { az: 122, el: 8, w: 0.08, h: 1.4, soft: 0.06, light: 2.8, wash: 0.3, color: [1, 0.86, 0.7] }, { az: -24, el: 62, w: 0.7, h: 0.3, soft: 0.3, light: 0.5, wash: 0.5, color: [0.7, 0.85, 1] }];
-const tone = { r: 1, g: 1, b: 1 };
-function light(day, az, fill, pure) {
-  const u = kin.u;
-  const put = (k, c, m = 1) => u[k].value.setRGB(c[0] * m, c[1] * m, c[2] * m);
-  put('uSky', day ? DAY.sky : [0.006, 0.009, 0.016], day ? 1 : fill);
-  put('uEven', day ? DAY.even : [0.002, 0.003, 0.006], day ? 1 : fill);
-  put('uEarth', day ? DAY.earth : [0.001, 0.001, 0.002], day ? 1 : fill);
-  const list = day ? DAY.panels : SPACE;
-  for (let i = 0; i < 6; i++) {
-    const p = list[i];
-    if (!p) { kin.rig.panel(i, { light: 0 }); continue; }
-    const [r, g, b] = (p.color || [1, 1, 1]).map((c) => lerp(c, 1, pure));
-    Object.assign(tone, { r, g, b });
-    kin.rig.panel(i, { ...p, az: p.az + (day ? 0 : az), light: p.light * (day ? 1 : fill), color: tone });
-  }
+
+function studio() {
+  const { u, rig } = kin;
+  u.uSky.value.setRGB(...DAY.sky);
+  u.uEven.value.setRGB(...DAY.even);
+  u.uEarth.value.setRGB(...DAY.earth);
+  DAY.panels.forEach((p, i) => rig.panel(i, p));
+  u.uSun.value.set(-.52, .75, .4).normalize();
+  u.uSunC.value.set(.45, .48, .55);
 }
 
-/* ---------- 구도 ---------- */
-const FIRST = { az: 0, el: 0, d: 1, x: 0, y: 0, z: 0, fov: 22, cx: 0.5, cy: 0.5, yaw: 0, pitch: 0, roll: 0, sa: 0, sb: -20, sun: 0, limb: 0, warm: 0, low: 0, fill: 0 };
+/* 1단위는 화면 한 장. 정면에 도착한 뒤에만 4:3 유리에서 16:9 영상으로 엽니다. */
 function layout() {
-  const H = stage.h;
-  const zero = show.getBoundingClientRect().top;
-  const [L, B, N, F, C, E] = ['.s-rise', '.s-back', '.s-night', '.s-film', '.s-four', '.s-end'].map((q) => $(q).getBoundingClientRect().top - zero);
-  const asp = stage.w / H;
-  const n = narrow = stage.w <= 760 || asp < 0.8;
-  Object.assign(at, { H, L, B, N, F, C, E, end: show.offsetHeight - H, off: 0.62 * H, on: E - 0.5 * H });
+  const { w, h, low } = stage;
+  const tall = w <= h;
+  const width = Math.min(w * (tall ? .92 : .84), Math.max(120, Math.min(h * .68, h - (h < 550 ? 164 : 224))) * 16 / 9);
+  const cy = h * .53;
+  const hero = Math.min(tall ? .716 * w : .428 * w, low * (tall ? .474 : .67));
+  const back = Math.min(tall ? .628 * w : .386 * w, h * (tall ? .424 : .62));
+  const distance = (size) => h * PAD.w / (size * view);
+  const screen = (size) => h * SCREEN.w / (size * view) + SCREEN.z;
+  Object.assign(at, { h, width, cy, end: show.offsetHeight - h, radius: parseFloat(getComputedStyle($('#film')).borderRadius) });
+  cinema.style.setProperty('--width', width + 'px');
+  cinema.style.setProperty('--cy', cy + 'px');
   cross.measure();
-  const see = (o) => { const k = 2 * Math.tan((o.fov * RAD) / 2); return Math.log(Math.max(o.w / (k * asp), o.h / k)); };
-  const way = (list) => { let last = { ...FIRST, w: 40, h: 30 }; return path(list.map(([s, o]) => { last = { ...last, ...o }; return [s, { ...last, d: see(last) }]; }), FIRST); };
-  // 흰 방. 등을 보이며 떠 있습니다
-  days = way([
-    [0, { az: 0, el: 3, w: n ? 33 : 54, h: n ? 62 : 36, cx: n ? 0.5 : 0.64, cy: n ? 0.56 : 0.47, yaw: 148, pitch: -7, roll: -5 }],
-    [at.off + 0.5 * H, { yaw: 172, pitch: -3, roll: -2, w: n ? 32 : 47, h: n ? 60 : 30 }],
-  ]);
-  const lens = { x: LENS[0], y: 0.3, z: LENS[1] };
-  nights = way([
-    // 옆날이 지평선이 됩니다. 등을 위로 하고 누워, 위쪽 가장자리가 앞을 봅니다
-    [at.off, { pitch: 90, az: 13, el: 0.4, x: n ? 9 : 5.5, y: 0, z: 10.6, w: n ? 13 : 25, h: 8, fov: 20, cy: 0.56, sa: n ? 1 : 2, sb: 0.1, sun: 0, limb: 0.75, warm: 0.1, low: 1 }],
-    [L + 0.5 * H, { az: 9, el: 0.7, sb: 0.15, sun: 0.35, limb: 1, warm: 0.6 }],
-    [L + 1.15 * H, { az: 4, el: 1.2, sb: 0.72, sun: 0.8, limb: 1.15, warm: 1, low: 0.9 }],
-    [L + 1.75 * H, { az: 0, el: 3.2, x: n ? 4 : 2.5, z: 7, w: n ? 20 : 33, sa: 1, sb: 2.4, sun: 0.9, limb: 0.85, warm: 0.85, low: 0.6 }],
-    // 등판 위로 떠오릅니다. 해는 먼 가장자리 너머에 낮게 걸려 있습니다
-    [B - 0.1 * H, { az: -14, el: 13, x: 0, z: 1, w: n ? 30 : 38, h: 20, cx: n ? 0.5 : 0.58, cy: n ? 0.42 : 0.55, fov: 24, sa: 3, sb: 8, sun: 0.85, limb: 0.4, warm: 0.6, low: 0, fill: 0.3 }],
-    [B + 0.85 * H, { az: 10, el: 21, x: -0.3, z: 0.4, w: n ? 9 : 15, h: 9, cx: n ? 0.5 : 0.6, cy: 0.5, sa: -6, sb: 24, sun: 0.9, warm: 0.45 }],
-    [B + 1.35 * H, { az: 17, el: 22, w: n ? 8.4 : 13.6, sa: 5, sb: 24 }],
-    [B + 2.35 * H, { ...lens, az: -34, el: 18, w: n ? 4.6 : 7.4, h: 4.6, cx: n ? 0.5 : 0.6, sa: 20, sb: 26, sun: 0.9 }],
-    [B + 2.85 * H, { az: -52, el: 21, w: n ? 4.2 : 6.6, sa: 34, sb: 25 }],
-    // 일어서며 화면을 보입니다
-    [N - 0.45 * H, { x: 0, y: 0, z: 0, az: -30, el: 9, w: n ? 40 : 60, h: 36, cx: n ? 0.5 : 0.6, cy: n ? 0.42 : 0.5, fov: 26, pitch: 38, sa: 46, sb: 12, sun: 0.6, limb: 0.3, fill: 1.2 }],
-    [N + 0.15 * H, { az: -33, el: 6, w: n ? 34 : 54, h: 32, cx: n ? 0.5 : 0.62, pitch: 4, sa: 70, sb: 8, sun: 0, limb: 0, warm: 0, fill: 1 }],
-    [N + 1.15 * H, { az: -20, el: 3, w: n ? 33 : 49, h: 30, pitch: 0 }],
-    [F + 0.45 * H, { az: 0, el: 0, w: SCREEN.w - 0.1, h: 0.1, cx: 0.5, cy: 0.5, fill: 0 }],
-    [F + 2.45 * H, { w: SCREEN.w - 0.1 }],
-    // 물러나며 눕고, 네 겹이 됩니다
-    [C - 0.15 * H, { az: 20, el: 4, w: n ? 37 : 60, h: 34, cx: n ? 0.5 : 0.62, cy: n ? 0.4 : 0.5, pitch: 40, fill: 0.9, sa: -4, sb: -9, warm: 0.4 }],
-    [C + 0.65 * H, { az: 27, el: 8, h: 31, pitch: 90, fill: 1.5, sun: 0, limb: 0.6, sa: -3, sb: -7, w: n ? 40 : 58 }],
-    [C + 1.75 * H, { az: 12, el: 7, w: n ? 39 : 54, h: 29, sun: 0.75, limb: 0.8, sa: -4, sb: 0.4, warm: 1 }],
-    [at.on, { az: 2, el: 6, w: n ? 38 : 51, h: 28, sun: 1.3, limb: 1, sa: -3, sb: 6.4, warm: 0.7 }],
-  ]);
-  ends = way([
-    [at.on - 0.2 * H, { az: 0, el: 3, w: n ? 33 : 46, h: n ? 62 : 31, cx: 0.5, cy: n ? 0.42 : 0.41, yaw: -24, pitch: -4, roll: 2 }],
-    [at.end, { yaw: -9, pitch: -3, roll: 0 }],
-  ]);
-  // 자막은 영상 밑의 검은 띠 한가운데에. 띠가 얇으면 영상 안으로 올립니다
-  const bar = H / 2 - (stage.w * 9) / 32;
-  const line = says.offsetHeight || 33;
-  says.parentNode.style.paddingBottom = `${Math.round(bar > line + 14 ? Math.min((bar - line) / 2, bar - line - 14) : Math.max(0, bar) + 22)}px`;
-  Object.assign(tr, {
-    on: [[N - 0.55 * H, 0], [N + 0.05 * H, 1], [F + 2.7 * H, 1], [C + 0.2 * H, 0]],
-    beam: [[N - 0.45 * H, 0], [N + 0.45 * H, 1], [F - 0.85 * H, 1], [F - 0.2 * H, 0], [F + 2.5 * H, 0], [F + 2.75 * H, 0.7], [C + 0.1 * H, 0]],
-    fit: [[F - 0.75 * H, 0], [F + 0.45 * H, 1, smoother], [F + 2.45 * H, 1], [C - 0.1 * H, 0]],
-    apart: [[C - 0.2 * H, 0], [C + 0.8 * H, 1, smoother]],
-    says: [[F + 0.3 * H, 0], [F + 0.5 * H, 1], [F + 2.4 * H, 1], [F + 2.55 * H, 0]],
-  });
-  for (const p of at.words || []) p.el.style.opacity = '';
-  const words = (q, from, end) => ({ el: $(`${q} .text`), from, end, v: -1 });
-  at.words = [{ el: $('.s-hero'), from: -1e5, end: at.off + 0.1 * H, v: -1 }, words('.s-rise', L + 0.7 * H, B - 0.75 * H), words('.s-back', B + 0.1 * H, B + 1.6 * H), words('.s-night', N + 0.05 * H, F - 0.7 * H), words('.s-four', C + 0.35 * H, at.on - 0.5 * H), words('.s-end', at.on, 1e7)];
+  const start = { x: (tall ? .412 : .651) * w, y: (tall ? .65 : .557) * low, d: distance(hero), pitch: -10, yaw: -20, roll: 11 };
+  shot = path([
+    [0, start],
+    [.72, { x: .5 * w, y: cy, d: screen(width * .79), pitch: 0, yaw: 0, roll: 0 }],
+    [1.15, { d: screen(width) }],
+    [1.95, {}],
+    [2.32, { d: screen(width * .83) }],
+    [2.98, { y: .62 * h, d: distance(Math.min(.84 * w, 1.46 * h)) + PAD.h / 2, pitch: 90 }],
+    [3.2, {}],
+    [4.22, { x: (tall ? .657 : .79) * w, y: (tall ? .69 : .56) * h, d: distance(back), pitch: 180, yaw: -16, roll: 90 }],
+  ], start);
+  watch.a.length = 0;
 }
 
-/* ---------- 컷 ---------- */
-function clap(want, dt, calm) {
-  const c = cut;
-  if (c.scene < 0 || calm) { if (c.scene !== want || calm) Object.assign(c, { scene: want, dim: 1, veil: 0, white: 0, lit: 1, hold: 0 }); return; }
-  const to = (v, goal, sec) => (v < goal ? Math.min(goal, v + dt / sec) : Math.max(goal, v - dt / sec));
-  if (want !== c.scene) {
-    if (c.scene === 1 && want === 2) { c.white = to(c.white, 1, 0.7); if (c.white === 1) Object.assign(c, { scene: 2, veil: 1, white: 0, dim: 1 }); return; }
-    c.dim = to(c.dim, 0, 0.07);
-    if (!c.dim) Object.assign(c, { hold: want === 1 && c.scene === 0 ? 0.42 : 0.08, lit: c.scene === 2 ? 0.6 : 0, scene: want, veil: 0, white: 0 });
-    return;
-  }
-  c.white = to(c.white, 0, 0.25);
-  c.veil = to(c.veil, 0, 0.9);
-  if (c.hold > 0) { c.hold -= dt; return; }
-  c.dim = to(c.dim, 1, want === 1 ? 0.01 : 0.3);
-  c.lit = to(c.lit, want === 1 ? 1 : 0, want === 1 ? 2 : 0.1);
+function reveal(node, opacity) {
+  node.style.opacity = opacity.toFixed(3);
+  node.inert = opacity < .02;
 }
 
-const E = new T.Euler(0, 0, 0, 'YXZ');
-const [V, D] = [new T.Vector3(), new T.Vector3()];
-const mark = {};
-function frame(dt) {
-  const calm = reduced();
-  const raw = clamp(scrollY, 0, 1e7);
-  scroll.to = raw;
-  if (calm || Math.abs(raw - scroll.v) > at.H * 2.5) scroll.jump(raw); else scroll.step(dt);
-  const s = at.s = scroll.v;
-  const { H } = at;
-  for (const x of look) x.step(dt);
-  if (cross.on && cross.in < 1 && raw > 0.12 * H) cross.t += dt * 6;
-  cross.step(dt);
-  clap(s < at.off ? 0 : s < at.on ? 1 : 2, dt, calm);
-  const { scene, dim, veil, white, hold } = cut;
-  const night = scene === 1;
-  const lit = smooth(cut.lit);
-  const o = (night ? nights : scene ? ends : days)(s);
+function place(root, x, y, z, pitch, yaw, roll) {
+  root.position.set(x, y, z);
+  root.rotation.set(pitch * RAD, yaw * RAD, roll * RAD, 'YXZ');
+}
 
-  // 선: 옆에서 본 iPad. 열릴 때 일어서고, 떠날 때 다시 눕습니다
-  const edge = Math.max(1 - smoother(span(cross.in, 0.1, 1)), smoother(span(cross.out, 0, 0.62)));
-  if (edge > 0 && !night) {
-    const { x, y, w } = cross.goal;
-    const side = scene ? 90 : -90;
-    Object.assign(o, { az: lerp(o.az, 0, edge), el: lerp(o.el, 0, edge), yaw: lerp(o.yaw, scene ? 0 : 180, edge), pitch: lerp(o.pitch, side, edge), roll: lerp(o.roll, 0, edge) });
-    o.d = lerp(o.d, Math.log(PAD.w / ((w / stage.w) * 2 * Math.tan((o.fov * RAD) / 2) * (stage.w / H)) + PAD.h / 2), edge);
-    o.cx = lerp(o.cx, x / stage.w, edge);
-    o.cy = lerp(o.cy, (y + Math.max(0, raw - at.end)) / H, edge);
-    cross.show(cross.out > 0 ? smooth(span(cross.out, 0.5, 0.72)) : 1 - smooth(span(cross.in, 0.02, 0.13)));
+function devices(s, o, edge) {
+  const { pads, u } = kin;
+  place(pads[0].root, 0, 0, 0, o.pitch, o.yaw, o.roll);
+  const pair = (1 - smooth(span(s, 0, .7))) * (1 - edge);
+  const fan = smooth(span(s, 3.51, 4.26)) * (1 - edge);
+  const blend = smooth(span(s, 3.15, 3.5));
+  for (const [i, pad] of pads.entries()) {
+    const start = colors[i === 0 ? 1 : 0];
+    const end = colors[(i + selected) % colors.length];
+    pad.hue.set(lerp(start[0], end[0], blend), lerp(start[1], end[1], blend), lerp(start[2], end[2], blend));
+    if (!i) continue;
+    const root = pad.root;
+    root.visible = false;
+    if (i === 1 && pair > 0) {
+      root.visible = true;
+      place(root, 8 * pair, 6.3 * pair, -16, 9, 180 - 19 * pair, 9 * pair);
+    } else if (fan > 0) {
+      root.visible = true;
+      place(root, -5.95 * i * fan, 1.1 * i * fan, -4 * i, o.pitch, o.yaw, o.roll);
+    }
   }
-  stage.canvas.style.opacity = cross.out > 0.66 ? 1 - smooth(span(cross.out, 0.66, 0.92)) : '';
-
-  // 기기
-  const float = night || calm ? 0 : (1 - edge) * Math.sin(stage.time * 0.9) * 0.28;
-  const apart = night ? read('apart', s) : 0;
-  kin.pads.forEach((p, i) => {
-    p.root.visible = !i || apart > 0.001;
-    p.root.rotation.copy(E.set(o.pitch * RAD, (o.yaw - (night ? 0 : look[0].v * 3 * (1 - edge)) + apart * [0, 7, -5, 4][i]) * RAD, o.roll * RAD));
-    p.root.position.set(apart * [0, 1.4, -1.2, 0.6][i], float + apart * (1.5 - i) * 4.7, 0);
-  });
+  u.uDim.value = 1 - smooth(span(cross.out, .2, .75));
+  u.uDeep.value = .36;
   kin.update();
+}
 
-  // 카메라
-  const v = stage.view;
-  const d = Math.exp(o.d);
-  const sway = night ? 1 - read('fit', s) : 0;
-  const [az, el] = [(o.az - look[0].v * 2.2 * sway) * RAD, (o.el + look[1].v * 0.9 * sway * smooth(span(o.el, 1, 6))) * RAD];
-  Object.assign(v, { tx: o.x, ty: o.y, tz: o.z, x: o.x + d * Math.sin(az) * Math.cos(el), y: o.y + d * Math.sin(el), z: o.z + d * Math.cos(az) * Math.cos(el), near: Math.max(0.2, d * 0.05), fov: o.fov, sx: (o.cx - 0.5) * stage.w, sy: (o.cy - 0.5) * H - Math.max(0, raw - at.end) });
-  stage.aim();
+function frame(dt) {
+  const { w, h } = stage;
+  const calm = reduced();
+  const raw = clamp(scrollY, 0, at.end);
+  scroll.to = raw;
+  if (calm || Math.abs(raw - scroll.v) > 2.5 * h) scroll.jump(raw);
+  else scroll.step(dt);
+  if (raw > h * .1 && cross.in < 1) cross.settle();
+  cross.step(dt);
+  let s = scroll.v / h;
+  if (calm) s = s < .65 ? 0 : s < 2.36 ? 1.5 : s < 3.66 ? 3 : 4.3;
+  const edge = Math.max(1 - smoother(span(cross.in, .1, 1)), smoother(span(cross.out, 0, .62)));
+  const fit = smooth(span(s, .72, 1.15)) * (1 - smooth(span(s, 1.95, 2.32)));
+  const open = fit === 1;
+  const active = s > .43 && s < 2.64 && !edge;
+  film.enter(active);
+  film.sample();
+  const live = film.video.readyState >= 2 && (!film.video.paused || film.video.currentTime > 0) && !film.video.error;
+  if (!watch.moved([s, edge, cross.in, cross.out, selected, live && !open ? film.time ?? -1 : -1])) return false;
 
-  // 해. 카메라가 보는 쪽에서 오른쪽으로 sa도, 위로 sb도
-  D.set(Math.sin(o.sa * RAD) * Math.cos(o.sb * RAD), Math.sin(o.sb * RAD), -Math.cos(o.sa * RAD) * Math.cos(o.sb * RAD)).applyQuaternion(stage.cam.quaternion);
-  const [px, py] = stage.project(...V.copy(stage.cam.position).addScaledVector(D, 200).toArray());
-  const power = night ? o.sun * lit : 0;
-  const seen = 1 - smooth(span(Math.abs(o.sa), 26, 46));
-  sun.set({ x: px / stage.w, y: 1 - py / H, light: power * seen, limb: night ? o.limb * smooth(span(cut.lit, 0, 0.7)) * seen : 0, warm: o.warm, low: o.low, white });
-  const { u } = kin;
-  u.uSun.value.copy(D);
-  const heat = [1, lerp(0.96, 0.8, o.warm), lerp(0.92, 0.6, o.warm)];
-  u.uSunC.value.set(...heat).multiplyScalar(power * 1.5);
-  light(!night, o.az, o.fill * lit, apart);
-  u.uDeep.value = night ? 0.35 + 0.65 * apart : 0;
-
-  // 화면
-  const on = night ? read('on', s) * lit : 1;
-  const fit = night ? read('fit', s) : 0;
-  film.dawn(night ? 0 : 1);
-  film.play(night && on > 0);
-  film.look();
-  if (night) film.load();
-  u.uOn.value = on * (scene === 0 ? 0 : 1);
-  u.uFit.value = fit;
-  u.uCoat.value = night ? 1 - 0.9 * fit : 0.35;
-  u.uDim.value = night ? (hold > 0 ? 0 : dim) : dim * (1 - smooth(span(cross.out, 0.2, 0.75)));
-  u.uVeil.value = veil;
-  const glow = night ? read('beam', s) * lit * (calm ? 0.8 : 1) : 0;
-  u.uSpill.value.set(0.035, 0.03, 0.03).multiplyScalar(night ? on * (1 - fit) : 0);
-  beam.visible = glow > 0;
-  beam.u.uBeam.value = glow;
-  const main = kin.pads[0].root;
-  beam.matrix.copy(main.matrixWorld);
-  dust.u.uIn.value.copy(main.matrixWorld).invert();
-  beam.u.uEye.value.copy(stage.cam.position).applyMatrix4(dust.u.uIn.value);
-  const time = calm ? 0 : stage.time;
-  beam.u.uTime.value = dust.u.uTime.value = time;
-  dust.visible = night && fit < 0.98;
-  Object.assign(mark, { span: clamp(d * 1.05, 7, 70) });
-  dust.u.uSpan.value = mark.span;
-  dust.u.uFocus.value = d;
-  dust.u.uMid.value.set(v.x, v.y, v.z).lerp(V.set(v.tx, v.ty, v.tz), 0.55);
-  dust.u.uSun.value.copy(D);
-  dust.u.uSunC.value.set(...heat).multiplyScalar(power);
-  dust.u.uBeam.value = glow;
-  dust.u.uH.value = H;
-
-  // 방
-  const gone = 1 - smooth(span(cross.out, 0.12, 0.72));       // 맥의 방은 밤이라, 떠나며 불을 끕니다
-  const back = night ? 0 : dim * gone;
-  const tint_ = night ? '#000' : back < 1 ? `rgb(${[245, 245, 247].map((c) => Math.round(c * back)).join(' ')})` : '';
-  if (tint_ !== mark.room) { mark.room = tint_; room.style.background = tint_; }
-  floor.visible = !night;
-  floor.material.uniforms.uOn.value = dim * (1 - edge) * (1 - veil);
-  floor.position.y = -PAD.h / 2 - 3.6;
-  const black = night && white < 0.6;
-  const dark = black || dim * gone < 0.5;
-  ink(dark);
-  tint(dark ? '#000' : '');
-  show.classList.toggle('is-night', dark);
-  nav.classList.toggle('is-away', fit > 0.6);
-
-  // 글
-  for (const p of at.words) {
-    const mine = p.end > 1e6 ? scene === 2 ? 1 - veil : 0 : p.from < 0 ? (scene === 0 ? dim : 0) : night ? 1 : 0;
-    const k = mine * (p.from < 0 ? 1 : p.end > 1e6 ? 1 : smooth(span(raw, p.from - 0.15 * H, p.from + 0.12 * H))) * (1 - smooth(span(raw, p.end, p.end + 0.2 * H))) * (1 - white);
-    if (k === p.v) continue;
-    p.el.style.opacity = p.v = k;
-    p.el.classList.toggle('is-away', k < 0.4);
+  const o = shot(s);
+  if (edge && cross.goal) {
+    const { x, y, w } = cross.goal;
+    o.d = lerp(o.d, PAD.w * h / (w * view) + PAD.h / 2, edge);
+    o.x = lerp(o.x, x, edge);
+    o.y = lerp(o.y, y, edge);
+    o.pitch = lerp(o.pitch, 90, edge);
+    o.yaw *= 1 - edge;
+    o.roll *= 1 - edge;
+    cross.show(cross.out > 0 ? smooth(span(cross.out, .5, .72)) : 1 - smooth(span(cross.in, .02, .13)));
   }
-  const talk = night ? read('says', s) : 0;
-  const line = LINES.find(([a, b]) => film.time >= a && film.time < b);
-  if (line && says.textContent !== line[2]) says.textContent = line[2];
-  says.style.opacity = (line ? talk * Math.min(1, (film.time - line[0]) * 4, (line[1] - film.time) * 4) : 0).toFixed(3);
+  stage.canvas.style.opacity = cross.out > .66 ? 1 - smooth(span(cross.out, .66, .92)) : '';
+  Object.assign(stage.view, { z: o.d, near: o.d * .05, sx: o.x - w / 2, sy: o.y - h / 2 });
+  devices(s, o, edge);
 
-  const moved = watch.moved([v.x, v.y, v.z, v.tx, v.ty, v.tz, v.sx, v.sy, v.fov, o.yaw, o.pitch, o.roll, float, apart, cut.lit, dim, veil, white, hold, scene, power, o.limb, on, fit, glow, film.turn, cross.in, cross.out, edge]);
-  return moved || (dust.visible && !calm && (power > 0.02 || glow > 0));
+  // HTML video와 유리의 실측 너비를 맞춥니다. 재생 중에는 3D를 매 프레임 그리지 않습니다.
+  const { u } = kin;
+  kin.root.visible = !open;
+  u.uFilm.value = live ? film.live : film.still;
+  u.uFit.value = fit;
+  u.uMotion.value = live ? smooth(span(s, .46, .82)) : 0;
+  u.uCoat.value = .29 * (1 - fit);
+  u.uSpill.value.fromArray(film.tint).multiplyScalar(.00065 * (1 - fit) * (1 - smooth(span(s, 2.3, 3))));
+  cinema.classList.toggle('on', open);
+  if (fit > 0) {
+    const half = SCREEN.w * h / (2 * view * (o.d - SCREEN.z));
+    const rim = (1 - fit) * half * (PAD.w / SCREEN.w - 1);
+    const radius = lerp(half * .084, at.radius, fit);
+    const x = w / 2 - half - rim;
+    const y = half * lerp(SCREEN.h / SCREEN.w, 9 / 16, fit) + rim;
+    stage.canvas.style.clipPath = `inset(${o.y - y}px ${x}px ${h - o.y - y}px round ${radius}px)`;
+  } else stage.canvas.style.clipPath = '';
+
+  const away = smooth(span(s, .03, .31));
+  reveal(intro, (1 - away) * (1 - edge));
+  reveal(cinema, smooth(span(fit, .68, 1)));
+  reveal(profile, smooth(span(s, 2.72, 2.99)) * (1 - smooth(span(s, 3.2, 3.47))));
+  reveal(finish, smooth(span(s, 3.89, 4.23)) * (1 - edge));
+  if (focusPlayer && open) {
+    requestAnimationFrame(() => { if (!cinema.inert) film.toggle.focus({ preventScroll: true }); });
+    focusPlayer = false;
+  }
+
+  const depth = smooth(span(s, 2.24, 2.95));
+  const opacity = (1 - edge) * (1 - fit);
+  sky.style.opacity = (1 - fit * .83) * (1 - smooth(span(s, 3.26, 4.22)) * .76);
+  spill.style.opacity = (1 - edge) * (1 - depth) * (.38 + .28 * fit);
+  spill.style.transform = `translate(${o.x - w / 2}px, ${o.y - h / 2}px)`;
+  shadow.style.opacity = opacity;
+  const scale = PAD.w * h / (o.d * view);
+  const under = depth * (1 - smooth(span(s, 3.2, 4.2)));
+  const dx = o.x - w / 2 - .24 * scale * smooth(span(s, 3.55, 4.22));
+  const dy = o.y - h / 2 + scale * (.52 - .4 * under);
+  shadow.style.transform = `translate(${dx}px, ${dy}px) scale(${scale / w}, .047)`;
+  light.style.opacity = 1 - cross.out;
+  show.style.backgroundColor = cross.out ? `rgb(${Math.round(250 * (1 - cross.out))} ${Math.round(251 * (1 - cross.out))} ${Math.round(253 * (1 - cross.out))})` : '';
+  return true;
 }
 
-/** 떠 있는 iPad가 바닥에 드리운 그늘 */
-function shadow() {
-  const m = new T.Mesh(new T.PlaneGeometry(90, 50), new T.ShaderMaterial({ uniforms: { uOn: { value: 1 } }, transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor,
-    vertexShader: 'varying vec2 vP; void main() { vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    fragmentShader: `varying vec2 vP; uniform float uOn; void main() { vec2 q = max(abs(vP) - vec2(6., .2), 0.); float a = .1 * exp(-dot(q, q) * .02) + .1 * exp(-dot(q, q) * .07); a += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) / 255.; gl_FragColor = vec4(0., 0., 0., max(a, 0.) * uOn); }` }));
-  m.rotation.x = -Math.PI / 2;
-  m.renderOrder = -2;
-  m.frustumCulled = false;
-  return m;
+$('#watch').addEventListener('click', () => {
+  film.manual = true;
+  film.play(true);
+  focusPlayer = true;
+  window.scrollTo({ top: 1.42 * stage.h, behavior: reduced() ? 'instant' : 'smooth' });
+});
+swatches.forEach((button, i) => button.addEventListener('click', () => {
+  selected = i;
+  swatches.forEach((b) => b.setAttribute('aria-pressed', b === button));
+  $('#color').textContent = button.getAttribute('aria-label');
+}));
+
+function fallback() {
+  const title = $('h1'), video = $('#film'), next = $('.finish a');
+  title.className = 'title';
+  video.controls = true;
+  show.className = 'flat';
+  const note = document.createElement('p');
+  note.textContent = '13인치 화면, 6.1mm 두께. 블루, 퍼플, 스타라이트, 스페이스 그레이.';
+  show.replaceChildren(title, $('.intro p'), video, note, next);
 }
 
-addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && !reduced()) { look[0].to = (e.clientX / innerWidth) * 2 - 1; look[1].to = (e.clientY / innerHeight) * 2 - 1; } });
-
-/* ---------- 시작 ---------- */
-stage.onratio = (w, h) => { if (sun) sun.size(w, h); };
+stage.host.addEventListener('stage-lost', fallback, { once: true });
 stage.onresize = () => { if (kin) layout(); };
-document.fonts.ready.then(() => { if (kin) layout(); });
-stage.start(async (s) => {
-  film = new Film(await picture('assets/air/night.webp'));
-  kin = await loadAir(film.map);
-  sun = new Sun(kin.cut);
-  beam = Beam(film.map);
-  beam.matrixAutoUpdate = false;
-  dust = Dust(film.map);
-  floor = shadow();
-  s.scene.add(floor, kin.root, sun.behind, beam, dust, sun.front, sun.flood);
-  s.onrender = (gl, cam) => { film.render(gl); sun.draw(gl, cam); };
-  s.onwarm = (gl, cam) => { film.stale = true; film.render(gl); const { on } = sun; sun.on = true; sun.draw(gl, cam); sun.on = on; };
+stage.start(async () => {
+  film = new Film(await picture('assets/air/pop-in-2.webp'), cinema, spill);
+  kin = await loadAir(film.still);
+  studio();
+  stage.scene.add(kin.root);
   layout();
   scroll.jump(scrollY);
-  frame(0.001);
-}).then((s) => {
+  frame(.001);
+}).then(() => {
   cross.start();
-  s.onframe = frame;
+  stage.onframe = frame;
+  $('#watch').disabled = false;
   document.documentElement.dataset.ready = '';
   window.__ready = true;
-  picture('assets/air/dawn.webp').then((img) => { film.sunrise(img); s.gl.initTexture(film.u.uB.value); watch.a.length = 0; s.wake(); }, () => {});
-}).catch((e) => { console.error(e); flat(show, 'air', 800, 800); });
-/** 살펴볼 때: 그리지 않고 시간을 앞으로 돌립니다 */
+}).catch(fallback);
+
 const tick = (n = 60, h = 1 / 60) => { for (let i = 0; i < n; i++) frame(h); stage.draw(); };
-Object.assign(window, { __page: { tick, frame, stage, at, tr, cut, scroll, cross, layout, get kin() { return kin; }, get sun() { return sun; }, get film() { return film; }, get nights() { return nights; } } });
+window.__page = { tick, frame, stage, at, scroll, cross, get kin() { return kin; }, get film() { return film; } };

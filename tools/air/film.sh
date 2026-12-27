@@ -1,12 +1,12 @@
-#!/bin/sh
-# iPad Air의 화면에 나오는 영상을 만듭니다: sh film.sh 작업폴더
-#
-#   https://images.nasa.gov/details/GSFC_20180124_m12825_ISS_Airglow 의 원본(~orig.mp4)을 작업폴더에 airglow.mp4로 받아 둡니다.
-#   국제우주정거장이 중동에서 스리랑카까지 지나는 21초만 쓰고, 끝의 1초를 처음과 겹쳐 이어지게 합니다. 색은 그대로입니다.
-#   안내 글이 나오는 때(js/air.js의 LINES)는 이 영상의 시각입니다.
-set -e
-HERE=$(cd "$(dirname "$0")" && pwd); IN="$1/airglow.mp4"; TO="$HERE/../../assets/air"; mkdir -p "$TO"
-ffmpeg -v error -y -i "$IN" -filter_complex "[0:v]trim=1:21,setpts=PTS-STARTPTS[a];[0:v]trim=0:1,setpts=PTS-STARTPTS[b];[a][b]xfade=transition=fade:duration=1:offset=19,format=yuv420p[v]" \
-  -map "[v]" -an -c:v libx264 -preset slower -crf 26 -maxrate 3200k -bufsize 6400k -g 60 -movflags +faststart "$TO/night.mp4"
-ffmpeg -v error -y -ss 9 -i "$TO/night.mp4" -frames:v 1 -c:v libwebp -quality 82 "$TO/night.webp"
-ls -l "$TO"
+#!/usr/bin/env bash
+# 사용자가 제공한 B小町 「POP IN 2」 MV short. 전체 영상에서 소리와 메타데이터를 뺍니다.
+set -euo pipefail
+input=${1:?원본 MP4 파일 경로를 지정하세요}
+out="$(dirname "$0")/../../assets/air"
+ffmpeg -hide_banner -loglevel error -y -i "$input" -map 0:v:0 -an -map_metadata -1 \
+  -c:v libx264 -preset medium -crf 17 -pix_fmt yuv420p -g 48 -movflags +faststart "$out/pop-in-2.mp4"
+ffmpeg -hide_banner -loglevel error -y -ss 5.32 -i "$input" -frames:v 1 -an \
+  -c:v libwebp -quality 92 "$out/pop-in-2.webp"
+# 재생 중 GPU에서 색을 읽지 않도록 1초에 여섯 번 평균 RGB를 미리 잽니다.
+ffmpeg -hide_banner -loglevel error -y -i "$out/pop-in-2.mp4" \
+  -vf 'fps=6,scale=1:1:flags=area,format=rgb24' -c:v rawvideo -f rawvideo "$out/pop-in-2.rgb"
