@@ -1,13 +1,14 @@
 # madapple
 Yee
 
-웹에서 3D로 만든 Apple 기기 스물한 가지입니다. 첫 페이지에는 모두가 실제 크기 비율로 한자리에 서고, 그 가운데 iPhone 18 Pro와 iPhone Duo, iPad Pro, iPad Air, iPad, MacBook Pro, iMac, Studio Display XDR, AirPods Pro에는 페이지가 하나씩 더 있습니다. 이 페이지들은 모두 가로선 하나에서 열려 그 선으로 다음 기기에 이어집니다. iPhone과 iPad, 맥에서는 카메라가 화면 속 앱으로 날아들고, 화면이 없는 AirPods에서는 소리가 눈에 보입니다.
+웹에서 3D로 만든 Apple 기기 스물한 가지입니다. 첫 페이지에는 모두가 실제 크기 비율로 한자리에 서고, 그 가운데 iPhone 18 Pro, iPhone 17e, iPhone Duo, iPad Pro, iPad Air, iPad, MacBook Pro, iMac, Studio Display XDR, AirPods Pro에는 페이지가 하나씩 더 있습니다. 이 페이지들은 모두 가로선 하나에서 열려 그 선으로 다음 기기에 이어집니다. iPhone과 iPad, 맥에서는 카메라가 화면 속 앱으로 날아들고, 화면이 없는 AirPods에서는 소리가 눈에 보입니다.
 
 | 페이지 | 볼 것 |
 | --- | --- |
 | `index.html` | madapple이 타자로 찍히고, iPhone 네 대가 누운 iPad 위로 떨어질 때마다 두 글자씩 큰 글자로 조판됩니다. 세게 돌리면 휴대폰이 꽃잎처럼 벌어지고 방의 불이 꺼지면서, 꽃술 자리의 AirPods가 열리고 맥의 덮개 틈에서 노을빛이 샙니다. 아래로 내리면 쌓여 있던 기기가 바닥으로 뛰어내리고 나머지가 화면 밖에서 모여들어, 스물한 가지가 가족사진처럼 섭니다. 뒤의 큰 글자가 iPhone, iPad, Mac, AirPods로 지워졌다 다시 쳐지는 동안 카메라가 무리마다 들릅니다. 누른 기기는 앞으로 나와 한 번 움직이고, 제 페이지가 있으면 선 하나로 누워 그 페이지로 이어집니다. 끝에서 불이 꺼지면 화면마다 걸려 있던 사진이 블라인드처럼 걷히고, 모든 화면과 madapple 글자가 한 장의 밤하늘로 이어집니다. |
 | `iphone-pro.html` | 첫 페이지에서 iPhone 18 Pro를 누르면 먼저 열립니다. A20 Pro의 코어를 보고, 지금 쓰는 iPhone을 고르면 GPU와 CPU가 얼마나 빨라졌는지 바로 견줍니다. 이어서 iPhone 한 대가 게임의 지속 성능, 디스플레이의 밝기, 1배에서 8배까지의 줌, 34시간의 동영상, 15분의 충전을 차례로 화면에 보여 줍니다. 네 가지 색 가운데 하나를 고르고 스크롤을 계속하면, 열두 대가 누워 선이 되고 그 선에서 `iphone.html`이 열립니다. |
 | `iphone.html` | 네 가지 색 iPhone 18 Pro 열두 대입니다. 노래를 틀면 화면 열두 장이 앨범의 빛깔로 한 폭처럼 이어집니다. 음악 앱을 든 iPhone에서 표지를 누르면 그 노래가 나오고, 뒤의 다른 iPhone을 누르면 앞으로 걸어 나와 앱을 넘겨받습니다. 재생 막대의 유리가 화면에서 떨어져 나와 녹으면 카메라가 그 속으로 잠수해, 앨범 표지가 끝없이 깔린 바닥 위를 날다가 버건디의 바다로 떠오릅니다. 조리개처럼 닫히는 색 벽을 지나면 카메라가 덮개 유리, 경통, 조리개 날, 렌즈로 한 줄로 벌어집니다. 그 사이를 뚫고 나가면 밤이 펼쳐지고, 조리개를 조이는 만큼 또렷해집니다. |
+| `iphone-17e.html` | iPhone 17e의 세 가지 색상을 고르고, A19의 성능과 동영상 재생 시간을 이전 iPhone과 비교합니다. 한 렌즈로 찍는 두 구도를 살펴보고, 저장 용량을 바꾸면 사진이 펼쳐지며 가격이 바뀝니다. 뒤로 돌아간 기기에 MagSafe 충전기가 붙습니다. |
 | `duo.html` | 접힌 iPhone Duo가 펼쳐지며 바깥 화면의 열기구가 안쪽 화면의 하늘로 넓어지고, 누우면 5.2mm의 선 하나가 됩니다. 경첩의 티타늄이 투명해지면 분해 사진대로 만든 톱니바퀴와 용수철이 맞물려 돕니다. 액자와 노트북을 거쳐 텐트처럼 서면 방이 어두워져 지금 시각을 알리는 붉은 시계만 남습니다. 빛이 돌아오면 활짝 펼쳐 누운 화면에서 카파도키아와 용골자리 성운의 사진이 일어서고, 열기구가 접히는 선을 넘어 우주로 들어간 다음 처음처럼 닫힙니다. |
 | `ipad-pro.html` | 첫 페이지에서 iPad Pro를 누르면 먼저 열립니다. 화면 속으로 들어가면 M5가 코어마다 기둥으로 솟습니다. M1과 M5가 바위섬 그림 한 장을 나란히 그리고, M1이 한 장을 마치는 동안 M5가 끝낸 여섯 장이 화면 위에 쌓입니다. 다른 작업의 차이는 막대의 길이로 견줍니다. OLED 두 장이 떨어졌다 겹치며 용암이 밝아지고, 꺼진 픽셀은 방의 어둠과 이어집니다. 두 가지 색의 등판이 옆으로 누워 선이 되고, 스크롤을 계속하면 그 선에서 `ipad.html`이 열립니다. |
 | `ipad.html` | iPad Pro의 옆모습인 5.1mm 수평선에서 시작해 배경화면의 빛이 솟고, Apple Pencil이 그 빛을 찍어 허공에 나선을 긋습니다. 끌면 그 자리에 직접 그릴 수 있습니다. 불 꺼진 바닥은 물에 젖은 듯 그 모습을 비추고, 수면 위로 솟은 Magic Keyboard에 iPad와 Pencil이 자석처럼 붙습니다. 음악 앱에서는 카메라가 글쇠 위 1cm를 스치며 날고, 글쇠 틈에서 앨범의 빛깔이 솟고, 표지가 화면에서 떨어져 나와 뒤집힐 때마다 다음 곡으로 넘어갑니다. Numbers에서는 커피 한 잔이 유리 블록 하나가 되어 표에서 솟아 막대로 쌓이고, 금요일의 99잔이 iPad 위로 1.99m짜리 탑을 세우는 동안 카메라가 그 꼭대기까지 따라 올랐다가 떨어집니다. |
@@ -110,6 +111,10 @@ tools/    모델과 그림, 소리, 글자의 윤곽을 만든 스크립트. 페
 
 - 밤하늘과 몽블랑 [David Pinheiro](https://www.pexels.com/photo/scenic-view-of-alps-under-a-starry-night-sky-5793501/), 섬 [Abdulla Musab](https://www.pexels.com/photo/tropical-island-from-a-birds-eye-view-18369455/), 강줄기 [Denitsa Kireva](https://www.pexels.com/photo/aerial-footage-of-a-muddy-soil-18169907/), 라벤더 [Le sixième rêve](https://www.pexels.com/photo/vibrant-lavender-fields-at-sunset-in-provence-33486886/)
 - 소금 호수 [하나](https://www.pexels.com/photo/drone-photography-of-pink-and-blue-ocean-water-8414049/)와 [둘](https://www.pexels.com/photo/drone-photography-of-pink-land-8414032/) Mikhail Nilov, 바위산 [Yusheng ALF](https://www.pexels.com/photo/snowcapped-mountain-peak-above-clouds-14255773/), 구름 [Connor Scott McManus](https://www.pexels.com/photo/a-sea-of-clouds-13258030/), 모래 언덕 [光曦 刘](https://www.pexels.com/photo/orange-sand-dunes-9045042/), 빙하 [Rino Adamo](https://www.pexels.com/photo/stunning-aerial-view-of-icelandic-glacier-landscape-34612545/)
+
+**iPhone 17e.** [17e](https://www.apple.com/kr/shop/buy-iphone/iphone-17e)와 [17](https://www.apple.com/kr/shop/buy-iphone/iphone-17)의 한국 Apple Store 판매가를 2026년 12월 28일에 확인했습니다. 가격은 고정값입니다. CPU와 GPU 비교, 재생 시간, 충전 전력은 [Apple의 기종별 비교](https://www.apple.com/kr/iphone-17e/)와 [제품 사양](https://www.apple.com/kr/iphone-17e/specs/)을 따릅니다. 세 색상의 배경화면과 재질은 [17e AR 모델](https://www.apple.com/iphone-17e/)에서, A19 표시는 [iPhone 17 사양](https://www.apple.com/kr/iphone-17/specs/)에서 가져왔습니다. 원본의 저작권은 Apple에 있으며 이 프로젝트의 라이선스에 포함되지 않습니다. 칩의 표면과 회로는 설명용 모형입니다.
+
+사진은 Anna Shvets가 찍은 [선글라스](https://www.pexels.com/photo/brown-and-white-short-coated-dog-wearing-sunglasses-4588037/), [파티 모자](https://www.pexels.com/photo/brown-and-white-short-coated-dog-wearing-a-yellow-party-hat-4588008/), [가면](https://www.pexels.com/photo/brown-and-white-dog-with-pink-mask-4587983/), [비니](https://www.pexels.com/photo/shiba-inu-wearing-beanie-hat-4588048/), [초상](https://www.pexels.com/photo/portrait-of-shiba-inu-dog-4588032/)입니다. [Pexels 라이선스](https://www.pexels.com/license/)는 웹 사용과 편집을 허용하고 사진 그대로의 판매와 작가가 제품을 추천한다는 암시를 금지합니다. 배율 비교는 한 사진을 다르게 잘라 구도를 보여주는 예시입니다. 원본을 가져오는 코드는 `tools/17e/`에 있습니다.
 
 **iPhone 17e의 MagSafe 충전기.** [Apple의 충전기](https://www.apple.com/kr/iphone-17e/)를 참고해 금속 테두리, 패드와 케이블을 코드로 만들었습니다. 자석이 맞닿는 과정과 충전 표시는 원리를 보여주기 위한 연출입니다.
 

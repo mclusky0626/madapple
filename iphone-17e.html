@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="ko" data-seam style="--fold: 60vh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>iPhone 17e · madapple</title>
+<meta name="description" content="iPhone 17e의 가격과 A19 성능을 비교하고, 48MP 카메라와 MagSafe 충전 방식을 3D로 살펴보세요.">
+<meta name="theme-color" content="#fce4ea">
+<style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } } /* 페이지를 옮길 때 앞 장면이 선으로 접힙니다(css/site.css) */</style>
+<link rel="preload" as="fetch" href="assets/home/iphone.glb" crossorigin>
+<link rel="preload" as="image" href="assets/17e/pink.webp">
+<link rel="preload" as="fetch" href="assets/home/family.json" crossorigin>
+<link rel="modulepreload" href="vendor/three.min.js">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400..800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/17e.css">
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header class="nav" id="nav">
+  <a class="nav__home" href="./">madapple</a>
+  <nav aria-label="기기"><a href="./#iphone" aria-current="true">iPhone</a><a href="./#ipad">iPad</a><a href="./#mac">Mac</a><a href="./#airpods">AirPods</a></nav>
+</header>
+
+<main id="main" class="flat">
+  <script>
+    // 모듈이 준비되기 전에 Safari가 복원하는 스크롤 위치를 보존한다.
+    const main = document.getElementById('main');
+    main.className = 'show';
+    addEventListener('load', () => { if (!window.__page) main.classList.replace('show', 'flat'); }, { once: true });
+  </script>
+  <div class="light" aria-hidden="true">
+    <div class="blush"></div>
+    <div class="night"></div>
+    <div class="shade"></div>
+  </div>
+  <div class="seam seam--iphone-17e" aria-hidden="true"><i></i></div>
+  <div class="show__stage" id="stage" aria-hidden="true"></div>
+  <div class="words over">
+    <section class="hero">
+      <h1>iPhone 17e</h1>
+      <h2>가격은 가볍게. <br>성능은 강력하게.</h2>
+      <p><span>A19 칩에 기본 용량은 256GB.<br></span>같은 용량의 iPhone 17보다 30만 원 저렴합니다.</p>
+      <strong>₩1,150,000부터</strong>
+      <div class="colors" role="group" aria-label="iPhone 색상">
+        <button aria-label="소프트 핑크" style="--paint:#efc3c7" aria-pressed="true"></button>
+        <button aria-label="화이트" style="--paint:#faf9f6" aria-pressed="false"></button>
+        <button aria-label="블랙" style="--paint:#373638" aria-pressed="false"></button>
+        <span aria-live="polite">소프트 핑크</span>
+      </div>
+      <img class="still" src="assets/17e/pink.webp" alt="iPhone 17e 소프트 핑크 배경화면">
+    </section>
+
+    <section class="silicon right dim">
+      <h2>iPhone 17과<br>같은 세대의 A19.</h2>
+      <p>성능 코어 2개와 효율 코어 4개가 영상 편집부터 웹 서핑까지 나눠 맡습니다. 4코어 GPU는 게임 속 빛의 반사와 그림자를 실시간으로 그려내죠.</p>
+      <dl>
+        <div><dt>CPU</dt><dd>6코어</dd></div>
+        <div><dt>GPU</dt><dd>4코어</dd></div>
+        <div><dt>Neural Engine</dt><dd>16코어</dd></div>
+      </dl>
+    </section>
+    <section class="upgrade right dim">
+      <h2>쓰던 iPhone과<br>비교하면.</h2>
+      <div class="pick" role="group" aria-label="iPhone 17e와 비교할 iPhone">
+        <button data-cpu="1.5" data-gpu="1.8" data-time="11" aria-label="iPhone SE 3세대" aria-pressed="true">SE 3세대</button>
+        <button data-cpu="2" data-gpu="2.5" data-time="13" aria-label="iPhone SE 2세대" aria-pressed="false">SE 2세대</button>
+        <button data-cpu="1.6" data-gpu="1.9" data-time="9" aria-label="iPhone 12" aria-pressed="false">12</button>
+        <button data-cpu="2" data-gpu="2.2" data-time="9" aria-label="iPhone 11" aria-pressed="false">11</button>
+      </div>
+      <p class="basis"><span>iPhone SE 3세대 대비 </span>Apple이 공개한 최대 성능 차이</p>
+      <dl aria-live="polite" aria-atomic="true">
+        <div><dt>더 빠른 CPU</dt><dd>1.5배</dd></div>
+        <div><dt>더 빠른 GPU</dt><dd>1.8배</dd></div>
+        <div><dt>더 긴 동영상 재생</dt><dd>11시간</dd></div>
+      </dl>
+    </section>
+    <section class="lens">
+      <h2>렌즈 하나에<br>담은 두 시선.</h2>
+      <p>48MP Fusion 카메라로 넓게 한 컷. 센서 중앙의 12MP를 활용해 광학 퀄리티의 2배 망원으로도 찍을 수 있습니다.</p>
+    </section>
+    <section class="zoom">
+      <h2>두 배 가까이.<br>표정까지 또렷이.</h2>
+      <div class="pick" role="group" aria-label="사진 배율">
+        <button aria-pressed="true">1×</button>
+        <button aria-pressed="false">2×</button>
+      </div>
+      <p id="focal" aria-live="polite">26mm · 48MP 메인</p>
+      <div class="frame"><img class="still" src="assets/17e/shades.webp" alt="노란 선글라스를 쓴 시바견 사진으로 보는 구도 비교"></div>
+    </section>
+    <section class="storage right">
+      <h2>기본부터 256GB.</h2>
+      <p>iPhone 16e보다 두 배 넉넉한 기본 저장 공간. 512GB를 고르면 iPhone 17의 256GB 모델과 같은 가격에 두 배를 담습니다.</p>
+      <div class="pick" role="group" aria-label="저장 용량별 가격 비교">
+        <button aria-pressed="true">256GB</button>
+        <button aria-pressed="false">512GB</button>
+      </div>
+      <dl class="prices" aria-live="polite" aria-atomic="true">
+        <div><dt>iPhone 17e</dt><dd>₩1,150,000</dd></div>
+        <div><dt>iPhone 17</dt><dd>₩1,450,000</dd></div>
+      </dl>
+    </section>
+    <section class="magnet">
+      <h2>착 붙이면,<br>최대 15W.</h2>
+      <p>이제 17e도 MagSafe로 충전하세요. 자석이 충전 위치를 맞춰줍니다. iPhone 16e의 무선 충전 전력 7.5W에서 최대 두 배로 늘었죠.</p>
+    </section>
+    <section class="battery">
+      <h2>동영상 재생<br>최대 26시간.</h2>
+      <p>스트리밍으로도 최대 21시간. 시간이 빠듯할 땐 20W 이상 어댑터와 USB-C 케이블로 30분 만에 최대 50%까지 충전할 수 있습니다.</p>
+    </section>
+    <section class="end">
+      <h2>iPhone 17e</h2>
+      <p>A19 칩과 48MP Fusion 카메라.<br>256GB 모델이 ₩1,150,000부터.</p>
+      <a class="btn" href="duo.html" data-cross="duo">iPhone Duo 보러 가기</a>
+    </section>
+    <button class="sources" aria-haspopup="dialog">가격 및 성능 기준</button>
+  </div>
+</main>
+<dialog aria-labelledby="about">
+  <form method="dialog"><button aria-label="닫기">×</button></form>
+  <h2 id="about">가격 및 성능 기준</h2>
+  <p>2026년 12월 28일 한국 Apple Store의 <a href="https://www.apple.com/kr/shop/buy-iphone/iphone-17e">iPhone 17e</a>와 <a href="https://www.apple.com/kr/shop/buy-iphone/iphone-17">iPhone 17</a> 판매가를 같은 저장 용량으로 비교했습니다. 가격은 바뀔 수 있습니다.</p>
+  <p>속도와 재생 시간 차이는 <a href="https://www.apple.com/kr/iphone-17e/">Apple이 공개한 비교 결과</a>입니다. iPhone 17e의 A19은 4코어 GPU, iPhone 17의 A19은 5코어 GPU를 탑재합니다. 실제 성능과 배터리 사용 시간은 설정과 사용 환경에 따라 다릅니다.</p>
+  <p><a href="https://www.apple.com/kr/iphone-17e/specs/">제품 사양과 충전 조건</a>은 Apple 기준입니다. MagSafe 충전기와 전원 어댑터는 별매입니다. 칩과 충전기는 설명용 모형입니다.</p>
+  <p>사진은 <a href="https://www.pexels.com/photo/brown-and-white-short-coated-dog-wearing-sunglasses-4588037/">Anna Shvets의 작품</a>입니다. 1배와 2배는 같은 사진의 구도를 바꿔 보여주는 예시입니다. madapple은 Apple과 무관한 개인 프로젝트입니다.</p>
+</dialog>
+<script>
+  document.querySelector('.sources').addEventListener('click', () => document.querySelector('dialog').showModal());
+  for (const img of document.querySelectorAll('.still')) {
+    if (img.complete && !img.naturalWidth) img.hidden = true;
+    else img.addEventListener('error', () => { img.hidden = true; }, { once: true });
+  }
+</script>
+<script type="module" src="js/17e-controls.js"></script>
+<script type="module" src="js/17e.js"></script>
+</body>
+</html>
