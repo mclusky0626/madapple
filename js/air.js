@@ -60,9 +60,9 @@ function layout() {
   const glass = (px) => h * SCREEN.w / (px * view) + SCREEN.z;
   const badge = chip * SCREEN.w / inside;
   const final = { x: (tall ? .657 : .79) * w, y: (tall ? .69 : .56) * h, d: distance(back), pitch: 180, yaw: -16, roll: 90 };
-  const first = { x: (tall ? .412 : .651) * w, y: (tall ? .627 : .54) * low, d: distance(hero), pitch: -10, yaw: -20, roll: 11, badge, focus: 0, desk: 0, pen: 0 };
+  const first = { x: (tall ? .412 : .651) * w, y: (tall ? .627 : .54) * low, d: distance(hero), pitch: -10, yaw: -20, roll: 11, badge, focus: 0, spread: 0, desk: 0, pen: 0 };
   const flat = { x: .5 * w, y: .62 * h, d: distance(Math.min(.86 * w, 1.48 * h)) + PAD.h / 2, pitch: 90, yaw: 0, roll: 0 };
-  const wide = { x: w / 2 + compare * (tall ? .167 : .46), y: h * (tall ? .565 : h < 550 ? .683 : .62), d: distance(compare), pitch: 0, yaw: 0, roll: 0 };
+  const wide = { x: w / 2 + compare * (tall ? .167 : .46), y: h * (tall ? .565 : h < 550 ? .683 : .62), d: distance(compare), pitch: 0, yaw: 0, roll: 0, spread: 1 };
   const keyboard = { x: w * (tall ? .5 : .692), y: h * (tall ? .639 : .494), d: distance(Math.min(w * (tall ? .635 : .378), h * (tall ? .396 : .578))), pitch: -7, yaw: 32, desk: 1 };
   const pencil = { x: .5 * w, y: (tall ? .555 : .613) * h, d: distance(Math.min(1.39 * w, 2.15 * h)), pitch: 43, yaw: 5, pen: 1 };
   const together = { x: .5 * w, y: .493 * h, d: distance(Math.min(.643 * w, .647 * h)), pitch: -9, yaw: -26, pen: 0 };
@@ -85,8 +85,9 @@ function layout() {
     [6.68, { x: .5 * w, y: .526 * h, d: distance(Math.min(w * .91, h * 1.03)), pitch: 0, yaw: 0, roll: 0 }],
     [7.13, wide],
     [7.61, {}],
-    [7.8, { x: .5 * w, y: .55 * h, d: distance(Math.min(.74 * w, .732 * h)) }],
-    [8.15, { x: w * (tall ? .5 : .554), y: h * .49, yaw: 55, pitch: -16, desk: .45, d: distance(Math.min(.633 * w, .583 * h)) }],
+    // 11인치가 뒤로 다 들어간 다음 13인치만 키보드 쪽으로 돌립니다.
+    [7.88, { x: .5 * w, y: .55 * h, d: distance(Math.min(.74 * w, .732 * h)), spread: 0 }],
+    [8.19, { x: w * (tall ? .5 : .554), y: h * .49, yaw: 55, pitch: -16, desk: .45, d: distance(Math.min(.633 * w, .583 * h)) }],
     [8.52, keyboard],
     [9.05, { yaw: 26 }],
     [9.43, { x: w / 2, y: .55 * h, d: distance(Math.min(.88 * w, 1.08 * h)), yaw: 11, pitch: 19, pen: .61 }],
@@ -124,7 +125,6 @@ function devices(s, o, edge) {
   }
   accessories(s, o);
   const pair = (1 - ramp(s, .02, .48)) * (1 - edge);
-  const sizes = within(s, 6.71, 7.13, 7.61, 8.03);
   const fan = ramp(s, 13.77, 14.32) * (1 - edge);
   const blend = ramp(s, 13.3, 13.84);
   for (const [i, pad] of pads.entries()) {
@@ -137,12 +137,15 @@ function devices(s, o, edge) {
     if (i === 1 && pair > 0) {
       root.visible = true;
       place(root, 8 * pair, 6.3 * pair, -16, 9, 180 - 19 * pair, 9 * pair);
-    } else if (i === 1 && sizes) {
+    } else if (i === 1 && o.spread > 0) {
       // 11인치는 실제 가로세로를 따르고 13인치와 두께는 같습니다.
       root.visible = true;
       pad.hue.fromArray(colors[1]);
       root.scale.set(24.76 / PAD.w, 17.85 / PAD.h, 1);
-      place(root, (at.tall ? -11.2 : -28.3) * sizes, (at.tall ? -13.4 : -1.82) * sizes, -1.1, o.pitch, o.yaw, o.roll);
+      // 앞 기기 기준으로 평행하게 움직여 두 화면 사이의 깊이를 일정하게 둡니다.
+      root.quaternion.copy(model.quaternion);
+      root.position.set((at.tall ? -11.2 : -28.3) * o.spread, (at.tall ? -13.4 : -1.82) * o.spread, -1.1)
+        .applyQuaternion(model.quaternion).add(model.position);
     } else if (fan > 0) {
       root.visible = true;
       place(root, -5.95 * i * fan, 1.1 * i * fan, -4 * i, o.pitch, o.yaw, o.roll);

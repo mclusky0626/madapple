@@ -117,7 +117,7 @@ export async function loadAccessories() {
     deck.add(keyboard);
     model.add(deck, pencil);
     return function poseAccessories(s, pose) {
-      deck.visible = s > 7.8 && s < 12;
+      deck.visible = pose.desk > 0;
       pencil.visible = s > 9.18 && s < 12;
       u.uPencil.value = 0;
       if (!deck.visible) return;
