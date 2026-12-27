@@ -68,8 +68,9 @@ export class Tower {
     this.faces = FINISH.map(() => new T.Color(1, 1, 1));         // 화면마다의 빛깔
     this.lamps = Array.from({ length: 8 }, () => new T.Color());
     this.over = '';                        // 가리키고 있는 것
-    this.hint = '';                        // 몸짓을 보이고 있는 기기 (맥, AirPods)
     this.awake = false;
+    this.gone = 0;                         // 하나를 골라 나머지가 흩어진 정도 (js/home.js가 정합니다)
+    this.pry = 0;                          // 바닥에 선 맥의 덮개가 벌어진 각도 (js/home.js가 정합니다)
     this.night = 0;                        // 탑이 풀린 다음 방의 불이 꺼진 정도 (js/home.js가 정합니다)
     this.lift = 0;                         // 바닥에 선 AirPods가 열려 두 쪽이 떠오른 정도
     this.dark = 0;
@@ -136,15 +137,15 @@ export class Tower {
     [bloom.k, bloom.d] = fast > bloom.v ? [34, 10] : [5, 4.6]; // 금세 벌어지고 천천히 오므립니다
     const g = clamp(bloom.step(dt), 0, 1.06) * (1 - smooth(span(loose, 0, 0.3)));
     const dark = this.dark = smooth(span(g, 0.12, 0.8));
-    const lure = !calm && loose <= 0 && (this.over === 'airpods' || this.hint === 'airpods');
+    const lure = !calm && loose <= 0 && (this.over === 'airpods');
     if (lure) petal.to = 0.6; else if (buds.every((b) => b.v < 0.3)) petal.to = 0; // 두 쪽이 돌아온 다음에 오므립니다
     if (calm) petal.jump(0); else petal.step(dt);
     const open = this.open = clamp(Math.max(g, petal.v * (1 - still)), 0, 1.06);          // 꽃잎이 벌어진 정도
 
     // 맨 밑의 맥. 가리키면 덮개가 조금 들리고, 세게 돌리면 더 들려 빛이 샙니다
-    crack.to = loose > 0 ? 0 : Math.max(this.over === 'mac' || this.hint === 'mac' ? 2 : 0, 2.8 * smooth(g));
+    crack.to = loose > 0 ? 0 : Math.max(this.over === 'mac' ? 2 : 0, 2.8 * smooth(g));
     if (calm) crack.jump(crack.to); else crack.step(dt);
-    const lid = this.ajar = Math.max(0, crack.v) * (1 - smooth(span(loose, 0, 0.12)));
+    const lid = this.ajar = Math.max(0, crack.v) * (1 - smooth(span(loose, 0, 0.12))) + this.pry;
     const leak = smooth(span(lid, 0.1, 2.4));
     const drift = 0.9 * Math.sin(this.time * 0.5);
     seam.uSeam.value.forEach((c, i) => sunset(c, i * 0.84 + 0.4 + drift));
@@ -172,7 +173,7 @@ export class Tower {
     this.wet = set.screen.material.userData.u.uDrops.value.some((k) => k.z < 2.4);
     this.stamen(dt, calm, g, open, dark, lure, smooth(span(loose, 0.3, 0.7)));
     // 그림자의 진하기. 바닥에 내려서면 미리 재어 둔 그늘(js/lineup.js)이 대신합니다
-    const cast = 1 - smooth(span(loose, 0.5, 0.92));
+    const cast = (1 - smooth(span(loose, 0.5, 0.92))) * (1 - this.gone);
     light.uSize.value.forEach((v, i) => { v.w = this.cast[i] * (i < 2 ? 1 : cast); });
   }
   /* ---------- 꽃술 ----------

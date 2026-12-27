@@ -8,25 +8,28 @@ class Rays:
     def __init__(self, P, M=None, U=None, holes=None):
         """holes: {재질 번호: (알파 그림, 되풀이하는지)}"""
         self.P, self.M, self.U, self.holes = P.astype('f4'), M, U, holes or {}
-        self.s = rs.EmbreeScene(); TriangleMesh(self.s, self.P)
-    def cast(self, O, D, far=1e9, hops=12):
-        """(세모 번호 또는 -1, u, v, 거리)"""
-        O, D = O.astype('f4').copy(), D.astype('f4'); n = len(O); T = np.full(n, -1); U = np.zeros(n, 'f4'); V = np.zeros(n, 'f4'); L = np.full(n, far, 'f4'); base = np.zeros(n, 'f4'); idx = np.arange(n)
+        self.s = rs.EmbreeScene(); TriangleMesh(self.s, self.P); self.way = np.cross(self.P[:, 1] - self.P[:, 0], self.P[:, 2] - self.P[:, 0])
+    def cast(self, O, D, far=1e9, hops=12, oneway=False, skip=2e-4):
+        """(세모 번호 또는 -1, u, v, 거리). far보다 멀리 있는 것은 만나지 않은 것으로 칩니다.
+        oneway가 1이면 화면에 그려지는 대로, 광선이 나아가는 쪽에서 들여다볼 때 등을 돌린 면은 지나칩니다. 속이 찬 것은 들어가는 면 다음에 나오는 면이 있으므로 그대로 막히고, 거리는 처음 만난 면까지입니다.
+        -1이면 광선을 눈길로 보아, 눈에 등을 돌린 면을 지나칩니다"""
+        O, D = O.astype('f4').copy(), D.astype('f4'); n = len(O); T = np.full(n, -1); U = np.zeros(n, 'f4'); V = np.zeros(n, 'f4'); L = np.full(n, far, 'f4'); base = np.zeros(n, 'f4'); idx = np.arange(n); first = np.full(n, -1, 'f4')
         for _ in range(hops):
-            q = self.s.run(O[idx], D[idx], output=True); t = q['primID']; hit = t >= 0
+            q = self.s.run(O[idx], D[idx], dists=np.maximum(far - base[idx], 0).astype('f4'), output=True); t = q['primID']; hit = t >= 0
             idx, t, u, v, d = idx[hit], t[hit], q['u'][hit], q['v'][hit], q['tfar'][hit]
             if not len(idx): break
-            solid = np.ones(len(idx), bool)
+            solid = np.ones(len(idx), bool); new = first[idx] < 0; first[idx[new]] = base[idx[new]] + d[new]
             for m, (g, wrap) in self.holes.items():
                 k = np.where(self.M[t] == m)[0]
                 if not len(k): continue
                 uv = self.U[t[k]]; p = uv[:, 0] * (1 - u[k] - v[k])[:, None] + uv[:, 1] * u[k][:, None] + uv[:, 2] * v[k][:, None]
                 h, w = g.shape; x, y = np.floor(p[:, 0] * w).astype(int), np.floor((1 - p[:, 1]) * h).astype(int)
                 x, y = (x % w, y % h) if wrap else (x.clip(0, w - 1), y.clip(0, h - 1)); solid[k] = g[y, x] > .5
-            s = idx[solid]; T[s], U[s], V[s], L[s] = t[solid], u[solid], v[solid], base[s] + d[solid]
+            if oneway: solid &= (self.way[t] * D[idx]).sum(1) * oneway > 0
+            s = idx[solid]; T[s], U[s], V[s], L[s] = t[solid], u[solid], v[solid], first[s] if oneway else base[s] + d[solid]
             idx = idx[~solid]; d = d[~solid]
             if not len(idx): break
-            O[idx] += D[idx] * (d + 2e-4)[:, None]; base[idx] += d + 2e-4
+            O[idx] += D[idx] * (d + skip)[:, None]; base[idx] += d + skip
         return T, U, V, L
 def alpha(usdz, mat, key='opacity'):
     z = zipfile.ZipFile(usdz); n = next(n for n in z.namelist() if Path(n).name == mat[key]['file']); im = Image.open(io.BytesIO(z.read(n)))

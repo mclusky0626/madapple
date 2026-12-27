@@ -32,9 +32,9 @@ pro-off case-off
 LIST
 for c in Blush Indigo Silver; do python -I "$HERE/extract.py" "$USDZ/macbook-neo.usdz" "$WORK/ex/neo-$c" "Color=$c"; done
 python "$HERE/family.py" "$WORK/ex" "$USDZ" "$WORK/raw"          # 세우고, 나누고, 보이지 않는 속을 덜어 냅니다
-MODULES=$WORK node "$HERE/thin.mjs" "$WORK/raw" "$WORK/mid"      # 면을 줄입니다
-python "$HERE/bake.py" "$WORK/raw" "$WORK/mid" "$WORK/fin"       # 그늘과 면의 방향을 다시 잽니다
-MODULES=$WORK node "$HERE/pack.mjs" "$WORK/fin" "$TO"            # 무리마다 파일 하나로 묶습니다
+MODULES=$WORK node "$HERE/thin.mjs" "$WORK/raw" "$WORK/mid"      # 면을 줄입니다. 윤곽과 면의 방향이 눈에 띄게 달라지지 않는 데까지만
+python "$HERE/bake.py" "$WORK/raw" "$WORK/mid" "$WORK/fin"       # 꼭짓점마다 그늘을 재고, 그늘이 갑자기 바뀌는 자리는 면을 더 쪼갭니다
+MODULES=$WORK node "$HERE/pack.mjs" "$WORK/fin" "$TO"            # 무리마다 파일 하나로 묶고, 멀리서 쓸 성긴 면을 함께 담습니다
 python "$HERE/shade.py" "$WORK/raw" "$WORK/ex" "$TO"             # 바닥에 드리우는 그늘
 # 색이 여럿인 기기의 다른 옷. iPhone 17의 다섯 가지 색은 apple.com/iphone-17의 제품 사진(colors_색.jpg)을 $WORK/swatch에 받아 두고 잽니다
 python -I "$HERE/wear.py" "$WORK/ex" "$WORK/swatch" "$TO/family.json"

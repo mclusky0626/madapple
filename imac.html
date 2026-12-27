@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ko" data-seam style="--fold: 60vh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>iMac · madapple</title>
+<meta name="description" content="일곱 색 선 하나가 iMac 일곱 대가 되고, 화면 속으로 들어가면 같은 색의 풍경 속에 다음 iMac이 서 있습니다.">
+<meta name="theme-color" content="#f5f5f7">
+<style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } } /* 페이지를 옮길 때 앞 장면이 선으로 접힙니다(css/site.css) */</style>
+<link rel="preload" as="fetch" href="assets/imac/imac.glb" crossorigin>
+<link rel="preload" as="fetch" href="assets/imac/imac.json" crossorigin>
+<link rel="modulepreload" href="vendor/three.min.js">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400..800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/imac.css">
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header class="nav" id="nav">
+  <a class="nav__home" href="./">madapple</a>
+  <nav aria-label="기기"><a href="./#iphone">iPhone</a><a href="./#ipad">iPad</a><a href="./#mac" aria-current="true">Mac</a><a href="./#airpods">AirPods</a></nav>
+</header>
+
+<main id="main" class="show">
+  <div class="seam seam--imac" aria-hidden="true"><i></i></div>
+  <div class="show__stage" id="stage"></div>
+
+  <section class="part s-line">
+    <h1 class="title line__words over"><span>한 줄에</span><br><span>일곱 색</span></h1>
+    <p class="lead line__lead over"><span>iMac. 24형 화면이 두께 11.5mm 안에 들어 있습니다.</span></p>
+  </section>
+
+  <section class="part s-dive">
+    <div class="pin over">
+      <div class="text is-ink"><h2 class="headline">파랑</h2><p class="lead">얼어붙은 호수. 화면 속에 다음 색이 서 있습니다.</p></div>
+      <div class="text is-ink"><h2 class="headline">보라</h2><p class="lead">해가 막 넘어간 라벤더밭.</p></div>
+      <div class="text"><h2 class="headline">분홍</h2><p class="lead">노을을 그대로 되비추는 호수.</p></div>
+      <div class="text"><h2 class="headline">주황</h2><p class="lead">모래언덕 앞에 말라 버린 나무들.</p></div>
+      <div class="text"><h2 class="headline">노랑</h2><p class="lead">지평선까지 핀 유채.</p></div>
+      <div class="text"><h2 class="headline">초록</h2><p class="lead">산 아래의 풀밭.</p></div>
+      <div class="text"><h2 class="headline">실버</h2><p class="lead">얼음이 녹기 시작한 물가.</p></div>
+    </div>
+  </section>
+
+  <section class="part s-thin">
+    <div class="pin over"><div class="text">
+      <h2 class="headline">옆에서 보면<br>11.5mm</h2>
+      <p class="lead">컴퓨터가 통째로 이 두께 안에 있습니다. 화면은 앞뒤로 기울어집니다.</p>
+    </div></div>
+  </section>
+
+  <section class="part s-turn">
+    <div class="pin over"><div class="text">
+      <h2 class="headline">앞은 옅게,<br>뒤는 진하게</h2>
+      <p class="lead">화면 둘레는 눈에 거슬리지 않게 옅은 색이고, 뒤로 돌아가면 같은 색이 진해집니다.</p>
+    </div></div>
+  </section>
+
+  <section class="part s-end">
+    <div class="pin over"><div class="text">
+      <h2 class="headline">불을 끄면,<br>화면만</h2>
+      <a class="btn" href="display.html" data-cross="display">Display 보러 가기</a>
+    </div></div>
+  </section>
+</main>
+
+<footer class="foot">
+  <p>두께는 <a href="https://www.apple.com/newsroom/2021/04/imac-features-all-new-design-in-vibrant-colors-m1-chip-and-45k-retina-display/">Apple이 이 디자인을 처음 발표한 글</a>, 색은 <a href="https://www.apple.com/imac/specs/">제품 사양</a>을 따랐습니다. 화면 속 풍경 사진은 모두 <a href="https://www.pexels.com/ko-kr/license/">Pexels</a>에서 받았고, 지평선이 가운데에 오도록 잘랐습니다. iMac 모델의 저작권은 Apple에 있습니다. 이 페이지는 Apple과 관련이 없는 개인 작업이며, 출처는 <a href="https://github.com/mclusky0626/madapple#출처">저장소</a>에 적었습니다.</p>
+</footer>
+
+<script type="module" src="js/imac-page.js"></script>
+</body>
+</html>

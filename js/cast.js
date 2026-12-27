@@ -33,6 +33,9 @@ export const SHOT = {
   night: { at: [-0.03, 0.2, -0.1], w: 2.78, h: 1.71, el: 12, az: -2, cy: 0.572, to: { az: 2 } },
 };
 
+/** 바닥에 닿는 넓이 [너비, 깊이]. 왼쪽 아래의 한마디 가까이에 서는 기기들입니다. 그 글에 닿는 창에서는 카메라가 물러납니다 (js/home.js의 room) */
+export const FOOT = { ipadpro: [0.282, 0.23], mba15: [0.341, 0.321], imac: [0.13, 0.147], sd: [0.152, 0.168], pdx: [0.181, 0.236], sdx: [0.152, 0.214], pro: [0.22, 0.45] };
+
 /** 화면에 걸 사진. 열여섯 장이 모두 다릅니다: [그림, 가운데로 삼을 자리 x, y (0 – 1)] */
 export const PHOTO = {
   ipadpro: ['home/lavender.webp', 0.5, 0.5], ipadair: ['home/salt.webp', 0.5, 0.5], ipad: ['display/jelly.webp', 0.5, 0.5], mini: ['home/peak.webp', 0.5, 0.5],
