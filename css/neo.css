@@ -1,0 +1,96 @@
+/* MacBook Neo 성능 페이지. 글의 자리만 여기서 정하고, 언제 보일지는 js/neo.js가 정합니다 */
+.show { height: 1570vh; height: 1570lvh; }
+.light, .silicon, .show .words { position: sticky; top: 0; height: 100vh; height: 100lvh; margin-bottom: -100vh; margin-bottom: -100lvh; pointer-events: none; overflow: clip; }
+.light { background: linear-gradient(158deg, var(--room, #eeefd0), #f8f8f7 52%, #fff 86%); }
+.light::before, .light::after { content: ""; position: absolute; inset: 0; background: var(--paper); opacity: var(--even, 0); }
+.light::after { background: #000; opacity: var(--night, 0); }
+.silicon { background: #000; opacity: 0; }
+.board { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; will-change: transform; }
+.show .words { z-index: 2; }
+.show .words section { position: absolute; left: 7%; top: 51%; width: 36%; translate: 0 -50%; }
+.show .words section[inert] { opacity: 0; visibility: hidden; }
+.words a, .words button { pointer-events: auto; }
+.words button { cursor: pointer; }
+.words sup { font-size: .58em; margin-left: .16em; }
+.show .words .intro { width: max-content; top: 49svh; }
+.intro h1 { font-size: min(7.1vw, 14svh); font-weight: 750; line-height: 1.06; letter-spacing: -.062em; }
+.words .intro > p { max-width: none; margin-top: .4em; font-size: min(2.08vw, 3.9svh); line-height: 1.35; letter-spacing: -.04em; font-weight: 650; color: #6c6d33; }
+.words h2 { font-size: min(4.04vw, 7.3svh); font-weight: 750; line-height: 1.16; letter-spacing: -.055em; text-wrap: balance; }
+.words section > p { max-width: 21em; margin-top: 1.05em; color: #55565c; font-size: clamp(16px, min(1.46vw, 2.6vh), 24px); font-weight: 550; line-height: 1.55; letter-spacing: -.032em; text-wrap: pretty; }
+
+/* 같은 칩, 다른 기판 */
+.show .words .chip { left: 50%; top: calc(var(--nav) + 11svh); width: 92%; translate: -50% -50%; text-align: center; color: #fff; }
+.show .words .chip--spec { top: 72%; }
+.row { display: flex; justify-content: center; margin-top: min(4.4vh, 3.4vw); }
+.words .row p { width: min(25vw, 40vh); font-size: clamp(14px, min(1.25vw, 2.2vh), 22px); color: #b9bac2; letter-spacing: -.025em; line-height: 1.55; font-weight: 550; }
+.row p + p { border-left: 1px solid #ffffff38; }
+.row strong { display: block; margin-bottom: .3em; color: #f1ee9b; font-size: 1.45em; line-height: 1.28; letter-spacing: -.045em; white-space: nowrap; }
+
+/* 숫자 하나, 화면 하나 */
+.words .much { font-size: min(13.2vw, 27svh); font-weight: 750; line-height: .98; letter-spacing: -.075em; margin: 0 0 .13em -.045em; color: var(--ink); max-width: none; white-space: nowrap; }
+.much small { display: block; font-size: .17em; letter-spacing: -.04em; line-height: 1.3; margin-left: .24em; font-weight: 650; }
+.much span { font-size: .72em; letter-spacing: -.06em; margin-left: .03em; }
+.much b { font-weight: inherit; font-variant-numeric: tabular-nums; }
+.web .much { color: #a5504b; }
+.edit .much { color: #3d4d74; }
+.soft .much { color: #53565f; }
+.battery .much { color: #98622a; }
+.show .words :is(.display, .ports) { left: 50%; translate: -50% -50%; top: calc(12svh + var(--nav)); width: 92%; text-align: center; }
+.words :is(.display, .ports) > p { margin: .8em auto 0; max-width: none; text-wrap: balance; }
+
+.show .words .finish { left: 57%; width: 36%; text-align: center; }
+.swatches { display: flex; justify-content: center; gap: 10px; margin-top: min(4.5vh, 42px); }
+.swatches button { width: 54px; height: 54px; padding: 6px; border: 0; border-radius: 50%; background: none; }
+.swatches button::before { content: ""; display: block; width: 100%; height: 100%; border-radius: inherit; background: linear-gradient(145deg, #d6d254, #f1ee9b); box-shadow: inset 0 1px 3px #0003; }
+.swatches button:nth-child(2)::before { background: linear-gradient(145deg, #e0b3ae, #f5d8d4); }
+.swatches button:nth-child(3)::before { background: linear-gradient(145deg, #3c4a68, #66779b); }
+.swatches button:nth-child(4)::before { background: linear-gradient(145deg, #c9cace, #f2f2f4); }
+.swatches [aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--blue); }
+.words .finish > p { margin: .55em auto 0; color: var(--ink); }
+.finish .btn { margin-top: 24px; }
+.show .finish .btn:not(:focus-visible) { position: absolute; opacity: 0; pointer-events: none; } /* 스크롤로 이어지므로 자판으로 짚을 때만 보입니다 */
+
+.show .words .notes { left: var(--gutter); right: var(--gutter); width: auto; top: calc(var(--nav) + (56svh - var(--nav)) / 2); }
+.notes { color: #9d9ea6; font-size: clamp(11.5px, 1.7svh, 15px); line-height: 1.62; letter-spacing: -.012em; }
+.notes ol { margin-block: .9em; padding-left: 1.5em; }
+.words .notes > p { max-width: 92ch; margin-top: 0; color: inherit; font: inherit; letter-spacing: inherit; }
+.notes a { color: inherit; }
+
+@media (max-aspect-ratio: 1/1) {
+  .show .words section { left: 50%; top: 24svh; width: 90%; translate: -50% -50%; text-align: center; }
+  .show .words .intro { top: 22svh; }
+  .show .words .chip { top: 20svh; }
+  .show .words .chip--spec { top: 70%; }
+  .show .words :is(.display, .ports) { top: 21svh; }
+  .show .words .finish { left: 50%; width: 90%; }
+  .words section > p { margin-inline: auto; }
+  .intro h1 { font-size: min(14vw, 10svh); }
+  .words .intro > p { font-size: min(5vw, 3.2svh); }
+  .words h2 { font-size: min(8.2vw, 5.4svh); }
+  .words .much { font-size: min(27vw, 17svh); margin-left: 0; }
+  .words .row p { width: 31%; padding: 0 1vw; font-size: clamp(12px, min(3.1vw, 2vh), 21px); }
+  .row strong { font-size: 1.14em; white-space: normal; }
+  .row { align-items: flex-end; }
+  .swatches { margin-top: 2.3vh; }
+  .show .words .notes { left: var(--gutter); right: var(--gutter); width: auto; translate: 0 -50%; text-align: left; top: 32svh; font-size: clamp(11px, 1.3svh, 15px); line-height: 1.5; }
+}
+
+[data-ready] .stage__gl { transition: none; } /* 스크롤한 만큼만 옅어지게 스크립트가 정합니다 */
+/* 3D를 켤 수 없을 때 */
+.nav--flat { background: #f5f5f7f2; }
+.flat { padding: 0; background: #f5f5f7; }
+.flat .light { display: none; }
+.flat .silicon { background: #000; padding: 6vh var(--gutter); }
+.flat .silicon img { display: block; margin: 3vh auto; width: min(100%, 900px); height: auto; }
+.flat .words section { margin: 0 auto; padding: 8vh var(--gutter); text-align: center; }
+.flat .intro { padding-top: 16vh !important; }
+.flat .words section > p { margin-inline: auto; }
+.flat .words .chip { background: #000; color: #fff; padding-block: 3vh; }
+.flat .swatches { display: none; }
+.flat .words :is(.intro, .web, .edit, .soft, .display, .battery)::after { content: ""; display: block; margin: 5vh auto 0; width: min(100%, 760px); aspect-ratio: 16/10; border-radius: 18px; background: center/cover url(../assets/neo/wall-0.webp); }
+.flat .words .web::after { background: top/100% auto url(../assets/neo/web.webp); }
+.flat .words .edit::after { background-image: url(../assets/neo/edit.webp); }
+.flat .words .soft::after { background-image: url(../assets/neo/poppy-soft.webp); }
+.flat .words .display::after { background-image: url(../assets/neo/rainbow.webp); }
+.flat .words .battery::after { background-image: url(../assets/neo/dusk.webp); }
+.flat .words .notes { background: #000; text-align: left; }
