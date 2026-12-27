@@ -24,11 +24,11 @@ const FAR = 9;                                             // 먼 벽까지의 �
 /* 방마다: 바닥이 비추는 정도, iMac에 닿는 빛깔(위에서, 땅에서), 그늘의 빛깔, 꽃과 풀이 자란 높이 (m) */
 const PLACE = {
   blue: { shine: 0.5, air: [0.9, 1.0, 1.1], earth: [0.5, 0.75, 0.95], dark: [0.02, 0.1, 0.17] },
-  purple: { air: [1.05, 0.96, 0.98], earth: [0.62, 0.42, 0.85], dark: [0.1, 0.03, 0.18], grow: 0.042 },
+  purple: { air: [1.05, 0.96, 0.98], earth: [0.62, 0.42, 0.85], dark: [0.1, 0.03, 0.18], grow: 0.014 },
   pink: { shine: 0.55, air: [1.02, 0.84, 0.86], earth: [0.8, 0.42, 0.48], dark: [0.05, 0.02, 0.04] },
   orange: { air: [1.1, 1.0, 0.9], earth: [1.05, 0.82, 0.62], dark: [0.36, 0.2, 0.12] },
-  yellow: { air: [1.04, 1.02, 0.98], earth: [1.0, 0.82, 0.3], dark: [0.2, 0.15, 0.01], grow: 0.042 },
-  green: { air: [1.02, 1.04, 1.02], earth: [0.6, 0.85, 0.35], dark: [0.05, 0.13, 0.01], grow: 0.02 },
+  yellow: { air: [1.04, 1.02, 0.98], earth: [1.0, 0.82, 0.3], dark: [0.2, 0.15, 0.01], grow: 0.014 },
+  green: { air: [1.02, 1.04, 1.02], earth: [0.6, 0.85, 0.35], dark: [0.05, 0.13, 0.01], grow: 0.009 },
   silver: { shine: 0.5, air: [0.98, 1.0, 1.03], earth: [0.66, 0.72, 0.78], dark: [0.06, 0.08, 0.1] },
 };
 const PAPER = { air: [0.93, 0.93, 0.94], earth: [0.9, 0.9, 0.92], dark: [0.55, 0.55, 0.6] };
@@ -73,6 +73,7 @@ export class Worlds {
     this.places = [PAPER, ...COLORS.map((c) => PLACE[c]), PAPER];
     this.dark = { value: 0 };                              // 흰 방의 불이 꺼진 정도
     this.org = this.places.map(() => new T.Vector3());
+    this.placed = this.org.map((p) => p.clone());
     this.ref = this.places.map(() => new T.Vector3(0, EYE, 0));
     const none = new T.DataTexture(new Uint8Array([8, 8, 10, 255]), 1, 1);
     none.needsUpdate = true;
@@ -115,9 +116,10 @@ export class Worlds {
       void main() {
         vec3 ray = normalize(vRay); float t = (uOrg.z + .085 - cameraPosition.z) / ray.z; vec3 q = cameraPosition + ray * t; q.x -= uOrg.x;
         if (t < 0. || abs(q.x) > .12 || q.y > .12) discard;
-        vec4 at; vec3 c = land(ray, at, true);
+        vec4 at; vec3 c = land(ray, at, false);
         float lum = dot(c, vec3(.35, .5, .15)), top = uGrow * (.55 + .9 * blade(q.x * 70.) + .5 * blade(q.x * 210. + 9.) + 1.1 * (lum - .35));
-        gl_FragColor = vec4(c, smoothstep(-.004, .004, top - q.y));
+        float edge = 1. - smoothstep(.065, .12, abs(q.x));
+        gl_FragColor = vec4(c, edge * smoothstep(-.005, .005, top - q.y));
       }`, MIX, { uGrow: { value: 0 } });
 
     /* 화면에 뜨는 그림. uLand가 1이면 다음 방의 빈 풍경을 창밖처럼, 0이면 사진을 화면에 맞춰 보입니다 */
@@ -158,10 +160,28 @@ export class Worlds {
     for (let k = 1; k <= LAST; k++) {
       const p = this.org[k - 1];
       this.org[k].set(p.x + aside * (k === LAST ? 0.6 : 1), 0, p.z + this.glassZ - (k === LAST ? Math.max(STEP, white + 0.1) : step));
+      this.placed[k].copy(this.org[k]);
       this.ref[k].set(p.x, EYE, p.z + this.glassZ + NEAR);
     }
     const high = Math.max(tan, (tan * asp) / (2304 / 1296));
     this.lens.set(0.5 / (high * (2304 / 1296)), 0.5 / high);
+  }
+  /** 먼 화면 속 받침까지 보이도록 안쪽 방을 뒤로 물립니다.
+      화면 아래 여유는 14.5cm, 눈높이는 30.3cm입니다. 화면에 다가서면 원래 자리로 돌아옵니다. */
+  frame(eye) {
+    this.placed[this.now].copy(this.org[this.now]);
+    for (let k = this.now + 1; k <= Math.min(LAST, this.now + DEEP + 1); k++) {
+      const p = this.placed[k - 1];
+      const d = eye.z - p.z - this.glassZ;
+      const gap = this.org[k - 1].z - this.org[k].z;
+      const extra = 1.5 * d - gap;
+      // 두 거리 중 큰 쪽으로 부드럽게 이어 갑니다.
+      const blend = 0.35;
+      const back = Math.max(0, extra) + Math.max(0, blend - Math.abs(extra)) ** 2 / (4 * blend);
+      const q = this.placed[k];
+      q.z = p.z - gap - back;
+      q.x = p.x + (this.org[k].x - this.org[k - 1].x) + (p.x - eye.x) * back / Math.max(d, 0.01);
+    }
   }
   photo(color, map) { this.photos[color] = map; }
   colorOf(k) { return k > 0 && k < LAST ? COLORS[k - 1] : null; }
@@ -176,8 +196,9 @@ export class Worlds {
     u.uPhoto.value = map || this.none;
     u.uReal.value = c ? 1 : 0;
     u.uHave.value = map ? 1 : 0;
-    u.uOrg.value.copy(this.org[k]);
-    u.uRef.value.copy(this.ref[k]);
+    u.uOrg.value.copy(this.placed[k]);
+    // 사진과 기기를 함께 옮겨 발밑의 땅이 미끄러지지 않게 합니다.
+    u.uRef.value.copy(this.ref[k]).add(this.placed[k]).sub(this.org[k]);
     u.uDark.value.set(...p.dark);
     const lit = k === LAST ? 1 - this.dark.value : 1;
     if (c) u.uWall.value.set(...p.air).multiplyScalar(0.7); else u.uWall.value.set(0.9608, 0.9608, 0.9686).multiplyScalar(lit);
@@ -192,15 +213,15 @@ export class Worlds {
       if (k < LAST && this.faces(k) && this.covers(stage, k)) k++;
     }
     this.now = k;
+    this.frame(cam);
   }
   faces(k) { return k > 0 || Math.abs(this.hero[6].yaw % 360) < 1e-3; }
-  corners(k, stage) {
+  corners(k, stage, p = this.placed[k]) {
     const { o, v, w, h } = this.kit.face;
-    const p = this.org[k];
     return [[0, 0], [1, 0], [1, 1], [0, 1]].map(([x, y]) => stage.project(p.x + o[0] + x * w, o[1] + v[1] * h * y, p.z + o[2] + v[2] * h * y));
   }
   covers(stage, k) {
-    const c = this.corners(k, stage);
+    const c = this.corners(k, stage, this.org[k]);
     const [w, h] = [stage.w, stage.h];
     return c[0][0] < -1 && c[3][0] < -1 && c[1][0] > w + 1 && c[2][0] > w + 1 && c[0][1] < -1 && c[1][1] < -1 && c[2][1] > h + 1 && c[3][1] > h + 1;
   }
@@ -219,7 +240,7 @@ export class Worlds {
       m.root.visible = on;
       m.twin.visible = on && !!place.shine;
       if (!on) continue;
-      const p = hero ? this.hero[i] : solo ? { x: this.org[k].x, z: this.org[k].z, yaw: free.yaw, on: free.on } : { x: this.org[k].x, z: this.org[k].z, yaw: 0, on: 1 };
+      const p = hero ? this.hero[i] : solo ? { x: this.placed[k].x, z: this.placed[k].z, yaw: free.yaw, on: free.on } : { x: this.placed[k].x, z: this.placed[k].z, yaw: 0, on: 1 };
       m.lean(solo ? free.lean : 0);
       m.place(p.x, p.z, p.yaw);
       m.air.value.set(...place.air);
@@ -251,7 +272,7 @@ export class Worlds {
     this.grass.material.uniforms.uGrow.value = place.grow || 0;
     const { o } = this.kit.face;
     this.win.uWin.value = open ? 1 : 0;
-    this.win.uCorner.value.set(this.org[k].x + o[0], o[1], this.org[k].z + o[2]);
+    this.win.uCorner.value.set(this.placed[k].x + o[0], o[1], this.placed[k].z + o[2]);
   }
   rays(cam) {
     const m = this.back.material.uniforms.uInv.value;
