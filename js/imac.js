@@ -8,7 +8,7 @@
      mac.wear('pink');                      색을 갈아입습니다
      mac.lean(12);                          고개를 뒤로 젖힌 각도: -5 – 20도
      mac.air.value.set(1, .9, .8);          서 있는 곳의 빛깔
-     mac.pane, mac.hole, mac.glare          화면에 붙은 네모 셋: 그림, 깊이만 적는 창, 유리의 반사
+     mac.pane, mac.hole                     반사까지 담은 화면, 다음 방의 깊이만 적는 창
 
    원점은 바닥에 닿은 한가운데, 단위는 미터이고 크기는 실제 치수 그대로입니다. twin은 바닥에 비친 모습입니다.
    색과 거칠기는 표(assets/imac/imac.json)에 있고 꼭짓점에는 표의 몇 번째 줄인지만 적혀 있어, 표만 바꾸면 색이 바뀝니다.
@@ -89,10 +89,9 @@ class Imac {
       body.add(mesh(geo.body, solid, order), mesh(geo['glass:body'] || geo.glassbody, glass, order + 1));
       if (own) {
         this.hole = mesh(quad, new T.MeshBasicMaterial({ colorWrite: false }), -9);
-        this.glare = mesh(quad, new T.MeshStandardMaterial({ color: 0, roughness: 0.09, metalness: 0, transparent: true, blending: T.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), 6);
-        body.add(this.hole, this.glare);
+        body.add(this.hole);
       }
-      const p = mesh(quad, pane(), own ? 4 : order);
+      const p = mesh(quad, pane(own), own ? 4 : order);
       body.add(p);
       return { root, head, pane: p, body };
     };
