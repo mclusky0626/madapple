@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>iPad · madapple</title>
-<meta name="description" content="iPad의 A16 칩과 11인치 Liquid Retina 디스플레이를 살펴보세요. Pages에서 쓴 여행기가 종이비행기로 접혀 여름 하늘을 납니다.">
+<meta name="description" content="iPad의 A16 칩과 11인치 Liquid Retina 디스플레이를 살펴보세요. Pages에 쓴 여행기가 iPad 위에서 전철이 달리는 입체 엽서로 펼쳐집니다.">
 <meta name="theme-color" content="#fce4ea">
 <style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } } /* 페이지를 옮길 때 앞 장면이 선으로 접힙니다(css/site.css) */</style>
 <link rel="preload" as="fetch" href="assets/home/ipad.glb" crossorigin>
@@ -15,6 +15,10 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400..800&display=swap" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="css/site.css">
 <link rel="stylesheet" href="css/basic.css">
+<noscript><style>
+  .sources, dialog form { display:none; }
+  dialog:not([open]) { display:block; position:static; margin:auto; }
+</style></noscript>
 </head>
 <body>
 <a class="skip" href="#main">본문으로 건너뛰기</a>
@@ -28,17 +32,13 @@
     // Safari가 모듈 로딩 도중에도 이전 스크롤 위치를 복원할 수 있도록 먼저 높이를 잡는다.
     const main = document.getElementById('main');
     main.className = 'show';
-    addEventListener('load', () => { if (!window.__page) main.className = 'flat'; }, { once: true });
   </script>
   <div class="light" aria-hidden="true">
     <div class="studio"></div>
     <div class="dark"></div>
     <div class="cloud"></div>
-    <div class="sky">
-      <img src="assets/basic/day.webp" alt="">
-      <img src="assets/basic/coast.webp" alt="">
-      <img src="assets/basic/night.webp" alt="">
-    </div>
+    <div class="sunset"></div>
+    <div class="evening"></div>
     <div class="shadow"></div>
   </div>
   <div class="seam seam--ipad-11" aria-hidden="true"><i></i></div>
@@ -81,9 +81,10 @@
       <h2>Apple Pencil로<br>남긴 별 하나.</h2>
       <p>키보드를 떼고 Apple Pencil(USB-C)을 들어 보세요. Pages에서 마음에 드는 사진 옆에 손글씨를 쓰거나 그림을 그릴 수 있습니다.</p>
     </section>
+    <span id="postcard" aria-hidden="true"></span>
     <section class="story">
       <h2>그해 여름, 도쿄</h2>
-      <p>Pages에 쓴 여행기가 종이비행기로 접힙니다. 날개에 그린 파란 별과 함께 아키하바라를 지나 가마쿠라 바닷가와 요코하마의 불꽃놀이까지 날아갑니다.</p>
+      <p>Pages에 그린 별이 떠오르자 iPad 위로 도시가 펼쳐집니다. 아키하바라의 간판 앞을 초록색 전철이 지나가고, 밤이 되면 불꽃이 피어납니다.</p>
       <img class="still" src="assets/basic/letter.webp" alt="사진 두 장을 넣은 도쿄 여행기">
       <img class="still" src="assets/basic/coast.webp" alt="가마쿠라 바다 옆을 달리는 전철">
       <img class="still" src="assets/basic/night.webp" alt="요코하마의 불꽃놀이">
@@ -108,8 +109,17 @@
   </ul>
 </dialog>
 <script>
+  // 일반 본문에선 여행기 바로 앞, 스크롤 무대에선 엽서가 열리기 직전이다.
+  const bookmark = document.getElementById('postcard');
+  main.prepend(bookmark);
+  function readStory() {
+    main.className = 'flat';
+    document.querySelector('.story').before(bookmark);
+    if (location.hash === '#postcard') bookmark.scrollIntoView();
+  }
+  addEventListener('load', () => { if (!window.__page) readStory(); }, {once:true});
   document.querySelector('.sources').addEventListener('click', () => document.querySelector('dialog').showModal());
-  for (const img of document.querySelectorAll('.still, .sky img')) {
+  for (const img of document.querySelectorAll('.still')) {
     if (img.complete && !img.naturalWidth) img.hidden = true;
     else img.addEventListener('error', () => { img.hidden = true; }, { once: true });
   }
