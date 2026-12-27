@@ -1,7 +1,7 @@
 /* =====================================================================
    iPad Pro 성능 페이지. 스크롤 한 화면을 1로 셉니다.
 
-     선 → iPad Pro → M5의 코어 → M1과 나란히 그리기 → 작업마다의 양 → 두 장의 OLED → 두 가지 색 → 다시 선 → ipad.html
+     선 → iPad Pro → M5의 코어 → M1과 나란히 그리기 → 세 가지 작업 → 두 장의 OLED → 두 가지 색 → 다시 선 → ipad.html
 
    단추는 없습니다. 스크롤을 계속하면 두 iPad가 ipad.html의 첫 선으로 눕고, 끝에 닿으면 그 페이지로 넘어갑니다.
 
@@ -11,7 +11,8 @@
 import { T, Stage, Spring, Watch, RAD, clamp, lerp, smooth, smoother, span, reduced } from './stage.js';
 import { loadTablet, tabletFiles, PAD, BODY } from './tablet.js';
 import { loadChip } from './pro-chip.js';
-import { loadPaint, Rods } from './pro-race.js';
+import { loadPaint } from './pro-race.js';
+import { loadTasks } from './pro-tasks.js';
 import { path } from './shots.js';
 import { Cross, ahead } from './cross.js';
 
@@ -19,10 +20,12 @@ const $ = (q) => document.querySelector(q);
 const show = $('#main');
 const nav = $('#nav');
 const FASTER = 6.7;                                   // 레이 트레이싱 렌더링, M1 대비
-const TASKS = [6, 4, 3.7];                            // 동영상 변환, AI 이미지 생성, AI 업스케일링
+const TASKS = [9, 12.5];                              // 세 가지 작업이 이어지는 동안. 그 뒤의 장면은 MORE만큼 늦게 옵니다
+const MORE = 2.6;
 const RACE = [5.7, 7.6];                             // 그리기 시작하고 M1이 한 장을 마치는 자리
 const FOLD = [13.75, 14.6];                            // 두 iPad가 선으로 눕는 자리
 const NEXT = $('.finish .btn').href;
+const [LAVA, GREEN, VIOLET, SAND] = [[.42, .085, .03], [.07, .27, .15], [.23, .12, .40], [.40, .16, .05]];   // 화면에서 벽으로 번지는 빛
 const CHIP = 0.03;                                    // 화면 위에 띄운 칩의 크기 (m)
 const captions = [
   ['.intro', -1, 0, .1, .5],
@@ -33,15 +36,16 @@ const captions = [
   ['.race:not(.race--end)', 5.42, 5.62, 7.3, 7.46],
   ['.race--end', 7.5, 7.68, 8.2, 8.4],
   ['.pair', 5.52, 5.66, 8.2, 8.4],
-  ['.tasks', 8.62, 8.86, 9.85, 10.05],
-  ['.tandem', 10.3, 10.55, 11.2, 11.36],
-  ['.black', 11.46, 11.64, 12.0, 12.16],
-  ['.finish', 12.75, 13.05, 13.5, 13.75],
-  ['.notes', 14.5, 14.7, 15.5, 15.75],
+  ['.task--video', 9.0, 9.2, 9.95, 10.12],
+  ['.task--image', 10.2, 10.4, 11.15, 11.32],
+  ['.task--sharp', 11.4, 11.6, 12.35, 12.5],
+  ['.tandem', 12.9, 13.15, 13.8, 13.96],
+  ['.black', 14.06, 14.24, 14.6, 14.76],
+  ['.finish', 15.35, 15.65, 16.1, 16.35],
+  ['.notes', 17.1, 17.3, 18.1, 18.35],
 ].map(([q, ...times]) => [$(q), ...times]);
 const light = $('.light'), shadow = $('.shadow');
 const [score1, score5] = ['.pair__m1', '.pair__m5'].map((q) => $(q));
-const rows = [...document.querySelectorAll('.tasks li')];
 const stage = new Stage($('#stage'));
 stage.fine = 1.4;
 stage.cam.far = 40;
@@ -96,10 +100,15 @@ function layout() {
     // 칩이 화면 속으로 돌아가고, 왼쪽에서 M1이 들어옵니다
     [5.48, { x: w / 2, y: row, px: P, ax: side, bx: -side, yaw: -9, turn: 9 }],
     [8.24, {}],
-    [8.72, { ay: 1.1 * h, by: 1.1 * h, yaw: -30, turn: 30, pitch: 20 }],
-    [9.8, { ay: 1.1 * h, by: 1.1 * h, ax: 0, bx: -side }],
-    [9.94, { ...home, px: wide, ax: 0, ay: .95 * h, yaw: -44, pitch: -10, roll: 3 }],
-    [10.44, { ay: 0, yaw: -47, pitch: -7, roll: 3 }],
+    // M1은 물러나고, 남은 M5가 다음 작업을 이어받습니다
+    [8.9, { ...home, px: .84 * wide, ax: 0, bx: -1.6 * side, by: 1.3 * h, pitch: 3, yaw: -17, turn: 34, roll: 0 }],
+    [9.24, { yaw: -9 }],
+    [9.4, { px: wide, yaw: -30, pitch: -6, roll: 2 }],
+    [9.56, { yaw: -25 }],
+    [9.68, { yaw: 6, pitch: -2, roll: 0, px: 1.04 * wide }],
+    [9.82, { yaw: -4 }],
+    [9.94, { yaw: -26, pitch: -8, roll: 3, px: wide }],
+    [10.44, { yaw: -47, pitch: -7, roll: 3 }],
     [10.8, { yaw: -42 }],
     [11.3, { yaw: -20, pitch: -5, roll: 2 }],
     [11.75, { yaw: -9, pitch: -2, roll: 0 }],
@@ -113,9 +122,6 @@ function layout() {
   const foot = row + P * .384 + (tall ? 16 : .022 * h);
   Object.assign(score1.style, { left: `${w / 2 - side}px`, top: `${foot}px` });
   Object.assign(score5.style, { left: `${w / 2 + side}px`, top: `${foot}px` });
-  at.rows = [0, 1, 2].map((i) => h * (tall ? .4 + .19 * i : .385 + .205 * i));
-  at.rod = { x: (tall ? .09 : .39) * w, long: (tall ? .8 : .53) * w / 6, thick: h * (tall ? .03 : .052) };
-  rows.forEach((li, i) => { li.style.top = `${at.rows[i] - (tall ? .03 * h : 0)}px`; });
   watch.a.length = 0;
 }
 
@@ -146,8 +152,8 @@ function deal(card, pad, i, t, cx, unit) {
   card.material.uniforms.uShow.value = ramp(t, 0, .06) * at.cards;
 }
 
-function devices(s, o, edge) {
-  const { a, b, chip, films, five, one, rods, glow } = kin;
+function devices(s, S, o, edge) {
+  const { a, b, chip, films, five, one, tasks, glow } = kin;
   const { w, h } = stage;
   const unit = BODY.w / o.px;                               // 화면의 한 픽셀이 몇 미터인지
   const dark = at.dark;
@@ -155,9 +161,9 @@ function devices(s, o, edge) {
   const lift = edge * BODY.d / 2;
   place(a.pad, o.ax * unit, -o.ay * unit + lift, 0, o.pitch, o.yaw, o.roll);
   const deep = s > 1.98 && s < 4.7;
-  a.pad.visible = !deep && !(s > 8.8 && s < 9.92);
+  a.pad.visible = !deep;
   const twin = ramp(s, 12.55, 13.1) * (1 - edge);
-  b.pad.visible = (s > 5.1 && s < 8.8) || (twin > 0);
+  b.pad.visible = (s > 5.1 && s < 8.9) || (twin > 0);
   if (twin > 0) {
     // 누울 때는 조금 작아지며 검은 iPad 속으로 겹쳐 들어가, 선에는 한 대만 남습니다
     b.pad.scale.setScalar(1 - .06 * edge);
@@ -200,26 +206,17 @@ function devices(s, o, edge) {
   if (at.count !== count) { score5.querySelector('b').textContent = at.count = count; }
   if (at.first !== +(p >= 1)) score1.querySelector('b').textContent = at.first = +(p >= 1);
 
-  // 작업마다의 양
-  const bars = within(s, 8.5, 8.8, 9.84, 10.04);
-  rods.root.visible = bars > 0;
-  if (bars) {
-    const { x, long, thick } = at.rod;
-    rods.all.forEach((m, i) => {
-      const j = i >> 1;
-      const five = i % 2;
-      const u = m.material.uniforms;
-      const grow = smoother(span(s, 8.66 + .1 * j, 9.36 + .1 * j));
-      const t = thick * (five ? 1 : .5) * unit;
-      m.scale.setScalar(t);
-      m.position.set((x - o.x + thick * .1) * unit, -(at.rows[j] - o.y + (five ? -.2 : .9) * thick) * unit, 0);
-      m.rotation.set(.34, .0, 0);
-      const ratio = five ? TASKS[j] : 1;
-      u.uLong.value = Math.max(.02, (long * unit * ratio * grow) / t);
-      u.uFull.value = (long * unit * 6) / t;
-      u.uShow.value = bars;
-    });
-  }
+  // 세 가지 작업. 화면은 다음 작업의 그림으로 겹쳐 넘어갑니다
+  const video = within(S, 8.72, 9.0, 10.08, 10.3), image = within(S, 10.08, 10.3, 11.3, 11.46), sharp = within(S, 11.3, 11.46, 12.36, 12.52);
+  tasks.set({
+    film: video, image, sharp,
+    frame: (S - 8.7) * 9,
+    head: 1.1 * smoother(span(S, 8.9, 9.35)), tail: 1.1 * smoother(span(S, 9.86, 10.24)),
+    dream: span(S, 10.34, 11.1),
+    wipe: span(S, 11.6, 12.3), zoom: lerp(.62, .5, span(S, 11.3, 12.5)),
+  });
+  tasks.film.position.copy(a.pad.position);
+  tasks.film.rotation.set(.2, -.3 + .5 * span(S, 8.9, 10.24), -.1);
 
   // 두 장의 OLED. 빛의 막 두 장이 벌어졌다가 화면 위에서 하나로 겹칩니다
   const lava = within(s, 9.92, 10.2, 12.14, 12.36);
@@ -230,9 +227,11 @@ function devices(s, o, edge) {
     f.material.uniforms.uLight.value = lava * lerp(.4, .56, ramp(s, 11.12, 11.34));
     f.material.uniforms.uRim.value = lava * smooth(span(apart, 0, .3)) * .9;
   });
-  glow.visible = lava > 0;
-  glow.material.uniforms.uK.value = lava * lerp(.25, 1, ramp(s, 11.0, 11.34));
-  if (lava) { glow.position.copy(a.pad.position); glow.position.z -= .05; }
+  const work = video + image + sharp;
+  glow.visible = lava + work > 0;
+  glow.material.uniforms.uK.value = Math.max(lava * lerp(.25, 1, ramp(s, 11.0, 11.34)), .62 * work);
+  glow.material.uniforms.uTint.value.setRGB(...[0, 1, 2].map((i) => (LAVA[i] * lava + GREEN[i] * video + VIOLET[i] * image * span(S, 10.3, 11) + SAND[i] * sharp) / Math.max(lava + work, .001)));
+  if (glow.visible) { glow.position.copy(a.pad.position); glow.position.z -= .05; }
 
   // 화면의 밝기와 방의 빛
   const lit = 1 - ramp(s, .84, 1.12);
@@ -248,7 +247,7 @@ function devices(s, o, edge) {
 // 동작 줄이기에서는 회전과 줌 없이 각 장면의 정지 구도로 바로 건너갑니다.
 function still(s) {
   const scene = captions.find(([n, , , end, leave]) => n !== captions[7][0] && s < (end + leave) / 2) ?? captions.at(-1);
-  return clamp(scene[3], 0, 15.2) * (scene[0] !== captions[0][0]);
+  return clamp(scene[3], 0, 15.2 + MORE) * (scene[0] !== captions[0][0]);
 }
 
 /** 끝에 닿으면 다음 페이지로 넘어갑니다. 뒤로 가기나 새로 고침으로 끝에서 열렸으면 두 가지 색으로 물러나 둡니다 */
@@ -262,7 +261,7 @@ function follow(raw, s) {
   }
 }
 function rewind() {
-  scrollTo({ top: 13.25 * at.h, behavior: 'instant' });
+  scrollTo({ top: (13.25 + MORE) * at.h, behavior: 'instant' });
   scroll.jump(scrollY);
 }
 addEventListener('pageshow', (e) => { if (e.persisted && kin) { opened = performance.now(); rewind(); stage.wake(); } });
@@ -276,10 +275,12 @@ function frame(dt) {
   else scroll.step(dt);
   if (raw > h * .1 && cross.in < 1) cross.settle();
   cross.step(dt);
-  const s = at.s = calm ? still(raw / h) : scroll.v / h;
+  const S = at.s = calm ? still(raw / h) : scroll.v / h;
+  // 세 가지 작업을 지나는 동안에는 다른 장면의 시계가 천천히 갑니다
+  const s = S < TASKS[0] ? S : S < TASKS[1] ? lerp(TASKS[0], TASKS[1] - MORE, span(S, ...TASKS)) : S - MORE;
   const edge = Math.max(1 - smoother(span(cross.in, .1, 1)), smoother(span(cross.out, 0, .62)), smoother(span(s, ...FOLD)));
-  follow(raw, s);
-  if (!watch.moved([s, edge, cross.in, cross.out])) return false;
+  follow(raw, S);
+  if (!watch.moved([S, edge, cross.in, cross.out])) return false;
 
   const o = shot(s);
   if (edge && cross.goal) {
@@ -299,10 +300,10 @@ function frame(dt) {
   const d = (h * BODY.w) / (o.px * view);
   Object.assign(stage.view, { z: d, near: d * .05, sx: o.x - w / 2, sy: o.y - h / 2 });
   const dark = at.dark = within(s, .72, 1.12, 12.16, 12.56);
-  devices(s, o, edge);
+  devices(s, S, o, edge);
 
   for (const [node, ...times] of captions) {
-    const opacity = within(s, ...times) * (s > 14 ? 1 : 1 - edge);
+    const opacity = within(S, ...times) * (s > 14 ? 1 : 1 - edge);
     node.style.opacity = opacity.toFixed(3);
     node.inert = opacity < .02;
   }
@@ -340,7 +341,7 @@ function silver(set) {
 stage.host.addEventListener('stage-lost', fallback, { once: true });
 stage.onresize = () => { if (kin) layout(); };
 stage.start(async (st) => {
-  const [[model, ...walls], chip, paint] = await Promise.all([tabletFiles(), loadChip(), loadPaint()]);
+  const [[model, ...walls], chip, paint, tasks] = await Promise.all([tabletFiles(), loadChip(), loadPaint(), loadTasks()]);
   const twin = { scene: model.scene.clone(true) };
   const [a, b] = await Promise.all([model, twin].map((m) => loadTablet({ files: Promise.resolve([m, ...walls]) })));
   silver(b);
@@ -358,17 +359,17 @@ stage.start(async (st) => {
   const one = card();
   const films = [0, 1].map((i) => { const f = paint.film(PAD.w, PAD.h); f.renderOrder = 3 + i; f.frustumCulled = false; a.pad.add(f); return f; });
   const glow = new T.Mesh(new T.PlaneGeometry(1, .8), new T.ShaderMaterial({
-    uniforms: { uK: { value: 0 } }, transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor,
+    uniforms: { uK: { value: 0 }, uTint: { value: new T.Color() } }, transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor,
     vertexShader: 'varying vec2 vP; void main() { vP = uv * 2. - 1.; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    fragmentShader: 'uniform float uK; varying vec2 vP; void main() { float k = smoothstep(1., 0., length(vP)); k *= k; float n = (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) / 128.; gl_FragColor = vec4(max(vec3(.42, .085, .03) * k * uK + n * step(.004, k * uK), 0.), 0.); }',
+    fragmentShader: 'uniform float uK; uniform vec3 uTint; varying vec2 vP; void main() { float k = smoothstep(1., 0., length(vP)); k *= k; float n = (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) / 128.; gl_FragColor = vec4(max(uTint * k * uK + n * step(.004, k * uK), 0.), 0.); }',
   }));
   glow.renderOrder = -3;
-  const rods = new Rods(TASKS.length);
+  a.pad.add(tasks.glass);
   const lamp = new T.DirectionalLight(0xffffff, .8);
   lamp.position.set(-.4, .85, .7);
-  root.add(chip.root, rods.root, glow);
+  root.add(chip.root, tasks.film, glow);
   st.scene.add(root, lamp);
-  kin = { root, a, b, chip, five, one, films, rods, glow };
+  kin = { root, a, b, chip, five, one, films, tasks, glow };
   layout();
   scroll.jump(scrollY);
   frame(.001);

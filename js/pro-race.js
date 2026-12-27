@@ -1,10 +1,9 @@
 /* =====================================================================
-   견주는 장면에 쓰는 것들: 그림을 그려 나가는 화면, 다 그린 그림, 막대.
+   견주는 장면에 쓰는 것들: 그림을 그려 나가는 화면, 다 그린 그림.
 
      const paint = await loadPaint();             그림과, 그림을 칸으로 나눈 차례
      const glass = paint.glass(wall);             iPad 화면의 재질. glass.uniforms.uDone에 다 그린 만큼(0–1)을 적습니다
      const card = paint.card(w, h);               다 그려서 화면에서 떨어져 나온 그림 한 장
-     const rods = new Rods(3);                    일마다 두 개씩 놓이는 막대. 긴 쪽이 M5입니다
 
    그림은 광선을 1개씩만 쏜 것과 160개씩 쏜 것 두 장입니다(tools/pro/render.py). 화면은 가운데에서 바깥으로 192칸을 차례로 채웁니다.
    ===================================================================== */
@@ -115,42 +114,4 @@ export async function loadPaint() {
       }));
     },
   };
-}
-
-/* ---------- 막대 ----------
-   길이는 같은 시간에 해낸 양입니다. 짧은 쪽이 M1, 긴 쪽이 M5입니다 */
-export class Rods {
-  constructor(n) {
-    this.root = new T.Group();
-    const r = 0.5;
-    const s = new T.Shape();
-    const k = 0.16;
-    s.moveTo(-r + k, -r).lineTo(r - k, -r).quadraticCurveTo(r, -r, r, -r + k).lineTo(r, r - k).quadraticCurveTo(r, r, r - k, r).lineTo(-r + k, r).quadraticCurveTo(-r, r, -r, r - k).lineTo(-r, -r + k).quadraticCurveTo(-r, -r, -r + k, -r);
-    const g = new T.ExtrudeGeometry(s, { depth: 1, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.05, bevelSegments: 3, curveSegments: 6 });
-    g.rotateY(Math.PI / 2);                                          // 길이가 x를 따라 뻗습니다
-    this.all = Array.from({ length: n * 2 }, (_, i) => {
-      const u = { uLong: { value: 0 }, uShow: { value: 0 }, uNew: { value: i % 2 }, uFull: { value: 1 } };
-      const m = new T.Mesh(g, new T.ShaderMaterial({
-        uniforms: u, transparent: true,
-        vertexShader: 'uniform float uLong; varying vec3 vN, vW; varying float vX, vY; void main() { vec3 p = position; float far = step(.5, p.x); p.x = (p.x - far) + far * uLong; vX = p.x; vY = position.y; vN = mat3(modelMatrix) * normal; vec4 w = modelMatrix * vec4(p, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
-        fragmentShader: `uniform float uLong, uShow, uNew, uFull; varying vec3 vN, vW; varying float vX, vY;
-          void main() {
-            vec3 N = normalize(vN), V = normalize(cameraPosition - vW), R = reflect(-V, N);
-            float t = clamp(vX / uFull, 0., 1.);
-            vec3 a = mix(vec3(.45, .88, .86), vec3(.30, .72, .95), smoothstep(0., .3, t));
-            a = mix(a, vec3(.22, .42, .95), smoothstep(.25, .68, t)); a = mix(a, vec3(.42, .20, .86), smoothstep(.65, 1., t));
-            vec3 base = mix(vec3(.30, .31, .34), a, uNew);
-            float up = .5 + .5 * N.y;
-            vec3 c = base * (.66 + .34 * up);
-            c += (.10 + .35 * uNew) * base * smoothstep(1.4, 0., uLong - vX) ;            // 자라는 끝이 더 밝습니다
-            c += vec3(1.) * smoothstep(.72, .97, dot(R, normalize(vec3(-.2, .9, .4)))) * .28;
-            gl_FragColor = vec4(min(c, 1.), 1.) * uShow;
-          }`,
-      }));
-      m.material.premultipliedAlpha = true;
-      m.frustumCulled = false;
-      this.root.add(m);
-      return m;
-    });
-  }
 }

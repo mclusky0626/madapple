@@ -1,5 +1,5 @@
 /* iPad Pro 성능 페이지. 글의 자리만 여기서 정하고, 언제 보일지는 js/pro.js가 정합니다 */
-.show { height: 1690vh; height: 1690lvh; background: #000; }
+.show { height: 1950vh; height: 1950lvh; background: #000; }
 .light, .show .words { position: sticky; top: 0; height: 100vh; height: 100lvh; margin-bottom: -100vh; margin-bottom: -100lvh; pointer-events: none; overflow: clip; }
 .light { background: linear-gradient(#f5f5f7 40%, #e9e9ee); }
 .light::before { content: ""; position: absolute; inset: 0; background: #f5f5f7; opacity: var(--even, 0); } /* 다음 페이지의 고른 바탕으로 */
@@ -32,14 +32,11 @@
 .pair strong { color: #fff; font-size: 1.3em; margin-right: .3em; }
 .pair .pair__note { left: 50%; bottom: 1.6vh; font-size: clamp(11px, min(.95vw, 1.55vh), 14px); font-weight: 500; color: #85868f; }
 
-.show .words .tasks { inset: 0; translate: none; color: #fff; }
-.tasks h2 { position: absolute; left: 9vw; top: 13vh; font-size: min(3.6vw, 5.4vh); font-weight: 720; line-height: 1.2; letter-spacing: -.055em; }
-.tasks ul { margin: 0; padding: 0; list-style: none; }
-.tasks li { position: absolute; left: 9vw; translate: 0 -50%; text-align: left; font-size: clamp(14px, min(1.4vw, 2.3vh), 22px); font-weight: 600; letter-spacing: -.035em; color: #c0c4d0; }
-.tasks strong { display: block; font-size: min(5vw, 8vh); font-weight: 750; line-height: 1.2; letter-spacing: -.064em; color: #fff; }
-.tasks__key { position: absolute; right: 8vw; top: 15vh; display: flex; align-items: center; gap: 8px; font-size: clamp(13px, 1.1vw, 17px); font-weight: 600; color: #c0c4d0; }
-.tasks__key i { width: 22px; height: 9px; border-radius: 3px; background: linear-gradient(90deg, #4fbfe8, #6a34db); }
-.tasks__key i + i, .tasks__key i:nth-of-type(2) { margin-left: 12px; background: #6d6f78; }
+/* 한 장면에 숫자 하나 */
+.words .task h2 { font-size: min(8.6vw, 15.5vh); line-height: 1.04; letter-spacing: -.066em; white-space: nowrap; }
+.words .task h2 small { display: block; margin: 0 0 .5em .1em; font-size: clamp(16px, min(1.6vw, 2.8vh), 26px); font-weight: 600; letter-spacing: -.035em; line-height: 1.3; color: #b6b8c2; }
+.words .task h3 { color: #fff; margin: .5em 0 0; font-size: clamp(21px, min(2.3vw, 4vh), 40px); font-weight: 700; line-height: 1.3; letter-spacing: -.05em; }
+.words .task > p { margin-top: .75em; max-width: 21em; }
 
 .finish { left: 24%; top: 49svh; width: max-content; }
 .finish h2 { font-size: min(4.45vw, 7vh); font-weight: 750; line-height: 1.2; letter-spacing: -.06em; }
@@ -59,6 +56,8 @@
   .show .words :is(.chip, .story) { width: 85%; left: 50%; text-align: center; }
   .words :is(.chip, .story) h2 { font-size: min(8.65vw, 5.2svh); }
   .words :is(.chip, .story) > p { margin: 1em auto 0; font-size: clamp(14px, min(4.05vw, 2.05svh), 21px); text-wrap: balance; }
+  .words .task h2 { font-size: min(21vw, 11svh); }
+  .words .task h3 { font-size: min(6vw, 3.4svh); }
   .chip { top: 72%; }
   .story { top: 24%; }
   .race { top: 17%; }
@@ -67,9 +66,6 @@
   .race--end h2 { font-size: min(15vw, 8vh); }
   .race p { text-wrap: balance; }
   .pair .pair__note { bottom: 6vh; white-space: normal; width: 80%; }
-  .tasks h2 { font-size: min(7vw, 4.6vh); }
-  .tasks__key { top: 20vh; right: auto; left: 9vw; }
-  .tasks li { translate: 0 -100%; }
   .finish h2 { font-size: min(10vw, 5.8svh); }
   .notes { font-size: clamp(11px, 1.35svh, 15px); line-height: 1.5; }
 }
@@ -81,13 +77,9 @@
 .flat .words section { margin: 0 auto; padding: 9vh var(--gutter); width: 100%; text-align: center; }
 .flat .words section > p { max-width: 32em; margin-inline: auto; }
 .flat .intro { background: #f5f5f7; padding-top: 16vh !important; }
-.flat .words :is(.chip, .story, .race, .tasks) { background: #000; text-align: center; }
+.flat .words :is(.chip, .story, .race) { background: #000; text-align: center; }
 .flat .race:not(.race--end)::after, .flat .tandem::after { content: ""; display: block; margin: 5vh auto 0; width: min(88%, 640px); aspect-ratio: 4/3; border-radius: 20px; background: center/cover url(../assets/pro/island.webp); }
 .flat .tandem::after { background-image: url(../assets/pro/lava.webp); }
-.flat .words :is(.chip, .story, .race, .tasks) h2 { color: #fff; }
-.flat .tasks :is(h2, ul, li) { position: static; translate: none; }
-.flat .tasks li { width: auto; text-align: center; }
-.flat .tasks li + li { margin-top: 4vh; }
-.flat .tasks__key { display: none; }
+.flat .words :is(.chip, .story, .race) h2 { color: #fff; }
 .flat .words .notes { background: #f5f5f7; text-align: left; }
 .flat .words .notes > p { margin-inline: 0; max-width: 84ch; }
