@@ -143,7 +143,7 @@ export const ACTS = {
   },
 
   /* 닫으면 1.13cm. 닫힌 채로 떠올라 옆을 보입니다 */
-  mba13: { long: 2.8, to: (t) => { const u = go(t, 1, 2.7); return { shut: go(t, 0.25, 1.35), yaw: -60 * u, lift: 0.1 * u, near: u, shot: { at: [0, 0.078, 0], w: 0.44, h: 0.2, el: 1.2, cy: 0.6 } }; } },
+  mba13: { long: 2.8, to: (t, { nodes }, { asp }) => { const u = go(t, 1, 2.7); return { shut: go(t, 0.25, 1.35), yaw: -60 * u, along: middle(nodes.body)[2] * u, lift: 0.1 * u, near: u, shot: { at: [0, 0.078, 0], w: 0.44, h: 0.2, el: 1.2, cy: 0.6 + 0.07 * span(asp, 1.5, 2.1) } }; } },
   /* 닫힌 채로 나와서 열리면 대각선 38.9cm */
   mba15: { long: 2, to: (t, d, { f }) => ({ shut: smooth(span(f, 0, 0.7)) * (1 - go(t, 0.35, 1.8)), yaw: 18 * go(t, 0.6, 2) }) },
   /* 닫았다 열 때마다 다른 색 */
@@ -186,7 +186,7 @@ export const ACTS = {
   pro: {
     long: 5.6,
     to: (t, d, star) => {
-      const yaw = 11 * go(t, 1.4, 5.6);
+      const yaw = -11 * go(t, 1.4, 5.6);                                                  // 왼쪽 옆판의 로고가 비스듬히 늘어져 보이지 않는 쪽으로 돕니다
       const a = (FACE.pro + (star.free ? 0 : yaw) + star.wheel.a) * RAD;
       const [x, z] = [-0.093, 0.225];                                                    // 앞판 격자의 왼쪽 끝. 카메라는 이 끝을 화면의 3분의 1쯤에 둡니다. 그 왼쪽에 글이 섭니다
       const near = go(t, 0.3, 2.6) * (1 - smooth(star.touch));
