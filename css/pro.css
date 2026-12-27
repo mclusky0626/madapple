@@ -1,0 +1,81 @@
+/* iPad Pro 성능 페이지. 글의 자리만 여기서 정하고, 언제 보일지는 js/pro.js가 정합니다 */
+.show { height: 1430vh; height: 1430lvh; background: #000; }
+.light, .show .words { position: sticky; top: 0; height: 100vh; height: 100lvh; margin-bottom: -100vh; margin-bottom: -100lvh; pointer-events: none; overflow: clip; }
+.light { background: linear-gradient(#f5f5f7 40%, #e9e9ee); }
+.shadow { position: absolute; inset: 0; background: radial-gradient(closest-side, #14141c40, transparent); }
+.show .words section { position: absolute; translate: -50% -50%; text-align: center; }
+.show .words section[inert] { opacity: 0; visibility: hidden; }
+.words a { pointer-events: auto; }
+.words sup { font-size: .58em; margin-left: .16em; }
+.words small { font-size: .42em; letter-spacing: -.04em; }
+
+.intro { left: 24%; top: 49svh; width: max-content; }
+.intro h1 { font-size: min(8vw, 13svh); font-weight: 750; line-height: 1.06; letter-spacing: -.065em; }
+.intro p { margin-top: .4em; font-size: min(2.24vw, 4svh); line-height: 1.35; letter-spacing: -.052em; font-weight: 700; color: #515157; }
+
+.show .words :is(.chip, .story) { text-align: left; color: #fff; }
+.words :is(.chip, .story) h2 { font-size: clamp(32px, min(4.25vw, 7.4vh), 82px); font-weight: 750; line-height: 1.15; letter-spacing: -.058em; text-wrap: initial; }
+.words .chip h2 span { font-size: .6em; letter-spacing: -.04em; }
+.words :is(.chip, .story) > p { margin-top: 1.2em; max-width: 24em; color: #b6b8c2; font-size: clamp(16px, min(1.48vw, 2.55vh), 24px); font-weight: 550; line-height: 1.55; letter-spacing: -.028em; text-wrap: pretty; }
+.chip { left: 76%; top: 50%; width: min(34vw, 560px); }
+.story { left: 23%; top: 50%; width: min(33vw, 520px); }
+
+.race { left: 50%; top: 13.5%; width: 90%; color: #fff; }
+.race h2 { font-size: min(3.6vw, 5.4vh); font-weight: 720; line-height: 1.2; letter-spacing: -.055em; }
+.race p { margin-top: .5em; color: #b6b8c2; font-size: clamp(15px, min(1.4vw, 2.3vh), 22px); font-weight: 550; line-height: 1.45; letter-spacing: -.03em; }
+.race--end h2 { font-size: min(8vw, 10vh); line-height: 1.1; color: #b5dbff; background: linear-gradient(125deg, #9fd4ff 20%, #c9efff 44%, #9a9bff 78%); background-clip: text; -webkit-text-fill-color: transparent; }
+.show .words .race--end { top: 12.5%; }
+.race--end p { margin-top: .2em; color: #e4e5ea; }
+.show .words .pair { inset: 0; translate: none; color: #c0c4d0; }
+.pair p { position: absolute; translate: -50% 0; margin: 0; white-space: nowrap; font-size: clamp(14px, min(1.4vw, 2.3vh), 22px); font-weight: 600; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.pair strong { color: #fff; font-size: 1.3em; margin-right: .3em; }
+.pair .pair__note { left: 50%; bottom: 1.6vh; font-size: clamp(11px, min(.95vw, 1.55vh), 14px); font-weight: 500; color: #85868f; }
+
+.show .words .tasks { inset: 0; translate: none; color: #fff; }
+.tasks h2 { position: absolute; left: 9vw; top: 13vh; font-size: min(3.6vw, 5.4vh); font-weight: 720; line-height: 1.2; letter-spacing: -.055em; }
+.tasks ul { margin: 0; padding: 0; list-style: none; }
+.tasks li { position: absolute; left: 9vw; translate: 0 -50%; text-align: left; font-size: clamp(14px, min(1.4vw, 2.3vh), 22px); font-weight: 600; letter-spacing: -.035em; color: #c0c4d0; }
+.tasks strong { display: block; font-size: min(5vw, 8vh); font-weight: 750; line-height: 1.2; letter-spacing: -.064em; color: #fff; }
+.tasks__key { position: absolute; right: 8vw; top: 15vh; display: flex; align-items: center; gap: 8px; font-size: clamp(13px, 1.1vw, 17px); font-weight: 600; color: #c0c4d0; }
+.tasks__key i { width: 22px; height: 9px; border-radius: 3px; background: linear-gradient(90deg, #4fbfe8, #6a34db); }
+.tasks__key i + i, .tasks__key i:nth-of-type(2) { margin-left: 12px; background: #6d6f78; }
+
+.finish { left: 24%; top: 49svh; width: max-content; }
+.finish h2 { font-size: min(4.45vw, 7vh); font-weight: 750; line-height: 1.2; letter-spacing: -.06em; }
+.finish .btn { margin-top: clamp(22px, 4.4vh, 46px); background: var(--blue); font-size: clamp(15px, 1.18vw, 18px); font-weight: 550; }
+.finish .btn:hover { background: #0077ed; }
+.foot ol { padding-left: 1.5em; }
+.foot p { max-width: 84ch; }
+
+@media (max-aspect-ratio: 1/1) {
+  .intro, .finish { left: 50%; top: 22svh; }
+  .intro h1 { font-size: min(16.4vw, 9.5svh); }
+  .intro p { font-size: min(5.2vw, 3.2svh); }
+  .show .words :is(.chip, .story) { width: 85%; left: 50%; text-align: center; }
+  .words :is(.chip, .story) h2 { font-size: min(8.65vw, 5.2svh); }
+  .words :is(.chip, .story) > p { margin: 1em auto 0; font-size: clamp(14px, min(4.05vw, 2.05svh), 21px); text-wrap: balance; }
+  .chip { top: 72%; }
+  .story { top: 24%; }
+  .race { top: 17%; }
+  .race h2 { font-size: min(7vw, 4.6vh); }
+  .race--end h2 { font-size: min(15vw, 8vh); }
+  .race p { text-wrap: balance; }
+  .pair .pair__note { bottom: 6vh; white-space: normal; width: 80%; }
+  .tasks h2 { font-size: min(7vw, 4.6vh); }
+  .tasks__key { top: 20vh; right: auto; left: 9vw; }
+  .tasks li { translate: 0 -100%; }
+  .finish h2 { font-size: min(10vw, 5.8svh); }
+}
+
+/* 3D를 켤 수 없을 때 */
+.nav--flat { background: #f5f5f7f2; }
+.flat .light, .flat .pair { display: none; }
+.flat { padding: 0; background: #fff; }
+.flat .words section { margin: 0 auto; padding: 9vh var(--gutter); width: 100%; text-align: center; }
+.flat .words section > p { max-width: 32em; margin-inline: auto; }
+.flat .intro { background: #f5f5f7; padding-top: 16vh !important; }
+.flat .words :is(.chip, .story, .race, .tasks) { background: #000; text-align: center; }
+.flat .race:not(.race--end)::after, .flat .tandem::after { content: ""; display: block; margin: 5vh auto 0; width: min(88%, 640px); aspect-ratio: 4/3; border-radius: 20px; background: center/cover url(../assets/pro/island.webp); }
+.flat .tandem::after { background-image: url(../assets/pro/lava.webp); }
+.flat .tasks li + li { margin-top: 4vh; }
+.flat .tasks__key { display: none; }
