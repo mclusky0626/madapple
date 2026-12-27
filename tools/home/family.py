@@ -62,7 +62,7 @@ SPEC = dict(
     neo=dict(src='neo', usdz='macbook-neo', yaw=0, part=laptop('rvnQq')),
     imac=dict(src='imac', usdz='imac-with-accessories-blue', yaw=0, part=imac, unplug=('sPwHL', 'HcXeX')),
     macmini=dict(src='macmini', usdz='mac-mini-silver', yaw=0, part=lambda q: 'body', lined='AeCrp', whole='IByvJ', carve=('AeCrp', .012, 2.3, .6, .075, .3)),
-    macstudio=dict(src='macstudio', usdz='mac-studio-studio', yaw=0, part=lambda q: 'grille' if q['name'] == 'aJmMz' else 'body', lined='Dzmwu', shut=True, holes=(45, 28), first=4.324, tone='fHQFF'),
+    macstudio=dict(src='macstudio', usdz='mac-studio-studio', yaw=0, part=lambda q: 'grille' if q['name'] == 'aJmMz' else 'body', lined='Dzmwu', shut=True, holes=(45, 28), first=4.324, tone='fHQFF', ring=('OmwZV', .0103)),
     sd=dict(src='sd', usdz='studio-display', yaw=0, part=monitor({'GoFO', 'Bejs', 'wYdkM', 'XWOHA', 'kuaXi'}, {'AAmIQ', 'LArCn', 'LGUeF', 'ubZlZ', 'cNAyj'}), slots='jwQIc'),
     sdx=dict(src='sdx', usdz='studio-display-xdr', yaw=0, part=monitor({'mrPf', 'IQAX', 'bXYjb', 'WECjZ', 'uVLTm'}, {'LHgiE', 'nNTzx', 'krXFm', 'BAMBu', 'wvkmX', 'ohBiK', 'ELGtD'}), slots='EtLeJ'),
     pdx=dict(src='pdx', usdz='display', yaw=0, part=pdx, pane=(69.72, 39.22, .08, .03), whole='IyklI', plates=panes, skin='HJxex', cups=(15.0, 7)),
@@ -158,6 +158,14 @@ def build(name, s):
     if 'holes' in s:                                        # 맥 스튜디오의 통풍구: 뚫린 판에 구멍의 자리를 적습니다. 가로는 판의 한가운데에서 휜 면을 따라 잰 길이, 세로는 맨 아랫줄에서의 높이
         r = where == 'grille'; x, i = np.unique(P[r][..., 0].ravel(), return_index=True); z = P[r][..., 2].ravel()[i]; far = np.concatenate([[0], np.cumsum(np.hypot(np.diff(x), np.diff(z)))])
         U[r] = np.stack([np.interp(P[r][..., 0], x, far) - np.interp(0, x, far), P[r][..., 1] - s['first']], -1) / LATTICE; M[r] = [i for i, q in enumerate(mats) if q['name'][:5] == s['tone']][0]      # 색은 둘레의 몸체와 한 덩어리로
+    if 'ring' in s:                                         # 둥근 단추와 몸체 사이의 실금. 0.1mm라 점점이 끊겨 보이므로, 조금 넓은 납작한 고리로 덮어 한 줄로 보이게 합니다: (단추, 금의 너비)
+        k, wide = [i for i, q in enumerate(meshes) if q['name'] == s['ring'][0]][0], s['ring'][1]; p, n = P[K == k].reshape(-1, 3), N[K == k].reshape(-1, 3); up = n[np.abs(n[:, 2]) > .8].mean(0); up /= np.linalg.norm(up)
+        top = (n @ up) > .9; p, n = p[top], n[top]; c = (p.min(0) + p.max(0)) / 2; a = np.cross([0, 1, 0], up); a /= np.linalg.norm(a); b = np.cross(up, a); u, v = (p - c) @ a, (p - c) @ b; far = np.hypot(u, v); rim = far > far.max() - .002
+        turn_ = np.round(np.arctan2(v[rim], u[rim]), 3); _, i = np.unique(turn_, return_index=True); p, n, u, v, far = (x[rim][i] for x in (p, n, u, v, far)); out = (u / far)[:, None] * a + (v / far)[:, None] * b
+        lie = lambda d: p + (out - (out * n).sum(1, keepdims=True) * n) * d + n * .003; r0, r1 = lie(-.0015), lie(wide + .0015); q, m = [], []      # 면을 따라 안팎으로 0.015mm씩 겹치고 0.03mm 띄웁니다
+        for i in range(len(p)): j_ = (i + 1) % len(p); q += [[r0[i], r1[i], r1[j_]], [r0[i], r1[j_], r0[j_]]]; m += [[n[i], n[i], n[j_]], [n[i], n[j_], n[j_]]]
+        mats.append(dict(mats[M[K == k][0]], name='ring', diffuseColor=[.02] * 3)); w = len(q); print('   ring', len(p), far.min().round(4), far.max().round(4))
+        P, N, A, U, M, K, where = (np.concatenate(x) for x in ((P, q), (N, m), (A, np.ones((w, 3))), (U, np.zeros((w, 3, 2))), (M, [len(mats) - 1] * w), (K, [k] * w), (where, ['body'] * w)))
     if 'plates' in s:
         q, nn, uu = [], [], []
         for at, row, y0, y1, top, *way_up in s['plates']():
@@ -247,7 +255,7 @@ def build(name, s):
     if (where == 'screen').any():                           # 화면 네모: 왼쪽 위 모서리, 오른쪽, 아래쪽, 크기(m)
         p, n = P[where == 'screen'].reshape(-1, 3) / 100, N[where == 'screen'].reshape(-1, 3).mean(0); n /= np.linalg.norm(n); u = np.array([1., 0, 0]); v = -np.cross(n, u); a, b = p @ u, p @ v; o = u * a.min() + v * b.min() + n * (p @ n).mean()
         face = dict(o=o.round(5).tolist(), v=v.round(5).tolist(), w=round(float(np.ptp(a)), 5), h=round(float(np.ptp(b)), 5))
-    info = dict(name=name, **{k: s[k] for k in ('cups', 'holes', 'clear', 'seam') if k in s}, **({'hinge': axis} if axis else {}), **({'face': face} if face else {}), **({'apart': s['apart']} if 'apart' in s else {'apart': 'lid'} if axis else {}), size=((hi - lo) / 100).round(5).tolist(), lo=(P.min((0, 1)) / 100).round(5).tolist(), hi=(P.max((0, 1)) / 100).round(5).tolist(), mats=table, nodes=index)
+    info = dict(name=name, **{k: s[k] for k in ('cups', 'holes', 'clear', 'seam') if k in s}, **({'seam': ('ring', s['ring'][1], s['tone'])} if 'ring' in s else {}), **({'hinge': axis} if axis else {}), **({'face': face} if face else {}), **({'apart': s['apart']} if 'apart' in s else {'apart': 'lid'} if axis else {}), size=((hi - lo) / 100).round(5).tolist(), lo=(P.min((0, 1)) / 100).round(5).tolist(), hi=(P.max((0, 1)) / 100).round(5).tolist(), mats=table, nodes=index)
     (OUT / f'{name}.json').write_text(json.dumps(info)); solid = np.where(solid)[0]; np.savez(OUT / f'{name}-solid.npz', P=(P[solid] / 100).astype('f4'), loose=np.isin(where[solid], ['lid', 'screen'] if axis else [s.get('apart', '')]))
     print(f"{name:9s} {len(P):7d} -> " + ', '.join(f"{k} {v['tris']}" for k, v in index.items()), f"| {len(table)} mats, {time.time() - t0:.1f}s", 'size', info['size'])
 if __name__ == '__main__':

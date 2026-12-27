@@ -190,7 +190,7 @@ export const ACTS = {
       const a = (FACE.pro + (star.free ? 0 : yaw) + star.wheel.a) * RAD;
       const [x, z] = [-0.093, 0.225];                                                    // 앞판 격자의 왼쪽 끝. 카메라는 이 끝을 화면의 3분의 1쯤에 둡니다. 그 왼쪽에 글이 섭니다
       const near = go(t, 0.3, 2.6) * (1 - smooth(star.touch));
-      return { yaw, near, haze: near, shot: { at: [x * Math.cos(a) + z * Math.sin(a) + 0.022, 0.31, z * Math.cos(a) - x * Math.sin(a)], w: 0.15, h: 0.1, el: 5, az: -34, cy: 0.5 } };
+      return { yaw, near, haze: near, hush: span(t, 0.5, 1.2) * (1 - smooth(star.touch)), shot: { at: [x * Math.cos(a) + z * Math.sin(a) + 0.022, 0.31, z * Math.cos(a) - x * Math.sin(a)], w: 0.15, h: 0.1, el: 5, az: -34, cy: 0.5 } };
     },
   },
 };

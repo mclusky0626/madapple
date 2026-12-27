@@ -92,7 +92,7 @@ for (const [group, names] of Object.entries(GROUPS)) {
       const id = `${name}/${key}`;
       scene.addChild(doc.createNode(id).setMesh(doc.createMesh(id).addPrimitive(prim)));
     }
-    book[name] = { group, size: j.size.map((x) => round(x)), mats: j.mats.map((q) => [...q.color, q.rough, q.metal, q.alpha, ...(j.seam?.[0] === q.name ? [j.seam[1] / 100, j.nodes[j.seam[2]].skin] : [])]), names: j.mats.map((q) => q.name), nodes };
+    book[name] = { group, size: j.size.map((x) => round(x)), mats: j.mats.map((q) => [...q.color, q.rough, q.metal, q.alpha, ...(j.seam?.[0] === q.name ? [j.seam[1] / 100, j.nodes[j.seam[2]]?.skin ?? j.mats.findIndex((m) => m.name === j.seam[2])] : [])]), names: j.mats.map((q) => q.name), nodes };
     for (const k of ['face', 'hinge', 'cups', 'holes', 'apart']) if (j[k]) book[name][k] = j[k];
   }
   if (only.length && !only.includes(group)) continue;
