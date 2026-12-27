@@ -1,7 +1,9 @@
 /* =====================================================================
    iPad Pro 성능 페이지. 스크롤 한 화면을 1로 셉니다.
 
-     선 → iPad Pro → M5의 코어 → M1과 나란히 그리기 → 작업마다의 양 → 두 장의 OLED → 두 가지 색 → 다시 선(ipad.html)
+     선 → iPad Pro → M5의 코어 → M1과 나란히 그리기 → 작업마다의 양 → 두 장의 OLED → 두 가지 색 → 다시 선 → ipad.html
+
+   단추는 없습니다. 스크롤을 계속하면 두 iPad가 ipad.html의 첫 선으로 눕고, 끝에 닿으면 그 페이지로 넘어갑니다.
 
    카메라는 언제나 앞에서 봅니다. 움직이는 것은 기기이고, 자리와 크기는 모두 화면의 픽셀로 적습니다(layout).
    견주는 배수는 Apple이 공개한 값입니다. 스크롤이 시간이고, M5는 그만큼 빨리 그립니다.
@@ -11,7 +13,7 @@ import { loadTablet, tabletFiles, PAD, BODY } from './tablet.js';
 import { loadChip } from './pro-chip.js';
 import { loadPaint, Rods } from './pro-race.js';
 import { path } from './shots.js';
-import { Cross } from './cross.js';
+import { Cross, ahead } from './cross.js';
 
 const $ = (q) => document.querySelector(q);
 const show = $('#main');
@@ -19,6 +21,8 @@ const nav = $('#nav');
 const FASTER = 6.7;                                   // 레이 트레이싱 렌더링, M1 대비
 const TASKS = [6, 4, 3.7];                            // 동영상 변환, AI 이미지 생성, AI 업스케일링
 const RACE = [5.7, 7.6];                             // 그리기 시작하고 M1이 한 장을 마치는 자리
+const FOLD = [13.75, 14.6];                            // 두 iPad가 선으로 눕는 자리
+const NEXT = $('.finish .btn').href;
 const CHIP = 0.03;                                    // 화면 위에 띄운 칩의 크기 (m)
 const captions = [
   ['.intro', -1, 0, .1, .5],
@@ -32,7 +36,8 @@ const captions = [
   ['.tasks', 8.62, 8.86, 9.85, 10.05],
   ['.tandem', 10.3, 10.55, 11.2, 11.36],
   ['.black', 11.46, 11.64, 12.0, 12.16],
-  ['.finish', 12.75, 13.05, 15, 16],
+  ['.finish', 12.75, 13.05, 13.5, 13.75],
+  ['.notes', 14.5, 14.7, 15.5, 15.75],
 ].map(([q, ...times]) => [$(q), ...times]);
 const light = $('.light'), shadow = $('.shadow');
 const [score1, score5] = ['.pair__m1', '.pair__m5'].map((q) => $(q));
@@ -40,15 +45,23 @@ const rows = [...document.querySelectorAll('.tasks li')];
 const stage = new Stage($('#stage'));
 stage.fine = 1.4;
 stage.cam.far = 40;
-const cross = new Cross(stage, { come: 1.3 });
+const cross = new Cross(stage, { come: 1.3, go: .45 });
 const scroll = new Spring(scrollY, 210, 29);
 const watch = new Watch();
 const at = {};
 const view = 2 * Math.tan(11 * RAD);
-let kin, shot;
+let kin, shot, opened = Infinity, asked = false;
 
 const ramp = (s, a, b) => smooth(span(s, a, b));
 const within = (s, a, b, c, d) => ramp(s, a, b) * (1 - ramp(s, c, d));
+
+/** ipad.html이 열릴 때의 선의 자리. 여는 선이 이미 사라졌으면 잠깐 세워서 잽니다 */
+function goal() {
+  const probe = !cross.line && Object.assign(document.createElement('div'), { className: 'seam seam--ipad is-out' });
+  if (probe) { probe.style.cssText = 'display: block !important; visibility: hidden'; show.append(probe); cross.line = probe; }
+  cross.measure();
+  if (probe) { probe.remove(); cross.line = null; }
+}
 
 function layout() {
   const { w, h, low } = stage;
@@ -67,7 +80,7 @@ function layout() {
   const mid = { x: w / 2, y: h / 2 };
   const first = { x: (tall ? .5 : .7) * w, y: (tall ? .62 : .53) * low, px: hero, pitch: -8, yaw: -24, roll: 7, ax: 0, ay: 0, bx: -side, by: 0, turn: 0, tilt: 0, spin: 0 };
   Object.assign(at, { h, tall, end: show.offsetHeight - h, side });
-  cross.measure();
+  goal();
   const road = path([
     [0, first],
     [.18, {}],
@@ -146,10 +159,11 @@ function devices(s, o, edge) {
   const twin = ramp(s, 12.55, 13.1) * (1 - edge);
   b.pad.visible = (s > 5.1 && s < 8.8) || (twin > 0);
   if (twin > 0) {
-    b.pad.scale.z = 1;
-    place(b.pad, a.pad.position.x - .07 * twin, a.pad.position.y + .012 * twin, -.045, o.pitch, o.yaw, o.roll);
+    // 누울 때는 조금 작아지며 검은 iPad 속으로 겹쳐 들어가, 선에는 한 대만 남습니다
+    b.pad.scale.setScalar(1 - .06 * edge);
+    place(b.pad, a.pad.position.x - .07 * twin, a.pad.position.y + .012 * twin, -.045 * (1 - ramp(edge, .6, .95)), o.pitch, o.yaw, o.roll);
   } else {
-    b.pad.scale.z = 1.25;                                    // M1 모델의 두께는 6.4mm입니다
+    b.pad.scale.set(1, 1, 1.25);                                  // M1 모델의 두께는 6.4mm입니다
     const come = smoother(span(s, 5.3, 5.62));                // 앞의 iPad가 제 크기로 물러난 다음에 들어옵니다
     place(b.pad, lerp(-1.2 * o.px - .6 * w, o.bx, come) * unit, -o.by * unit, 0, o.pitch, o.turn, 0);
   }
@@ -234,8 +248,24 @@ function devices(s, o, edge) {
 // 동작 줄이기에서는 회전과 줌 없이 각 장면의 정지 구도로 바로 건너갑니다.
 function still(s) {
   const scene = captions.find(([n, , , end, leave]) => n !== captions[7][0] && s < (end + leave) / 2) ?? captions.at(-1);
-  return clamp(scene[3], 0, 13.2) * (scene[0] !== captions[0][0]);
+  return clamp(scene[3], 0, 15.2) * (scene[0] !== captions[0][0]);
 }
+
+/** 끝에 닿으면 다음 페이지로 넘어갑니다. 뒤로 가기나 새로 고침으로 끝에서 열렸으면 두 가지 색으로 물러나 둡니다 */
+function follow(raw, s) {
+  if (s > 11 && !asked) { asked = true; ahead(NEXT); }
+  if (raw < at.end - 4 || cross.way > 0) return;
+  if (performance.now() - opened < 900) rewind();
+  else if (reduced() || s * at.h > at.end - .03 * at.h) {
+    if (reduced()) location.href = NEXT;
+    else cross.leave({ dataset: { cross: 'ipad' }, href: NEXT });
+  }
+}
+function rewind() {
+  scrollTo({ top: 13.25 * at.h, behavior: 'instant' });
+  scroll.jump(scrollY);
+}
+addEventListener('pageshow', (e) => { if (e.persisted && kin) { opened = performance.now(); rewind(); stage.wake(); } });
 
 function frame(dt) {
   const { w, h } = stage;
@@ -247,7 +277,8 @@ function frame(dt) {
   if (raw > h * .1 && cross.in < 1) cross.settle();
   cross.step(dt);
   const s = at.s = calm ? still(raw / h) : scroll.v / h;
-  const edge = Math.max(1 - smoother(span(cross.in, .1, 1)), smoother(span(cross.out, 0, .62)));
+  const edge = Math.max(1 - smoother(span(cross.in, .1, 1)), smoother(span(cross.out, 0, .62)), smoother(span(s, ...FOLD)));
+  follow(raw, s);
   if (!watch.moved([s, edge, cross.in, cross.out])) return false;
 
   const o = shot(s);
@@ -262,7 +293,7 @@ function frame(dt) {
     o.pitch = lerp(o.pitch, o.pitch > 90 ? 270 : -90, edge);
     o.yaw *= 1 - edge;
     o.roll *= 1 - edge;
-    cross.show(cross.out > 0 ? smooth(span(cross.out, .5, .72)) : 1 - smooth(span(cross.in, .02, .13)));
+    if (cross.line) cross.show(cross.out > 0 ? smooth(span(cross.out, .5, .72)) : 1 - smooth(span(cross.in, .02, .13)));
   }
   stage.canvas.style.opacity = cross.out > .66 ? 1 - ramp(cross.out, .66, .92) : '';
   const d = (h * BODY.w) / (o.px * view);
@@ -271,13 +302,14 @@ function frame(dt) {
   devices(s, o, edge);
 
   for (const [node, ...times] of captions) {
-    const opacity = within(s, ...times) * (1 - edge);
+    const opacity = within(s, ...times) * (s > 14 ? 1 : 1 - edge);
     node.style.opacity = opacity.toFixed(3);
     node.inert = opacity < .02;
   }
   nav.classList.toggle('is-away', (s > 1.2 && s < 1.7) || (s > 4.7 && s < 5.2));
   nav.classList.toggle('is-light', dark > .5);
   light.style.opacity = 1 - dark;
+  light.style.setProperty('--even', s > 13 ? edge.toFixed(3) : 0);
   const day = (1 - edge) * (1 - dark) * (s < 6 ? 1 - ramp(s, .3, .8) : ramp(s, 12.6, 13));
   shadow.style.opacity = day;
   if (day) shadow.style.transform = `translate(${o.x - w / 2 - (s > 6 ? .1 * o.px : 0)}px, ${o.y - h / 2 + o.px * (s > 6 ? .53 : .5)}px) scale(${o.px * 1.1 / w}, .05)`;
@@ -342,6 +374,7 @@ stage.start(async (st) => {
   frame(.001);
 }).then(() => {
   cross.start();
+  opened = performance.now();
   watch.a.length = 0;
   stage.onframe = frame;
   document.documentElement.dataset.ready = '';
