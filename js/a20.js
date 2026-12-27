@@ -191,14 +191,14 @@ function devices(s, o, open, fold) {
   const body = 1 - within(s, 1.02, 1.3, 5.5, 5.6);
   phone(NEW, o, body, lie, fold > 0 ? slot(4) : line);
   const fan = ramp(s, 12.55, 13.1);
-  const pair = (1 - ramp(s, .05, .5)) * (1 - open);
+  const pair = (1 - ramp(s, .05, .5)) * (1 - ramp(open, 0, .2));   // 앞의 iPhone이 거의 다 선 다음에 뒤에서 나옵니다
   for (let i = 1; i < 4; i++) {
     const spread = { ...o, x: o.x + i * at.fan.gap * fan, z: -.014 * i };
     if (i === OLD && s > 5 && s < 9) {
       const [come, leave] = [smoother(span(s, 5.4, 5.88)), smoother(span(s, 8.2, 8.62))];
       phone(i, { x: lerp(-.25 * w, at.race.x, come) - .5 * w * leave, y: at.rows[OLD], px: at.race.px, pitch: 0, yaw: -60 * (1 - come) - 40 * leave, roll: 0 }, 1);
     } else if (i === 1 && s < .6) {
-      phone(i, { x: o.x - (tall ? .15 : .115) * w * pair, y: o.y - .02 * h * pair, z: -.035, px: o.px * .97, pitch: -3, yaw: 158 + 20 * (1 - pair), roll: -7 * pair }, pair > .004 ? smooth(pair * 3) : 0);
+      phone(i, { x: o.x - (tall ? .15 : .115) * w * pair, y: o.y - .02 * h * pair, z: -.035 - .1 * open, px: o.px * .97, pitch: -3, yaw: 158 + 20 * (1 - pair), roll: -7 * pair }, pair > .004 ? smooth(pair * 3) : 0);
     } else phone(i, spread, fan > 0 ? smooth(fan * 2) : 0, fold, fold > 0 ? slot(4 + i) : null);
   }
   for (let i = 4; i < N; i++) {
@@ -299,6 +299,7 @@ function devices(s, o, open, fold) {
 // 동작 줄이기에서는 회전과 줌 없이 각 장면의 정지 구도로 바로 건너갑니다.
 function still(s) {
   const scene = captions.find(([n, , , end, leave]) => !n.matches('.pair, .level') && s < (end + leave) / 2) ?? captions.at(-1);
+  if (scene[0].matches('.race:not(.race--end)')) return 6.97;   // 그림이 날아가는 도중이 아닌, 두 장과 세 장이 놓인 때
   return clamp(scene[3], 0, 15.2) * (scene[0] !== captions[0][0]);
 }
 
