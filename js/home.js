@@ -52,11 +52,11 @@ const scroll = new Spring(0, 260, 32);
 const watch = new Watch();
 const star = new Star(letters);
 const cross = new Cross(stage, { go: 1.25 });
-let trip = null;                                                        // 제 페이지로 건너가는 기기: { name, is, at: 누울 자리, tower: 탑에서 눌렀는지 }
+let trip = null;                                                        // 제 페이지로 건너가는 기기: { name, is, at: 누울 자리 }
 let all;
 let mac;                                                                // 맥북 프로의 화면
 let last = null;                                                        // 방금 그린 상태
-let leap = null;                                                        // 건너뛰는 중: { from, t, long }
+let leap = null;                                                        // 건너뛰는 중: { from, t, long }. 탑에서 곧장 앞으로 부른 기기가 있으면 lead가 그 이름이고, free는 그러다 돌려놓은 다음 흐른 정도입니다
 let over = '';                                                          // 가리키고 있는 기기
 
 /* ---------- 낱말 ----------
@@ -125,16 +125,16 @@ function recede() {
   Object.assign(stage.view, was);
   stage.aim();
 }
-/** 구도 a에서 b로. 너비가 같은 비율로 달라지는 동안 보는 곳도 그만큼씩 옮겨 가고, 서로 멀면 둘이 함께 보일 만큼 물러났다가 다가갑니다 */
-function blend(a, b, t) {
+/** 구도 a에서 b로. 너비가 같은 비율로 달라지는 동안 보는 곳도 그만큼씩 옮겨 가고, 서로 멀면 둘이 함께 보일 만큼 물러났다가 다가갑니다. 기기와 함께 옮겨 갈 때는 물러나지 않습니다 (far = 0) */
+function blend(a, b, t, far = 1) {
   if (t <= 0) return a;
   if (t >= 1) return b;
   const d = Math.exp(lerp(Math.log(a.d), Math.log(b.d), t));
   const w = Math.abs(a.d - b.d) > 0.02 * a.d ? (a.d - d) / (a.d - b.d) : t;
-  const k = lerp(w, t, 0.35);
+  const k = far ? lerp(w, t, 0.35) : t;
   const gap = Math.hypot(...a.at.map((v, i) => v - b.at[i]));
   const rise = clamp((1.25 * gap) / (2 * at.tan * at.asp) / Math.sqrt(a.d * b.d) - 1, 0, 2.2);
-  return { at: a.at.map((v, i) => lerp(v, b.at[i], k)), d: d * (1 + rise * Math.sin(Math.PI * t) ** 2), el: lerp(a.el, b.el, t), az: lerp(a.az, b.az, t), cy: lerp(a.cy, b.cy, t) };
+  return { at: a.at.map((v, i) => lerp(v, b.at[i], k)), d: d * (1 + far * rise * Math.sin(Math.PI * t) ** 2), el: lerp(a.el, b.el, t), az: lerp(a.az, b.az, t), cy: lerp(a.cy, b.cy, t) };
 }
 
 /* ---------- 장면의 상태 ---------- */
@@ -173,13 +173,13 @@ function state(s) {
     now: u > 0.5 ? b : a,
   };
 }
-/** 상태 a에서 b로. 글은 앞의 것을 다 거둔 다음에 다음 것을 칩니다 */
-function mix(a, b, t) {
+/** 상태 a에서 b로. 글은 앞의 것을 다 거둔 다음에 다음 것을 칩니다. 카메라만 따로 옮길 때는 그 정도 c를 줍니다 */
+function mix(a, b, t, c = t) {
   const u = smoother(t);
   const each = (x, y, f) => (Array.isArray(y) ? y.map((v, i) => f(x[i], v)) : Object.fromEntries(Object.keys(y).map((k) => [k, f(x[k] || 0, y[k])])));
   const go = (x, y) => lerp(x, y, u);
   const swap = (x, y) => (x === y ? y : Math.max(x * (1 - span(t, 0, 0.35)), y * span(t, 0.55, 0.95)));
-  return { k: go(a.k, b.k), see: each(a.see, b.see, go), night: go(a.night, b.night), front: go(a.front, b.front), raise: go(a.raise, b.raise), lift: go(a.lift, b.lift), cam: blend(a.cam, b.cam, u), words: each(a.words, b.words, swap), says: each(a.says, b.says, swap), names: each(a.names, b.names, swap), now: b.now };
+  return { k: go(a.k, b.k), see: each(a.see, b.see, go), night: go(a.night, b.night), front: go(a.front, b.front), raise: go(a.raise, b.raise), lift: go(a.lift, b.lift), cam: blend(a.cam, b.cam, smoother(c)), words: each(a.words, b.words, swap), says: each(a.says, b.says, swap), names: each(a.names, b.names, swap), now: b.now };
 }
 
 /* ---------- 매 프레임 ---------- */
@@ -187,14 +187,19 @@ function frame(dt) {
   const calm = reduced();
   const raw = clamp(scrollY / stage.h, 0, END);
   let st = last;
-  if (!trip || !last) {                                                 // 건너가는 동안에는 넘겨도 장면이 바뀌지 않습니다
-    const far = Math.abs(raw - scroll.to);
+  if (!trip || !last || leap?.lead) {                                   // 건너가는 동안에는 넘겨도 장면이 바뀌지 않습니다
+    const to = leap?.lead ? star.from : raw;                            // 탑에서 부른 기기가 다 올 때까지는 그 자리로 갑니다
+    const far = Math.abs(to - scroll.to);
     if (far > 0.6 && last && !calm && !(leap?.t < 0.15)) leap = { from: last, t: 0, long: lerp(1.1, 1.7, span(far, 1, 6)) };   // 메뉴를 누르거나 뒤로 가기로 단숨에 옮겨 왔습니다. 막 떠난 참이면 그대로 갑니다
-    if (calm || leap) scroll.jump(raw); else { scroll.to = raw; scroll.step(dt); }
+    if (calm || leap) scroll.jump(to); else { scroll.to = to; scroll.step(dt); }
     st = state(scroll.v);
     // 탑이 아닌 자리에서 열렸습니다. 이름이 지워지고 그 자리의 낱말이 쳐지는 동안 기기가 스며듭니다
     if (!last && st.k > 0 && !calm) leap = { from: { ...st, see: {}, words: { 0: 8 }, says: st.says.map(() => 0), names: st.names.map(() => 0) }, t: 0, long: 1.3 };
-    if (leap) { leap.t += dt / leap.long; if (leap.t < 1) st = mix(leap.from, st, leap.t); else leap = null; }
+    if (leap) {
+      leap.t += dt / leap.long;
+      if (leap.lead && !star.on) leap.free = Math.min(1, leap.free + dt / 1.2);
+      if (leap.t < 1 || (leap.free > 0 && leap.free < 1)) st = mix(leap.from, st, Math.min(1, leap.t), leap.free); else leap = null;
+    }
     last = st;
   }
   cross.step(dt);
@@ -208,7 +213,6 @@ function frame(dt) {
   tower.night = st.night;
   const { seat = 0, down = 0 } = star.act('airpods', tower.pods);
   tower.lift = st.k > 0.99 ? Math.max(st.lift * (1 - down), seat) * (1 - span(star.lie, 0, 0.5)) : 0;
-  tower.gone = trip?.tower ? smooth(span(cross.out, 0, 0.3)) : 0;
   tower.step(dt, st.k);
   const dark = Math.max(tower.dark, st.night, st.dusk || 0);
 
@@ -280,7 +284,6 @@ function glide(k, name) {
   const [dx, dz] = AWAY(p);
   return { at: [x + dx * left, z + dz * left, yawOf(name)], t };
 }
-const LEVEL = { mbp: 0, ipadpro: 1, airpods: 2, i18: 3 };                // 탑에 쌓인 차례
 const phones = PHONES.map((_, i) => ({ iris: (f) => tower.fleet.iris(i, f) }));
 /** 모두의 자리. 카메라가 물러나는 만큼 뒤늦게 내려앉아, 뛰어내린 것이 화면 밖으로 나가지 않습니다 */
 function pose({ k, see, ...st }) {
@@ -288,22 +291,21 @@ function pose({ k, see, ...st }) {
   const { set, mac: book } = tower;
   const out = trip ? cross.out : 0;
   const lie = span(out, 0, 0.76);                                       // 건너가는 기기가 선으로 누운 정도
-  const rest = 1 - smooth(trip?.tower ? span(out, 0.36, 0.5) : span(out, 0, 0.42));                    // 그 곁에 있던 것들이 남아 있는 정도
-  // 탑에서 건너갈 때는 위에 얹힌 것은 날아오르고 밑에 깔린 것은 떨어져, 고른 것만 허공에 남습니다
-  const away = trip?.tower ? 0.55 * span(out, 0, 0.46) ** 2 : 0;
-  const clear = (m, what) => { if (away) m.elements[13] += away * Math.sign(LEVEL[what] - LEVEL[trip.is]); return m; };
+  const rest = 1 - smooth(span(out, 0, 0.42));                          // 그 곁에 있던 것들이 남아 있는 정도
   const goes = (what) => lie > 0 && trip.is === what;
   const down = (m, what, i) => (goes(what) ? thin(fly(m, m, LINE[what].put(D, trip.at, i), lie, 0)) : m);
   const { thick } = LINE[trip?.is] || {};                               // 선보다 두꺼우면 선이 이어받는 동안 납작해집니다
   const thin = (m) => (thick ? squash(m, LINE[trip.is].at(trip.at)[1], lerp(1, (cross.goal.h / cross.goal.w) * (LINE[trip.is].w / thick), smoother(span(out, 0.64, 0.86)))) : m);
   const on = (name) => see[PLACE[name][0]] * star.leave(name) * (goes(name.split('-')[0]) ? 1 : rest);
+  const hop = (h) => (leap?.lead ? 0.035 : h);
+  const led = (name, t) => (leap?.lead === name ? clamp((leap.t * leap.long) / star.rise) : t);        // 탑에서 곧장 앞으로 나오는 기기는 다가가는 카메라와 걸음을 맞춥니다
   const stance = (m, name, act) => all.stance(m, PLACE[name][1], PLACE[name][2], yawOf(name) + star.turn(name) + act.yaw, act);
   // 아이폰 네 대는 차례로 뛰어내립니다
   PHONES.forEach((name, i) => {
-    const t = span(k, 0.16 + 0.06 * i, 0.68 + 0.06 * i);
+    const t = led(name, span(k, 0.16 + 0.06 * i, 0.68 + 0.06 * i));
     const act = star.act(name, phones[i]);
     let show = on(name);
-    if (star.name === name) stance(B, name, act); else clear(fly(B, tower.phone(i, A), floor(C, name), t, 0.1), 'i18');
+    fly(B, tower.phone(i, A), star.name === name ? stance(C, name, act) : floor(C, name), t, hop(0.1));
     if (goes('i18') && star.name && star.name !== name) {                // 앞에 나온 한 대가 눕는 동안 나머지 세 대가 양옆에서 미끄러져 와 나란히 눕습니다
       LINE.i18.put(B, trip.at, i).elements[12] += (i < PHONES.indexOf(star.name) ? -0.5 : 0.5) * (1 - smoother(span(out, 0.06, 0.76)));
       thin(B);
@@ -311,23 +313,31 @@ function pose({ k, see, ...st }) {
     } else down(B, 'i18', i);
     all.put(name, B, show);
     all.shadow(name, B, smooth(span(t, 0.8, 1)) * show * (1 - lie));
+    light.uSize.value[3 + i].w *= show;                                 // 바탕으로 스며든 것은 그림자도 거둡니다
   });
   // AirPods
-  const t = span(k, 0.1, 0.7);
-  if (star.name === 'airpods') stance(B, 'airpods', star.pose); else clear(fly(B, tower.heart(A), floor(C, 'airpods'), t, 0.1), 'airpods');
+  const t = led('airpods', span(k, 0.1, 0.7));
+  fly(B, tower.heart(A), star.name === 'airpods' ? stance(C, 'airpods', star.pose) : floor(C, 'airpods'), t, hop(0.1));
   all.put('airpods', down(B, 'airpods'), on('airpods'));
   all.shadow('airpods', B, smooth(span(t, 0.8, 1)) * on('airpods'));
   // iPad는 자판이 놓일 자리에 미끄러져 온 다음 날아가 붙습니다. 앞에 나오면 자판에서 떨어져 나와 허공에 눕습니다
-  const [x, z, yaw] = glide(k, 'ipadpro').at;
+  // 탑에서 곧장 부르면 iPad가 먼저 와서 떠 있고, 자판이 왼쪽에서 그 뒤로 미끄러져 들어온 다음 붙습니다
+  const since = leap?.lead === 'ipadpro' ? leap.t * leap.long : Infinity;                              // 부른 다음 흐른 시간 (초)
+  const [x, z, yaw] = glide(since < Infinity ? 1 : k, 'ipadpro').at;
+  const face = (yaw + star.turn('ipadpro')) * RAD;
+  const side = 1.1 * (1 - smoother(span(since, 0.6, 1.4)));
+  const [sx, sz] = [-side * Math.cos(face), side * Math.sin(face)];
   const pad = on('ipadpro');
+  light.uSize.value[2].w *= pad;
   const kit = pad * (goes('ipadpro') ? rest : 1);
   const { off = 0, out: free = 0, own } = star.act('ipadpro', set);
-  all.stand('ipadpro', x, z, yaw + star.turn('ipadpro'), { show: k > 0 ? kit : 0 });
-  const up = span(k, 0.42, 0.88);
-  clear(fly(set.pad.matrix, tower.pad(A), set.dockPad(B), up, 0.16), 'ipadpro');
+  all.stand('ipadpro', x + sx, z + sz, face / RAD, { show: k > 0 ? kit : 0 });
+  const up = led('ipadpro', span(k, 0.42, 0.88));
+  set.dockPad(B).premultiply(A.makeTranslation(-sx, 0, -sz)).multiply(A.makeTranslation(0, 0, 0.08 * (1 - smooth(span(since, 1.3, 1.62)))));
+  fly(set.pad.matrix, tower.pad(A), B, up, hop(0.16));
   if (off) {
     set.pad.matrix.multiply(A.makeTranslation(0, 0, 0.03 * off));
-    all.stance(B, x, z, yaw + star.turn('ipadpro')).multiply(A.makeTranslation(0, AIR[0], AIR[1])).multiply(A.makeRotationY(star.wheel.a * own * RAD)).multiply(A.makeRotationX(-90 * RAD));
+    all.stance(B, x, z, face / RAD).multiply(A.makeTranslation(0, AIR[0], AIR[1])).multiply(A.makeRotationY(star.wheel.a * own * RAD)).multiply(A.makeRotationX(-90 * RAD));
     fly(set.pad.matrix, set.pad.matrix, B, free, 0);
   }
   down(set.pad.matrix, 'ipadpro');
@@ -340,7 +350,7 @@ function pose({ k, see, ...st }) {
   // 맥은 제자리에서 돌아 앞을 보고, 혼자 남으면 덮개를 엽니다. 앞에 나오면 덮개를 덮고, 틈으로 빛이 샙니다
   const land = smooth(span(k, 0.5, 0.92));
   const { shut, ajar = 0, yaw: more } = star.act('mbp', book);
-  all.put('mbp', down(clear(tower.base(B).multiply(A.makeRotationY((star.turn('mbp') + more) * RAD)), 'mbp'), 'mbp'), on('mbp'));
+  all.put('mbp', down(tower.base(B).multiply(A.makeRotationY((star.turn('mbp') + more) * RAD)), 'mbp'), on('mbp'));
   all.shadow('mbp', B, land * on('mbp') * (1 - lie));
   all.fade.desk.value = (1 - land) * (1 - smooth(span(out, 0, 0.3)));
   book.desk.visible = land < 0.996;
@@ -348,6 +358,7 @@ function pose({ k, see, ...st }) {
   tower.pry = goes('mbp') ? lerp(ajar, 0.16, smoother(lie)) : ajar;
   book.open(Math.max(tower.ajar, lid));
   for (const o of tower.inside) o.visible = lid > 0.4;
+  const gather = leap?.lead ? smooth(leap.free) : 1;                    // 한 대만 부른 동안에는 모여들지 않습니다
   // 나머지는 화면 밖에서 모여듭니다. 덮개가 있는 것은 자리에 서며 열리고, 화면은 그때 켜집니다
   for (const [name, [group]] of Object.entries(PLACE)) {
     if (STACK.has(name)) continue;
@@ -358,7 +369,7 @@ function pose({ k, see, ...st }) {
     if (goes(name) && !LINE[name]?.put) { const { yaw = 0 } = LINE[name] || {}; face = lerp(face, yaw + 360 * Math.round((face - yaw) / 360), smoother(lie)); act.along *= 1 - smoother(lie); }
     if (goes(name) && !LINE[name]) Object.assign(act, { mid: d.size[1] / 2, flat: 0.99 * smoother(lie) });
     if (name === 'duo') act.fold = lerp(act.fold ?? FOLD, 1, goes(name) ? smoother(lie) : 0);
-    all.stand(name, px, pz, face, { ...act, show: k > 0 ? on(name) * come(name) : 0, shade: act.shade * (goes(name) ? 1 - lie : 1), then: LINE[name]?.put && ((m) => down(m, name)) });
+    all.stand(name, px, pz, face, { ...act, show: k > 0 ? on(name) * come(name) * gather : 0, shade: act.shade * (goes(name) ? 1 - lie : 1), then: LINE[name]?.put && ((m) => down(m, name)) });
     if (!d) continue;
     d.keep = goes(name) ? rest : 1;
     if (d.lid) d.open(110 * smoother(span(near, 0.62, 1.12)) * (1 - act.shut));
@@ -371,7 +382,6 @@ function pose({ k, see, ...st }) {
 const AIR = [0.16, 0.07];                                               // 자판에서 떨어져 나온 iPad Pro가 눕는 높이와, 앞으로 나온 거리 (m)
 /** 건너갈 기기의 발밑. 이미 떨어져 나와 누운 iPad는 그 자리에서 이어 갑니다 */
 function feet(name) {
-  if (atTower()) return [0, name === 'mbp' ? GROUND : 0, 0];
   const [, x, z] = PLACE[name];
   const e = tower.set.pad.matrix.elements;
   return name === 'ipadpro' ? [e[12], Math.max(e[13], GROUND + AIR[0]), e[14]] : [x, GROUND, z];
@@ -380,7 +390,7 @@ function depart(name, href) {
   if (trip) return;
   if (reduced() || document.hidden) { location.href = href; return; }
   const is = name.split('-')[0];
-  trip = { name, is, at: feet(name), tower: atTower() };
+  trip = { name, is, at: feet(name) };
   star.auto = false;
   cross.leave({ dataset: { cross: new URL(href, location).pathname.match(/([\w-]+)\.html$/)?.[1] }, href });
   if (!cross.line.getBoundingClientRect().width) cross.goal = { x: stage.w / 2, y: stage.h * 0.6, w: stage.w * 0.9, h: 3 };          // 다음 페이지의 선이 아직 정해지지 않았습니다
@@ -547,7 +557,7 @@ async function hang(name) {
 }
 
 /* ---------- 손 ----------
-   탑에서는 옆으로 끌면 돌고, 누르면 그 기기의 페이지로 갑니다. 바닥에서는 누른 기기가 앞으로 나오고, 나온 기기는 옆으로 끌면 돕니다 */
+   탑은 옆으로 끌면 돕니다. 탑에서나 바닥에서나 누른 기기가 앞으로 나오고, 나온 기기는 옆으로 끌면 돕니다 */
 let hand = null;
 const atTower = () => !!last && last.k <= 0;
 const around = () => !!last && last.k >= 1 && !leap;
@@ -558,8 +568,8 @@ function pick(x, y) {
   return all.pick(stage.ray(x, y), Object.keys(PLACE).filter((n) => last.see[PLACE[n][0]] * star.leave(n) > 0.5 && come(n) > 0.5));
 }
 function point(what) {
-  if (what === over) return;
   const up = atTower();
+  if (up ? what === tower.over : what === over && tower.over === '') return;
   tower.over = up ? what : '';
   if (up && typeof what === 'number') tower.hop(what, 0.42);                                            // 가리키면 폴짝 뛰고, 내려앉으며 물결을 남깁니다
   over = up ? '' : what;
@@ -571,24 +581,31 @@ function press(what, x, y) {
   if (trip) return;
   if (atTower()) {
     if (what === '') return;
-    if (what === 'ipad') { const p = tower.touch(x, y); tower.drip(p.x, p.y, 1); } else if (what !== 'mac' && what !== 'airpods') tower.hop(what, 0.7);
-    const name = NAMES[what] || 'i18';
+    if (what === 'ipad') { const p = tower.touch(x, y); tower.drip(p.x, p.y, 1); }
     point('');
     tower.wheel.w = 0;
-    depart(name, tagOf(name).el.href);
+    const name = NAMES[what] || PHONES[what];
+    if (!reduced()) {                                                   // 탑에서 곧장 앞으로 나옵니다. 스크롤은 그 기기의 무리가 선 자리로 옮겨 둡니다
+      scrollTo({ top: stops[tagOf(name).at].at[0] * stage.h, behavior: 'instant' });
+      leap = { from: last, t: 0, long: 1.7, lead: name, free: 0 };
+    }
+    call(name, 1.4);
     return;
   }
   if (!star.on) { if (what !== '') call(what); return; }
+  if (early()) return;
   if (what !== star.name) star.back(); else more();
 }
+/** 막 부른 참입니다. 두 번 누르는 버릇에 소개가 건너뛰어지거나 기기가 되돌아가지 않습니다 */
+const early = () => star.f * star.rise < 0.5;
 /** 앞에 나온 기기를 한 번 더 눌렀습니다. 제 페이지가 있으면 곧장 건너가고, 없으면 몸짓을 다시 합니다 */
 function more() { if (star.door.hidden) star.again(); else depart(star.name, star.door.href); }
-/** 기기를 앞으로 부릅니다. 제 페이지가 있으면 소개를 마친 다음 그 페이지로 이어집니다 */
-function call(name) {
+/** 기기를 앞으로 부릅니다. 제 페이지가 있으면 소개를 마친 다음 그 페이지로 이어집니다. rise는 앞으로 나오는 시간입니다 */
+function call(name, rise) {
   if (come(name) < 0.5) return;
   const tag = tagOf(name);
   if (tag.el.href && reduced()) { location.href = tag.el.href; return; }
-  star.call(name, tag, all.size(name), [...PLACE[name].slice(0, 3), yawOf(name)], clamp(scrollY / stage.h, 0, END));
+  star.call(name, tag, all.size(name), [...PLACE[name].slice(0, 3), yawOf(name)], clamp(scrollY / stage.h, 0, END), rise);
   point('');
   if (tag.el.href) ahead(tag.el.href);
 }
@@ -598,7 +615,7 @@ for (const t of tags) {
   t.el.addEventListener('click', (e) => {
     if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || !around()) return;               // 새 탭으로 여는 것은 브라우저에 맡깁니다
     e.preventDefault();
-    if (!star.on) call(t.is === 'i18' ? 'i18-black' : t.is); else if (tagOf(star.name) === t) more();
+    if (!star.on) call(t.is === 'i18' ? 'i18-black' : t.is); else if (tagOf(star.name) === t && !early()) more();
   });
   // 글쇠로 옮겨 다닐 때는 그 이름이 보이는 자리로 갑니다
   t.el.addEventListener('focus', () => { if (t.el.matches(':focus-visible') && last && last.names[t.at] <= 0.5) scrollTo({ top: stops[t.at].at[0] * stage.h, behavior: 'instant' }); });
@@ -611,7 +628,7 @@ addEventListener('pageshow', (e) => {                                           
   cross.back();
   cross.out = 0;
   cross.clear();
-  trip = last = null;
+  trip = last = leap = null;
 });
 show.addEventListener('pointerdown', (e) => {
   if (e.button || !all || trip || e.target.closest('a, button')) return;
@@ -638,14 +655,14 @@ addEventListener('pointermove', (e) => {
 });
 function release(e) {
   if (!hand || e.pointerId !== hand.id) return;
-  const { moved, wheel, what, t } = hand;
+  const { moved, wheel, what, t, tower: up } = hand;
   hand = null;
   if (moved) {
     wheel.held = false;
     if (e.timeStamp - t > 120) wheel.w = 0;                                                              // 멈췄다가 놓으면 돌던 힘이 남지 않습니다
     show.classList.remove('is-turning');
     unclick(show);
-  } else if (e.type === 'pointerup' && (atTower() || around())) press(what, e.clientX, e.clientY);
+  } else if (e.type === 'pointerup' && (up ? atTower() : around())) press(what, e.clientX, e.clientY);
 }
 addEventListener('pointerup', release);
 addEventListener('pointercancel', release);

@@ -20,7 +20,7 @@ const fragment = /* glsl */`
   precision highp float;
   centroid in vec3 vW, vN; in vec3 vO, vM; in float vFar; flat in int vPart; out vec4 color;
   uniform vec3 uHue, uSun, uSunC, uSpill; uniform mat3 uBack, uAhead; uniform vec3 uCenter; uniform bool uBehind;
-  uniform sampler2D uFilm, uStill; uniform float uMotion, uFit, uDeep, uDim, uCoat;
+  uniform sampler2D uWall, uChip, uFilm; uniform float uMotion, uSilicon, uBadge, uDeep, uDim, uCoat;
   ${LIGHT}
   float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
   float lobe(vec3 N, vec3 V, vec3 L, float rough) {
@@ -32,14 +32,30 @@ const fragment = /* glsl */`
     vec3 V = normalize(cameraPosition - vW), N = normalize(vN) * (gl_FrontFacing ? 1. : -1.);
     if (vPart == 5) {
       vec2 p = vO.xy, h = vec2(${(SCREEN.w / 2).toFixed(4)}, ${(SCREEN.h / 2).toFixed(4)});
-      // uFit 0이면 화면을 가득 채우고, 1이면 영상의 너비 그대로입니다
-      float wide = mix(h.y * 16. / 9., h.x, uFit); vec2 uv = p / vec2(wide, wide * 9. / 16.) * .5 + .5;
-      vec3 f = mix(texture(uStill, uv).rgb, texture(uFilm, uv).rgb, uMotion);
-      f *= step(abs(uv.y - .5), .5);
+      // Apple AR 모델의 원본 화면은 세로 UV입니다. 가로 유리의 전체 영역에 맞춥니다.
+      vec2 uv = .5 + .5 * p / h;
+      vec3 f = texture(uWall, uv.yx).rgb;
+      if (uSilicon > 0.) {
+        // M4 이미지 중앙의 칩은 666px 정사각형입니다. 카메라가 다가가도 비율은 유지합니다.
+        vec2 pos = p / uBadge;
+        vec2 offset = pos * vec2(666. / 1960., 666. / 1102.);
+        vec3 chip = texture(uChip, .5 + offset).rgb;
+        // 원본 테두리의 몇 픽셀이 검은 여백 끝까지 늘어나지 않게 합니다.
+        chip *= 1. - smoothstep(.39, .49, max(abs(offset.x), abs(offset.y)));
+        float dist = length(max(abs(pos) - .5, 0.));
+        vec3 halo = mix(vec3(.08, .17, .34), vec3(.19, .13, .32), smoothstep(-.6, .6, pos.x));
+        chip += halo * exp(-dist * 6.) * smoothstep(0., .06, dist);
+        f = mix(f, chip, uSilicon);
+      }
+      // 16:9 장면은 양옆만 잘라 유리의 가로세로 비율을 유지합니다.
+      if (uMotion > 0.) {
+        vec2 crop = vec2(h.x / h.y * 9. / 16., 1.);
+        f = mix(f, texture(uFilm, .5 + (uv - .5) * crop).rgb, uMotion);
+      }
       vec2 o = min(p + h, h - p); f *= smoothstep(0., .03, min(o.x, o.y));
       // 영상에 스튜디오 노출을 다시 적용하지 않습니다. 유리의 옅은 반사광만 더합니다.
       vec3 reflection = studio(reflect(-V, N), .04) * .012;
-      color = vec4((f + reflection * (1. - uFit)) * uDim, 1.);
+      color = vec4((f + reflection * (1. - uSilicon)) * uDim, 1.);
       return;
     }
     vec3 base = mix(uHue, pow(uHue, vec3(2.7)) * 1.5, uDeep); float rough = .36, metal = 1., coat = 0., gloss = .04, sun = 1., soft = 0., ao = 1.; vec3 glow = vec3(0.);
@@ -98,21 +114,22 @@ const fragment = /* glsl */`
     color = vec4(o, 1.);
   }`;
 
-export async function loadAir(film) {
+export async function loadAir(wall, chip) {
   const file = await glb('assets/air/air.glb');
   const rig = new Rig();
   const u = {
-    ...rig.uniforms, uFilm: { value: film }, uStill: { value: film }, uMotion: { value: 0 },
+    ...rig.uniforms, uWall: { value: wall }, uChip: { value: chip }, uFilm: { value: wall },
+    uMotion: { value: 0 }, uSilicon: { value: 0 }, uBadge: { value: 5 },
     uSun: { value: new T.Vector3(0, 1, 0) }, uSunC: { value: new T.Vector3() }, uSpill: { value: new T.Vector3() },
-    uFit: { value: 0 }, uDeep: { value: 0 }, uDim: { value: 1 }, uCoat: { value: 1 },
+    uDeep: { value: 0 }, uDim: { value: 1 }, uCoat: { value: 1 },
   };
   const forms = ['body', 'screen'].map((n) => unpack(file.scene.getObjectByName(n)));
   const root = new T.Group();
   const pads = [];
   for (const hue of Object.values(HUES)) {
-    const pad = { root: new T.Group(), hue: new T.Vector3(...hue), back: new T.Matrix3() };
+    const pad = { root: new T.Group(), wall: { value: wall }, hue: new T.Vector3(...hue), back: new T.Matrix3() };
     const front = pads.at(-1) ?? pad;
-    const skin = new T.ShaderMaterial({ glslVersion: '300 es', vertexShader: vertex, fragmentShader: fragment, side: T.DoubleSide, uniforms: { ...u, uHue: { value: pad.hue }, uBack: { value: pad.back }, uBehind: { value: pad !== front }, uAhead: { value: front.back }, uCenter: { value: front.root.position } } });
+    const skin = new T.ShaderMaterial({ glslVersion: '300 es', vertexShader: vertex, fragmentShader: fragment, side: T.DoubleSide, uniforms: { ...u, uWall: pad.wall, uHue: { value: pad.hue }, uBack: { value: pad.back }, uBehind: { value: pad !== front }, uAhead: { value: front.back }, uCenter: { value: front.root.position } } });
     for (const g of forms) {
       const m = new T.Mesh(g, skin);
       m.frustumCulled = false;
