@@ -1,0 +1,165 @@
+<!doctype html><html lang="ko"><meta charset="utf-8">
+<title>여름의 기록 · Pages</title>
+<style>
+*{box-sizing:border-box}
+:root{--orange:#ff8b20;--blue:#087ff4}
+body{margin:0;color:#09090b;font-family:"Noto Sans CJK KR",sans-serif;letter-spacing:-.03em}
+#editing #selection{inset:288px auto auto 81px;width:684px;height:310px}
+.icon{display:block;width:23px;height:23px;overflow:visible;stroke:currentColor;stroke-width:1.85px;fill:none;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.toolbar{position:absolute;left:0;right:0;top:0;height:80px;background:rgba(249,249,253,.95);border-bottom:1px solid #ededf1;z-index:1}
+.status{position:absolute;left:23px;right:23px;top:5px;height:19px;display:flex;align-items:center;gap:5px;font-size:12px;line-height:1;font-weight:600;letter-spacing:-.2px;z-index:10;pointer-events:none}
+.status .icon{width:16px;height:16px;stroke-width:1.25}
+.battery{border:1px solid #5050544f;border-radius:4px;width:24px;height:12px;position:relative;box-shadow:inset 0 0 0 1px white;overflow:visible;background:#101014}
+.battery:after{position:absolute;content:'';height:4px;width:2px;border-radius:0 2px 2px 0;right:-4px;top:3px;background:#3335}
+.bar{display:flex;align-items:center;gap:9px;position:absolute;top:29px;height:42px}
+.group{display:flex;align-items:center;justify-content:center;background:linear-gradient(165deg,#f7f7fbd9,#f4f4f8cf 58%,#fafafdec);border:1px solid #16162c10;box-shadow:inset 0 1px 1px #fff,inset 0 -1px 2px #fff9,0 3px 9px #302e5d06;border-radius:25px;min-width:42px;height:42px}
+.key{display:grid;place-items:center;min-width:40px;height:40px}
+.group.wide{padding:0 4px;gap:6px}
+.wide .key{width:44px}
+.name{font-size:15px;letter-spacing:-.48px;font-weight:650;margin-left:2px;display:flex;align-items:center;gap:6px}
+.drop{background:#e6e6ec;border-radius:50%;display:grid;place-items:center;width:16px;height:16px}
+.drop .icon{width:12px;height:12px;color:#757579;stroke-width:2.7px}
+.purple{color:#a06ccd}.dim{color:#99999e}
+.color{background:var(--orange);color:#fff;border-radius:30px}
+#selection{position:absolute;inset:0;border:1px solid var(--blue);z-index:2}
+.dot{border-radius:50%;background:var(--blue);border:1.6px solid white;width:10px;height:10px;position:absolute;transform:translate(-50%,-50%);box-shadow:0 1px 2px #0002}
+#inspector{background:linear-gradient(158deg,#ece9ea,#ebe7e8 70%,#ede9e8);width:334px;position:absolute;right:0;inset-block:0;border-left:1px solid #b9b6b9;z-index:2;padding:84px 15px 0}
+#inspector .group{background:linear-gradient(169deg,#f9f9fcde,#f5f4f7a6);border-color:#bcbac050}
+.segments{font-size:13px;display:flex;text-align:center;background:#eeeced;border:1px solid #bcbac033;border-radius:21px;padding:3px;box-shadow:inset 0 1px 1px white,0 0 7px #4f435412;line-height:27px}
+.segments span{width:33.333%}
+.segments span:first-child{background:#dbd8da;border-radius:20px;box-shadow:inset 0 1px 3px #1310130d}
+#examples{height:181px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:26px 8px 16px;align-items:center;justify-items:center}
+.sample{position:relative;width:84px;height:57px;background:white}
+.sample img{display:block;object-fit:cover;width:100%;height:100%}
+.sample:nth-child(2){-webkit-mask-image:linear-gradient(#000 65%,transparent);mask-image:linear-gradient(#000 65%,transparent)}
+.sample:nth-child(3),.sample:nth-child(4){box-shadow:0 0 5px #0006}
+.sample:nth-child(4){padding:3px;transform:rotate(-4deg);border:1px solid #0003}
+.sample:nth-child(5){padding:4px;background:#fff;box-shadow:0 10px 6px -7px #33232190}
+.sample:nth-child(6){box-shadow:0 2px 3px #0004}
+.sample:nth-child(6):before,.sample:nth-child(6):after{content:'';position:absolute;top:0;bottom:-4px;width:55%;box-shadow:0px 3px 6px #34263399;z-index:-1;transform:rotate(-6deg);left:0}
+.sample:nth-child(6):after{transform:rotate(6deg);left:auto;right:0}
+.row,.fadebox{display:flex;align-items:center;justify-content:space-between;background:#dcd9da;padding:0 14px;margin-bottom:14px;border-radius:19px;min-height:50px;font-size:15px;letter-spacing:-.3px;font-weight:450}
+.toggle{display:block;width:61px;height:26px;border-radius:20px;background:#999799;padding:2.25px}
+.toggle:before{content:'';display:block;width:32px;height:21px;border-radius:15px;box-shadow:0 1px 3px #0003;background:#fff}
+.fadebox{display:block;padding-top:9px;height:87px}
+.slider{display:flex;align-items:center;gap:32px;height:51px}
+.rail{height:5px;position:relative;border-radius:12px;background:#ff8c24;flex:1}
+.rail:after{content:'';position:absolute;right:-13px;top:-9px;border-radius:20px;width:37px;height:23px;background:#fff;box-shadow:0 4px 10px #0002}
+.value{font-family:Arial,sans-serif;letter-spacing:0;background:#cfcccd;border-radius:16px;font-size:15px;padding:6px 13px}
+.row .icon{width:17px;height:17px;color:#939193}
+#drawing{position:absolute;inset:0;pointer-events:none;z-index:5;opacity:0}
+#drawing .toolbar{background:#f9f9fbf2}
+#drawing .bar{z-index:2}
+#rack{position:absolute;width:740px;height:114px;bottom:19px;left:220px}
+#editing{position:absolute;inset:0}
+.mode{position:absolute;left:50%;top:50px;transform:translate(-50%,-50%);font-size:16px;font-weight:600;letter-spacing:-.45px;z-index:2}
+</style>
+<div id="editing"><div id="selection"></div><div class="toolbar">
+<div class="bar" style="left:9px"><div class="group">@back</div><div class="group">@sidebar</div><div class="name">여름의 기록<span class="drop">@down</span></div></div>
+<div id="center" class="bar" style="left:291px"><div class="group">@list</div><div class="group wide purple">@magic @dots</div><div class="group wide">@table @shapes @clip</div></div>
+<div class="bar" style="right:344px"><div class="group">@more</div></div>
+</div>
+<div id="inspector">
+<div class="bar" style="left:90px"><div class="group wide"><span class="purple">@layout</span><span class="color">@brush</span></div><div class="group wide">@undo @share</div></div>
+<div class="segments"><span>스타일</span><span>이미지</span><span>정렬</span></div>
+<div id="examples"></div>
+<div class="row">테두리<i class="toggle"></i></div><div class="row">그림자<i class="toggle"></i></div><div class="row">반사<i class="toggle"></i></div>
+<div class="fadebox">불투명도<div class="slider"><div class="rail"></div><span class="value">100%</span></div></div>
+<div class="row">제목 및 설명 @right</div>
+</div></div>
+<div id="drawing"><div class="toolbar"></div><div class="bar" style="left:9px"><div class="group color" style="box-shadow:none;border:0">@check</div></div><div class="mode">그림 추가</div>
+<div class="bar" style="right:9px"><div class="group wide">@undo @add</div></div>
+<div id="rack"><div class="tray" aria-hidden="true">
+<style>
+.tray{position:relative;width:740px;height:114px;box-sizing:border-box;overflow:hidden;border-radius:57px;background:linear-gradient(180deg,#fff,#fdfdfd);box-shadow:0 4px 26px #16182716,0 2px 5px #0000000a,inset 0 0 0 .7px #00000009}
+.tray>svg{display:block;width:100%;height:100%}
+.tray .tray-tools{filter:drop-shadow(1.1px 1px 1.2px #18192523)}
+.tray .tray-spectrum{position:absolute;left:579px;top:61px;width:36px;height:36px;border-radius:50%;background:conic-gradient(from -15deg,#09cffe,#4f46f4,#c825fc,#ff2279,#ff5721,#ffdf00,#83ee58,#00ddbb,#09cffe);box-shadow:inset 0 0 1px #0001}
+.tray .tray-spectrum:before{content:"";position:absolute;inset:3px;border-radius:50%;border:2.7px solid #fff;background:#007aff}
+</style>
+<svg viewBox="0 0 740 114" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<linearGradient id="tray-body">
+ <stop stop-color="#b7b8bc"/><stop offset=".04" stop-color="#d6d7db"/><stop offset=".17" stop-color="#e7e8ec"/><stop offset=".37" stop-color="#fbfbfb"/><stop offset=".52" stop-color="#fafafa"/><stop offset=".76" stop-color="#e5e5e7"/><stop offset=".97" stop-color="#c5c6c9"/><stop offset="1" stop-color="#b3b4b6"/>
+</linearGradient>
+<linearGradient id="tray-tip">
+ <stop stop-color="#babcc1"/><stop offset=".16" stop-color="#e3e4e7"/><stop offset=".38" stop-color="#fefeff"/><stop offset=".6" stop-color="#f0f0f1"/><stop offset=".94" stop-color="#c9cace"/><stop offset="1" stop-color="#c0c1c5"/>
+</linearGradient>
+<linearGradient id="tray-steel">
+ <stop stop-color="#525457"/><stop offset=".15" stop-color="#a4a6ac"/><stop offset=".28" stop-color="#fff"/><stop offset=".5" stop-color="#c7c9cb"/><stop offset=".8" stop-color="#6b6f74"/><stop offset="1" stop-color="#aaaeb2"/>
+</linearGradient>
+<linearGradient id="tray-gloss">
+ <stop stop-opacity=".19"/><stop offset=".15" stop-opacity="0"/><stop offset=".34" stop-color="white" stop-opacity=".25"/><stop offset=".57" stop-color="white" stop-opacity=".02"/><stop offset=".84" stop-opacity=".07"/><stop offset="1" stop-opacity=".22"/>
+</linearGradient>
+<linearGradient id="tray-pink">
+ <stop stop-color="#d77a82"/><stop offset=".09" stop-color="#ef939d"/><stop offset=".34" stop-color="#ffb8be"/><stop offset=".68" stop-color="#fba0aa"/><stop offset="1" stop-color="#db808d"/>
+</linearGradient>
+<linearGradient id="tray-fade">
+ <stop stop-color="#fff" stop-opacity="0"/><stop offset=".55" stop-color="#fff" stop-opacity=".73"/><stop offset="1" stop-color="#fdfdfd"/>
+</linearGradient>
+<pattern id="tray-stripes" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)"><rect width="2.7" height="6" fill="#535457"/></pattern>
+<g id="tray-arrow" stroke="currentColor" fill="none" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M-3-7.6-8-2.7l5 4.9M-8-2.7H2.8a5 5 0 0 1 0 10h-3"/></g>
+</defs>
+<rect x="352" y="6" width="36" height="3.5" rx="1.75" fill="#e1e1e3"/>
+<g fill="#f2f2f5"><circle cx="40" cy="57" r="18.5"/><circle cx="85" cy="57" r="18.5"/><circle cx="655" cy="57" r="18.5"/><circle cx="700" cy="57" r="18.5"/></g>
+<use href="#tray-arrow" transform="translate(40 57)" color="#242426"/><use href="#tray-arrow" transform="translate(85 57) scale(-1 1)" color="#bababe"/>
+<g class="tray-tools">
+<g transform="translate(155 13)">
+ <path d="M-1.5 10V2Q0-2.3 1.5 2v8" fill="#126fea"/>
+ <path d="M-2 4H2L3.6 16H-3.6Z" fill="url(#tray-steel)"/>
+ <path d="M-3.3 13H3.3L12.5 46H-12.5Z" fill="url(#tray-tip)" stroke="#0001" stroke-width=".6"/>
+ <rect x="-12.5" y="46" width="25" height="61" fill="url(#tray-body)"/>
+ <path d="M-12.5 46h25" stroke="#0002" stroke-width=".6"/>
+ <rect x="-12.5" y="53" width="25" height="14" fill="#007aff"/><rect x="-12.5" y="53" width="25" height="14" fill="url(#tray-gloss)"/>
+</g>
+<g transform="translate(207 34)">
+ <path d="M-13 41-1.1 1Q0-1 1.1 1L13 41v46h-26Z" fill="url(#tray-body)" stroke="#0001" stroke-width=".65"/>
+ <path d="M-4.5 12.5-1 1Q0-1 1 1L4.5 12.5Q0 15-4.5 12.5" fill="#28b455"/>
+ <path d="M-4.5 12.5-1 1Q0-1 1 1L4.5 12.5Q0 15-4.5 12.5" fill="url(#tray-gloss)"/>
+ <path d="M-13 41Q0 42 13 41" fill="none" stroke="#8889" stroke-width=".5"/>
+ <path d="M-13 48h26" stroke="#39bd5c" stroke-width="3"/>
+ <path d="M-13 48h26" stroke="url(#tray-gloss)" stroke-width="3"/>
+</g>
+<g transform="translate(260 36)">
+ <path d="M-11 23-5.4 3Q-4.2 0-2 0H2Q4.2 0 5.4 3L11 23v60h-22Z" fill="#f74440"/>
+ <path d="M-11 23-5.4 3Q-4.2 0-2 0H2Q4.2 0 5.4 3L11 23v60h-22Z" fill="url(#tray-gloss)"/>
+ <path d="M-11 23h22" stroke="#0001" stroke-width="1"/>
+ <rect x="-12.4" y="29" width="24.8" height="55" rx="1.2" fill="url(#tray-body)"/>
+ <path d="M-12.4 36h24.8m-24.8 6h24.8" stroke="#ee514b" stroke-width="3.5"/>
+ <path d="M-12.4 36h24.8m-24.8 6h24.8" stroke="url(#tray-gloss)" stroke-width="3.5"/>
+</g>
+<g transform="translate(311 35)">
+ <path d="M-10 16V8L8 .2Q10-.5 10 1.5V16Z" fill="#ffe541"/>
+ <path d="M-10 16V8L8 .2Q10-.5 10 1.5V16Z" fill="url(#tray-gloss)"/>
+ <path d="M-13.5 32V16Q-13.5 14-11.5 14H11.5Q13.5 14 13.5 16V32Z" fill="#5d5e60"/>
+ <path d="M-13.5 32V16Q-13.5 14-11.5 14H11.5Q13.5 14 13.5 16V32Z" fill="url(#tray-gloss)"/>
+ <path d="M-13.5 24H13.5" stroke="#343538" stroke-width="1.2"/>
+ <rect x="-16" y="30" width="32" height="55" rx="2" fill="url(#tray-body)"/>
+ <rect x="-16" y="38" width="32" height="11" fill="#ffde27"/><rect x="-16" y="38" width="32" height="11" fill="url(#tray-gloss)"/>
+</g>
+<g transform="translate(365 42)">
+ <rect x="-13.6" width="27.2" height="33" rx="4.5" fill="url(#tray-pink)"/>
+ <rect x="-14.2" y="21" width="28.4" height="58" rx="1.3" fill="url(#tray-body)"/>
+ <path d="M-14 21H14" stroke="#a69090" stroke-width=".8"/>
+</g>
+<g transform="translate(416 35)">
+ <path d="M-13 83V36L-2 2Q0-1 2 2L13 36V83" fill="url(#tray-body)" stroke="#0001" stroke-width=".6"/>
+ <path d="M-8 21-2 2Q0-1 2 2L8 21Q0 22-8 21" fill="url(#tray-stripes)"/>
+ <path d="M-13 36H13" stroke="#0002" stroke-width=".6"/>
+</g>
+<g transform="translate(465 37)">
+ <path d="M-13 83V32L-5 1H5L13 32V83" fill="url(#tray-body)"/>
+ <path d="M-6 6-5 1H5L6 6Z" fill="#777"/>
+</g>
+</g>
+<rect x="439" y="17" width="43" height="99" fill="url(#tray-fade)"/>
+<circle cx="508" cy="35" r="16.5" fill="#040404"/><circle cx="552" cy="35" r="16.5" fill="#007aff"/><circle cx="597" cy="35" r="16.5" fill="#34c759"/><circle cx="508" cy="79" r="16.5" fill="#ffcc00"/><circle cx="552" cy="79" r="16.5" fill="#ff3b30"/>
+<g fill="none" stroke="#222" stroke-width="1.8" stroke-linecap="round"><rect x="646.7" y="48.7" width="16.6" height="16.6" rx="3.5"/><path d="M651 57h8m-4-4v8"/></g>
+<g fill="#222"><circle cx="694" cy="57" r="1.7"/><circle cx="700" cy="57" r="1.7"/><circle cx="706" cy="57" r="1.7"/></g>
+</svg>
+<span class="tray-spectrum"></span>
+</div>
+</div></div>
+<div class="status">오전 9:41　8월 8일 토요일<span style="flex:1"></span>@wifi<span class="battery"></span></div>
+
+</html>
