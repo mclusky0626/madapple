@@ -50,6 +50,8 @@ export class MacPro {
     const kin = this.kin = new Family();
     const [file, img] = await Promise.all([glb('assets/macpro/parts.glb'), picture('assets/macpro/parts.webp'), kin.load('studio', 'assets/macpro')]);
     const map = texture(img);
+    // 단색 부품은 여러 꼭짓점의 UV가 한 점에 모입니다. WebKit에서 이방성 필터가 검은 줄을 남기는 것을 막습니다.
+    map.anisotropy = 1;
     file.scene.updateMatrixWorld(true);
     const list = [];
     file.scene.traverse((o) => { if (o.isMesh) list.push(o); });
