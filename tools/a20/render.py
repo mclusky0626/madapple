@@ -1,11 +1,10 @@
-# 두 iPhone이 그리는 장면. 구슬이 꽃밭을 굴러 내려오는 순간을 Blender Cycles로 렌더링합니다.
+# iPhone 화면 속 게임. 구슬이 꽃밭 사이를 굴러 언덕을 오르는 장면을 Blender Cycles로 렌더링합니다.
 #
-#   pip install bpy pillow numpy
-#   python tools/a20/render.py <받은 것을 둘 폴더> [견본: 가로 픽셀과 광선 수, 예 180 24] [그릴 순간, 예 4,17]
+#   pip install bpy pillow
+#   python tools/a20/render.py <받은 것을 둘 폴더> [가로 픽셀과 광선 수, 예 400 12] [그릴 차례, 예 0,20]
 #
 # 꽃, 풀, 하늘은 Poly Haven(CC0)에서 받습니다. 구슬과 땅은 여기서 만듭니다.
-# 구슬이 길을 다 내려오는 시간을 35로 나누면, 한 대는 7칸마다 다섯 장, 다른 한 대는 5칸마다 일곱 장을 마칩니다. 5 : 7이 40% 차이입니다.
-# assets/a20/frames.webp  순간 열한 장을 가로로 이은 그림
+# assets/a20/game.webp  서른여섯 순간을 여섯 줄로 이은 그림
 import json, math, os, random, sys, urllib.request
 
 import bpy
@@ -14,8 +13,9 @@ from PIL import Image, ImageEnhance
 
 PH = os.path.abspath(sys.argv[1])
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../assets/a20')
-WIDE, RAYS = (int(v) for v in sys.argv[2:4]) if len(sys.argv) > 3 else (360, 72)
-MOMENTS = sorted({7 * k for k in range(1, 6)} | {5 * k for k in range(1, 8)})
+WIDE, RAYS = (int(v) for v in sys.argv[2:4]) if len(sys.argv) > 3 else (800, 40)
+TALL = round(WIDE / 2.1667)
+COLS, ROWS = 6, 6
 SKY = 'kloofendal_48d_partly_cloudy_puresky'
 PLANTS = ['flower_gazania', 'flower_ursinia', 'flower_heliophila', 'grass_medium_01', 'grass_medium_02', 'celandine_01', 'dandelion_01', 'moss_01']
 
@@ -210,16 +210,14 @@ sun.rotation_euler = (math.radians(38), math.radians(-32), 0)
 scene.collection.objects.link(sun)
 
 lens = bpy.data.cameras.new('camera')
-lens.lens, lens.sensor_fit, lens.sensor_height = 34, 'VERTICAL', 36
+lens.lens = 26
 camera = bpy.data.objects.new('camera', lens)
 scene.collection.objects.link(camera)
 scene.camera = camera
-camera.location = (0, -5.6, 2.5)
-camera.rotation_euler = (Vector((0, 1.6, .85)) - camera.location).to_track_quat('-Z', 'Y').to_euler()
 
 scene.render.engine = 'CYCLES'
 scene.render.image_settings.file_format = 'PNG'
-scene.render.resolution_x, scene.render.resolution_y = WIDE, round(WIDE * 2.1667)
+scene.render.resolution_x, scene.render.resolution_y = WIDE, TALL
 scene.view_settings.view_transform = 'AgX'
 scene.view_settings.look = 'AgX - Punchy'
 scene.view_settings.exposure = .35
@@ -233,18 +231,22 @@ cycles.sample_clamp_indirect = 6
 cycles.use_denoising = True
 cycles.denoiser = 'OPENIMAGEDENOISE'
 
-os.makedirs(f'{PH}/frames', exist_ok=True)
-only = [int(v) for v in sys.argv[4].split(',')] if len(sys.argv) > 4 else MOMENTS
-for m in only:
-    p = way(m / 35)
-    ball.location = p + Vector((0, 0, .27))
-    scene.render.filepath = f'{PH}/frames/{m:02}.png'
+# 구슬을 바로 뒤에서 낮게 따라 언덕을 오릅니다
+os.makedirs(f'{PH}/game', exist_ok=True)
+only = [int(v) for v in sys.argv[4].split(',')] if len(sys.argv) > 4 else range(COLS * ROWS)
+for k in only:
+    t = .86 - .56 * k / (COLS * ROWS - 1)
+    here, ahead = way(t), way(t - .11)
+    go = (ahead - here).normalized()
+    ball.location = here + Vector((0, 0, .27))
+    camera.location = here - go * 1.9 + Vector((0, 0, .95))
+    camera.rotation_euler = (here + go * 1.2 + Vector((0, 0, .42)) - camera.location).to_track_quat('-Z', 'Y').to_euler()
+    scene.render.filepath = f'{PH}/game/{k:02}.png'
     bpy.ops.render.render(write_still=True)
-if only == MOMENTS:
-    os.makedirs(OUT, exist_ok=True)
-    pictures = [ImageEnhance.Color(Image.open(f'{PH}/frames/{m:02}.png').convert('RGB')).enhance(1.28) for m in MOMENTS]
-    w, h = pictures[0].size
-    sheet = Image.new('RGB', (w * len(pictures), h))
-    for i, p in enumerate(pictures):
-        sheet.paste(p, (i * w, 0))
-    sheet.save(f'{OUT}/frames.webp', quality=84, method=6)
+
+sheet = Image.new('RGB', (WIDE * COLS, TALL * ROWS))
+for k in range(COLS * ROWS):
+    if os.path.exists(f'{PH}/game/{k:02}.png'):
+        one = Image.open(f'{PH}/game/{k:02}.png').convert('RGB').resize((WIDE, TALL))
+        sheet.paste(ImageEnhance.Color(one).enhance(1.22), (k % COLS * WIDE, k // COLS * TALL))
+sheet.save(f'{OUT}/game.webp', quality=60, method=6)
