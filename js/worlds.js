@@ -68,6 +68,8 @@ export class Worlds {
     this.kit = kit;
     this.scene = new T.Scene();
     this.photos = {};
+    this.walls = {};
+    this.product = null;
     this.now = 0;
     this.lens = new T.Vector2(1, 1);
     this.places = [PAPER, ...COLORS.map((c) => PLACE[c]), PAPER];
@@ -87,7 +89,7 @@ export class Worlds {
     const full = (order, body, more, u = {}) => {
       const m = new T.Mesh(g, new T.ShaderMaterial({
         uniforms: { ...this.ground, uInv: { value: new T.Matrix4() }, ...u }, depthWrite: false, ...more,
-        vertexShader: `uniform mat4 uInv; ${RAY} void main() { vec4 p = uInv * vec4(position.xy, 1., 1.); vRay = p.xyz / p.w; gl_Position = vec4(position.xy, 1., 1.); }`,
+        vertexShader: `uniform mat4 uInv; varying vec2 vFrame; ${RAY} void main() { vFrame = position.xy * .5 + .5; vec4 p = uInv * vec4(position.xy, 1., 1.); vRay = p.xyz / p.w; gl_Position = vec4(position.xy, 1., 1.); }`,
         fragmentShader: `${LAND} ${body}`,
       }));
       m.frustumCulled = false;
@@ -98,7 +100,16 @@ export class Worlds {
     const WIN = 'uniform vec3 uCorner, uDown; uniform vec2 uSize; uniform float uWin; bool window(vec3 ray) { if (uWin < .5) return false; vec3 n = cross(vec3(1., 0., 0.), uDown); float t = dot(uCorner - cameraPosition, n) / dot(ray, n); vec3 p = cameraPosition + ray * t - uCorner; float y = dot(p, uDown); return t > 0. && p.x > 0. && p.x < uSize.x && y > 0. && y < uSize.y; }';
     const { v, w, h } = kit.face;
     this.win = { uCorner: { value: new T.Vector3() }, uDown: { value: new T.Vector3(...v) }, uSize: { value: new T.Vector2(w, h) }, uWin: { value: 0 } };
-    this.back = full(-8, 'void main() { vec4 at; gl_FragColor = vec4(land(normalize(vRay), at, false), 1.); }', { blending: T.NoBlending });
+    this.wash = { value: new T.Vector4(1, 1, 1, 0) };
+    this.back = full(-8, `varying vec2 vFrame; uniform vec4 uWash;
+      void main() {
+        vec4 at; vec3 c = land(normalize(vRay), at, false);
+        if (uWash.a > 0.) {
+          vec3 paper = mix(vec3(1.), uWash.rgb, smoothstep(.02, 1.4, vFrame.y + .32 * (1. - vFrame.x)));
+          c *= mix(vec3(1.), paper / uWall, uWash.a);
+        }
+        gl_FragColor = vec4(c, 1.);
+      }`, { blending: T.NoBlending }, { uWash: this.wash });
     // 비친 모습 위에 땅을 다시 얹습니다. 발치에서 멀수록 흐려집니다
     const MIX = { ...OVER, depthTest: false };
     this.veil = full(-5, `${WIN} uniform float uShine;
@@ -184,6 +195,8 @@ export class Worlds {
   }
   /** 화면이 시야를 다 덮었는지 봅니다. 덮었으면 다음 방으로 넘어간 것입니다 */
   aim(stage) {
+    // 제품 소개에서는 화면을 클로즈업해도 유리 너머의 풍경으로 들어가지 않습니다.
+    if (this.product) { this.now = 0; return; }
     let k = 0;
     const cam = stage.view;
     if (this.stay || cam.z < this.org[LAST - 1].z + this.glassZ) k = LAST;
@@ -212,14 +225,23 @@ export class Worlds {
     const door = this.door(k);
     const hero = k === 0;
     const solo = k === LAST;
-    const { free } = this;
+    const { free, product } = this;
+    const single = hero && product?.single;
+    if (hero && product) {
+      const { x, y, z } = product.wash;
+      this.wash.value.set(x, y, z, product.light);
+    } else this.wash.value.w = 0;
     for (const m of this.all) {
       const i = this.units.indexOf(m);
-      const on = m === door || (hero && i >= 0);
+      const on = m === door || (hero && !single && i >= 0);
       m.root.visible = on;
       m.twin.visible = on && !!place.shine;
       if (!on) continue;
       const p = hero ? this.hero[i] : solo ? { x: this.org[k].x, z: this.org[k].z, yaw: free.yaw, on: free.on } : { x: this.org[k].x, z: this.org[k].z, yaw: 0, on: 1 };
+      if (!solo) {
+        if (hero && p.weights) m.blend(p.weights);
+        else m.wear(hero && p.color ? p.color : COLORS[i]);
+      }
       m.lean(solo ? free.lean : 0);
       m.place(p.x, p.z, p.yaw);
       m.air.value.set(...place.air);
@@ -233,7 +255,8 @@ export class Worlds {
       u.uShow.value = !through || !open ? 1 : hero ? 1 - this.ajar : smooth(span(far, 6.1 + (this.step - STEP) * 3, 7.4 + (this.step - STEP) * 3));
       u.uBand.value = solo ? free.band : 1;
       u.uBeads.value = solo ? free.beads : 0;
-      const pic = this.photos[solo ? m.color : through && hero ? 'blue' : COLORS[i]];
+      let pic = this.photos[solo ? m.color : through && hero ? 'blue' : COLORS[i]];
+      if (single) pic = product.photo ? this.photos.purple || pic : this.walls[p.color] || this.walls.blue || pic;
       u.uPic.value = pic || this.none;
       m.pane.visible = u.uShow.value > 0;
       m.pane.material.depthWrite = u.uShow.value === 1;
@@ -241,9 +264,9 @@ export class Worlds {
       if (m.twin.visible) { const t = m.twinPane.material.uniforms; t.uLand.value = 0; t.uPic.value = this.photos[this.colorOf(k + 1)] || this.none; t.uOn.value = 1; t.uShow.value = 1; }
       m.glare.visible = true;
       m.glare.material.opacity = (solo ? free.glare * (1 - this.dark.value) : 1) * (through ? 0.1 * smooth(span(far, 0.9, 2.2)) : 0.16);
-      this.ground.uFoot.value[hero ? i : 0].set(p.x, p.z, (p.yaw * Math.PI) / 180, solo ? free.shade * (1 - this.dark.value) : 1);
+      this.ground.uFoot.value[hero && !single ? i : 0].set(p.x, p.z, (p.yaw * Math.PI) / 180, solo ? free.shade * (1 - this.dark.value) : 1);
     }
-    this.ground.uFeet.value = hero ? 7 : 1;
+    this.ground.uFeet.value = hero && !single ? 7 : 1;
     if (k < LAST) { this.fill(this.beyond, k + 1); this.beyond.uFeet.value = 0; }
     this.veil.visible = !!place.shine;
     this.veil.material.uniforms.uShine.value = place.shine || 0;
@@ -261,6 +284,7 @@ export class Worlds {
   }
   /** 몇 번째 방까지 보이는지 */
   reach(stage) {
+    if (this.product) return 0;
     let k = this.now;
     while (k < LAST && k - this.now < DEEP && this.faces(k)) {
       const c = this.corners(k, stage);

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>iMac · madapple</title>
-<meta name="description" content="일곱 색 선 하나가 iMac 일곱 대가 되고, 화면 속으로 들어가면 같은 색의 풍경 속에 다음 iMac이 서 있습니다.">
+<meta name="description" content="24형 iMac의 M6 성능을 비교하고 4.5K Retina 디스플레이와 일곱 가지 색을 살펴보세요. 화면 속으로 들어가면 다음 색의 iMac이 기다립니다.">
 <meta name="theme-color" content="#f5f5f7">
 <style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } } /* 페이지를 옮길 때 앞 장면이 선으로 접힙니다(css/site.css) */</style>
 <link rel="preload" as="fetch" href="assets/imac/imac.glb" crossorigin>
@@ -26,9 +26,77 @@
   <div class="seam seam--imac" aria-hidden="true"><i></i></div>
   <div class="show__stage" id="stage"></div>
 
+  <div class="s-product">
+    <div class="product">
+      <section class="hero">
+        <h1>iMac</h1>
+        <p>24인치. M6 탑재.</p>
+      </section>
+
+      <div class="silicon" inert>
+        <img src="assets/imac/m6.jpg" width="3840" height="2160" decoding="sync" alt="Apple M6 칩">
+        <section class="chip">
+          <h2>사진 한 장부터<br> 수천 장까지.</h2>
+          <p>각 GPU 코어에 담긴 Neural Accelerator와 듀얼 16코어 Neural Engine. 사진 속 피사체를 분리하고 복잡한 효과를 적용하는 작업을 iMac에서 바로 처리합니다.</p>
+          <dl class="cores">
+            <div><dt>CPU</dt><dd>12코어</dd></div>
+            <div><dt>GPU</dt><dd>12코어</dd></div>
+            <div><dt>통합 메모리</dt><dd>최대 32GB</dd></div>
+          </dl>
+        </section>
+        <section class="speed" inert>
+          <h2>M6로 빨라진 작업 속도.</h2>
+          <div class="compare" role="group" aria-label="성능 비교 기준">
+            <button type="button" aria-pressed="true">M1 iMac 대비</button>
+            <button type="button" aria-pressed="false">M4 iMac 대비</button>
+          </div>
+          <div aria-live="polite">
+            <div class="results">
+              <p><strong><small>최대</small> 2.5배</strong>Excel<br>스프레드시트 계산</p>
+              <p><strong><small>최대</small> 3.3배</strong>Affinity<br>사진 편집</p>
+              <p><strong><small>최대</small> 12배</strong>LM Studio<br>프롬프트 처리</p>
+            </div>
+            <div class="results" hidden>
+              <p><strong><small>최대</small> 1.5배</strong>Excel<br>스프레드시트 계산</p>
+              <p><strong><small>최대</small> 2배</strong>Affinity<br>사진 편집</p>
+              <p><strong><small>최대</small> 5배</strong>LM Studio<br>프롬프트 처리</p>
+            </div>
+          </div>
+          <p>Apple의 12코어 M6 탑재 iMac 테스트 기준.</p>
+        </section>
+      </div>
+
+      <section class="retina" inert>
+        <h2>4.5K Retina<br> 디스플레이.</h2>
+        <p>4480 × 2520 픽셀에 담긴 10억 가지 색.<br> 500니트 밝기와 넓은 P3 색영역으로 노을이 물든 하늘의 미묘한 색 차이까지 살려냅니다.</p>
+      </section>
+      <section class="camera" inert>
+        <h2>12MP Center Stage</h2>
+        <p>영상 통화 중 자리를 옮겨도 화면 중앙에.<br> 데스크뷰로 얼굴과 책상 위 스케치를 함께 보여주세요.</p>
+      </section>
+      <section class="ports" inert>
+        <h2>Thunderbolt 4</h2>
+        <p>최대 40Gb/s를 지원하는 포트 네 개.<br> 외장 6K 디스플레이를 두 대까지 연결할 수 있습니다.</p>
+      </section>
+      <section class="finish" inert>
+        <h2>일곱 가지 색.</h2>
+        <div class="swatches" role="group" aria-label="iMac 색상">
+          <button type="button" aria-pressed="true" aria-label="블루" style="--color:#89b7e4"></button>
+          <button type="button" aria-pressed="false" aria-label="퍼플" style="--color:#bba8dc"></button>
+          <button type="button" aria-pressed="false" aria-label="핑크" style="--color:#f89ab1"></button>
+          <button type="button" aria-pressed="false" aria-label="오렌지" style="--color:#ffab81"></button>
+          <button type="button" aria-pressed="false" aria-label="옐로" style="--color:#f9d771"></button>
+          <button type="button" aria-pressed="false" aria-label="그린" style="--color:#86ceab"></button>
+          <button type="button" aria-pressed="false" aria-label="실버" style="--color:#d4d5d8"></button>
+        </div>
+        <p aria-live="polite">블루</p>
+      </section>
+    </div>
+  </div>
+
   <section class="part s-line">
-    <h1 class="title line__words over"><span>한 줄에</span><br><span>일곱 색</span></h1>
-    <p class="lead line__lead over"><span>iMac. 24형 화면이 두께 11.5mm 안에 들어 있습니다.</span></p>
+    <h2 class="title line__words over"><span>한 줄에</span><br><span>일곱 색</span></h2>
+    <p class="lead line__lead over"><span>가운데 화면에서 일곱 빛깔의 풍경이 이어집니다.</span></p>
   </section>
 
   <section class="part s-dive">
@@ -66,7 +134,8 @@
 </main>
 
 <footer class="foot">
-  <p>두께는 <a href="https://www.apple.com/newsroom/2021/04/imac-features-all-new-design-in-vibrant-colors-m1-chip-and-45k-retina-display/">Apple이 이 디자인을 처음 발표한 글</a>, 색은 <a href="https://www.apple.com/imac/specs/">제품 사양</a>을 따랐습니다. 화면 속 풍경 사진은 모두 <a href="https://www.pexels.com/ko-kr/license/">Pexels</a>에서 받았고, 지평선이 가운데에 오도록 잘랐습니다. iMac 모델의 저작권은 Apple에 있습니다. 이 페이지는 Apple과 관련이 없는 개인 작업이며, 출처는 <a href="https://github.com/mclusky0626/madapple#출처">저장소</a>에 적었습니다.</p>
+  <p>제품 사양은 <a href="https://support.apple.com/ko-kr/148299">12코어 M6 탑재 24형 iMac</a> 기준입니다. 속도는 <a href="https://www.apple.com/kr/newsroom/2026/10/apple-unveils-new-imac-with-m6/">Apple에서 공개한 앱별 테스트 결과</a>이며, 구성과 사용 환경에 따라 달라집니다.</p>
+  <p>두께는 <a href="https://www.apple.com/newsroom/2021/04/imac-features-all-new-design-in-vibrant-colors-m1-chip-and-45k-retina-display/">Apple이 이 디자인을 처음 발표한 글</a>, 색은 <a href="https://www.apple.com/imac/specs/">제품 사양</a>을 따랐습니다. 화면 속 풍경 사진은 모두 <a href="https://www.pexels.com/ko-kr/license/">Pexels</a>에서 받았고, 지평선이 가운데에 오도록 잘랐습니다. iMac 모델과 배경화면, M6 칩 사진의 저작권은 Apple에 있습니다. 이 페이지는 Apple과 관련이 없는 개인 작업이며, 출처는 <a href="https://github.com/mclusky0626/madapple#출처">저장소</a>에 적었습니다.</p>
 </footer>
 
 <script type="module" src="js/imac-page.js"></script>

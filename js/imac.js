@@ -111,6 +111,26 @@ class Imac {
     this.color = color;
     for (const [row, r, g, b, rough, metal] of this.kit.book.wear[COLORS.indexOf(color)]) { this.table[row * 2].set(r, g, b, rough); this.table[row * 2 + 1].x = metal; }
   }
+  /** 선택이 바뀌는 동안만 칠과 금속의 거칠기를 함께 섞습니다. */
+  blend(weights) {
+    this.color = null;
+    const { wear } = this.kit.book;
+    for (const [row] of wear[0]) {
+      this.table[row * 2].set(0, 0, 0, 0);
+      this.table[row * 2 + 1].x = 0;
+    }
+    weights.forEach((k, i) => {
+      if (!k) return;
+      for (const [row, r, g, b, rough, metal] of wear[i]) {
+        const paint = this.table[row * 2];
+        paint.x += r * k;
+        paint.y += g * k;
+        paint.z += b * k;
+        paint.w += rough * k;
+        this.table[row * 2 + 1].x += metal * k;
+      }
+    });
+  }
   lean(deg) { for (const h of this.heads) h.rotation.x = -deg * RAD; }
   place(x, z, yaw = 0, y = 0) {
     this.root.position.set(x, y, z);
