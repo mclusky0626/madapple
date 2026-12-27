@@ -87,5 +87,5 @@
 .is-plain .home h2 { width: auto; clip-path: none; font-size: 34px; letter-spacing: -.045em; }
 .is-plain .home li { margin-top: 16px; }
 .is-plain .home li :is(a, button) { padding: 0; font-size: 17px; cursor: auto; }
-.is-plain .home li a { cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
+.is-plain .home li a { pointer-events: auto; cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
 .is-plain .home li .home__say { margin-top: 2px; font-size: 15px; font-weight: 500; letter-spacing: -.02em; color: var(--ink-2); }
