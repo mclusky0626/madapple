@@ -82,7 +82,7 @@ function layout() {
   eye.lookAt(...spot.slice(3, 6));
   eye.updateProjectionMatrix();
   eye.updateMatrixWorld();
-  if (kin) { kin.field.sow(Math.max(asp, 1), tan(LENS), z); kin.field.aim(eye, at.window); }
+  if (kin) { kin.field.sow(Math.max(asp, 1.3), tan(LENS), z); kin.field.aim(eye, at.window); }
   watch.a.length = 0;
 }
 
