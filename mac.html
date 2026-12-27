@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MacBook Pro · madapple</title>
-<meta name="description" content="덮개를 열면 방이 밝아지고, 창이 화면 밖으로 넘치고, 화면 속 iPhone이 두께를 얻어 걸어 나옵니다.">
+<meta name="description" content="14형 MacBook Pro의 M5 Pro와 M5 Max 렌더링 성능을 비교하고 두 가지 마감을 살펴보세요. 덮개를 열면 방이 밝아지고, 창이 화면 밖으로 넘치고, 화면 속 iPhone이 두께를 얻어 걸어 나옵니다.">
 <meta name="theme-color" content="#f5f5f7">
 <style>html, body { background: #000; } @media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } } /* 페이지를 옮길 때 앞 장면이 선으로 접힙니다(css/site.css) */</style>
 <link rel="preload" as="fetch" href="assets/mac/mac.glb" crossorigin>
@@ -18,19 +18,80 @@
 </head>
 <body>
 <a class="skip" href="#main">본문으로 건너뛰기</a>
-<header class="nav is-light" id="nav">
+<header class="nav" id="nav">
   <a class="nav__home" href="./">madapple</a>
   <nav aria-label="기기"><a href="./#iphone">iPhone</a><a href="./#ipad">iPad</a><a href="./#mac" aria-current="true">Mac</a><a href="./#airpods">AirPods</a></nav>
   <button class="nav__sound" id="sound" type="button" aria-label="음악 멈추기" hidden><i aria-hidden="true"><b></b><b></b><b></b><b></b></i></button>
 </header>
 
-<main id="main" class="show is-night">
+<main id="main" class="show">
+  <div class="room" aria-hidden="true"></div>
   <div class="seam seam--mac" aria-hidden="true"><i></i></div>
   <div class="show__stage" id="stage"></div>
 
+  <div class="s-product">
+    <div class="product">
+      <section class="hero">
+        <h1>MacBook Pro</h1>
+        <p>14인치. M5 Pro 또는 M5 Max.</p>
+      </section>
+
+      <div class="silicon" inert>
+        <img src="assets/mac/m5-pro-max.jpg" width="3840" height="2160" decoding="sync" alt="M5 Pro와 M5 Max">
+        <section class="chips">
+          <h2>두 개의 다이, 하나의 칩.</h2>
+          <p>CPU와 GPU가 메모리를 공유해 고해상도 영상도<br> 따로 복사할 필요 없이 함께 처리합니다.</p>
+          <div class="pair">
+            <p><strong>M5 Pro</strong>최대 18코어 CPU<br>최대 20코어 GPU<br>최대 64GB 통합 메모리</p>
+            <p><strong>M5 Max</strong>18코어 CPU<br>최대 40코어 GPU<br>최대 128GB 통합 메모리</p>
+          </div>
+        </section>
+        <section class="render" inert>
+          <h2>렌더링 속도.</h2>
+          <div class="apps" role="group" aria-label="렌더링 앱 선택">
+            <button type="button" aria-pressed="true">Maxon Redshift</button>
+            <button type="button" aria-pressed="false">DaVinci Resolve Studio</button>
+          </div>
+          <div aria-live="polite">
+            <div class="pair">
+              <p>M5 Pro<strong><small>최대</small> 5.1배</strong>M1 Pro 대비</p>
+              <p>M5 Max<strong><small>최대</small> 4.8배</strong>M1 Max 대비</p>
+            </div>
+            <div class="pair" hidden>
+              <p>M5 Pro<strong><small>최대</small> 4.8배</strong>M1 Pro 대비</p>
+              <p>M5 Max<strong><small>최대</small> 5.4배</strong>M1 Max 대비</p>
+            </div>
+          </div>
+          <p>Apple의 14형 MacBook Pro 테스트 기준.</p>
+        </section>
+      </div>
+
+      <section class="xdr" inert>
+        <h2>Liquid Retina XDR</h2>
+        <p>HDR 부분 최대 밝기 1,600니트.<br> ProMotion으로 최대 120Hz까지 부드럽게.</p>
+      </section>
+      <section class="battery" inert>
+        <h2>최대 <span>22</span>시간.</h2>
+        <p>한 번 충전으로 동영상을 스트리밍할 때,<br> M5&nbsp;Pro는 최대 22시간, M5&nbsp;Max는 최대 20시간입니다.</p>
+      </section>
+      <section class="ports" inert>
+        <h2>Thunderbolt 5</h2>
+        <p>최대 120Gb/s를 지원하는 포트 세 개.<br> 모니터를 위한 HDMI와 카메라용 SDXC 슬롯까지.</p>
+      </section>
+      <section class="finish" inert>
+        <h2>두 가지 마감.</h2>
+        <div class="swatches" role="group" aria-label="MacBook Pro 색상">
+          <button type="button" aria-pressed="true" aria-label="실버"></button>
+          <button type="button" aria-pressed="false" aria-label="스페이스 블랙"></button>
+        </div>
+        <p aria-live="polite">실버</p>
+      </section>
+    </div>
+  </div>
+
   <section class="part s-shut">
-    <h1 class="title shut__words over"><span>열면,</span><br><span>넘칩니다</span></h1>
-    <p class="lead shut__lead over">MacBook Pro 14. 덮개 틈으로 빛이 먼저 샙니다.<br>아래로 넘기면 방이 밝아집니다.</p>
+    <h2 class="title shut__words over"><span>열면,</span><br><span>넘칩니다</span></h2>
+    <p class="lead shut__lead over">덮개 틈으로 빛이 먼저 샙니다.</p>
   </section>
 
   <section class="part s-desk">
@@ -86,7 +147,8 @@
 </main>
 
 <footer class="foot">
-  <p>노래는 iTunes에서 제공하는 30초 미리듣기입니다. 노래와 앨범 표지, 아티스트 사진의 저작권은 각 아티스트와 음반사에, MacBook Pro와 iPhone 모델, 배경화면, 앱 아이콘의 저작권은 Apple에 있습니다. 이 페이지는 Apple과 관련이 없는 개인 작업이며, 출처는 <a href="https://github.com/mclusky0626/madapple#출처">저장소</a>에 적었습니다.</p>
+  <p>성능과 배터리 시간은 Apple이 공개한 <a href="https://www.apple.com/kr/macbook-pro/liquid-retina-xdr-display/">14형 MacBook Pro 테스트 결과</a>입니다. 칩 구성과 사용 환경에 따라 달라집니다.</p>
+  <p>노래는 iTunes에서 제공하는 30초 미리듣기입니다. 노래와 앨범 표지, 아티스트 사진의 저작권은 각 아티스트와 음반사에, MacBook Pro와 iPhone 모델, M5 Pro와 M5 Max 사진, 배경화면, 앱 아이콘의 저작권은 Apple에 있습니다. 이 페이지는 Apple과 관련이 없는 개인 작업이며, 출처는 <a href="https://github.com/mclusky0626/madapple#출처">저장소</a>에 적었습니다.</p>
 </footer>
 
 <script src="kit/data.js"></script>
