@@ -29,7 +29,12 @@ const cross = new Cross(stage, { come: 1.1 });
 const scroll = new Spring(scrollY, 210, 29);
 const watch = new Watch();
 const at = {};
-const colors = Object.values(HUES);
+const colors = Object.values(HUES).map(rgb => new T.Vector3(...rgb));
+const finishes = colors.map(color => color.clone());
+const previous = colors.map(color => color.clone());
+const fade = .46, stagger = .04;
+const duration = fade + stagger * (colors.length - 1);
+let elapsed = duration;
 const swatches = [...document.querySelectorAll('.swatches button')];
 const view = 2 * Math.tan(11 * RAD);
 let kin, accessories, film, shot, selected = 0;
@@ -128,8 +133,10 @@ function devices(s, o, edge) {
   const fan = ramp(s, 13.77, 14.32) * (1 - edge);
   const blend = ramp(s, 13.3, 13.84);
   for (const [i, pad] of pads.entries()) {
-    const start = colors[0], end = colors[(i + selected) % colors.length];
-    pad.hue.set(lerp(start[0], end[0], blend), lerp(start[1], end[1], blend), lerp(start[2], end[2], blend));
+    // 맨 앞 기기에서 시작해 뒤쪽으로 색이 차례로 번집니다.
+    const t = smooth((elapsed - i * stagger) / fade);
+    finishes[i].lerpVectors(previous[i], colors[(i + selected) % colors.length], t);
+    pad.hue.lerpVectors(colors[0], finishes[i], blend);
     if (!i) continue;
     const root = pad.root;
     root.visible = false;
@@ -140,7 +147,7 @@ function devices(s, o, edge) {
     } else if (i === 1 && o.spread > 0) {
       // 11인치는 실제 가로세로를 따르고 13인치와 두께는 같습니다.
       root.visible = true;
-      pad.hue.fromArray(colors[1]);
+      pad.hue.copy(colors[1]);
       root.scale.set(24.76 / PAD.w, 17.85 / PAD.h, 1);
       // 앞 기기 기준으로 평행하게 움직여 두 화면 사이의 깊이를 일정하게 둡니다.
       root.quaternion.copy(model.quaternion);
@@ -177,7 +184,8 @@ function frame(dt) {
   const motion = within(s, 4.98, 5.26, 6.54, 6.88);
   if (s > 3.85 && s < 7.55) film.load();
   const image = film.step(motion > 0 && !edge);
-  if (!watch.moved([s, edge, cross.in, cross.out, selected, motion ? film.frame : 0])) return false;
+  elapsed = calm ? duration : Math.min(duration, elapsed + dt);
+  if (!watch.moved([s, edge, cross.in, cross.out, selected, elapsed, motion ? film.frame : 0])) return false;
 
   const o = shot(s);
   if (edge && cross.goal) {
@@ -225,7 +233,12 @@ function frame(dt) {
 }
 
 swatches.forEach((button, i) => button.addEventListener('click', () => {
+  if (i === selected) return;
+  // 전환 도중 다시 고르면 직전 프레임의 색에서 이어갑니다.
+  finishes.forEach((color, j) => previous[j].copy(color));
   selected = i;
+  elapsed = 0;
+  button.parentElement.style.setProperty('--selected', i);
   swatches.forEach((b) => b.setAttribute('aria-pressed', b === button));
   $('#color').textContent = button.getAttribute('aria-label');
 }));
