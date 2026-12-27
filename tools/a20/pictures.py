@@ -1,29 +1,52 @@
-# 칩의 겉면과, 34시간 동안 화면에 지나가는 풍경
+# iPhone 화면과 칩 장면에 쓰는 사진
 #
-#   python tools/a20/pictures.py <칩 그림>
+#   python tools/a20/pictures.py <칩 그림> <로켓 사진> <오로라 사진> <바다 사진>
 #
-# 칩 그림은 https://www.apple.com/newsroom/2026/09/apple-debuts-iphone-18-pro-and-iphone-18-pro-max/ 의 A20-Pro-chip…large_2x.jpg입니다.
-# assets/a20/die.webp    칩의 겉면만 네모나게 자른 것
-# assets/a20/hours.webp  다른 페이지에서 쓰는 풍경 다섯 장을 화면 비율로 잘라 위에서부터 이은 것. 자정, 새벽, 한낮, 해 질 녘, 이튿날 아침
+# 칩 그림   https://www.apple.com/newsroom/2026/09/apple-debuts-iphone-18-pro-and-iphone-18-pro-max/ 의 A20-Pro-chip…large_2x.jpg
+# 로켓      https://images.nasa.gov/details/NHQ202211050003 의 원본
+# 오로라    https://images.nasa.gov/details/iss071e564695 의 원본
+# 바다      https://images.nasa.gov/details/s129e007324 의 원본
+#
+# assets/a20/chip.webp    칩과 둘레의 빛
+# assets/a20/zoom.webp    같은 사진을 1배, 2배, 4배, 8배로 잘라 위에서부터 이은 것. 가운데가 옮겨 가는 길은 js/a20-screen.js의 AIM과 같습니다
+# assets/a20/aurora.webp  세로 화면의 오로라
+# assets/a20/sea.webp     가로 화면의 바다
 import os, sys
 
-import numpy as np
 from PIL import Image
 
-HOME = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../assets')
-chip = Image.open(sys.argv[1]).convert('RGB')
-light = np.asarray(chip.convert('L')).astype(int)
-mid = len(light) // 2
-xs, ys = np.where(light[mid] > 150)[0], np.where(light[:, mid] > 150)[0]
-inset = 13                                                    # 둘레에 번진 빛은 빼고 셰이더가 다시 그립니다
-face = chip.crop((xs[0] + inset, ys[0] + inset, xs[-1] - inset, ys[-1] - inset)).resize((640, 640), Image.LANCZOS)
-face.save(f'{HOME}/a20/die.webp', quality=88, method=6)
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../assets/a20')
+WIDE, TALL = 1100, 508                                        # 가로로 누운 화면
+AIM = (.479, .775)                                           # 8배에서 화면 한가운데에 오는 점 (1배 화면에서의 자리)
+chip, rocket, aurora, sea = (Image.open(p).convert('RGB') for p in sys.argv[1:5])
 
-WIDE, TALL = 1040, 480
-sheet = Image.new('RGB', (WIDE, TALL * 5))
-for i, (name, y) in enumerate([('home/night', .62), ('home/lavender', .22), ('home/island', .5), ('imac/pink', .45), ('imac/yellow', .5)]):
-    photo = Image.open(f'{HOME}/{name}.webp').convert('RGB')
-    tall = round(photo.height * WIDE / photo.width)
-    top = round((tall - TALL) * y)
-    sheet.paste(photo.resize((WIDE, tall), Image.LANCZOS).crop((0, top, WIDE, top + TALL)), (0, i * TALL))
-sheet.save(f'{HOME}/a20/hours.webp', quality=82, method=6)
+
+def save(picture, name, quality=84):
+    picture.save(f'{OUT}/{name}.webp', quality=quality, method=6)
+
+
+def band(photo, y):
+    """사진의 너비를 다 쓰고 높이만 화면 비율로 자릅니다. y는 위아래로 남는 자리에서의 위치"""
+    tall = round(photo.width * TALL / WIDE)
+    top = round((photo.height - tall) * y)
+    return photo.crop((0, top, photo.width, top + tall))
+
+
+save(chip.resize((1100, 1100), Image.LANCZOS), 'chip', 88)
+
+full = band(rocket, 1)
+sheet = Image.new('RGB', (WIDE, TALL * 4))
+for k in range(4):
+    z = 2 ** k
+    x, y = (.5 + (a - .5) * (1 - 1 / z) / (1 - 1 / 8) for a in AIM)
+    w, h = full.width / z, full.height / z
+    left, top = x * full.width - w / 2, y * full.height - h / 2
+    sheet.paste(full.resize((WIDE, TALL), Image.LANCZOS, (left, top, left + w, top + h)), (0, k * TALL))
+save(sheet, 'zoom')
+
+tall = round(aurora.height * .8)
+w = round(tall * 1206 / 2622)
+left = round(aurora.width * .67)
+save(aurora.crop((left, 0, left + w, tall)).resize((920, 2000), Image.LANCZOS), 'aurora')
+
+save(band(sea.crop((0, 0, sea.width, sea.height - 90)), .7).resize((1400, 647), Image.LANCZOS), 'sea')
