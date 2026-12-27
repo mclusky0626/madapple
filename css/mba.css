@@ -1,5 +1,5 @@
 /* MacBook Air 성능 페이지. 글의 자리만 여기서 정하고, 언제 보일지는 js/mba.js가 정합니다 */
-.show { height: 1555vh; height: 1555lvh; background: #f5f5f7; }
+.show { box-sizing: border-box; height: 1555vh; height: 1555lvh; padding-bottom: 100vh; padding-bottom: 100lvh; background: #f5f5f7; } /* 아래 여백 덕분에 끝에서는 무대도 각주와 함께 올라갑니다 */
 .light, .show .words { position: sticky; top: 0; height: 100vh; height: 100lvh; margin-bottom: -100vh; margin-bottom: -100lvh; pointer-events: none; overflow: clip; }
 .light { background: linear-gradient(168deg, #dce7f1, #f1f5f9 52%, #fff 88%); }
 .light::before, .light::after { content: ""; position: absolute; inset: 0; }
