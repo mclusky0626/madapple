@@ -1,0 +1,34 @@
+/* MacBook Neo 시네마틱 페이지. 글의 자리만 여기서 정하고, 언제 보일지는 js/neo-morning.js가 정합니다 */
+body { background: #000; }
+.show { height: 1120vh; height: 1120lvh; background: #000; color: #fff; }
+.show .words { position: sticky; top: 0; height: 100vh; height: 100lvh; margin-bottom: -100vh; margin-bottom: -100lvh; pointer-events: none; overflow: clip; }
+.show .words section { position: absolute; left: 50%; translate: -50% 0; width: 92%; text-align: center; }
+.show .words section[inert] { opacity: 0; visibility: hidden; }
+.words a { pointer-events: auto; }
+.words h2 { font-size: clamp(30px, min(4.25vw, 7.3vh), 84px); font-weight: 750; line-height: 1.16; letter-spacing: -.055em; text-wrap: balance; }
+.words p { margin-top: .8em; font-size: clamp(16px, min(1.46vw, 2.6vh), 24px); font-weight: 550; line-height: 1.55; letter-spacing: -.032em; text-wrap: balance; }
+.show .words .intro { top: 13svh; }
+.intro h1 { font-size: min(8.4vw, 16svh); font-weight: 750; line-height: 1.06; letter-spacing: -.062em; }
+.words .intro p { margin-top: .4em; font-size: min(2.14vw, 3.9svh); font-weight: 650; letter-spacing: -.04em; color: #c9cc8d; }
+.show .words .asleep { bottom: 9vh; }
+.asleep h2 { text-shadow: 0 0 40px #000a; }
+.show .words .whole { top: calc(var(--nav) + 5.5vh); color: var(--ink); }
+.show .words .end { top: calc(var(--nav) + 5vh); color: var(--ink); }
+.end .btn { margin-top: 24px; background: var(--ink); color: #fff; }
+
+@media (max-aspect-ratio: 1/1) {
+  .intro h1 { font-size: min(15vw, 10svh); }
+  .words .intro p { font-size: min(5vw, 3.2svh); }
+  .words h2 { font-size: min(8.5vw, 5.6vh); }
+}
+
+/* 3D를 켤 수 없을 때 */
+.nav--flat { background: #000c; color: #fff; }
+.flat { min-height: 100vh; padding: 0 0 12vh; background: #000; color: #fff; }
+.flat .words section { padding: 9vh var(--gutter); text-align: center; }
+.flat .words .intro { padding-top: 18vh; }
+.flat .words :is(.intro, .asleep, .whole, .end)::after { content: ""; display: block; margin: 5vh auto 0; width: min(100%, 860px); aspect-ratio: 3/2; background: center/cover no-repeat var(--still); }
+.flat .intro { --still: url(../assets/neo/still/night.webp); }
+.flat .asleep { --still: url(../assets/neo/still/asleep.webp); }
+.flat .whole { --still: url(../assets/neo/still/whole.webp); }
+.flat .end { --still: url(../assets/neo/still/day.webp); }
