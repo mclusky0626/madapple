@@ -319,7 +319,7 @@ function pose({ k, see, ...st }) {
     const d = all.kin.of[name];
     const act = star.act(name, name === 'duo' ? all.duo : d);
     let face = turn + star.turn(name) + act.yaw;
-    if (goes(name) && !LINE[name]?.put) { const { yaw = 0 } = LINE[name] || {}; face = lerp(face, yaw + 360 * Math.round((face - yaw) / 360), smoother(lie)); }
+    if (goes(name) && !LINE[name]?.put) { const { yaw = 0 } = LINE[name] || {}; face = lerp(face, yaw + 360 * Math.round((face - yaw) / 360), smoother(lie)); act.along *= 1 - smoother(lie); }
     if (goes(name) && !LINE[name]) Object.assign(act, { mid: d.size[1] / 2, flat: 0.99 * smoother(lie) });
     if (name === 'duo') act.fold = lerp(act.fold ?? FOLD, 1, goes(name) ? smoother(lie) : 0);
     all.stand(name, px, pz, face, { ...act, show: k > 0 ? on(name) * come(name) : 0, shade: act.shade * (goes(name) ? 1 - lie : 1), then: LINE[name]?.put && ((m) => down(m, name)) });
