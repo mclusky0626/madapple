@@ -28,15 +28,21 @@
 .picks button { border: 0; border-radius: inherit; min-width: 4.4em; padding: .76em 1.2em; color: #3e4250; background: transparent; font-size: clamp(13px, min(1.1vw, 1.9vh), 18px); font-weight: 600; letter-spacing: -.02em; transition: background .24s, color .24s; }
 .picks button[aria-pressed=true] { background: #fff; color: #16161a; }
 
-/* 막대의 길이가 곧 배수입니다. 가장 긴 6.5배가 끝까지 닿습니다 */
-.bars { margin-top: min(4vh, 38px); text-align: left; }
-.bars p { display: grid; grid-template-columns: 10em 1fr 3.1em; align-items: center; column-gap: .9em; font-size: clamp(14px, min(1.24vw, 2.2vh), 21px); font-weight: 600; letter-spacing: -.03em; color: #595963; }
-.bars p + p { margin-top: .8em; }
-.bars span { text-align: right; }
-.bars b { font-size: 1.12em; font-variant-numeric: tabular-nums; }
-.bar { display: block; height: 1.5em; border-radius: 5px; background: #a9b2c4; transform: scaleX(calc(var(--v, 1) / 6.5)); transform-origin: 0 50%; transition: transform .5s cubic-bezier(.3, .9, .3, 1); }
-.bar--now { background: #2b3450; }
-.bars p:first-child { color: #1d1d1f; }
+/* 막대의 길이가 곧 배수이고, 칸 하나가 코어 하나입니다. 6.5배가 끝까지 닿습니다 */
+.show .words .cpu { left: 25.8%; width: 42.5%; text-align: left; }
+.bars { position: relative; margin-top: min(4.4vh, 44px); text-align: left; --tip: 3.35em; font-size: clamp(30px, min(3.9vw, 7vh), 76px); }
+.words .bars p { position: relative; display: grid; grid-template-columns: 1fr; margin: 0; line-height: 1; letter-spacing: -.03em; }
+.words .bars p + p { margin-top: min(2.7vh, 26px); }
+.bars span { margin-bottom: .55em; font-size: clamp(14px, min(1.22vw, 2.15vh), 21px); font-weight: 600; letter-spacing: -.03em; color: #6a7183; }
+.bars .bars__now span { color: var(--ink); }
+.bars i { --high: min(3.1vh, 32px); display: flex; gap: 2px; width: calc((100% - var(--tip)) * var(--v, 1) / 6.5); height: var(--high); clip-path: inset(0 calc(100% - 100% * var(--g, 1)) 0 0); }
+.bars .bars__now i { --high: min(6.4vh, 66px); gap: 3px; }
+.bars u { flex: 1; border-radius: 2px; background: #97a2ba; }
+.bars .bars__now u { border-radius: 3px; background: #2450c8; background: color-mix(in oklab, #14204a, #2f6bff var(--at)); }
+.bars .bars__old u { background: #bcc4d3; }
+.bars b { position: absolute; bottom: 0; left: calc((100% - var(--tip)) * var(--v, 1) / 6.5 * var(--g, 1) + .3em); display: grid; align-items: center; height: min(3.1vh, 32px); font-size: 1em; font-weight: 700; letter-spacing: -.045em; white-space: nowrap; font-variant-numeric: tabular-nums; color: #6a7183; opacity: min(1, var(--g, 1) * 5); }
+.bars p:not(.bars__now) b { --tip: 6.7em; font-size: .5em; left: calc((100% - var(--tip)) * var(--v, 1) / 6.5 * var(--g, 1) + .55em); }
+.bars .bars__now b { height: min(6.4vh, 66px); color: #1c49d8; }
 .words .cpu > .fine { margin-top: 1.6em; font-size: clamp(13px, min(1.08vw, 1.95vh), 18px); }
 
 .ports .btn { margin-top: clamp(22px, 4.4vh, 46px); background: var(--blue); font-size: clamp(15px, 1.18vw, 18px); font-weight: 550; }
@@ -55,8 +61,15 @@
   .words h2 { font-size: min(8.5vw, 5.6vh); }
   .words section > p { font-size: clamp(15px, min(4.1vw, 2.2vh), 24px); }
   .picks button { min-width: 0; padding: .8em 1.15em; }
-  .bars { margin-top: 2.4vh; }
-  .bars p { font-size: clamp(13px, 2.2vw, 20px); }
+  .show .words .cpu { left: 50%; top: 28svh; width: 90%; }
+  .words .cpu > .fine { margin-top: 1em; }
+  .cpu .picks { margin-top: 1.6vh; }
+  .bars { margin-top: 2.4vh; font-size: min(10vw, 5.4vh); }
+  .words .bars p + p { margin-top: 1.5vh; }
+  .bars i, .bars b { --high: 2vh; }
+  .bars p:not(.bars__now) b { height: 2vh; }
+  .bars .bars__now i { --high: 4.4vh; gap: 2px; }
+  .bars .bars__now b { height: 4.4vh; }
   .notes { font-size: clamp(11px, 1.35svh, 15px); line-height: 1.5; }
 }
 
@@ -68,6 +81,8 @@
 .flat .words .intro { padding-top: 16vh; }
 .flat .words section > p { max-width: 32em; margin-inline: auto; }
 .flat .bars { max-width: 640px; margin-inline: auto; }
+.flat .words .cpu { left: auto; width: 100%; }
+.flat .cpu .bars span { display: block; }
 .flat .use .picks { display: none; }
 .flat .words :is(.intro, .case, .cpu, .gpu, .memory, .fans, .use)::after { content: ""; display: block; margin: 5vh auto 0; width: min(88%, 720px); aspect-ratio: 3/2; background: center/contain no-repeat var(--still); }
 .flat .intro { --still: url(../assets/macpro/still/intro.webp); }

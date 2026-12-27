@@ -44,22 +44,40 @@ const watch = new Watch();
 const at = {};
 const FOV = 22;
 const tan = Math.tan((FOV * RAD) / 2);
-let kin, road, opened = Infinity, asked = false, picked = null;
+let kin = null, road, opened = Infinity, asked = false, picked = null;
 
 /* ---------- 고르는 단추 ---------- */
 const press = (list, on) => list.forEach((b) => b.setAttribute('aria-pressed', b === on));
 const works = all('.cpu button'), cards = all('.use button');
+/* 견주는 막대. 코어마다 한 칸이고, 길이와 숫자가 함께 따라갑니다 */
+const rows = all('.bars p').map((el) => {
+  const bar = el.querySelector('i'), n = +bar.dataset.cores;
+  bar.append(...Array.from({ length: n }, (_, i) => { const u = document.createElement('u'); u.style.setProperty('--at', `${Math.round((i / (n - 1)) * 100)}%`); return u; }));
+  return { el, num: el.querySelector('b'), v: new Spring(1, 95, 17) };
+});
 function compare(b) {
   press(works, b);
-  for (const k of ['now', 'imac']) {
-    $(`#${k}`).textContent = `${b.dataset[k]}배`;
-    $(`.bar--${k}`).style.setProperty('--v', b.dataset[k]);
-  }
-  $('#app').textContent = b.dataset.app;
+  const { now, imac, app } = b.dataset;
+  [now, imac, 1].forEach((v, i) => { rows[i].v.to = +v; });
+  $('#ratio').textContent = `12코어 이전 Mac Pro보다 28코어 Mac Pro는 ${now}배, 18코어 iMac Pro는 ${imac}배 빠릅니다.`;
+  $('#app').textContent = app;
+  if (reduced() || !kin) settle();
+  stage.wake();
 }
+/** 스크롤한 만큼 위에서부터 자라납니다 */
+function draw(s) {
+  rows.forEach(({ el, num, v }, i) => {
+    const g = smoother(span(s, 2.34 + i * .1, 2.84 + i * .1));
+    el.style.setProperty('--v', v.v.toFixed(3));
+    el.style.setProperty('--g', g.toFixed(4));
+    num.textContent = i === 2 ? '1배' : `${(v.v * g).toFixed(1)}배`;
+  });
+}
+function settle() { for (const { v } of rows) v.jump(v.to); draw(9); }
 works.forEach((b) => b.addEventListener('click', () => compare(b)));
-compare(works[0]);
 cards.forEach((b, i) => b.addEventListener('click', () => { picked = { many: i ? 6 : 2, from: scrollY }; stage.wake(); }));
+
+compare(works[0]);
 
 const ramp = (s, a, b) => smooth(span(s, a, b));
 const within = (s, a, b, c, d) => ramp(s, a, b) * (1 - ramp(s, c, d));
@@ -131,7 +149,9 @@ function frame(dt) {
   if (picked && Math.abs(scrollY - picked.from) > .06 * h) picked = null;
   many.to = picked ? picked.many : 2 + 4 * smooth(span(s, ...SPLIT));
   if (calm) many.jump(many.to); else many.step(dt);
-  if (!watch.moved([s, open, fold, cross.in, cross.out, many.v])) return false;
+  for (const { v } of rows) if (calm) v.jump(v.to); else v.step(dt);
+  if (!watch.moved([s, open, fold, cross.in, cross.out, many.v, rows[0].v.v, rows[1].v.v])) return false;
+  if (s > 2 && s < 4.4 || !at.drawn) { draw(calm ? 9 : s); at.drawn = true; }
 
   let o = road(s);
   o = toLine(o, open, at.first, 90, SIZE.d);
@@ -242,6 +262,8 @@ function fallback(e) {
   show.querySelectorAll('.seam').forEach((n) => n.remove());
   stage.host.hidden = true;
   $('#many').textContent = '8K 영상 여섯 줄';
+  kin = null;
+  settle();
   for (const [node] of captions) { node.inert = false; node.style.opacity = ''; }
 }
 
