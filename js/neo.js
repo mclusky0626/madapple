@@ -248,8 +248,8 @@ function fallback(e) {
   show.className = 'flat';
   show.querySelectorAll('.seam').forEach((n) => n.remove());
   stage.host.hidden = true;
-  silicon.style.cssText = '';
-  for (const b of Object.values(boards)) b.style.cssText = '';
+  for (const [n, b] of Object.entries(boards)) { b.style.cssText = ''; $(`.chip--${n}`).append(b); }      // 기판 사진은 제 글 아래로 옮깁니다
+  silicon.remove();
   hours.textContent = 16;
   $('#colour').textContent = NAMES.join(' · ');
   for (const [node] of captions) { node.inert = false; node.style.opacity = ''; }

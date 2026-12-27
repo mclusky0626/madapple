@@ -80,8 +80,7 @@
 .nav--flat { background: #f5f5f7f2; }
 .flat { padding: 0; background: #f5f5f7; }
 .flat .light { display: none; }
-.flat .silicon { background: #000; padding: 6vh var(--gutter); }
-.flat .silicon img { display: block; margin: 3vh auto; width: min(100%, 900px); height: auto; }
+.flat .words .board { -webkit-mask: none; mask: none; position: static; display: block; margin: 5vh auto 0; width: min(100%, 900px); height: auto; }
 .flat .words section { margin: 0 auto; padding: 8vh var(--gutter); text-align: center; }
 .flat .intro { padding-top: 16vh !important; }
 .flat .words section > p { margin-inline: auto; }
