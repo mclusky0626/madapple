@@ -19,7 +19,7 @@
 
 .words h2 { font-size: clamp(32px, min(4.1vw, 7.1vh), 82px); font-weight: 750; line-height: 1.16; letter-spacing: -.055em; text-wrap: balance; }
 .words section > p { margin-top: .95em; color: #595963; font-size: clamp(16px, min(1.46vw, 2.6vh), 24px); font-weight: 550; line-height: 1.55; letter-spacing: -.032em; text-wrap: balance; }
-.show .words :is(.case, .cpu, .gpu, .ports) { left: 26.5%; top: 50%; width: 40%; }
+.show .words :is(.case, .gpu, .ports) { left: 26.5%; top: 50%; width: 40%; }
 .show .words :is(.memory, .fans) { left: 73.5%; top: 50%; width: 40%; }
 .words :is(.case, .gpu, .memory, .fans, .ports) > p { max-width: 21em; margin-inline: auto; }
 .show .words .use { left: 50%; top: 19%; width: 92%; }
@@ -28,21 +28,27 @@
 .picks button { border: 0; border-radius: inherit; min-width: 4.4em; padding: .76em 1.2em; color: #3e4250; background: transparent; font-size: clamp(13px, min(1.1vw, 1.9vh), 18px); font-weight: 600; letter-spacing: -.02em; transition: background .24s, color .24s; }
 .picks button[aria-pressed=true] { background: #fff; color: #16161a; }
 
-/* 큰 숫자 하나가 먼저 읽히고, 막대는 그 밑에서 가늘게 받쳐 줍니다. 막대의 길이가 곧 배수입니다 */
-.words .cpu > .lead { margin-top: min(3.4vh, 34px); line-height: 1.4; }
-.lead strong { display: block; font-size: min(7vw, 12.4vh); font-weight: 750; line-height: 1.08; letter-spacing: -.065em; color: #435575; font-variant-numeric: tabular-nums; }
-.lead small { margin-right: .4em; font-size: .3em; letter-spacing: -.04em; }
-.lead b { font-weight: inherit; }
-.bars { width: min(100%, 30em); margin: min(4vh, 40px) auto 0; font-size: clamp(13px, min(1.1vw, 1.95vh), 18px); text-align: left; }
-.words .bars p { display: flex; align-items: center; margin: 0; line-height: 1.2; font-weight: 550; letter-spacing: -.025em; color: #757b8a; }
-.words .bars p + p { margin-top: .85em; }
-.bars span { flex: none; width: 10.4em; }
-.bars i { flex: none; width: calc((100% - 13.6em) * var(--v, 1) / 6.5 * var(--g, 1)); height: .5em; border-radius: 1em; background: #bcc4d4; }
-.bars b { margin-left: .75em; font-weight: 600; font-variant-numeric: tabular-nums; opacity: min(1, var(--g, 1) * 5); }
-.words .bars p:first-child { color: var(--ink); }
-.bars p:first-child i { background: #435575; }
-.bars p:first-child b { display: none; } /* 위의 큰 숫자가 이 막대의 값입니다 */
-.words .cpu > .fine { margin-top: 2.1em; font-size: clamp(13px, min(1.08vw, 1.95vh), 18px); }
+/* 검은 방의 곡선 하나. 축은 가늘게, 견줄 것은 회색으로 두고 Mac Pro에만 색을 씁니다 */
+.show .words .cpu { inset: 0; width: auto; translate: none; text-align: left; }
+.words .cpu { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: min(5vw, 78px); padding: calc(var(--nav) + 2vh) max(7vw, (100vw - 158vh) / 2) 5vh; background: #000; color: #fff; text-align: left; }
+.words .cpu h2 { margin-bottom: 1.1em; font-size: clamp(20px, min(2.15vw, 3.8vh), 40px); font-weight: 650; letter-spacing: -.04em; }
+.graph, .facts { opacity: var(--ink, 1); }
+.graph svg { display: block; width: 100%; height: auto; overflow: visible; font-size: 11px; letter-spacing: -.01em; }
+.axis { fill: none; stroke: #6e6e73; }
+.tick, .name { fill: #86868b; }
+.line { fill: none; stroke: url(#pro); stroke-width: 4.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 2; stroke-dashoffset: calc(1.02 - 1.02 * var(--pro, 1)); }
+.line--imac { stroke: #98989d; stroke-dashoffset: calc(1.02 - 1.02 * var(--imac, 1)); }
+.dots { fill: none; stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: 0 7.2; opacity: var(--dots, 1); }
+.mark { fill: #fff; font-size: 16px; font-weight: 650; letter-spacing: -.03em; }
+.mark--pro { opacity: var(--name, 1); }
+.mark--imac { opacity: var(--imac-name, 1); }
+.mark--dots { opacity: var(--dots, 1); }
+.facts { width: max-content; }
+.facts p { opacity: var(--facts, 1); }
+.words .facts p { color: #a1a1a6; font-size: clamp(14px, min(1.25vw, 2.2vh), 21px); font-weight: 500; line-height: 1.45; letter-spacing: -.03em; }
+.words .facts p + p { margin-top: 1.7em; padding-top: 1.7em; border-top: 1px solid #48484c; }
+.facts strong { display: block; margin: .06em 0 .1em -.03em; font-size: clamp(52px, min(5.4vw, 9.6vh), 104px); font-weight: 650; line-height: 1.08; letter-spacing: -.045em; font-variant-numeric: tabular-nums; color: #ff4166; background: linear-gradient(100deg, #ff4a5e, #d83a86); background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.facts small { font-size: .72em; }
 
 .ports .btn { margin-top: clamp(22px, 4.4vh, 46px); background: var(--blue); font-size: clamp(15px, 1.18vw, 18px); font-weight: 550; }
 .show .ports .btn:not(:focus-visible) { position: absolute; opacity: 0; pointer-events: none; } /* 스크롤로 이어지므로 자판으로 짚을 때만 보입니다 */
@@ -53,20 +59,22 @@
 .notes a { color: inherit; }
 
 @media (max-aspect-ratio: 1/1) {
-  .show .words :is(.intro, .case, .cpu, .gpu, .memory, .fans, .use, .ports) { left: 50%; top: 23svh; width: 90%; }
-  .show .words .cpu { top: 27svh; }
+  .show .words :is(.intro, .case, .gpu, .memory, .fans, .use, .ports) { left: 50%; top: 23svh; width: 90%; }
   .intro h1 { font-size: min(17vw, 10svh); }
   .words .intro > p { font-size: min(5vw, 3.2svh); }
   .words h2 { font-size: min(8.5vw, 5.6vh); }
   .words section > p { font-size: clamp(15px, min(4.1vw, 2.2vh), 24px); }
   .picks button { min-width: 0; padding: .8em 1.15em; }
-  .show .words .cpu { left: 50%; top: 28svh; width: 90%; }
-  .cpu .picks { margin-top: 1.6vh; }
-  .words .cpu > .lead { margin-top: 1.4vh; }
-  .lead strong { font-size: min(17vw, 8.4vh); }
-  .bars { margin-top: 1.8vh; }
-  .words .bars p + p { margin-top: .55em; }
-  .words .cpu > .fine { margin-top: 1.1em; }
+  .words .cpu { grid-template-columns: minmax(0, 1fr); align-content: center; row-gap: 5.5vh; padding-inline: var(--gutter); }
+  .words .cpu h2 { font-size: min(6vw, 3.6vh); }
+  .graph svg { font-size: 15px; }
+  .mark { font-size: 23px; }
+  .tick--y { display: none; }
+  .mark--pro { transform: translateX(-34px); }
+  .facts { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+  .words .facts p { font-size: clamp(13px, min(3.4vw, 1.9vh), 22px); }
+  .words .facts p + p { margin: 0; padding: 0 0 0 5vw; border: 0; border-left: 1px solid #48484c; }
+  .facts strong { font-size: min(15vw, 9vh); }
   .notes { font-size: clamp(11px, 1.35svh, 15px); line-height: 1.5; }
 }
 
@@ -77,12 +85,11 @@
 .flat .words section { margin: 0 auto; padding: 8vh var(--gutter); width: 100%; text-align: center; }
 .flat .words .intro { padding-top: 16vh; }
 .flat .words section > p { max-width: 32em; margin-inline: auto; }
-.flat .words .cpu { left: auto; width: 100%; }
+.flat .words .cpu { padding: 9vh max(var(--gutter), (100% - 1100px) / 2); text-align: left; }
 .flat .use .picks { display: none; }
-.flat .words :is(.intro, .case, .cpu, .gpu, .memory, .fans, .use)::after { content: ""; display: block; margin: 5vh auto 0; width: min(88%, 720px); aspect-ratio: 3/2; background: center/contain no-repeat var(--still); }
+.flat .words :is(.intro, .case, .gpu, .memory, .fans, .use)::after { content: ""; display: block; margin: 5vh auto 0; width: min(88%, 720px); aspect-ratio: 3/2; background: center/contain no-repeat var(--still); }
 .flat .intro { --still: url(../assets/macpro/still/intro.webp); }
 .flat .case { --still: url(../assets/macpro/still/case.webp); }
-.flat .cpu { --still: url(../assets/macpro/still/cpu.webp); }
 .flat .gpu { --still: url(../assets/macpro/still/gpu.webp); }
 .flat .memory { --still: url(../assets/macpro/still/memory.webp); }
 .flat .fans { --still: url(../assets/macpro/still/fans.webp); }

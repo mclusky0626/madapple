@@ -25,8 +25,8 @@ const FOLD = [13.15, 13.95];                           // 선으로 납작해지
 const NEXT = $('.ports .btn').href;
 const captions = [
   ['.intro', -1, 0, .21, .57],
-  ['.case', 1, 1.28, 1.72, 1.98],
-  ['.cpu', 2.3, 2.56, 3.75, 4],
+  ['.case', 1, 1.28, 1.78, 2.04],
+  ['.cpu', 2.12, 2.4, 3.9, 4.2],
   ['.gpu', 4.5, 4.8, 5.9, 6.15],
   ['.memory', 6.9, 7.2, 7.9, 8.15],
   ['.fans', 8.4, 8.6, 9, 9.2],
@@ -44,37 +44,24 @@ const watch = new Watch();
 const at = {};
 const FOV = 22;
 const tan = Math.tan((FOV * RAD) / 2);
-let kin = null, road, opened = Infinity, asked = false, picked = null;
+let kin, road, opened = Infinity, asked = false, picked = null;
 
 /* ---------- 고르는 단추 ---------- */
 const press = (list, on) => list.forEach((b) => b.setAttribute('aria-pressed', b === on));
-const works = all('.cpu button'), cards = all('.use button');
-/* 견주는 막대. 큰 숫자와 막대의 길이가 함께 따라갑니다 */
-const rows = all('.bars p').map((el) => ({ el, num: el.querySelector('b'), v: new Spring(1, 95, 17) }));
-function compare(b) {
-  press(works, b);
-  const { now, imac, app } = b.dataset;
-  [now, imac, 1].forEach((v, i) => { rows[i].v.to = +v; });
-  $('#ratio').textContent = `12코어 이전 Mac Pro보다 28코어 Mac Pro는 최대 ${now}배, 18코어 iMac Pro는 최대 ${imac}배 빠릅니다.`;
-  $('#app').textContent = app;
-  if (reduced() || !kin) settle();
-  stage.wake();
-}
-/** 스크롤한 만큼 위에서부터 자라납니다 */
+const cards = all('.use button');
+/* 코어 곡선. 스크롤한 만큼 iMac Pro의 회색 선이 먼저, 그 위로 Mac Pro의 선이 그려지고, 끝나면 숫자가 나옵니다 */
+const graph = $('.cpu');
 function draw(s) {
-  rows.forEach(({ el, num, v }, i) => {
-    const g = smoother(span(s, 2.34 + i * .08, 2.84 + i * .08));
-    el.style.setProperty('--v', v.v.toFixed(3));
-    el.style.setProperty('--g', g.toFixed(4));
-    num.textContent = i === 2 ? '1배' : `${(v.v * g).toFixed(1)}배`;
-  });
-  $('#now').textContent = rows[0].num.textContent;
+  const step = (name, a, b) => graph.style.setProperty(`--${name}`, smooth(span(s, a, b)).toFixed(4));
+  graph.style.setProperty('--ink', within(s, 2.28, 2.44, 3.8, 3.96).toFixed(4));   // 글과 선은 방이 다 어두운 동안에만
+  step('imac', 2.42, 2.82);
+  step('imac-name', 2.74, 2.86);
+  step('pro', 2.62, 3.12);
+  step('name', 3.04, 3.16);
+  step('dots', 3.12, 3.3);
+  step('facts', 3.16, 3.36);
 }
-function settle() { for (const { v } of rows) v.jump(v.to); draw(9); }
-works.forEach((b) => b.addEventListener('click', () => compare(b)));
 cards.forEach((b, i) => b.addEventListener('click', () => { picked = { many: i ? 6 : 2, from: scrollY }; stage.wake(); }));
-
-compare(works[0]);
 
 const ramp = (s, a, b) => smooth(span(s, a, b));
 const within = (s, a, b, c, d) => ramp(s, a, b) * (1 - ramp(s, c, d));
@@ -146,9 +133,8 @@ function frame(dt) {
   if (picked && Math.abs(scrollY - picked.from) > .06 * h) picked = null;
   many.to = picked ? picked.many : 2 + 4 * smooth(span(s, ...SPLIT));
   if (calm) many.jump(many.to); else many.step(dt);
-  for (const { v } of rows) if (calm) v.jump(v.to); else v.step(dt);
-  if (!watch.moved([s, open, fold, cross.in, cross.out, many.v, rows[0].v.v, rows[1].v.v])) return false;
-  if (s > 2 && s < 4.4 || !at.drawn) { draw(calm ? 9 : s); at.drawn = true; }
+  if (!watch.moved([s, open, fold, cross.in, cross.out, many.v])) return false;
+  draw(calm && s > 2.44 && s < 3.8 ? 3.7 : s);
 
   let o = road(s);
   o = toLine(o, open, at.first, 90, SIZE.d);
@@ -204,6 +190,10 @@ function frame(dt) {
   const six = many.to > 4;
   if (at.six !== six) { at.six = six; press(cards, cards[+six]); $('#many').textContent = `8K 영상 ${six ? '여섯' : '두'} 줄`; }
   rest.style.opacity = ramp(fold, .86, 1).toFixed(3);
+  const dark = within(s, 2.12, 2.4, 3.9, 4.2);            // 곡선을 그리는 검은 방
+  nav.classList.toggle('is-light', dark > .5);
+  pro.root.visible = dark < 1;
+  floor.visible &&= dark < 1;
   light.style.setProperty('--even', line.toFixed(3));
   return true;
 }
@@ -259,8 +249,7 @@ function fallback(e) {
   show.querySelectorAll('.seam').forEach((n) => n.remove());
   stage.host.hidden = true;
   $('#many').textContent = '8K 영상 여섯 줄';
-  kin = null;
-  settle();
+  draw(3.7);
   for (const [node] of captions) { node.inert = false; node.style.opacity = ''; }
 }
 

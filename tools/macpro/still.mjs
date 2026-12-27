@@ -5,7 +5,7 @@ import fs from 'node:fs';
 const need = createRequire(process.cwd() + '/');
 const { chromium } = need('playwright');
 const sharp = need('sharp');
-const DAY = { intro: [0, .72], case: [1.12, 1.05], cpu: [3, .62], gpu: [5.6, .72], memory: [7.7, .62], fans: [8.8, .66], use: [11, .82] };   // 스크롤한 화면 수, 세로에 담기는 길이 (m)
+const DAY = { intro: [0, .72], case: [1.12, 1.05], gpu: [5.6, .72], memory: [7.7, .62], fans: [8.8, .66], use: [11, .82] };   // 스크롤한 화면 수, 세로에 담기는 길이 (m)
 const NIGHT = { dark: [.3, .62], inside: [2.4], heat: [5.8, .9], pull: [7.9, .9], apart: [10, .98] };
 const b = await chromium.launch();
 const p = await b.newPage({ viewport: { width: 1080, height: 720 }, deviceScaleFactor: 1 });

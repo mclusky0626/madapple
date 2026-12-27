@@ -39,22 +39,29 @@
       <p>알루미늄 케이스가 벗겨지면 스테인리스 스틸 프레임만 남아, 모든 부품에 어느 쪽에서나 손이 닿습니다.<sup>1</sup></p>
     </section>
     <section class="cpu" inert>
-      <h2>28코어로 한꺼번에.</h2>
-      <div class="picks" role="group" aria-label="견줄 작업 선택">
-        <button type="button" aria-pressed="true" data-now="6.5" data-imac="3.7" data-app="Logic Pro에서 트랙을 겹쳐 재생할 때">음악</button>
-        <button type="button" aria-pressed="false" data-now="4.7" data-imac="4.3" data-app="Photoshop에서 사진을 다듬을 때">사진</button>
-        <button type="button" aria-pressed="false" data-now="3.9" data-imac="2.7" data-app="Maya에서 Arnold로 렌더링할 때">3D</button>
-        <button type="button" aria-pressed="false" data-now="5.3" data-imac="3.4" data-app="MATLAB에서 모의 실험을 할 때">과학</button>
-        <button type="button" aria-pressed="false" data-now="3.0" data-imac="2.2" data-app="코드를 빌드할 때">개발</button>
+      <div class="graph">
+        <h2>코어 수에 따른 CPU 성능</h2>
+        <svg viewBox="0 0 640 412" role="img" aria-label="코어 수에 따른 멀티코어 성능. 28코어 Mac Pro는 14,483점, 18코어 iMac Pro는 10,692점, 12코어 Mac Pro는 10,424점입니다.">
+          <defs>
+            <linearGradient id="pro" gradientUnits="userSpaceOnUse" x1="209" y1="203" x2="583" y2="54"><stop stop-color="#5a35b8"/><stop offset=".5" stop-color="#b43a90"/><stop offset="1" stop-color="#ff3f62"/></linearGradient>
+          </defs>
+          <path class="axis" d="M60 20V372H620"/>
+          <g class="tick" text-anchor="middle"><text x="209.3" y="392">8</text><text x="284" y="392">12</text><text x="358.7" y="392">16</text><text x="433.3" y="392">20</text><text x="508" y="392">24</text><text x="582.7" y="392">28</text></g>
+          <g class="tick tick--y" text-anchor="end"><text x="50" y="266">5,000</text><text x="50" y="156.5">10,000</text><text x="50" y="47">15,000</text></g>
+          <text class="name" x="620" y="410" text-anchor="end">코어 수</text>
+          <text class="name" transform="translate(6 20) rotate(-90)" text-anchor="end">멀티코어 성능 (높을수록 좋음)</text>
+          <path class="line line--imac" pathLength="1" d="M209.3 211.5L218.7 203.3L228.0 195.7L237.3 189.1L246.7 184.0L256.0 180.2L265.3 177.0L274.7 174.3L284.0 171.8L293.3 169.5L302.7 167.2L312.0 164.7L321.3 162.0L330.7 159.1L340.0 156.1L349.3 153.1L358.7 150.1L368.0 147.0L377.3 143.8L386.7 140.7L396.0 137.5"/>
+          <path class="line" pathLength="1" d="M209.3 203.4L218.7 194.9L228.0 186.6L237.3 178.7L246.7 171.0L256.0 163.5L265.3 156.5L274.7 149.7L284.0 143.3L293.3 137.1L302.7 130.8L312.0 124.7L321.3 118.9L330.7 113.5L340.0 108.6L349.3 104.5L358.7 101.1L368.0 98.4L377.3 95.9L386.7 93.7L396.0 91.6L405.3 89.7L414.7 88.0L424.0 86.3L433.3 84.8L442.7 83.3L452.0 81.8L461.3 80.3L470.7 78.8L480.0 77.3L489.3 75.6L498.7 73.8L508.0 71.9L517.3 69.8L526.7 67.7L536.0 65.6L545.3 63.4L554.7 61.2L564.0 58.9L573.3 56.6L582.7 54.3"/>
+          <g class="dots"><path d="M292 143.3H378" stroke="#c23c86"/><path d="M284 152V322" stroke="#8d8d93"/></g>
+          <text class="mark mark--dots" x="284" y="350" text-anchor="middle">12코어</text>
+          <g class="mark mark--pro"><path transform="translate(536 12) scale(.82)" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/><text x="560" y="30">Mac Pro</text></g>
+          <text class="mark mark--imac" x="410" y="142">iMac Pro</text>
+        </svg>
       </div>
-      <p class="lead" aria-hidden="true"><strong><small>최대</small><b id="now">6.5배</b></strong>12코어 이전 Mac Pro보다 빠르게</p>
-      <div class="bars" aria-hidden="true">
-        <p><span>28코어 Mac Pro</span><i></i><b></b></p>
-        <p><span>18코어 iMac Pro</span><i></i><b></b></p>
-        <p><span>12코어 이전 Mac Pro</span><i></i><b></b></p>
+      <div class="facts">
+        <p>18코어 iMac Pro보다<strong>35<small>%</small></strong>더 빠른 28코어의 성능<sup>2</sup></p>
+        <p>18코어 iMac Pro의<strong>97<small>%</small></strong>12코어로 내는 성능<sup>2</sup></p>
       </div>
-      <p class="vh" aria-live="polite" id="ratio">12코어 이전 Mac Pro보다 28코어 Mac Pro는 최대 6.5배, 18코어 iMac Pro는 최대 3.7배 빠릅니다.</p>
-      <p class="fine"><span id="app">Logic Pro에서 트랙을 겹쳐 재생할 때</span>. Apple이 잰 값입니다.<sup>2</sup></p>
     </section>
     <section class="gpu" inert>
       <h2>최대 56테라플롭스.</h2>
@@ -82,10 +89,10 @@
       <a class="btn" href="mac-pro-wind.html">Mac Pro 계속 보기</a>
     </section>
     <section class="notes" inert>
-      <p>성능은 모두 Apple이 공개한 최대 수치이며 이 사이트에서 재지 않았습니다. 이 Mac Pro는 2019년에 나온 Intel 모델이고, Apple은 2026년 3월에 Mac Pro의 판매를 마쳤습니다.</p>
+      <p>코어별 점수를 뺀 성능은 모두 Apple이 공개한 최대 수치이며, 이 사이트에서 직접 재지 않았습니다. 이 Mac Pro는 2019년에 나온 Intel 모델이고, Apple은 2026년 3월에 Mac Pro의 판매를 마쳤습니다.</p>
       <ol>
         <li><a href="https://www.apple.com/newsroom/2019/06/apple-unveils-powerful-all-new-mac-pro-and-groundbreaking-pro-display-xdr/">Apple 뉴스룸, 2019년 6월</a></li>
-        <li><a href="https://www.apple.com/newsroom/2019/06/apple-unveils-powerful-all-new-mac-pro-and-groundbreaking-pro-display-xdr/">Apple의 Mac Pro 기술 개요, 2021년 8월. 28코어 Mac Pro와 18코어 iMac Pro의 속도를 12코어 이전 Mac Pro에 견준 배수</a></li>
+        <li><a href="https://browser.geekbench.com/mac-benchmarks">Geekbench Browser에 모인 Geekbench 6 멀티코어 점수의 평균, 2026년 12월. Mac Pro(2019)와 iMac Pro(2017)의 코어 구성별 값이며 그 사이는 곡선으로 이음</a></li>
         <li><a href="https://support.apple.com/ko-kr/118461">Vega II Duo 모듈 하나는 최대 28테라플롭스(단정밀도), 그래픽 메모리 64GB. 화면에 보이는 것은 모듈 하나</a></li>
         <li><a href="https://support.apple.com/ko-kr/118461">Apple의 Mac Pro(2019) 제원. 1.5TB에는 24코어나 28코어 프로세서 필요</a></li>
         <li><a href="https://support.apple.com/ko-kr/101662">28코어 Mac Pro와 Final Cut Pro 10.4.7로 Apple이 2019년 11월에 테스트. 프로세서만으로 두 줄, Afterburner 카드를 더해 여섯 줄</a></li>
