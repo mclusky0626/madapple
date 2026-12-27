@@ -356,9 +356,10 @@ export class Family {
     this.root = new T.Group();
     this.of = {};
   }
-  async load(group) {
+  /** 무리의 파일은 assets/home/에 있습니다. 다른 자리의 것은 from에 적습니다 */
+  async load(group, from = 'assets/home') {
     book ||= fetch(asset('assets/home/family.json')).then((r) => { if (!r.ok) throw new Error('family'); return r.json(); });
-    const [file, all] = await Promise.all([glb(`assets/home/${group}.glb`), book]);
+    const [file, all] = await Promise.all([glb(`${from}/${group}.glb`), book]);
     const meshes = {};
     file.scene.traverse((o) => { if (!o.isMesh) return; const [name, key] = (o.userData.name || o.name).split('/'); (meshes[name] ||= {})[key] = o; });
     for (const [name, list] of Object.entries(meshes)) {
