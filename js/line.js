@@ -29,8 +29,8 @@ export const LINE = {
   /* 네 대가 나란히 누우면 다음 페이지에 누워 있는 열두 대의 한가운데 토막이 됩니다 */
   i18: { w: 12 * PHONE.w, thick: PHONE.d, part: [1 / 3, 2 / 3], at: ([x, y, z]) => [x, y + 0.075, z], put: (out, [x, y, z], i) => lie(out, x + (i - 1.5) * PHONE.w, y + 0.075, z) },
   /* 접힌 채 옆으로 눕습니다. 등뼈는 왼쪽, 위쪽 옆날이 앞을 봅니다 */
-  duo: { w: 0.083, at: ([x, y, z]) => [x, y + 0.056, z], put: (out, [x, y, z]) => out.set(0, 0, 1, x - 0.0415, 1, 0, 0, y + 0.056, 0, 1, 0, z - 0.1188, 0, 0, 0, 1) },
-  ipadpro: { w: PAD.w, at: ([x, y, z]) => [x, y - PAD.d / 2, z + PAD.h / 2], put: (out, [x, y, z]) => lie(out, x, y, z) },
+  duo: { w: 0.083, at: ([x, y, z]) => [x - 0.0019, y + 0.056, z], put: (out, [x, y, z]) => out.set(0, 0, 1, x - 0.0415, 1, 0, 0, y + 0.056, 0, 1, 0, z - 0.1188, 0, 0, 0, 1) },
+  ipadpro: { w: PAD.w, at: ([x, y, z]) => [x, y - PAD.d / 2, z + PAD.h / 2 - 0.0125], put: (out, [x, y, z]) => lie(out, x, y, z) },
   ipadair: { w: 0.2814, at: ([x, y, z]) => [x, y + 0.134, z + 0.1815] },
   /* 덮개와 몸통 사이의 틈 */
   mbp: { w: MAC.w * 0.975, at: ([x, y, z]) => [x, y + 0.0038 - MAC.foot, z + MAC.d / 2], put: flat, night: true },
