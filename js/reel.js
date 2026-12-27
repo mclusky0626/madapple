@@ -22,7 +22,10 @@ const SHOTS = [['aurora', 2.1], ['star', 1], ['storm', 2.4], ['jelly', 1.7], ['c
 const MOVING = 'star';                                   // 영상이 있는 것
 const path = (n, ext) => new URL(`../assets/display/${n}.${ext}`, import.meta.url).href;
 
-export const stills = () => Promise.all(SHOTS.map(([n]) => picture(`assets/display/${n}.webp`)));
+export const stills = () => Promise.all([
+  ...SHOTS.map(([n]) => picture(`assets/display/${n}.webp`)),
+  picture('assets/display/wallpaper.jpg').catch(() => null),
+]);
 
 export class Reel {
   constructor(pictures) {
@@ -30,7 +33,10 @@ export class Reel {
     this.on = false;
     this.rt = new T.WebGLRenderTarget(W, H, { type: T.HalfFloatType, depthBuffer: false, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, magFilter: T.LinearFilter });
     this.map = this.rt.texture;
-    this.reels = pictures.map((img, i) => ({ name: SHOTS[i][0], gain: SHOTS[i][1], still: texture(img, false), video: null, map: null }));
+    const wall = pictures[SHOTS.length];
+    this.reels = pictures.slice(0, SHOTS.length).map((img, i) => ({ name: SHOTS[i][0], gain: SHOTS[i][1], still: texture(img, false), video: null, map: null }));
+    // 오로라(0) 앞에는 공식 배경화면, 협곡, 해파리 순서. 같은 사진은 텍스처도 함께 씁니다.
+    this.intro = [wall ? { name: 'wallpaper', gain: 1, still: texture(wall, false) } : this.reels[5], this.reels[4], this.reels[3]];
     this.u = { uA: { value: null }, uB: { value: null }, uFlip: { value: new T.Vector2() }, uMix: { value: 0 }, uNear: { value: 1 }, uGain: { value: new T.Vector2(1, 1) } };
     this.eye = new T.PerspectiveCamera();
     const m = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({
@@ -89,8 +95,9 @@ export class Reel {
     this.near = near;
     this.stale = true;
     const i = Math.min(Math.floor(at), this.reels.length - 1);
-    this.a = this.reels[i];
-    this.b = at > i ? this.reels[i + 1] : null;
+    const shot = (n) => n < 0 ? this.intro.at(n) : this.reels[n];
+    this.a = shot(i);
+    this.b = at > i ? shot(i + 1) : null;
     this.u.uMix.value = at - i;
     this.u.uGain.value.set(this.a.gain, this.b ? this.b.gain : 1);
     this.u.uNear.value = 1 - 0.12 * near;

@@ -132,23 +132,44 @@ export class Worlds {
       }`, MIX, { uGrow: { value: 0 } });
 
     /* 화면에 뜨는 그림. uLand가 1이면 다음 방의 빈 풍경을 창밖처럼, 0이면 사진을 화면에 맞춰 보입니다 */
-    const pane = () => new T.ShaderMaterial({
-      uniforms: { ...this.beyond, uShow: { value: 1 }, uLand: { value: 0 }, uPic: { value: none }, uOn: { value: 1 }, uBand: { value: 1 }, uBeads: { value: 0 } },
-      ...OVER, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
-      vertexShader: `varying vec2 vUv; ${RAY} void main() { vUv = uv; vec4 p = modelMatrix * vec4(position, 1.); vRay = p.xyz - cameraPosition; gl_Position = projectionMatrix * viewMatrix * p; }`,
-      fragmentShader: `varying vec2 vUv; uniform sampler2D uPic; uniform float uShow, uLand, uOn, uBand, uBeads; ${LAND}
-        void main() {
-          vec4 at; vec3 c = uLand > .5 ? land(normalize(vRay), at, true) : texture2D(uPic, vec2(vUv.x, 1. - vUv.y)).rgb;
+    const pane = (real) => {
+      const uPic = { value: none };
+      if (!real) return new T.ShaderMaterial({
+        uniforms: { uPic },
+        vertexShader: 'varying vec2 vUv; void main() { vUv = vec2(uv.x, 1. - uv.y); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+        fragmentShader: 'varying vec2 vUv; uniform sampler2D uPic; void main() { gl_FragColor = texture2D(uPic, vUv); }',
+      });
+
+      // 같은 깊이에 사진과 반사를 따로 그리면 회전 중 타일마다 반사가 빠집니다.
+      // 유리의 반사광과 사진을 한 번에 씁니다. 창 너머가 보일 때도 반사광은 그대로 남깁니다.
+      const m = new T.MeshStandardMaterial({
+        color: 0, roughness: .09, ...OVER, blendSrc: T.OneFactor,
+        polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
+      });
+      m.uniforms = { ...this.beyond, uPic, uGlare: { value: 0 }, uShow: { value: 1 }, uLand: { value: 0 }, uOn: { value: 1 }, uBand: { value: 1 }, uBeads: { value: 0 } };
+      m.onBeforeCompile = (s) => {
+        Object.assign(s.uniforms, m.uniforms);
+        s.vertexShader = 'varying vec2 vScreen; varying vec3 vRay;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+          vScreen = uv; vRay = (modelMatrix * vec4(position, 1.)).xyz - cameraPosition;`);
+        s.fragmentShader = s.fragmentShader
+          .replace('#include <common>', `#include <common>
+            varying vec2 vScreen; uniform sampler2D uPic; uniform float uGlare, uShow, uLand, uOn, uBand, uBeads;
+            ${LAND}`)
+          .replace('#include <dithering_fragment>', `{
+          vec4 at; vec3 c = uLand > .5 ? land(normalize(vRay), at, true) : texture2D(uPic, vec2(vScreen.x, 1. - vScreen.y)).rgb;
           c = mix(vec3(.012, .012, .015), c, uOn);
           if (uBand < 1.) {                              // 한가운데의 한 줄로 모입니다. 다음 페이지의 조명 예순네 칸입니다
-            float y = abs(vUv.y - .5) * 2., e = fwidth(vUv.y) * 2.;
-            vec2 f = vec2(fract(vUv.x * 64.) - .5, (vUv.y - .5) * 36.);
+            float y = abs(vScreen.y - .5) * 2., e = fwidth(vScreen.y) * 2.;
+            vec2 f = vec2(fract(vScreen.x * 64.) - .5, (vScreen.y - .5) * 36.);
             vec3 bead = vec3(.9, .95, 1.) * (1. - smoothstep(.2, .34, length(f)));
             c = mix(c, bead, uBeads) * (1. - smoothstep(uBand, uBand + e + .004, y));
           }
-          gl_FragColor = vec4(c, uShow);
-        }`,
-    });
+          gl_FragColor = vec4(c * uShow + gl_FragColor.rgb * uGlare, uShow);
+        }`);
+      };
+      m.customProgramCacheKey = () => 'imac-screen';
+      return m;
+    };
     this.units = COLORS.map((c) => { const m = kit.make(c, pane); this.scene.add(m.root, m.twin); return m; });
     this.solo = kit.make('silver', pane);                  // 흰 방의 한 대. 색을 갈아입습니다
     this.scene.add(this.solo.root, this.solo.twin);
@@ -258,12 +279,11 @@ export class Worlds {
       let pic = this.photos[solo ? m.color : through && hero ? 'blue' : COLORS[i]];
       if (single) pic = product.photo ? this.photos.purple || pic : this.walls[p.color] || this.walls.blue || pic;
       u.uPic.value = pic || this.none;
-      m.pane.visible = u.uShow.value > 0;
+      u.uGlare.value = (solo ? free.glare * (1 - this.dark.value) : 1) * (through ? 0.1 * smooth(span(far, 0.9, 2.2)) : 0.16);
+      m.pane.visible = u.uShow.value > 0 || u.uGlare.value > 0;
       m.pane.material.depthWrite = u.uShow.value === 1;
       m.hole.visible = through && open;
-      if (m.twin.visible) { const t = m.twinPane.material.uniforms; t.uLand.value = 0; t.uPic.value = this.photos[this.colorOf(k + 1)] || this.none; t.uOn.value = 1; t.uShow.value = 1; }
-      m.glare.visible = true;
-      m.glare.material.opacity = (solo ? free.glare * (1 - this.dark.value) : 1) * (through ? 0.1 * smooth(span(far, 0.9, 2.2)) : 0.16);
+      if (m.twin.visible) m.twinPane.material.uniforms.uPic.value = this.photos[this.colorOf(k + 1)] || this.none;
       this.ground.uFoot.value[hero && !single ? i : 0].set(p.x, p.z, (p.yaw * Math.PI) / 180, solo ? free.shade * (1 - this.dark.value) : 1);
     }
     this.ground.uFeet.value = hero && !single ? 7 : 1;

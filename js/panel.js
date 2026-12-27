@@ -31,10 +31,10 @@ const GAP = { board: 5.5, film: 17.5, lcd: 27.5, glass: 36.5 };  // 다 벌어�
 
 export const u = {
   uFilm: { value: null }, uRank: { value: null }, uCount: { value: ALL }, uRows: { value: 1 }, uBeads: { value: 0 }, uFade: { value: 1 }, uFlat: { value: new T.Vector2(-1, 0) },
-  uWhite: { value: 0 }, uInside: { value: 0 }, uPlane: { value: 0 }, uApart: { value: 0 }, uDay: { value: 0 }, uDim: { value: 0.05 }, uFace: { value: new T.Matrix4() }, uMirrored: MIRRORED,
+  uFrame: { value: 0 }, uWhite: { value: 0 }, uInside: { value: 0 }, uPlane: { value: 0 }, uApart: { value: 0 }, uDay: { value: 0 }, uDim: { value: 0.05 }, uFace: { value: new T.Matrix4() }, uMirrored: MIRRORED,
 };
 const COMMON = `
-  uniform sampler2D uFilm, uRank; uniform float uCount, uRows, uBeads, uFade, uWhite, uInside, uApart, uDay, uMirrored; uniform vec2 uFlat;
+  uniform sampler2D uFilm, uRank; uniform float uFrame, uCount, uRows, uBeads, uFade, uWhite, uInside, uApart, uDay, uMirrored; uniform vec2 uFlat;
   const vec2 GRID = vec2(${COLS}., ${ROWS}.);
   float lum(vec3 c) { return max(max(c.r, c.g), c.b) * .6 + dot(c, vec3(.2, .3, .1)) * .7; }
   /** 줄마다 켜진 정도: 한가운데 줄부터 위아래로 */
@@ -212,6 +212,13 @@ class Panel {
     this.lcd = sheet(w + 0.14, h + 0.14, `
       vec2 at = vUv, cell = floor(at * GRID), f = fract(at * GRID) - .5;
       vec3 pic = texture2D(uFilm, at, -.6).rgb;
+      // UHD 한 프레임은 5K 패널의 가로와 세로를 각각 3/4씩 차지합니다.
+      if (uFrame > 0.) {
+        vec2 px = (abs(at - .5) - (.5 - .125 * uFrame)) / max(fwidth(at), vec2(1e-6));
+        float edge = max(px.x, px.y);
+        pic *= 1. - .86 * smoothstep(-.5, .5, edge) * uFrame;
+        pic = mix(pic, vec3(2.), (1. - smoothstep(.25, 1.25, abs(edge))) * uFrame);
+      }
       float on = row(at.y);
       // 한 판짜리 조명: 검정이어야 할 곳까지 뿌옇게 샙니다
       float side = smoothstep(-.0006, .0006, uFlat.x - at.x) * uFlat.y;
