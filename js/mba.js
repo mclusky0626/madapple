@@ -102,11 +102,10 @@ function layout() {
   watch.a.length = 0;
 }
 
-/** 선일 때: 닫힌 맥북을 앞에서 똑바로 봅니다 */
-function toLine(o, k) {
-  const { first: g } = at;
+/** 선일 때: 닫힌 맥북을 똑바로 봅니다. 열릴 때는 앞에서, 떠날 때는 보고 있던 뒤에서 다음 페이지의 선에 맞춥니다 */
+function toLine(o, k, g = at.first, back = false) {
   if (!k || !g) return o;
-  const to = { az: 0, el: 0, tall: Math.log((.3036 * at.h) / g.w), tx: 0, ty: THIN / 2, tz: .145, cx: g.x / at.w, cy: g.y / at.h, lid: 0 };
+  const to = { az: back ? 180 : 0, el: 0, tall: Math.log((.3036 * at.h) / g.w), tx: 0, ty: THIN / 2, tz: back ? -.07 : .145, cx: g.x / at.w, cy: g.y / at.h, lid: 0 };
   return Object.fromEntries(Object.keys(to).map((key) => [key, lerp(o[key], to[key], k)]));
 }
 
@@ -202,13 +201,11 @@ function frame(dt) {
   if (calm) coat.jump(1); else coat.step(dt);
   const s = at.s = calm ? still(raw / h) : scroll.v / h;
   const open = 1 - smoother(span(cross.in, .08, 1));
-  const gone = smoother(span(cross.out, 0, .7));
+  const gone = smoother(span(cross.out, 0, .8));
   if (!watch.moved([s, open, cross.in, cross.out, coat.v, fresh])) return false;
   const { mba13, mba15, sds, chat, floor } = kin;
 
-  const o = toLine(road(s), open);
-  // 다음 페이지도 덮은 맥북에서 시작하므로, 떠날 때는 덮개를 닫습니다
-  o.lid = lerp(o.lid, 0, gone);
+  const o = gone ? toLine(road(s), gone, cross.goal, true) : toLine(road(s), open);
   const far = at.far = Math.exp(o.tall) / (2 * tan);
   at.unit = Math.exp(o.tall) / h;
   const [a, e] = [o.az * RAD, o.el * RAD];
@@ -217,8 +214,8 @@ function frame(dt) {
     x: o.tx + far * Math.sin(a) * Math.cos(e), y: o.ty + far * Math.sin(e), z: o.tz + far * Math.cos(a) * Math.cos(e),
     sx: (o.cx - .5) * w, sy: (o.cy - .5) * h,
   });
-  if (cross.line) cross.show(cross.out > 0 ? smooth(span(cross.out, .6, .85)) : 1 - smooth(span(cross.in, .02, .12)));
-  stage.canvas.style.opacity = cross.out > .6 ? 1 - ramp(cross.out, .6, .85) : '';
+  if (cross.line) cross.show(cross.out > 0 ? smooth(span(cross.out, .72, .88)) : 1 - smooth(span(cross.in, .02, .12)));
+  stage.canvas.style.opacity = cross.out > .8 ? 1 - ramp(cross.out, .8, .95) : '';
 
   // 화면에 띄운 것
   const now = SHOWS.findLastIndex(([t]) => s >= t);
@@ -261,15 +258,15 @@ function frame(dt) {
   if (SHOWS[now][1] === 'cliffs') spread(1); else if (desk > 0) spread(0);
   for (const d of [mba13, mba15, ...sds]) if (d.root.visible) d.detail(at.unit / (stage._ratio || 1));
 
-  floor.lay((1 - dark) * (1 - open), pair, desk);
+  floor.lay((1 - dark) * (1 - open) * (1 - gone), pair, desk);
   for (const [node, ...times] of captions) {
     const opacity = within(s, ...times) * (1 - smooth(span(open, 0, .3))) * (1 - smooth(gone * 3));
     node.style.opacity = opacity.toFixed(3);
     node.inert = opacity < .02;
   }
-  nav.classList.toggle('is-light', dark > .5 || cross.out > .55);
+  nav.classList.toggle('is-light', dark > .5);
   tint(dark > .5 ? '#000' : '');
-  light.style.setProperty('--night', Math.max(dark, smooth(span(cross.out, .25, .85))).toFixed(3));
+  light.style.setProperty('--night', dark.toFixed(3));
   light.style.setProperty('--even', open.toFixed(3));
   return true;
 }
