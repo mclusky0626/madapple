@@ -3,7 +3,7 @@
    뒤에는 그 기기의 이름이 크게 다시 쳐지고, 왼쪽 아래에 한마디가 섭니다. 다 나오면 기기마다의 몸짓(js/acts.js)을 한 번 합니다.
 
      const star = new Star(letters);
-     star.call('air', tag, size, place, 자리);      앞으로 부릅니다. 자리는 부른 때의 스크롤입니다
+     star.call('air', tag, size, place, 자리);      앞으로 부릅니다. 자리는 부른 때의 스크롤입니다. 탑에서 부를 때는 끝에 나오는 시간(초)을 더 적습니다
      star.again(); star.back();                     몸짓을 다시 하거나 제자리로 돌려놓습니다
      star.step(dt);
      star.over(state, blend, aim, 1.6);             장면의 상태에 앞으로 나온 만큼을 더해 돌려줍니다. 끝의 수는 창의 비율입니다
@@ -28,6 +28,8 @@ export class Star {
     this.name = '';                       // 앞에 나와 있거나 돌아가고 있는 기기
     this.on = false;
     this.f = 0;                           // 나온 정도 (0 – 1)
+    this.rise = 1.05;                     // 다 나오기까지 걸리는 시간 (초)
+    this.straight = false;                // 카메라가 물러나지 않고 곧장 다가갑니다. 멀리서 오므로 몸짓은 다 온 다음에 시작합니다
     this.time = 0;                        // 다 나온 다음 흐른 시간. 몸짓은 이때부터 셉니다
     this.from = 0;
     this.wheel = { a: 0, w: 0, held: false };
@@ -44,9 +46,9 @@ export class Star {
     this.auto = false;                    // 다 보이고 나면 저절로 건너갑니다
     this.marks = [0, 0, 0, 0, 0];
   }
-  call(name, tag, size, place, from) {
+  call(name, tag, size, place, from, rise) {
     this.end();
-    Object.assign(this, { name, tag, size, place, from, on: true, f: 0, time: 0, free: false, touch: 0, undo: null, yaw: 0, pose: NONE, lie: 0, wait: 0, auto: !!tag.el.href });
+    Object.assign(this, { name, tag, size, place, from, rise: rise || 1.05, straight: !!rise, on: true, f: 0, time: 0, free: false, touch: 0, undo: null, yaw: 0, pose: NONE, lie: 0, wait: 0, auto: !!tag.el.href });
     this.wheel.a = this.wheel.w = 0;
     this.word = this.letters.word(tag.word);
     this.keys.hidden = false;
@@ -88,19 +90,20 @@ export class Star {
     if (!this.name) return;
     const { long = 0, home = 0.8, loop } = ACTS[kind(this.name)] || {};
     const { wheel, undo } = this;
-    this.f = calm ? +this.on : clamp(this.f + (this.on ? dt / 1.05 : -dt / home));
+    this.f = calm ? +this.on : clamp(this.f + (this.on ? dt / this.rise : -dt / home));
     if (calm) { this.undo = null; if (this.on) this.time = long; } else if (undo && this.on) {
       undo.t = clamp(undo.t + dt / 0.8);
       if (!this.free) wheel.a = undo.a * (1 - smooth(undo.t));
       this.time = loop ? Math.min(this.time + dt, long) : long * (1 - smooth(undo.t));
       if (undo.t === 1) this.undo = null;
-    } else if (this.on && this.f > 0.72) this.time = Math.min(this.time + dt, long);
+    } else if (this.on && this.f >= (this.straight ? 1 : 0.72)) this.time = Math.min(this.time + dt, long);
     if (wheel.held && !this.free) { this.free = true; wheel.a += this.pose.yaw; }                       // 몸짓이 돌려 둔 만큼을 손이 넘겨받습니다
     if (wheel.held) this.auto = false;
     if (this.auto && this.time >= long) { this.wait += dt; if (this.wait >= HOLD) { this.auto = false; this.ondone?.(); } }
     if (this.on && !this.door.hidden) this.fill(this.auto ? clamp((this.time + this.wait) / (long + HOLD)) : 1);
     this.touch = calm ? +this.free : clamp(this.touch + (this.free ? dt : -dt) / 0.6);
     if (!wheel.held) { wheel.a += wheel.w * dt; wheel.w *= Math.exp(-dt * 1.6); if (Math.abs(wheel.w) < 0.05) wheel.w = 0; }
+    this.keys.style.setProperty('--o', span(this.f, 0.2, 0.45).toFixed(2));                             // 탑의 글이 비킨 다음에 섭니다
     this.marks = [this.f, wheel.a, this.time, this.touch, this.wait];
     if (!this.f && !this.on) this.end();
   }
@@ -136,7 +139,7 @@ export class Star {
     if (pose.near) to = blend(to, aim({ el, az: 0, cy: 0.55, ...pose.shot, at: [x + pose.shot.at[0], pose.shot.at[1], z + pose.shot.at[2]] }), pose.near);
     const words = Object.fromEntries(Object.entries(st.words).map(([i, n]) => [i, +i === word ? n : n * gone]));
     words[word] = Math.max(words[word] || 0, tag.word.length * span(f, 0.4, 0.85) * (1 - (pose.hush || 0)));
-    if (tag.line) { const o = span(f, 0.55, 0.9) * (1 - span(this.lie, 0, 0.2)); tag.line.style.opacity = o; tag.line.style.visibility = o > 0 ? 'visible' : 'hidden'; }
-    return { ...st, dusk: (pose.dusk || 0) * (this.on ? 1 : smoother(f)), haze: (pose.haze || 0) * (this.on ? 1 : smoother(f)), night: st.night * out, raise: st.raise * out, cam: blend(st.cam, to, smoother(f)), words, says: st.says.map(less), names: st.names.map(less) };
+    if (tag.line) { const o = (this.straight ? span(f, 0.86, 1) : span(f, 0.55, 0.9)) * (1 - span(this.lie, 0, 0.2)); tag.line.style.opacity = o; tag.line.style.visibility = o > 0 ? 'visible' : 'hidden'; }
+    return { ...st, dusk: (pose.dusk || 0) * (this.on ? 1 : smoother(f)), haze: (pose.haze || 0) * (this.on ? 1 : smoother(f)), night: st.night * out, raise: st.raise * out, cam: blend(st.cam, to, smoother(f), +!this.straight), words, says: st.says.map(less), names: st.names.map(less) };
   }
 }

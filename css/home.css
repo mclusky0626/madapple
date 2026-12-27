@@ -39,7 +39,7 @@
 .tags :is(a, button):not(.is-on) { pointer-events: none; }
 .tags .home__say { position: fixed; opacity: 0; visibility: hidden; }
 /* 앞에 나온 기기의 단추. 제 페이지가 있으면 소개가 이어지는 만큼 단추가 차오르고, 다 차면 건너갑니다 (js/star.js) */
-.home__keys { position: fixed; z-index: 3; right: var(--gutter); bottom: calc(6.5vh + var(--bar)); display: flex; gap: 10px; }
+.home__keys { position: fixed; z-index: 3; right: var(--gutter); bottom: calc(6.5vh + var(--bar)); display: flex; gap: 10px; opacity: var(--o, 1); }
 .home__keys[hidden], .home__go[hidden] { display: none; }
 .home__back:has(+ .home__go:not([hidden])) { background: #e4e4e7; color: var(--ink); }
 .home__go { background: linear-gradient(90deg, var(--ink) calc(var(--p, 1) * 100%), #6e6e73 0); box-shadow: 0 0 0 1px rgb(255 255 255 / .18); }   /* 까만 기기 위에서도 테두리가 보입니다 */

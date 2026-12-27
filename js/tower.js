@@ -69,7 +69,6 @@ export class Tower {
     this.lamps = Array.from({ length: 8 }, () => new T.Color());
     this.over = '';                        // 가리키고 있는 것
     this.awake = false;
-    this.gone = 0;                         // 하나를 골라 나머지가 흩어진 정도 (js/home.js가 정합니다)
     this.pry = 0;                          // 바닥에 선 맥의 덮개가 벌어진 각도 (js/home.js가 정합니다)
     this.night = 0;                        // 탑이 풀린 다음 방의 불이 꺼진 정도 (js/home.js가 정합니다)
     this.lift = 0;                         // 바닥에 선 AirPods가 열려 두 쪽이 떠오른 정도
@@ -173,7 +172,7 @@ export class Tower {
     this.wet = set.screen.material.userData.u.uDrops.value.some((k) => k.z < 2.4);
     this.stamen(dt, calm, g, open, dark, lure, smooth(span(loose, 0.3, 0.7)));
     // 그림자의 진하기. 바닥에 내려서면 미리 재어 둔 그늘(js/lineup.js)이 대신합니다
-    const cast = (1 - smooth(span(loose, 0.5, 0.92))) * (1 - this.gone);
+    const cast = 1 - smooth(span(loose, 0.5, 0.92));
     light.uSize.value.forEach((v, i) => { v.w = this.cast[i] * (i < 2 ? 1 : cast); });
   }
   /* ---------- 꽃술 ----------
