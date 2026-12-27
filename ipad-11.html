@@ -107,6 +107,13 @@
     <li>요코하마 · <a href="https://www.pexels.com/photo/spectacular-fireworks-display-over-yokohama-bay-39180681/">Duy Hưng</a></li>
   </ul>
 </dialog>
+<script>
+  document.querySelector('.sources').addEventListener('click', () => document.querySelector('dialog').showModal());
+  for (const img of document.querySelectorAll('.still, .sky img')) {
+    if (img.complete && !img.naturalWidth) img.hidden = true;
+    else img.addEventListener('error', () => { img.hidden = true; }, { once: true });
+  }
+</script>
 <script type="module" src="js/basic.js"></script>
 </body>
 </html>

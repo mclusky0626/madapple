@@ -57,7 +57,6 @@ function buttons(parent, choose) {
 buttons('.swatches', n => paints.forEach((p, i) => { p.to = +(n === i); }));
 let selected;
 const lightSwitch = buttons('.switch', n => { selected = n; });
-$('.sources').addEventListener('click', () => $('dialog').showModal());
 
 function finish(pad, weights) {
   const mix = (row, channel) => finishes.reduce((sum, f, i) => sum + f[row][channel] * weights[i], 0);
@@ -227,10 +226,6 @@ function fallback(err) {
   nav.classList.remove('is-away', 'is-light');
   tint('');
   for (const [el] of captions) { el.inert = false; el.style.opacity = ''; }
-}
-for (const img of document.querySelectorAll('.still, .sky img')) {
-  if (img.complete && !img.naturalWidth) img.hidden = true;
-  else img.addEventListener('error', () => { img.hidden = true; }, { once: true });
 }
 stage.host.addEventListener('stage-lost', fallback, { once: true });
 stage.onresize = () => { if (kin) { layout(); frame(.001); } };
