@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>iPhone 18 Pro 성능 · madapple</title>
-<meta name="description" content="메모리가 비켜선 A20 Pro, 세 배 넓어진 베이퍼 챔버, iPhone 17 Pro와 나란히 그리는 꽃밭, 34시간 가는 배터리까지. iPhone 18 Pro의 성능을 3D로 견주어 봅니다.">
+<meta name="description" content="A20 Pro의 코어와 지난 iPhone 대비 속도, 게임의 지속 성능, 디스플레이, 8배 줌, 34시간 배터리와 15분 충전까지 iPhone 18 Pro의 성능을 살펴봅니다.">
 <meta name="theme-color" content="#f5f5f7">
 <style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } } /* 페이지를 옮길 때 앞 장면이 선으로 접힙니다(css/site.css) */</style>
 <link rel="preload" as="fetch" href="assets/iphone/iphone.glb" crossorigin>
-<link rel="preload" as="image" href="assets/a20/die.webp">
-<link rel="preload" as="image" href="assets/a20/frames.webp">
+<link rel="preload" as="image" href="assets/a20/chip.webp">
+<link rel="preload" as="image" href="assets/a20/game.webp">
 <link rel="modulepreload" href="vendor/three.min.js">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400..800&display=swap" media="print" onload="this.media='all'">
@@ -30,76 +30,83 @@
   <div class="words over">
     <section class="intro">
       <h1>iPhone 18 Pro</h1>
-      <p>A20 Pro로, 빠르고 오래.</p>
+      <p>15.9cm 화면. A20 Pro.</p>
     </section>
-    <section class="story stacked" inert>
-      <h2>칩 위에<br>메모리가 있었습니다.</h2>
-      <p>iPhone 17 Pro까지는 칩의 열이 메모리를 지나야 빠져나갔습니다.</p>
+
+    <div class="silicon" inert>
+      <img src="assets/a20/chip.webp" width="1100" height="1100" decoding="sync" alt="A20 Pro">
+      <section class="chip" inert>
+        <h2>가장 강력한 iPhone 칩.</h2>
+        <p>실리콘을 메모리 옆에 나란히 놓아 열이 더 잘 빠집니다.<sup>1</sup></p>
+        <div class="row">
+          <p><strong>6코어 CPU</strong>슈퍼 코어 2개<br>효율 코어 4개</p>
+          <p><strong>7코어 GPU</strong>하드웨어 가속형<br>레이 트레이싱</p>
+          <p><strong>듀얼 Neural Engine</strong>16코어씩 두 개</p>
+        </div>
+      </section>
+      <section class="speed" inert>
+        <h2>지금 쓰는 iPhone보다.</h2>
+        <div class="picks" role="group" aria-label="견줄 iPhone 선택">
+          <button type="button" aria-pressed="true" data-gpu="2.8배" data-cpu="60%">14 Pro</button>
+          <button type="button" aria-pressed="false" data-gpu="2.1배" data-cpu="50%">15 Pro</button>
+          <button type="button" aria-pressed="false" data-gpu="80%" data-cpu="30%">16 Pro</button>
+          <button type="button" aria-pressed="false" data-gpu="40%" data-cpu="20%">17 Pro</button>
+        </div>
+        <div class="row" aria-live="polite">
+          <p>그래픽<strong><small>최대</small> <b id="gpu">2.8배</b></strong>더 빠른 GPU</p>
+          <p>앱과 작업<strong><small>최대</small> <b id="cpu">60%</b></strong>더 빠른 CPU</p>
+        </div>
+        <p>Apple이 공개한 최댓값이며, 직접 재지 않았습니다.<sup>2</sup></p>
+      </section>
+    </div>
+
+    <section class="top game" inert>
+      <h2>게임이 길어져도.</h2>
+      <p>세 배 넓어진 베이퍼 챔버가 열을 식혀, 오래 이어지는 성능이<br> iPhone 17 Pro보다 최대 40% 향상됐습니다.<sup>1</sup></p>
     </section>
-    <section class="story beside" inert>
-      <h2>옆으로 비키자,<br>길이 열립니다.</h2>
-      <p>A20 Pro는 메모리를 칩 옆에 나란히 놓습니다. 칩의 열이 곧장 위로 오릅니다.<sup>1</sup></p>
-      <dl class="cores">
-        <div><dt>CPU</dt><dd>6코어</dd></div>
-        <div><dt>GPU</dt><dd>7코어</dd></div>
-        <div><dt>Neural Engine</dt><dd>16코어 두 개</dd></div>
-      </dl>
+    <section class="side display" inert>
+      <h2>Super Retina XDR</h2>
+      <p>HDR은 최대 1,600니트, 한낮의 야외에서는 최대 3,000니트. 화면은 1초에 최대 120번 바뀝니다.<sup>3</sup></p>
     </section>
-    <section class="story wide" inert>
-      <h2>열이 퍼질 자리는<br>3배로.</h2>
-      <p>칩에 맞닿은 베이퍼 챔버의 표면적이 iPhone 17 Pro의 세 배입니다. 한 칸이 이전의 크기입니다.<sup>1</sup></p>
+    <section class="top zoom" inert>
+      <h2>8배까지, 광학 퀄리티 줌.</h2>
+      <div class="picks" role="group" aria-label="카메라 배율 선택">
+        <button type="button" aria-pressed="true" data-zoom="1">1x</button>
+        <button type="button" aria-pressed="false" data-zoom="2">2x</button>
+        <button type="button" aria-pressed="false" data-zoom="4">4x</button>
+        <button type="button" aria-pressed="false" data-zoom="8">8x</button>
+      </div>
+      <p aria-live="polite" id="lens">24mm · 48MP Fusion 메인</p>
     </section>
-    <section class="story steady" inert>
-      <h2><small>최대</small> 40%</h2>
-      <p>덜 뜨거우니 덜 느려집니다. 게임을 오래 해도 이어지는 속도가 iPhone 17 Pro보다 그만큼 빠릅니다.<sup>2</sup></p>
+    <section class="side battery" inert>
+      <h2>최대 <span>34</span>시간.</h2>
+      <p>한 번 충전으로 동영상을 재생할 때. iPhone 17 Pro보다 3시간 깁니다. 스트리밍은 최대 31시간입니다.<sup>4</sup></p>
     </section>
-    <section class="race" inert>
-      <h2>구슬 하나가 굴러 내려오는 동안</h2>
-      <p>두 iPhone이 같은 꽃밭을 한 장씩 그립니다.</p>
+    <section class="top charge" inert>
+      <h2>약 15분에 50%.</h2>
+      <p>60W 이상 어댑터를 USB-C로 연결했을 때. 같은 단자로 파일도 최대 10Gb/s로 옮깁니다.<sup>5</sup></p>
     </section>
-    <section class="race race--end" inert>
-      <h2>다섯 장, 그리고 일곱 장.</h2>
-      <p>A20 Pro의 GPU는 iPhone 17 Pro의 A19 Pro보다 최대 40% 빠릅니다.<sup>2</sup></p>
-    </section>
-    <section class="pair" inert>
-      <p class="pair__old"><strong>iPhone 17 Pro</strong><b>0</b>장</p>
-      <p class="pair__new"><strong>iPhone 18 Pro</strong><b>0</b>장</p>
-      <p class="pair__note">Apple이 공개한 최대 수치를 옮긴 장면입니다. 이 페이지에서 잰 속도가 아닙니다.</p>
-    </section>
-    <section class="steps" inert>
-      <h2>오래 쓴 iPhone일수록<br>차이가 큽니다.</h2>
-      <p class="steps__say">iPhone 18 Pro의 GPU가 최대 몇 배 빠른지 기둥의 높이로 옮겼습니다.<sup>3</sup></p>
-      <ul>
-        <li><strong>2.8배</strong>14 Pro보다</li>
-        <li><strong>2.1배</strong>15 Pro보다</li>
-        <li><strong>1.8배</strong>16 Pro보다</li>
-        <li><strong>1.4배</strong>17 Pro보다</li>
-        <li>18 Pro</li>
-      </ul>
-    </section>
-    <section class="story battery" inert>
-      <h2><small>최대</small> <span id="hours">34</span>시간</h2>
-      <p>자정에 동영상을 틀면 다음 날 오전 10시에 끝납니다. 띠 한 바퀴가 하루입니다. 안쪽의 회색 띠는 31시간 가는 iPhone 17 Pro입니다.<sup>4</sup></p>
-    </section>
-    <section class="story charge" inert>
-      <h2>약 15분이면,<br>절반.</h2>
-      <p>빈 배터리가 최대 50%까지 찹니다. 60W 이상 어댑터를 USB-C로 연결했을 때입니다.<sup>5</sup></p>
-    </section>
-    <section class="level" inert aria-hidden="true"><p><b>50</b>%</p></section>
     <section class="finish" inert>
-      <h2>버건디, 글레이셔,<br>실버, 그리고 블랙.</h2>
+      <h2>네 가지 색.</h2>
+      <div class="swatches" role="group" aria-label="iPhone 18 Pro 색상">
+        <button type="button" aria-pressed="true" aria-label="버건디"></button>
+        <button type="button" aria-pressed="false" aria-label="글레이셔"></button>
+        <button type="button" aria-pressed="false" aria-label="실버"></button>
+        <button type="button" aria-pressed="false" aria-label="블랙"></button>
+      </div>
+      <p aria-live="polite" id="colour">버건디</p>
       <a class="btn" href="iphone.html">iPhone 18 Pro 계속 보기</a>
     </section>
     <section class="notes" inert>
       <p>성능과 배터리는 모두 Apple이 공개한 최대 수치이며 이 사이트에서 재지 않았습니다. 실제 성능과 사용 시간은 쓰는 방법과 환경에 따라 달라집니다.</p>
       <ol>
-        <li><a href="https://www.apple.com/newsroom/2026/09/apple-debuts-iphone-18-pro-and-iphone-18-pro-max/">Apple의 iPhone 18 Pro 발표문(2026년 9월)</a></li>
-        <li><a href="https://www.apple.com/kr/iphone-18-pro/">iPhone 17 Pro와 비교. 구슬 장면의 5장과 7장은 이 비율을 옮긴 것</a></li>
-        <li><a href="https://www.apple.com/kr/iphone-18-pro/">Apple 제품 페이지의 모델별 비교. 40%와 80%는 1.4배와 1.8배로 적음</a></li>
-        <li><a href="https://www.apple.com/kr/iphone/compare/">저장된 동영상 재생 기준. Apple이 2026년 7월에 시제품으로 테스트</a></li>
-        <li><a href="https://www.apple.com/kr/iphone-18-pro/specs/">가변 전압 공급 기술(AVS)을 지원하는 60W 이상 어댑터 사용 시. 어댑터 별매</a></li>
+        <li><a href="https://www.apple.com/kr/iphone-18-pro/">Apple의 iPhone 18 Pro 제품 페이지. 베이퍼 챔버의 표면적과 지속 성능은 iPhone 17 Pro와 비교</a></li>
+        <li><a href="https://www.apple.com/kr/iphone-18-pro/">Apple 제품 페이지의 모델별 비교</a></li>
+        <li><a href="https://www.apple.com/kr/iphone-18-pro/specs/">HDR과 야외 밝기는 화면 일부의 최대 밝기</a></li>
+        <li><a href="https://www.apple.com/kr/iphone-18-pro/specs/">Apple이 2026년 7월에 시제품으로 테스트</a></li>
+        <li><a href="https://www.apple.com/kr/iphone-18-pro/specs/">가변 전압 공급 기술(AVS)을 지원하는 60W 이상 어댑터 사용 시. 10Gb/s에는 USB 3 케이블 필요. 어댑터와 케이블 별매</a></li>
       </ol>
-      <p>칩 속 부품과 베이퍼 챔버의 모양은 설명을 위해 이 사이트에서 그렸고, 17 Pro는 18 Pro 모델로 대신했습니다. 이 사이트는 Apple과 관련이 없는 개인 작업입니다. <a href="https://github.com/mclusky0626/madapple#출처">자료 출처</a></p>
+      <p>줌 장면은 NASA가 찍은 사진 한 장을 배율만큼 잘라 보여 주며, iPhone으로 찍은 것이 아닙니다. 게임 화면은 이 사이트에서 만들었습니다. 이 사이트는 Apple과 관련이 없는 개인 작업입니다. <a href="https://github.com/mclusky0626/madapple#출처">자료 출처</a></p>
     </section>
   </div>
 </main>
