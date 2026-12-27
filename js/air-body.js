@@ -20,7 +20,7 @@ const fragment = /* glsl */`
   precision highp float;
   centroid in vec3 vW, vN; in vec3 vO, vM; in float vFar; flat in int vPart; out vec4 color;
   uniform vec3 uHue, uSun, uSunC, uSpill; uniform mat3 uBack, uAhead; uniform vec3 uCenter; uniform bool uBehind;
-  uniform sampler2D uWall, uChip, uFilm; uniform float uMotion, uSilicon, uBadge, uDeep, uDim, uCoat;
+  uniform sampler2D uWall, uChip, uFilm; uniform float uMotion, uSilicon, uBadge, uDeep, uDim, uCoat, uPencil;
   ${LIGHT}
   float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
   float lobe(vec3 N, vec3 V, vec3 L, float rough) {
@@ -109,6 +109,10 @@ const fragment = /* glsl */`
       if (t > 0.) c *= .43 + .57 * smoothstep(-penumbra, penumbra, edge);
     }
     if (coat > 0.) { float k = coat * uCoat * (.04 + .96 * fres); c = c * (1. - k) + studio(R, gloss) * k + lobe(N, V, uSun, .09) * k * uSunC * 3.; }
+    if (uPencil > 0. && vO.y > 10.) {
+      float gap = length(vec2(vO.y - 10.75, vO.z - .1));
+      c *= 1. - .74 * uPencil * exp(-gap * 4.) * (1. - smoothstep(7.1, 8.35, abs(vO.x)));
+    }
     vec3 o = film((c + glow) * uDim);
     o += (hash(gl_FragCoord.xy) - .5) / 255.;
     color = vec4(o, 1.);
@@ -121,7 +125,7 @@ export async function loadAir(wall, chip) {
     ...rig.uniforms, uWall: { value: wall }, uChip: { value: chip }, uFilm: { value: wall },
     uMotion: { value: 0 }, uSilicon: { value: 0 }, uBadge: { value: 5 },
     uSun: { value: new T.Vector3(0, 1, 0) }, uSunC: { value: new T.Vector3() }, uSpill: { value: new T.Vector3() },
-    uDeep: { value: 0 }, uDim: { value: 1 }, uCoat: { value: 1 },
+    uDeep: { value: 0 }, uDim: { value: 1 }, uCoat: { value: 1 }, uPencil: { value: 0 },
   };
   const forms = ['body', 'screen'].map((n) => unpack(file.scene.getObjectByName(n)));
   const root = new T.Group();

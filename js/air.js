@@ -1,6 +1,7 @@
-/* iPad Air. 옆면에서 M4로 다가가고, 그래픽에서 다시 두 화면과 카메라, 네 가지 색으로 물러납니다. */
+/* iPad Air. 옆면에서 M4로 다가가고, 그래픽에서 다시 두 화면과 액세서리, 카메라, 네 가지 색으로 물러납니다. */
 import { T, Stage, Spring, Watch, RAD, clamp, lerp, smooth, smoother, span, picture, texture, reduced } from './stage.js';
 import { loadAir, PAD, SCREEN, HUES, LENS } from './air-body.js';
+import { loadAccessories } from './air-accessories.js';
 import { Film } from './air-film.js';
 import { path } from './shots.js';
 import { Cross } from './cross.js';
@@ -15,8 +16,10 @@ const captions = [
   ['.speed', 3.78, 4.04, 4.6, 4.815],
   ['.graphics', 5.54, 5.74, 6.25, 6.434],
   ['.display', 6.92, 7.11, 7.61, 7.83],
-  ['.camera', 8.62, 8.9, 9.19, 9.45],
-  ['.finish', 9.89, 10.23, 11, 12],
+  ['.keyboard', 8.25, 8.51, 9.05, 9.28],
+  ['.pencil', 9.79, 10.14, 10.49, 10.68],
+  ['.camera', 12.62, 12.9, 13.19, 13.45],
+  ['.finish', 13.89, 14.23, 15, 16],
 ].map(([q, ...times]) => [$(q), ...times]);
 const light = $('.light'), sky = $('.sky'), spill = $('.spill'), shadow = $('.shadow');
 const stage = new Stage($('#stage'), { lit: false });
@@ -29,7 +32,7 @@ const at = {};
 const colors = Object.values(HUES);
 const swatches = [...document.querySelectorAll('.swatches button')];
 const view = 2 * Math.tan(11 * RAD);
-let kin, film, shot, selected = 0;
+let kin, accessories, film, shot, selected = 0;
 
 const DAY = { sky: [0.62, 0.62, 0.625], even: [0.3, 0.3, 0.306], earth: [0.5, 0.5, 0.51], panels: [{ az: 0, el: 78, w: 1, h: 0.7, soft: 0.2, light: 1.5 }, { az: -88, el: 10, w: 0.4, h: 1.6, soft: 0.1, light: 1.9 }, { az: 92, el: 14, w: 0.26, h: 1.5, soft: 0.08, light: 1.7 }, { az: 20, el: 24, w: 0.9, h: 0.8, soft: 0.5, light: 0.5 }, { az: 180, el: 26, w: 0.9, h: 0.6, soft: 0.4, light: 0.7 }] };
 
@@ -57,9 +60,12 @@ function layout() {
   const glass = (px) => h * SCREEN.w / (px * view) + SCREEN.z;
   const badge = chip * SCREEN.w / inside;
   const final = { x: (tall ? .657 : .79) * w, y: (tall ? .69 : .56) * h, d: distance(back), pitch: 180, yaw: -16, roll: 90 };
-  const first = { x: (tall ? .412 : .651) * w, y: (tall ? .627 : .54) * low, d: distance(hero), pitch: -10, yaw: -20, roll: 11, badge, focus: 0 };
+  const first = { x: (tall ? .412 : .651) * w, y: (tall ? .627 : .54) * low, d: distance(hero), pitch: -10, yaw: -20, roll: 11, badge, focus: 0, desk: 0, pen: 0 };
   const flat = { x: .5 * w, y: .62 * h, d: distance(Math.min(.86 * w, 1.48 * h)) + PAD.h / 2, pitch: 90, yaw: 0, roll: 0 };
   const wide = { x: w / 2 + compare * (tall ? .167 : .46), y: h * (tall ? .565 : h < 550 ? .683 : .62), d: distance(compare), pitch: 0, yaw: 0, roll: 0 };
+  const keyboard = { x: w * (tall ? .5 : .692), y: h * (tall ? .639 : .494), d: distance(Math.min(w * (tall ? .635 : .378), h * (tall ? .396 : .578))), pitch: -7, yaw: 32, desk: 1 };
+  const pencil = { x: .5 * w, y: (tall ? .555 : .613) * h, d: distance(Math.min(1.39 * w, 2.15 * h)), pitch: 43, yaw: 5, pen: 1 };
+  const together = { x: .5 * w, y: .493 * h, d: distance(Math.min(.643 * w, .647 * h)), pitch: -9, yaw: -26, pen: 0 };
   const lens = { x: w * (tall ? .365 : .71), y: h * (tall ? .674 : .406), d: distance(Math.min(2.66 * w, 4.3 * h)), pitch: 180, yaw: -16, roll: tall ? 80 : 97, focus: 1 };
   Object.assign(at, { h, tall, end: show.offsetHeight - h });
   cross.measure();
@@ -79,12 +85,22 @@ function layout() {
     [6.68, { x: .5 * w, y: .526 * h, d: distance(Math.min(w * .91, h * 1.03)), pitch: 0, yaw: 0, roll: 0 }],
     [7.13, wide],
     [7.61, {}],
-    [8.12, { x: .5 * w, y: h * .55, pitch: 80, yaw: -10, roll: 6, d: distance(Math.min(.81 * w, 1.14 * h)) }],
-    [8.4, { pitch: 166, yaw: -23, roll: 68, x: .55 * w, y: h * .55, d: distance(Math.min(.67 * w, .9 * h)) }],
-    [8.92, lens],
-    [9.18, { yaw: -9 }],
-    [9.78, { ...final, x: w * .5, y: h * .52, d: distance(Math.min(.73 * w, .725 * h)), focus: 0 }],
-    [10.26, final],
+    [7.8, { x: .5 * w, y: .55 * h, d: distance(Math.min(.74 * w, .732 * h)) }],
+    [8.15, { x: w * (tall ? .5 : .554), y: h * .49, yaw: 55, pitch: -16, desk: .45, d: distance(Math.min(.633 * w, .583 * h)) }],
+    [8.52, keyboard],
+    [9.05, { yaw: 26 }],
+    [9.43, { x: w / 2, y: .55 * h, d: distance(Math.min(.88 * w, 1.08 * h)), yaw: 11, pitch: 19, pen: .61 }],
+    [9.81, pencil],
+    [10.49, { yaw: -3 }],
+    [11.12, together],
+    [11.48, { yaw: -41, pitch: -13 }],
+    [12, { x: .5 * w, y: h * .53, pitch: 18, yaw: 0, desk: 0, d: distance(Math.min(.8 * w, 1.01 * h)) }],
+    [12.19, { x: .5 * w, y: h * .55, pitch: 80, yaw: -10, roll: 6, d: distance(Math.min(.81 * w, 1.14 * h)) }],
+    [12.4, { pitch: 166, yaw: -23, roll: 68, x: .55 * w, y: h * .55, d: distance(Math.min(.67 * w, .9 * h)) }],
+    [12.92, lens],
+    [13.18, { yaw: -9 }],
+    [13.78, { ...final, x: w * .5, y: h * .52, d: distance(Math.min(.73 * w, .725 * h)), focus: 0 }],
+    [14.26, final],
   ], first);
   watch.a.length = 0;
 }
@@ -106,10 +122,11 @@ function devices(s, o, edge) {
     lensCenter.set(LENS[0], LENS[1], -.55).applyEuler(model.rotation);
     model.position.copy(lensCenter).multiplyScalar(-o.focus);
   }
+  accessories(s, o);
   const pair = (1 - ramp(s, .02, .48)) * (1 - edge);
   const sizes = within(s, 6.71, 7.13, 7.61, 8.03);
-  const fan = ramp(s, 9.77, 10.32) * (1 - edge);
-  const blend = ramp(s, 9.3, 9.84);
+  const fan = ramp(s, 13.77, 14.32) * (1 - edge);
+  const blend = ramp(s, 13.3, 13.84);
   for (const [i, pad] of pads.entries()) {
     const start = colors[0], end = colors[(i + selected) % colors.length];
     pad.hue.set(lerp(start[0], end[0], blend), lerp(start[1], end[1], blend), lerp(start[2], end[2], blend));
@@ -138,6 +155,7 @@ function devices(s, o, edge) {
 
 // 동작 줄이기에서는 회전과 줌 없이 각 장면의 정지 구도로 바로 건너갑니다.
 function still(s) {
+  if (s >= 10.6 && s < 12.28) return 11.12;
   const scene = captions.find(([, , , end, leave]) => s < (end + leave) / 2) ?? captions.at(-1);
   return Math.max(0, scene[2]);
 }
@@ -187,17 +205,18 @@ function frame(dt) {
     node.inert = opacity < .02;
   }
   const dark = within(s, 1.53, 2.05, 5.03, 5.61);
-  nav.classList.toggle('is-away', (s > 1.89 && s < 2.4) || (s > 4.85 && s < 5.26));
+  const flying = (s > 9.22 && s < 9.68) || (s > 11.53 && s < 11.96);
+  nav.classList.toggle('is-away', flying || (s > 1.89 && s < 2.4) || (s > 4.85 && s < 5.26));
   nav.classList.toggle('is-light', dark > .56 || cross.out > .54);
   light.style.opacity = (1 - dark) * (1 - cross.out);
-  sky.style.opacity = 1 - .8 * ramp(s, 5, 5.7) + .41 * within(s, 6.5, 7.75, 9.28, 10.33);
+  sky.style.opacity = 1 - .8 * ramp(s, 5, 5.7) + .41 * within(s, 6.5, 7.75, 13.28, 14.33) + .39 * o.pen;
   spill.style.opacity = .65 * motion;
   spill.style.transform = `translate(${o.x - w / 2}px, ${o.y - h / 2}px)`;
   const scale = PAD.w * h / (o.d * view);
   const side = within(s, .55, 1.1, 1.55, 2.1);
-  const dx = o.x - w / 2 - .24 * scale * ramp(s, 9.77, 10.32);
+  const dx = o.x - w / 2 - .24 * scale * ramp(s, 13.77, 14.32);
   const dy = o.y - h / 2 + scale * (.52 - .4 * side);
-  shadow.style.opacity = (1 - edge) * (1 - within(s, 6.63, 7, 9.46, 9.84));
+  shadow.style.opacity = (1 - edge) * (1 - within(s, 6.63, 7, 13.46, 13.84));
   shadow.style.transform = `translate(${dx}px, ${dy}px) scale(${scale / w}, .047)`;
   return true;
 }
@@ -231,10 +250,11 @@ stage.onresize = () => { if (kin) layout(); };
 stage.start(async () => {
   film = new Film(spill);
   const chip = $('.chip img');
-  const [wall] = await Promise.all([picture('assets/air/wallpaper.jpg'), chip.decode()]);
+  const [wall, , mount] = await Promise.all([picture('assets/air/wallpaper.jpg'), chip.decode(), loadAccessories()]);
   const badge = texture(chip, false);
   badge.flipY = true;
   kin = await loadAir(texture(wall, false), badge);
+  accessories = mount(kin);
   studio();
   stage.scene.add(kin.root);
   layout();
