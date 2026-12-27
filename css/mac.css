@@ -1,6 +1,98 @@
-/* Mac 페이지. 방은 검은 데서 시작합니다. 덮개가 열리면 화면에서 새벽이 번져 나와 종이가 됩니다 */
+/* 같은 맥을 밝은 곳에서 살펴보다가 덮개가 닫히면 방의 빛을 끕니다. */
 .show { background: #000; }
-.room { position: fixed; z-index: -1; inset: 0; background: #000; } /* 새벽 빛은 3D가 그립니다(js/dawn.js) */
+.room { position: fixed; z-index: -1; inset: 0; background: linear-gradient(158deg, #d5ddeb, #f3f5fa 51%, #fff 87%); }
+.show .s-product { height: 850vh; height: 850lvh; }
+.product { text-align: center; }
+.show .product { position: sticky; top: 0; height: 100vh; height: 100lvh; z-index: 2; pointer-events: none; overflow: clip; }
+.show .product > section { position: absolute; top: 50%; left: 50%; translate: -50% -50%; width: 94%; }
+.product [inert] { visibility: hidden; }
+.product button { cursor: pointer; pointer-events: auto; }
+.product h1 { font-size: min(5.95vw, 11svh); font-weight: 750; letter-spacing: -.068em; line-height: 1.08; }
+.product h2 { font-size: clamp(32px, min(4.25vw, 7.3vh), 84px); font-weight: 750; letter-spacing: -.055em; line-height: 1.16; }
+.product section > p { margin-top: .95em; font-size: clamp(16px, min(1.46vw, 2.6vh), 24px); letter-spacing: -.032em; font-weight: 550; line-height: 1.55; text-wrap: balance; color: #595963; }
+.show .product .hero { left: 26%; top: 49svh; width: max-content; }
+.hero h1 + p { font-size: min(2.14vw, 3.9svh); margin-top: .38em; color: #485476; font-weight: 650; letter-spacing: -.04em; }
+.show .silicon { position: absolute; inset: 0; display: grid; grid-template-columns: 100%; align-content: center; justify-items: center; padding-top: var(--nav); }
+.silicon { background: black; color: #fff; }
+.show .silicon img { width: min(66vw, 78vh); height: auto; }
+.silicon section { width: 100%; }
+.show .silicon section { grid-area: 2 / 1; height: 43vh; }
+.silicon h2 { font-size: clamp(28px, min(3.4vw, 5.1vh), 64px); }
+.silicon section > p { margin: .72em auto 0; color: #aaaab4; font-size: clamp(15px, min(1.32vw, 2.15vh), 24px); }
+.pair:not([hidden]) { display: flex; justify-content: center; margin-top: min(3.6vh, 3.4vw); }
+.pair p { width: min(34vw, 44vh); font-size: clamp(14px, min(1.25vw, 2.2vh), 22px); color: #c9c9d2; letter-spacing: -.025em; line-height: 1.55; font-weight: 550; }
+.pair p + p { border-left: 1px solid #ffffff40; }
+.pair strong { display: block; font-size: 1.68em; line-height: 1.24; letter-spacing: -.04em; margin-bottom: .3em; color: #a6d8ff; }
+.pair p + p strong { color: #ddbefb; }
+.apps { display: inline-flex; background: #222226; border-radius: 40px; padding: 4px; margin-top: min(2.4vh, 24px); }
+.apps button { border-radius: inherit; border: 0; font-size: clamp(13px, min(1.1vw, 1.9vh), 18px); font-weight: 600; padding: .76em 1.2em; letter-spacing: -.02em; color: #dfdfe7; background: transparent; transition: background .24s, color .24s; }
+.apps button[aria-pressed=true] { background: #fff; color: #16161a; }
+.render .pair { margin-top: min(2.9vh, 30px); }
+.render strong { font-size: min(5.3vw, 8.5vh); margin: 0 0 .04em; letter-spacing: -.065em; }
+.render small { font-size: .36em; letter-spacing: -.04em; }
+.product .render > p { margin-top: 2.5vh; font-size: clamp(12px, 1.02vw, 16px); }
+.show .product .xdr { top: 23%; }
+.show .product .battery { left: 25%; width: 38%; }
+.battery p { max-width: 21em; margin-inline: auto; }
+.battery h2 { color: #435575; }
+.battery h2 span { font-size: 1.65em; }
+.show .product .ports { top: 30%; }
+.show .product .finish { left: 73%; width: max-content; }
+.swatches { display: flex; justify-content: center; gap: 10px; margin-top: min(4.5vh, 42px); }
+.swatches button { border: 0; padding: 6px; width: 50px; height: 50px; background: none; border-radius: 50%; }
+.swatches button::before { display: block; content: ""; width: 100%; height: 100%; border-radius: inherit; box-shadow: inset 0 1px 3px #0004; background: linear-gradient(145deg, #b9b9bd, #e7e7ea); }
+.swatches button + button::before { background: linear-gradient(145deg, #363639, #58585d); }
+.swatches [aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--blue); }
+.swatches + p { font-size: clamp(15px, 1.18vw, 21px); margin-top: .55em; color: var(--ink); }
+.foot p + p { margin-top: 1em; }
+
+@media (max-aspect-ratio: 1/1) {
+  .show .product :is(.hero, .battery, .finish, .ports, .xdr) { left: 50%; top: 26svh; width: 92%; }
+  .product h1 { font-size: 12.7vw; }
+  .hero h1 + p { font-size: 5vw; }
+  .product h2 { font-size: min(8.5vw, 6vh); }
+  .show .silicon img { width: min(115vw, 79vh); }
+  .pair p { width: 48%; padding: 0 2vw; }
+  .pair:not([hidden]) { margin-top: 3.5vh; }
+  .product .render strong { font-size: 9.6vw; }
+  .product .chips > p { width: 91%; }
+  .chips > p br, .product .ports br { display: none; }
+  .apps button { padding: .85em 2.5vw; font-size: min(3.38vw, 16px); }
+  .swatches { margin-top: 2.3vh; }
+}
+@media (min-width: 600px) and (max-aspect-ratio: 1/1) {
+  .show .product :is(.hero, .battery) { top: 22svh; }
+  .product h1 { font-size: 11vw; }
+  .product h2 { font-size: 6.4vw; }
+  .product section > p { font-size: 2.35vw; }
+  .product .hero p { font-size: 4vw; }
+  .product .pair p { font-size: 2.1vw; }
+  .product .render > p, .apps button { font-size: 1.9vw; }
+}
+@media (max-height: 580px) and (orientation: landscape) {
+  .show .silicon { grid-template-columns: 40% 58%; align-items: center; }
+  .show .silicon img { width: 100%; }
+  .show .silicon section { grid-area: 1 / 2; height: auto; }
+  .silicon .pair p { width: 50%; font-size: 12px; }
+  .apps button { padding: .6em .78em; font-size: 12px; }
+  .product section > p { font-size: 14px; }
+  .product .hero p { font-size: min(2.3vw, 4.3vh); }
+  .product h2 { font-size: min(4vw, 7.2vh); }
+  .show .product :is(.xdr, .ports) { top: 31%; }
+  .swatches { margin-top: 2vh; }
+}
+
+/* WebGL을 쓸 수 없을 때도 비교할 수 있게 본문을 이어 둡니다. */
+.flat { text-align: center; padding-inline: 0; background: #f5f5f7; }
+.flat .product section { padding: 7vh var(--gutter); }
+.flat .hero h1 { font-size: min(11vw, 92px); }
+.flat .hero p { font-size: min(5vw, 32px); }
+.flat .silicon { padding-top: 4vh; overflow: clip; }
+.flat .silicon img { margin: 0 auto; width: min(100%, 750px); mask: none; }
+.flat .silicon .chips { padding-top: 0; }
+.flat .swatches { display: none; }
+.flat ~ .foot { color: #ccc; }
+.nav--flat { background: var(--paper); }
 .part { position: relative; transition: color .35s; }
 .show.is-night .part { color: #fff; }
 .is-split { color: transparent !important; background: radial-gradient(circle var(--edge), var(--ink) calc(100% - 3px), var(--pale, #fff)); -webkit-background-clip: text; background-clip: text; }
