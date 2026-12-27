@@ -109,6 +109,7 @@ for name in sys.argv[4:] or sorted(f.stem for f in MID.glob('*.json')):
             for i in range(len(sets)):                                                         # 남은 잔얼룩을 폅니다. 이웃과 조금 다르면 고르게 하고, 크게 다르면 진짜 그늘의 경계이니 그대로 둡니다
                 for _ in range(3): e = np.concatenate([I[:, [0, 1]], I[:, [1, 2]], I[:, [2, 0]]]); x[:, i] = solve(len(p), I, t, w, sky[:, i].mean(1), area * np.where(under[:, i], 1e-3, 1), .02 + 1.5 / (1 + ((x[e[:, 0], i] - x[e[:, 1], i]) / .025) ** 2) ** 2)
             thin = np.isin(m[:, 0].round().astype(int), [i for i, q in enumerate(j['mats']) if q['name'] in j.get('clear', ())]); x[thin] = .75 + .25 * np.average(x[thin], 0, m[thin, 1]) if thin.any() else 1         # 유리 속은 둘레의 유리가 빛을 날라 주어 그늘이 고르고 옅습니다
+            if key == 'pencil': x = .4 + .6 * x                                                # 하얀 펜슬과 맞닿은 옆면은 서로 빛을 되비추어 까매지지 않습니다. 둥근 끝은 세모가 성겨, 까맣게 두면 모난 얼룩이 집니다
             m[:, 1:] *= x if len(sets) == 2 else np.repeat(x, 2, 1)
             if key == 'body': skin = cKDTree(p), n, m
             elif key == 'grille' and 'holes' in j: d, i = skin[0].query(p); at = (d < 1e-5) & ((skin[1][i] * n).sum(1) > .99); m[at, 1:] = skin[2][i[at], 1:]      # 몸체에 끼운 뚫린 판. 맞닿은 가장자리의 그늘을 몸체에서 옮겨 와 이음매를 없앱니다

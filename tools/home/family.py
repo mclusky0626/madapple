@@ -56,7 +56,7 @@ SPEC = dict(
     i17e=dict(src='i17e', close=.0075, usdz='iphone-17e-e-sim-soft-pink', yaw=0, part=phone('saxrJ')),
     ipad=dict(src='ipad', close=.0075, usdz='ipad-11-pink', yaw=0, part=phone('YnQok')),
     mini=dict(src='mini', close=.0075, usdz='ipad-mini-purple', yaw=180, part=lambda q: 'screen' if q['name'] == 'JYsme' else 'pencil' if q['hi'][0] < -6.65 and q['tris'] > 1000 else 'body', apart='pencil'),
-    ipadair=dict(src='ipadair', close=.0075, usdz='ipad-air-blue-with-accessories', yaw=0, part=ipadair, apart='kit'),
+    ipadair=dict(src='ipadair', close=.0075, usdz='ipad-air-blue-with-accessories', yaw=0, part=ipadair, apart='kit', bed=(('YGDCA', None, -.3885, 'MEzrr'), ('yamEk', -.3125, -.288, None))),
     mba13=dict(src='mba13', usdz='macbook-air-13in-sky-blue', yaw=0, part=laptop('lidqk')),
     mba15=dict(src='mba15', usdz='macbook-air-15in-sky-blue', yaw=0, part=laptop('')),
     neo=dict(src='neo', usdz='macbook-neo', yaw=0, part=laptop('rvnQq')),
@@ -186,6 +186,9 @@ def build(name, s):
     if 'carve' in s:                                        # 바닥에 파서 새긴 이름. 바탕과 색이 같으면 모서리만 점점이 반짝여 먼지로 보이므로 색을 따로 줍니다: (재질, 새긴 높이, 가로와 세로의 반, 색, 거칠기)
         m, y, w, h, c, r = s['carve']; m = [i for i, x in enumerate(mats) if x['name'][:5] == m][0]; mats.append(dict(mats[m], name='carve', diffuseColor=[c] * 3, roughness=r))
         M[(M == m) & (np.abs(P[..., 1] - y).max(1) < .003) & (np.abs(P[..., 0]).max(1) < w) & (np.abs(P[..., 2]).max(1) < h)] = len(mats) - 1
+    for k, low, to, like in s.get('bed', ()):               # 흰 자판의 글쇠와 트랙패드 둘레의 실금. 속이 깊고 까매서 화면에서는 글쇠 모서리마다 까만 점이, 트랙패드 옆에 점선이 찍히므로 바닥을 윗면 바로 밑까지 올립니다: (부품, 지금 높이, 올릴 높이, 색을 빌릴 재질)
+        r = np.where(K == [i for i, q in enumerate(meshes) if q['name'] == k][0])[0]; y = P[r][..., 1]; y[(np.abs(y - low) < .0006) if low else y == y] = to; P[r, :, 1] = y
+        if like: M[r] = [i for i, x in enumerate(mats) if x['name'][:5] == like][0]
     axis = hinge(HINGE[name], P, N, K, meshes) if name in HINGE else None
     keep = where != ''
     P, N, A, U, M, K, where = P[keep], N[keep], A[keep], U[keep], M[keep], K[keep], where[keep]
@@ -221,6 +224,7 @@ def build(name, s):
             for _ in range(6): D = rng.normal(size=(1500000, 3)); D /= np.linalg.norm(D, axis=1, keepdims=True); O = rng.normal(size=D.shape); O -= (O * D).sum(1, keepdims=True) * D; O *= (far * np.sqrt(rng.random(len(O))) / np.linalg.norm(O, axis=1))[:, None]; t = R.cast(c + O - D * far * 1.1, D, oneway=-1, hops=24)[0]; np.add.at(hits, block[t[t >= 0]], 1)
             most = 9e6 * area[rows] / (4 * np.pi * far ** 2); seen = (seen | (hits[rows] > 0)) & ~((most > 300) & (hits[rows] < .003 * most))      # 실틈으로만 어쩌다 보이는 속의 넓은 면은 버립니다. 까만 점으로 보일 뿐이고, 그 자리는 안감(js/family.js)이 채웁니다
         if 'whole' in s: seen |= K[rows] == [i for i, q in enumerate(meshes) if q['name'] == s['whole']][0]      # 거의 다 가려진 큰 면은 조금 드러난 가장자리까지 버려지지 않게 남깁니다
+        for k, _, to, _ in s.get('bed', ()): seen |= (K[rows] == [i for i, q in enumerate(meshes) if q['name'] == k][0]) & (np.abs(P[rows][..., 1] - to + lo[1]).max(1) < .001)      # 올린 바닥도 틈으로 가장자리만 보이므로 통째로 남깁니다
         if 'wall' in s and node == 'inside': seen[-2:] = True
         nodes[node] = rows[seen]
     # 재질 표
