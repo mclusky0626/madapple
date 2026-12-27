@@ -209,7 +209,7 @@ function devices(s, o, open, fold) {
   }
 
   // A20 Pro. 어두워진 iPhone 속에서 떠올라 메모리를 옆으로 보냅니다
-  const born = within(s, 1.12, 1.4, 3.78, 4.02);
+  const born = within(s, 1.12, 1.4, 3.78, 3.97);
   chip.set({ aside: span(s, 2.26, 2.8), heat: ramp(s, 1.35, 1.75) * (1 + .5 * within(s, 3.45, 3.7, 3.9, 4.05)), show: born });
   if (born) {
     const turn = smoother(span(s, 1.3, 1.9));
@@ -220,12 +220,12 @@ function devices(s, o, open, fold) {
     chip.root.rotation.set(lerp(lerp(0, -52, turn), 0, near) * RAD, 0, lerp(lerp(0, 24 - 14 * span(s, 1.9, 3.5), turn), 0, near) * RAD, 'XYZ');
     // 메모리가 비켜서기 전에는 칩이, 비켜선 다음에는 둘이 함께 가운데에 옵니다
     P1.set(lerp(.2 * (1 - smoother(span(s, 2.3, 2.8))), .6, near), 0, 0).applyEuler(chip.root.rotation).multiplyScalar(size * unit);
-    chip.root.position.set(X(c.x), Y(c.y), .012).add(P1);
+    chip.root.position.set(X(c.x), Y(c.y), .012 + .03 * near).add(P1);   // 뒤에 나타날 베이퍼 챔버를 뚫지 않게 앞으로 나옵니다
   }
 
   // 베이퍼 챔버. 한 칸이 세 칸으로 벌어지는 동안 열이 끝까지 퍼집니다
-  const cool = within(s, 3.82, 4.05, 5.46, 5.62);
-  plate.set({ open: span(s, 4.2, 4.72), heat: ramp(s, 3.9, 4.12), show: cool, flow: s - 4.2 });
+  const cool = within(s, 3.93, 4.08, 5.46, 5.62);
+  plate.set({ open: span(s, 4.2, 4.72), heat: ramp(s, 3.92, 4.12), show: cool, flow: s - 4.2 });
   if (cool) {
     const wide = Math.min((tall ? .46 : .27) * w, (.8 * h) / 2.5) * (tall ? .8 : 1);
     plate.root.scale.setScalar(wide * unit);
