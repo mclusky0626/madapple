@@ -30,8 +30,9 @@ body { background: #000; }
 
 /* 3D를 켤 수 없을 때 */
 .nav--flat { background: #000c; }
-.flat { min-height: 100vh; padding: 0 0 12vh; background: #000; }
-.flat .words section { padding: 9vh var(--gutter); text-align: center; }
+body:has(.flat) { color: #fff; }
+.flat { min-height: 100vh; padding: 0 0 12vh; background: #000; color: #fff; }
+.flat .words section { position: static; translate: none; padding: 9vh var(--gutter); text-align: center; }
 .flat .words .intro { padding-top: 18vh; }
 .flat .words p { margin-inline: auto; }
 .flat .words :is(.intro, .in, .heat, .pull, .apart)::after { content: ""; display: block; margin: 5vh auto 0; width: min(100%, 860px); aspect-ratio: 3/2; background: center/contain no-repeat var(--still); }
