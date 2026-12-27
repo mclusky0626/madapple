@@ -33,3 +33,4 @@ body { background: #000; }
 .flat .asleep { --still: url(../assets/neo/still/asleep.webp); }
 .flat .whole { --still: url(../assets/neo/still/whole.webp); }
 .flat .end { --still: url(../assets/neo/still/day.webp); }
+.flat .end .btn { background: #fff; color: var(--ink); }
