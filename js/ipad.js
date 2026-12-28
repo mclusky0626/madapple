@@ -137,6 +137,8 @@ const swap = { from: 0, k: 1 };          // 곡을 고르면 앞 곡의 빛깔 �
 let stay = 0;                            // 무대에 오른 곡과 나오는 노래가 다른 채로 지난 때
 const ripples = [];
 let time = 0;
+const lit = document.documentElement.classList.contains('from-light'); // 성능 페이지의 마지막 장면에서 이어서 열렸습니다. 불은 이미 꺼져 있습니다
+let water = lit ? 0 : 1;                 // 그때는 바닥의 물이 열린 다음에 차오릅니다
 const watch = new Watch();
 let scene = 'line';
 let snapped = [0, 0];
@@ -349,7 +351,8 @@ function frame(dt) {
   fu.uFall.value = lerp(17, 7, late);
   if (late > 0) { fu.uGlow.value = late * (1 - night) * 1.5; fu.uA.value.copy(JADE); fu.uB.value.copy(JADE); }
 
-  at.wet = read('wet', s);
+  if (water < 1) water = calm ? 1 : Math.min(1, water + dt / 1.4);
+  at.wet = read('wet', s) * smooth(water);
   const ring = read('ring', s);
   wet.ring(ring > 0 ? (1 - ring) * Math.min(1, ring * 8) : 0, 0.4 * ring, fu.uA.value, fu.uB.value);
   const e = set.pad.matrix.elements;
@@ -536,8 +539,14 @@ stage.start(async (s) => {
   set.root.updateMatrixWorld(true);
 }).then((s) => {
   cross.start();
+  if (lit) {
+    const root = document.documentElement;
+    history.replaceState(history.state, '', location.pathname);
+    setTimeout(() => root.classList.add('is-lit'), 120);      // 3D의 첫 장이 그려진 다음에 사진을 치우고 글을 밝힙니다
+    setTimeout(() => { root.classList.remove('from-light', 'is-lit'); root.style.removeProperty('--still'); }, 1200);
+  }
   s.onframe = frame;
   document.documentElement.dataset.ready = '';
   window.__ready = true;
-}).catch((e) => { console.error(e); flat(show, 'ipad', 940, 970); });
+}).catch((e) => { document.documentElement.classList.remove('from-light'); console.error(e); flat(show, 'ipad', 940, 970); });
 Object.assign(window, { __page: { KEYS, stage, song, spin, tip, at, tr, voices, cross, get set() { return set; }, get screen() { return screen; }, get gig() { return gig; }, get haze() { return haze; }, get cups() { return cups; }, get scene() { return scene; }, get aurora() { return aurora; }, get sketch() { return sketch; }, get veil() { return veil; }, get wet() { return wet; }, frame, tick(n = 1) { let on; for (let i = 0; i < n; i++) on = frame(1 / 60); stage.draw(); return on; } } });

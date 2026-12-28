@@ -15,6 +15,18 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400..800&display=swap" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="css/site.css">
 <link rel="stylesheet" href="css/ipad.css">
+<script>
+/* ipad-pro.html의 마지막 장면에서 이어서 열리면(#light), 거기서 남긴 사진을 어둠 속에 먼저 보이고 3D가 그 자리를 이어받습니다 */
+if (location.hash === '#light') {
+  const root = document.documentElement;
+  root.classList.add('from-light');
+  try {
+    const still = sessionStorage.getItem('light');
+    if (still) root.style.setProperty('--still', `url(${still})`);
+    sessionStorage.removeItem('light');
+  } catch { /* 사진이 없으면 어둠에서 열립니다 */ }
+}
+</script>
 </head>
 <body>
 <a class="skip" href="#main">본문으로 건너뛰기</a>
@@ -33,7 +45,7 @@
     <p class="lead line__lead under">iPad Pro 13을 옆에서 본 모습입니다.<br>아래로 넘기면 불이 꺼지고, 화면이 달처럼 떠오릅니다.</p>
   </section>
 
-  <section class="part s-lamp is-dark">
+  <section class="part s-lamp is-dark" id="light">
     <div class="pin over"><div class="text">
       <h2 class="headline">빛에도<br>높이가 있다면</h2>
       <p class="lead">배경화면 한 장의 밝기를 읽어 그만큼 빛을 세웠습니다. 밝은 곳일수록 높이 솟습니다. 잡고 돌려 보세요.</p>
@@ -94,6 +106,6 @@
 </footer>
 
 <script src="kit/data.js"></script>
-<script type="module" src="js/ipad.js"></script>
+<script type="module" src="js/ipad.js" onerror="document.documentElement.classList.add('is-lit')"></script>
 </body>
 </html>

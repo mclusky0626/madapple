@@ -73,3 +73,14 @@
   .music__words { font-size: 7.4vw; }
   .music__words br { display: none; }
 }
+
+/* 성능 페이지의 마지막 장면에서 이어서 열릴 때 (js/ipad.js의 lit) */
+.from-light, .from-light body, .from-light .show { background: #000; }
+.from-light .seam { display: none; }
+.from-light .nav { color: #fff; }
+.from-light .show::before { content: ""; position: fixed; z-index: 0; inset: 0 0 auto; height: 100vh; height: 100lvh; background: var(--still, none) center / 100% 100% no-repeat; pointer-events: none; }
+.from-light .s-lamp .text { opacity: 0; }
+.from-light.is-lit .s-lamp .text { opacity: 1; transition: opacity .9s; }
+.from-light .stage__gl { transition: none; } /* 사진 위에 곧바로 겹쳐야 빛이 어두워졌다 밝아지지 않습니다 */
+.from-light.is-lit .show::before { display: none; }
+.from-light::view-transition-old(root) { display: none; } /* 접히지 않고 그대로 이어집니다 */
