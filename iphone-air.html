@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>iPhone Air · madapple</title>
+<meta name="description" content="두께 5.64mm, 무게 165g의 iPhone Air. A19 Pro와 48MP Fusion 카메라를 살펴보고, 직접 고른 색의 iPhone이 수면 위로 떠오르는 모습을 만나보세요.">
+<meta name="theme-color" content="#eaf2fa">
+<style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>
+<link rel="preload" as="fetch" href="assets/home/iphone.glb" crossorigin>
+<link rel="preload" as="fetch" href="assets/home/family.json" crossorigin>
+<link rel="modulepreload" href="vendor/three.min.js">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400..800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/iphone-air.css">
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header class="nav" id="nav">
+  <a class="nav__home" href="./">madapple</a>
+  <nav aria-label="기기"><a href="./#iphone" aria-current="true">iPhone</a><a href="./#ipad">iPad</a><a href="./#mac">Mac</a><a href="./#airpods">AirPods</a></nav>
+</header>
+<main id="main" class="flat">
+  <script>
+    const main = document.getElementById('main');
+    main.className = 'show';
+    function readAir() {
+      main.className = 'flat';
+      main.querySelector('.film').before(document.getElementById('water'));
+      if (location.hash === '#water') {
+        requestAnimationFrame(() => document.getElementById('water').scrollIntoView());
+      }
+    }
+    addEventListener('load', () => { if (!window.__page) readAir(); }, { once:true });
+  </script>
+  <div class="seam seam--iphone-air" aria-hidden="true"><i></i></div>
+  <div id="stage" class="show__stage" aria-hidden="true"></div>
+  <div class="words over">
+    <section class="hero">
+      <h1>iPhone Air</h1>
+      <p>두께 5.64mm. 무게 165g.</p>
+    </section>
+    <section class="profile">
+      <h2>5.64<span>mm</span></h2>
+      <p>광택을 낸 티타늄 프레임.<br>옆에서 보면 한 줄의 빛.</p>
+    </section>
+    <section class="weight">
+      <h2>165<span>g</span></h2>
+      <p>한 손에 가볍게. 앞면은 Ceramic Shield 2로, 뒷면은 Ceramic Shield로 감쌌습니다.</p>
+    </section>
+    <section class="chip right">
+      <h2>A19 Pro</h2>
+      <p>카메라 옆 작은 공간에 담긴 칩 하나. 6코어 CPU가 연산을 맡고, 5코어 GPU가 게임 속 빛과 그림자를 그려냅니다.</p>
+      <dl><div><dt>CPU</dt><dd>6코어</dd></div><div><dt>GPU</dt><dd>5코어</dd></div><div><dt>Neural Engine</dt><dd>16코어</dd></div></dl>
+    </section>
+    <section class="screen">
+      <h2>손안에 펼쳐진<br>16.6cm.</h2>
+      <p>Super Retina XDR 디스플레이에 담은 ProMotion. 손끝의 움직임에 맞춰 초당 최대 120번 화면을 새로 그립니다.</p>
+      <img class="still portrait" src="assets/iphone-air/wall-blue.webp" alt="스카이 블루 디스플레이 배경화면">
+    </section>
+    <section class="lens right">
+      <h2>48MP Fusion.</h2>
+      <p>렌즈 하나로 담는 두 가지 거리. 메인 카메라의 센서 중앙부를 쓰면 12MP 광학 퀄리티 2배 망원 촬영도 가능합니다.</p>
+    </section>
+    <section class="photo right">
+      <h2>바다를 넓게.<br>돛을 더 가까이.</h2>
+      <div class="zoom" role="group" aria-label="사진 확대">
+        <button type="button" aria-pressed="true">1×</button><button type="button" aria-pressed="false">2×</button>
+      </div>
+      <p id="focal" aria-live="polite">26mm · 48MP 메인</p>
+      <img class="still portrait" src="assets/iphone-air/sail.webp" alt="마르세유 앞바다의 하얀 돛단배">
+    </section>
+    <section class="finish">
+      <h2>네 가지 빛깔.</h2>
+      <div class="swatches" role="group" aria-label="iPhone Air 색상">
+        <button type="button" aria-pressed="true" aria-label="스카이 블루" style="--c:#bdd4e9"></button>
+        <button type="button" aria-pressed="false" aria-label="클라우드 화이트" style="--c:#f9fafa"></button>
+        <button type="button" aria-pressed="false" aria-label="라이트 골드" style="--c:#f2debc"></button>
+        <button type="button" aria-pressed="false" aria-label="스페이스 블랙" style="--c:#313236"></button>
+      </div>
+      <p id="color" aria-live="polite">스카이 블루</p>
+      <p class="still">스카이 블루, 클라우드 화이트, 라이트 골드, 스페이스 블랙.</p>
+    </section>
+    <span id="water" aria-hidden="true"></span>
+    <section class="film">
+      <h2>수면 위의 iPhone Air</h2>
+      <img class="still water" loading="lazy" width="1680" height="1050" src="assets/iphone-air/water.webp" alt="수면 바로 위에 떠 있는 스카이 블루 iPhone Air">
+      <p>물결에 비친 티타늄 옆면이 한 줄의 빛으로 가늘어지고, iPhone이 수면을 스치듯 떠오릅니다.</p>
+    </section>
+    <section class="end">
+      <h2>iPhone Air</h2>
+      <p>165g의 가벼움.</p>
+      <a class="btn" href="iphone-17e.html" data-cross="iphone-17e">iPhone 17e 보러 가기</a>
+      <button class="source" type="button" aria-haspopup="dialog">사양 및 사진 출처</button>
+    </section>
+  </div>
+</main>
+<dialog aria-labelledby="about">
+  <form method="dialog"><button aria-label="닫기">×</button></form>
+  <h2 id="about">사양 및 사진 출처</h2>
+  <p>크기와 무게는 구성 및 제조 과정에 따라 다를 수 있습니다. 디스플레이는 직사각형 기준 대각선 길이로 실제 보이는 영역은 더 작습니다.</p>
+  <p>칩은 설명용 모형입니다. 1배와 2배의 구도 차이는 같은 사진을 확대해 보여 줍니다. iPhone Air로 촬영한 사진은 아닙니다.</p>
+  <p><a href="https://www.apple.com/kr/iphone-air/specs/">Apple 제품 사양</a> · <a href="https://www.pexels.com/photo/serene-sailboat-on-the-mediterranean-sea-41695753/">범선 사진 · Bingqian Li</a></p>
+</dialog>
+<script>
+  main.prepend(document.getElementById('water'));
+  for (const img of main.querySelectorAll('img')) {
+    if (img.complete && !img.naturalWidth) img.hidden = true;
+    img.addEventListener('error', () => img.hidden = true);
+  }
+</script>
+<script type="module" src="js/iphone-air.js"></script>
+</body>
+</html>

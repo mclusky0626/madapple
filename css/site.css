@@ -78,6 +78,7 @@ button { font: inherit; }
 .seam i::after { content: ""; position: absolute; inset: 0; width: 30%; background: linear-gradient(90deg, transparent, var(--run, #fff), transparent); opacity: .8; animation: run 1.7s .25s cubic-bezier(.45, 0, .55, 1) infinite both; } /* 읽는 동안 선을 따라 달리는 빛 */
 @keyframes run { from { transform: translateX(-100%); } 70%, to { transform: translateX(434%); } }
 .seam--iphone { --w: 100vw; --h: 4px; --y: 70.5vh; --y: 70.5svh; --seam: linear-gradient(90deg, #6a2f3b 25%, #b9caf2 25% 50%, #dcdcdf 50% 75%, #2b2b2e 75%) 0 0 / calc(100% / 3) 100%; }
+.seam--iphone-air { --w: min(78vw, 96vh); --h: calc(var(--w) * .036); --y: 57svh; --seam: linear-gradient(#f7fbff, #abbcc9 28%, #798992 72%, #f6faff); }
 .seam--iphone-17e { --w: min(42vh, 58vw); --h: calc(var(--w) * .105); --y: 60svh; --seam: linear-gradient(#f6dedf, #e4bbc0 32% 77%, #ca989e); }
 .seam--iphone-pro { --w: min(34vh, 52vw); --h: calc(var(--w) * .1216); --y: 60vh; --y: 60svh; border-radius: 6px; --seam: linear-gradient(#8a4654, #6a2f3b 30% 72%, #4a1f29); --run: rgb(255 255 255 / .6); } /* 누운 버건디 한 대 */
 .seam--ipad, .seam--ipad-pro { --w: calc((100vw - 2 * var(--gutter)) * .968); --h: calc(var(--w) * .019); --y: 61.5vh; --y: 61.5svh; --seam: linear-gradient(#58585c, #2c2c2f 22% 78%, #161618); --run: rgb(255 255 255 / .7); }
