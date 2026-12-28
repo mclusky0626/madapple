@@ -19,7 +19,7 @@ const FASTER = 8.2;                                      // Apple이 공개한 �
 const DESK = [.7, 1.12, 1.7, 1.98];                      // 디스플레이가 상자 위에 와 있는 동안
 const FUSE = [2.42, 2.78];                               // 칩 두 개가 맞붙을 때까지
 const OUT = [3.86, 5.1, 5.75, 6.15];                     // 영상이 나와 있는 동안
-const EIGHT = [6.1, 6.62, 9.72, 10.12];                  // 디스플레이 여덟 대가 서 있는 동안
+const EIGHT = [6.1, 6.62, 9.5, 9.86];                  // 디스플레이 여덟 대가 서 있는 동안
 const DRAW = [6.86, 8.2];                                // M1 Ultra가 한 장을 그리는 동안
 const JOIN = [8.42, 8.86];                               // 여덟 장이 한 장으로 이어질 때까지
 const captions = [
@@ -78,7 +78,7 @@ function layout() {
     [6.5, wall],
     [8.3, {}],
     [8.9, { el: 3.4 }],
-    [9.5, { el: 5 }],
+    [9.6, { el: 4 }],
     [10.55, { az: 197, el: 7, tall: fit(.2, tall ? .84 : .44, .1, .42), ty: .047, tz: 0, cy: tall ? .62 : .64 }],
     [11.45, { az: 166 }],
     [12.5, { az: 28, el: 12, tall: fit(.7, tall ? .94 : .5, .5, tall ? .4 : .66), tx: .17, ty: .23, tz: -.03, cx: tall ? .5 : .71, cy: tall ? .8 : .53 }],
@@ -140,7 +140,7 @@ function film(d, cut) {
           float k = smoothstep(0., .22, uJoin * 1.22 - (uCut.x + vP.x * uCut.z));
           c = mix(c, texture2D(uDawn, uCut.xy + vP * uCut.zw).rgb, k);
         }
-        gl_FragColor = vec4(c * uOn * uFade, 1.);
+        gl_FragColor = vec4(c * uOn * uFade, 0.);              // 비치는 정도는 밑의 화면이 정합니다. 여기서 더하면 옅어지는 동안 까만 판으로 남습니다
       }`,
   }));
   m.position.set(o[0] + w / 2, o[1] - h / 2, o[2] + .0008);
@@ -280,7 +280,7 @@ function frame(dt) {
   const texts = [drawn >= 8 ? '여덟 장 완성' : `${NTH[Math.floor(drawn)]} 장째`, drawn >= FASTER ? '한 장 완성' : '첫 장째'];
   [five, one].forEach((n, i) => { if (n.textContent !== texts[i]) n.textContent = texts[i]; });
 
-  floor.lay((1 - dark) * (1 - open) * (1 - ramp(gone, 0, .4)), lead, eight * (lead ? 0 : 1));
+  floor.lay((1 - dark) * (1 - open) * (1 - ramp(gone, 0, .4)), lead, sds.slice(COLS).map((d) => (lead ? 0 : d.fade.value ** 2)));
   for (const [node, ...times] of captions) {
     const opacity = within(s, ...times) * (1 - smooth(span(open, 0, .3))) * (1 - smooth(gone * 3));
     node.style.opacity = opacity.toFixed(3);
@@ -323,7 +323,7 @@ function shade() {
   b[1].set(.19, -.012, .076, .084);
   for (let i = 0; i < 4; i++) { const t = (i - 1.5) * BEND; b[i + 2].set(ARC * Math.sin(t), BACK + ARC * (1 - Math.cos(t)), .076, .084); }
   mesh.lay = (day, desk, wall) => {
-    u.uDark.value.set([day, day * desk, ...Array(4).fill(day * wall)]);
+    u.uDark.value.set([day, day * desk, ...wall.map((k) => day * k)]);
     mesh.visible = day > 0;
   };
   return mesh;
