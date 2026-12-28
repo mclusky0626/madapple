@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ko" data-seam style="--fold: 60vh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MacBook Neo · madapple</title>
+<meta name="description" content="천 대가 넘는 MacBook Neo가 잠든 밭에 아침이 옵니다. 먼 줄부터 열리는 화면들이 한 자리에서 튤립밭 한 장으로 이어집니다.">
+<meta name="theme-color" content="#000000">
+<style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } } /* 페이지를 옮길 때 앞 장면이 선으로 접힙니다(css/site.css) */</style>
+<link rel="preload" as="fetch" href="assets/neo/neo.glb" crossorigin>
+<link rel="preload" as="fetch" href="assets/home/family.json" crossorigin>
+<link rel="preload" as="image" href="assets/neo/tulips.webp">
+<link rel="modulepreload" href="vendor/three.min.js">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400..800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/neo-morning.css">
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header class="nav is-light" id="nav">
+  <a class="nav__home" href="./">madapple</a>
+  <nav aria-label="기기"><a href="./#iphone">iPhone</a><a href="./#ipad">iPad</a><a href="./#mac" aria-current="true">Mac</a><a href="./#airpods">AirPods</a></nav>
+</header>
+
+<main id="main" class="show is-dark">
+  <div class="seam seam--neo-morning" aria-hidden="true"><i></i></div>
+  <div class="show__stage" id="stage"></div>
+  <div class="words over">
+    <section class="intro">
+      <h1>MacBook Neo</h1>
+      <p>아침이 오면, 열립니다.</p>
+    </section>
+    <section class="asleep" inert>
+      <h2>아직, 모두 잠들어 있습니다.</h2>
+    </section>
+    <section class="whole" inert>
+      <h2>한 자리에서만, 하나로 보입니다.</h2>
+    </section>
+    <section class="end" inert>
+      <h2>덮으면, 다시 네 가지 색.</h2>
+      <a class="btn" href="mac.html" data-cross="mac">MacBook Pro 보러 가기</a>
+    </section>
+  </div>
+</main>
+
+<script type="module" src="js/neo-morning.js"></script>
+</body>
+</html>
