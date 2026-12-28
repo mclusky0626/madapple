@@ -62,16 +62,16 @@ export async function loadPaint() {
     /** iPad의 화면. uWall 배경화면, uRace 그리는 중인 그림, uLight 화면이 켜진 정도 */
     glass(wall) {
       return new T.ShaderMaterial({
-        uniforms: { ...all, uWall: { value: wall }, uDone: { value: 0 }, uRace: { value: 0 }, uLight: { value: 1 }, uSheen: { value: 1 } },
+        uniforms: { ...all, uWall: { value: wall }, uDone: { value: 0 }, uRace: { value: 0 }, uLight: { value: 1 }, uSheen: { value: 1 }, uAir: { value: 0 } },
         vertexShader: 'varying vec2 vUv; varying vec3 vN, vW; void main() { vUv = uv; vN = mat3(modelMatrix) * normal; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
-        fragmentShader: `uniform sampler2D uWall; uniform float uDone, uRace, uLight, uSheen; varying vec2 vUv; varying vec3 vN, vW; ${PAINT}
+        fragmentShader: `uniform sampler2D uWall; uniform float uDone, uRace, uLight, uSheen, uAir; varying vec2 vUv; varying vec3 vN, vW; ${PAINT}
           void main() {
             vec3 c = uRace < 1. ? texture2D(uWall, vUv).rgb : vec3(0.);
             if (uRace > 0.) c = mix(c, paint(vUv, uDone), uRace);
             c *= uLight;
             vec3 N = normalize(vN), V = normalize(cameraPosition - vW), R = reflect(-V, N);
             c += vec3(.9, .95, 1.) * (smoothstep(.62, .9, dot(R, normalize(vec3(-.6, .62, .5)))) * .05 + pow(1. - max(dot(N, V), 0.), 5.) * .2) * uSheen;
-            gl_FragColor = vec4(c, 1.);
+            gl_FragColor = vec4(c + uAir * (1. - c), 1.);
           }`,
       });
     },

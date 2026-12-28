@@ -1,9 +1,10 @@
 /* =====================================================================
    iPad Pro 성능 페이지. 스크롤 한 화면을 1로 셉니다.
 
-     선 → iPad Pro → M5의 코어 → M1과 나란히 그리기 → 세 가지 작업 → 두 장의 OLED → 두 가지 색 → 다시 선 → ipad.html
+     선 → iPad Pro → 두 가지 색 → M5의 코어 → M1과 나란히 그리기 → 세 가지 작업 → 두 장의 OLED → 꺼진 픽셀 → ipad.html#light
 
-   단추는 없습니다. 스크롤을 계속하면 두 iPad가 ipad.html의 첫 선으로 눕고, 끝에 닿으면 그 페이지로 넘어갑니다.
+   빛을 가장 잘 다루는 화면이라는 한 문장을 따라갑니다. 색을 보고 방의 불이 꺼지면, 끝까지 화면의 빛만 남습니다.
+   단추는 없습니다. 마지막에 iPad는 ipad.html에서 빛이 솟기 직전의 자리에 섭니다. 끝에 닿으면 그 모습 그대로 페이지만 바뀝니다.
 
    카메라는 언제나 앞에서 봅니다. 움직이는 것은 기기이고, 자리와 크기는 모두 화면의 픽셀로 적습니다(layout).
    견주는 배수는 Apple이 공개한 값입니다. 스크롤이 시간이고, M5는 그만큼 빨리 그립니다.
@@ -22,27 +23,34 @@ const nav = $('#nav');
 const FASTER = 6.7;                                   // 레이 트레이싱 렌더링, M1 대비
 const TASKS = [9, 12.5];                              // 세 가지 작업이 이어지는 동안. 그 뒤의 장면은 MORE만큼 늦게 옵니다
 const MORE = 2.6;
+const COLORS = 1.5;                                   // 두 가지 색을 보는 동안. 그 뒤의 장면은 모두 이만큼 늦게 옵니다
+const PAUSE = .18;                                    // 두 가지 색이 끼어드는 자리
 const RACE = [5.7, 7.6];                             // 그리기 시작하고 M1이 한 장을 마치는 자리
-const FOLD = [13.75, 14.6];                            // 두 iPad가 선으로 눕는 자리
-const NEXT = $('.finish .btn').href;
+const NEXT = $('.black .btn').href;
 const [LAVA, GREEN, VIOLET, SAND] = [[.42, .085, .03], [.07, .27, .15], [.23, .12, .40], [.40, .16, .05]];   // 화면에서 벽으로 번지는 빛
 const CHIP = 0.03;                                    // 화면 위에 띄운 칩의 크기 (m)
 const captions = [
-  ['.intro', -1, 0, .1, .5],
-  ['.chip--m5', 1.72, 1.94, 2.18, 2.34],
-  ['.chip--cpu', 2.44, 2.62, 3.0, 3.14],
-  ['.chip--gpu', 3.24, 3.42, 3.8, 3.94],
-  ['.chip--neural', 4.04, 4.22, 4.55, 4.72],
-  ['.race:not(.race--end)', 5.42, 5.62, 7.3, 7.46],
-  ['.race--end', 7.5, 7.68, 8.2, 8.4],
-  ['.pair', 5.52, 5.66, 8.2, 8.4],
-  ['.task--video', 9.0, 9.2, 9.95, 10.12],
-  ['.task--image', 10.2, 10.4, 11.15, 11.32],
-  ['.task--sharp', 11.4, 11.6, 12.35, 12.5],
-  ['.tandem', 12.9, 13.15, 13.8, 13.96],
-  ['.black', 14.06, 14.24, 14.6, 14.76],
-  ['.finish', 15.35, 15.65, 16.1, 16.35],
-  ['.notes', 17.1, 17.3, 18.1, 18.35],
+  ['.intro', -1, 0, .1, .4],
+  ['.finish', .82, 1.02, 1.36, 1.56],
+  ...[
+    ['.chip--m5', 1.72, 1.94, 2.18, 2.34],
+    ['.chip--cpu', 2.44, 2.62, 3.0, 3.14],
+    ['.chip--cpu-basis', 2.44, 2.62, 3.0, 3.14],
+    ['.chip--gpu', 3.24, 3.42, 3.8, 3.94],
+    ['.chip--neural', 4.04, 4.22, 4.55, 4.72],
+    ['.race:not(.race--end)', 5.42, 5.62, 7.3, 7.46],
+    ['.race--end', 7.5, 7.68, 8.2, 8.4],
+    ['.pair', 5.52, 5.66, 8.2, 8.4],
+    ['.task--video', 9.0, 9.2, 9.95, 10.12],
+    ['.task--video-basis', 9.0, 9.2, 9.95, 10.12],
+    ['.task--image', 10.2, 10.4, 11.15, 11.32],
+    ['.task--image-basis', 10.2, 10.4, 11.15, 11.32],
+    ['.task--sharp', 11.4, 11.6, 12.35, 12.5],
+    ['.task--sharp-basis', 11.4, 11.6, 12.35, 12.5],
+    ['.tandem', 12.9, 13.15, 13.8, 13.96],
+    ['.black', 14.1, 14.3, 14.86, 15.06],
+    ['.black-basis', 14.1, 14.3, 14.86, 15.06],
+  ].map(([q, ...times]) => [q, ...times.map((t) => t + COLORS)]),
 ].map(([q, ...times]) => [$(q), ...times]);
 const light = $('.light'), shadow = $('.shadow');
 const [score1, score5] = ['.pair__m1', '.pair__m5'].map((q) => $(q));
@@ -54,18 +62,10 @@ const scroll = new Spring(scrollY, 210, 29);
 const watch = new Watch();
 const at = {};
 const view = 2 * Math.tan(11 * RAD);
-let kin, shot, opened = Infinity, asked = false;
+let kin, shot, opened = Infinity, asked = false, left = false, gone = false;
 
 const ramp = (s, a, b) => smooth(span(s, a, b));
 const within = (s, a, b, c, d) => ramp(s, a, b) * (1 - ramp(s, c, d));
-
-/** ipad.html이 열릴 때의 선의 자리. 여는 선이 이미 사라졌으면 잠깐 세워서 잽니다 */
-function goal() {
-  const probe = !cross.line && Object.assign(document.createElement('div'), { className: 'seam seam--ipad is-out' });
-  if (probe) { probe.style.cssText = 'display: block !important; visibility: hidden'; show.append(probe); cross.line = probe; }
-  cross.measure();
-  if (probe) { probe.remove(); cross.line = null; }
-}
 
 function layout() {
   const { w, h, low } = stage;
@@ -80,11 +80,14 @@ function layout() {
   const back = Math.min(tall ? .64 * w : .4 * w, h * (tall ? .43 : .64));
   const wide = Math.min(tall ? .8 * w : .45 * w, h * (tall ? .48 : .76));
   const home = { x: (tall ? .5 : .715) * w, y: (tall ? .66 : .53) * h };
-  const final = { x: (tall ? .6 : .765) * w, y: (tall ? .68 : .55) * h, px: back, pitch: 180, yaw: -16, roll: 90 };
+  at.back = { x: (tall ? .6 : .765) * w, y: (tall ? .68 : .55) * h, px: Math.log(back), yaw: -16, roll: 90 };   // 뒷면을 보이고 선 자리
+  // ipad.html의 .s-lamp가 시작할 때 iPad가 서 있는 자리와 크기 (js/ipad.js의 d, cx, cy)
+  const slim = w <= 760 || w / h < .8;
+  const last = { x: (slim ? .5 : .655) * w, y: (slim ? .36 : .41) * h, px: slim ? .92 * w : Math.min(.52 * w, (.56 * h * BODY.w) / BODY.h), pitch: 0, yaw: 0, roll: 0 };
   const mid = { x: w / 2, y: h / 2 };
   const first = { x: (tall ? .5 : .7) * w, y: (tall ? .62 : .53) * low, px: hero, pitch: -8, yaw: -24, roll: 7, ax: 0, ay: 0, bx: -side, by: 0, turn: 0, tilt: 0, spin: 0 };
   Object.assign(at, { h, tall, end: show.offsetHeight - h, side });
-  goal();
+  cross.measure();
   const road = path([
     [0, first],
     [.18, {}],
@@ -111,10 +114,9 @@ function layout() {
     [10.44, { yaw: -47, pitch: -7, roll: 3 }],
     [10.8, { yaw: -42 }],
     [11.3, { yaw: -20, pitch: -5, roll: 2 }],
-    [11.75, { yaw: -9, pitch: -2, roll: 0 }],
-    [12.1, { yaw: -6 }],
-    [12.52, { x: .56 * w, y: h / 2, px: Math.min(.6 * w, .72 * h), pitch: 92, yaw: -16, roll: 40 }],
-    [13.06, final],
+    [11.75, { yaw: -7, pitch: -2, roll: 0 }],
+    [12.24, { yaw: -5 }],
+    [12.64, last],
   ].map(([t, o]) => [t, 'px' in o ? { ...o, px: Math.log(o.px) } : o]), { ...first, px: 0 });
   // 너비는 배율로 이어야 다가가고 물러나는 빠르기가 고릅니다
   shot = (s) => { const o = road(s); o.px = Math.exp(o.px); return o; };
@@ -152,7 +154,7 @@ function deal(card, pad, i, t, cx, unit) {
   card.material.uniforms.uShow.value = ramp(t, 0, .06) * at.cards;
 }
 
-function devices(s, S, o, edge) {
+function devices(s, S, o, edge, c) {
   const { a, b, chip, films, five, one, tasks, glow } = kin;
   const { w, h } = stage;
   const unit = BODY.w / o.px;                               // 화면의 한 픽셀이 몇 미터인지
@@ -162,12 +164,12 @@ function devices(s, S, o, edge) {
   place(a.pad, o.ax * unit, -o.ay * unit + lift, 0, o.pitch, o.yaw, o.roll);
   const deep = s > 1.98 && s < 4.7;
   a.pad.visible = !deep;
-  const twin = ramp(s, 12.55, 13.1) * (1 - edge);
+  const twin = ramp(c, .55, 1);
   b.pad.visible = (s > 5.1 && s < 8.9) || (twin > 0);
   if (twin > 0) {
-    // 누울 때는 조금 작아지며 검은 iPad 속으로 겹쳐 들어가, 선에는 한 대만 남습니다
-    b.pad.scale.setScalar(1 - .06 * edge);
-    place(b.pad, a.pad.position.x - .07 * twin, a.pad.position.y + .012 * twin, -.045 * (1 - ramp(edge, .6, .95)), o.pitch, o.yaw, o.roll);
+    // 검은 iPad 속에 조금 작게 겹쳐 있다가, 등을 보일 때 옆으로 나옵니다
+    b.pad.scale.setScalar(.94 + .06 * twin);
+    place(b.pad, a.pad.position.x - .07 * twin, a.pad.position.y + .012 * twin, -.045 * twin, o.pitch, o.yaw, o.roll);
   } else {
     b.pad.scale.set(1, 1, 1.25);                                  // M1 모델의 두께는 6.4mm입니다
     const come = smoother(span(s, 5.3, 5.62));                // 앞의 iPad가 제 크기로 물러난 다음에 들어옵니다
@@ -219,7 +221,7 @@ function devices(s, S, o, edge) {
   tasks.film.rotation.set(.2, -.3 + .5 * span(S, 8.9, 10.24), -.1);
 
   // 두 장의 OLED. 빛의 막 두 장이 벌어졌다가 화면 위에서 하나로 겹칩니다
-  const lava = within(s, 9.92, 10.2, 12.14, 12.36);
+  const lava = within(s, 9.92, 10.2, 11.36, 11.58);
   const apart = 1 - smoother(span(s, 10.72, 11.24));
   films.forEach((f, i) => {
     f.visible = lava > 0;
@@ -234,34 +236,42 @@ function devices(s, S, o, edge) {
   if (glow.visible) { glow.position.copy(a.pad.position); glow.position.z -= .05; }
 
   // 화면의 밝기와 방의 빛
-  const lit = 1 - ramp(s, .84, 1.12);
-  const black = within(s, 11.36, 11.62, 12.1, 12.34);
+  const wall = ramp(s, 11.52, 11.76);                       // 용암이 걷히면 ipad.html에서 빛으로 솟을 배경화면이 남습니다
+  const lit = 1 - ramp(s, .84, 1.12) + wall;
+  const black = within(s, 11.36, 11.62, 12.3, 12.64);
   ga.uLight.value = racing ? on * at.cards : lit;
   gb.uLight.value = racing ? on * at.cards : 0;
   ga.uSheen.value = lerp(1, .35, dark) * (1 - black) * (1 - within(s, 1, 1.3, 4.7, 5.2));
   gb.uSheen.value = ga.uSheen.value;
-  a.room(lerp(1, s > 9 ? .6 : 1.7, dark) * (1 - .985 * black) * (1 - ramp(cross.out, .2, .75) * .2), 0);
+  ga.uAir.value = .025 * ramp(s, 12.3, 12.64);             // ipad.html의 방에서 유리에 옅게 비치는 빛
+  a.room(lerp(1, s > 9 ? .6 : 1.7, dark) * (1 - .985 * black), 0);
   kin.root.updateMatrixWorld(true);
 }
 
 // 동작 줄이기에서는 회전과 줌 없이 각 장면의 정지 구도로 바로 건너갑니다.
 function still(s) {
-  const scene = captions.find(([n, , , end, leave]) => n !== captions[7][0] && s < (end + leave) / 2) ?? captions.at(-1);
-  return clamp(scene[3], 0, 15.2 + MORE) * (scene[0] !== captions[0][0]);
+  const scene = captions.find(([n, , , end, leave]) => !n.matches('.pair, .basis') && s < (end + leave) / 2) ?? captions.at(-2);
+  return scene[3] * (scene[0] !== captions[0][0]);
 }
 
-/** 끝에 닿으면 다음 페이지로 넘어갑니다. 뒤로 가기나 새로 고침으로 끝에서 열렸으면 두 가지 색으로 물러나 둡니다 */
-function follow(raw, s) {
-  if (s > 11 && !asked) { asked = true; ahead(NEXT); }
-  if (raw < at.end - 4 || cross.way > 0) return;
+/** 끝에 닿으면 다음 페이지로 넘어갑니다. 뒤로 가기나 새로 고침으로 끝에서 열렸으면 꺼진 픽셀로 물러나 둡니다 */
+function follow(raw, page) {
+  if (page > 12 && !asked) { asked = true; ahead(NEXT); }
+  if (raw < at.end - 4 || left) return;
   if (performance.now() - opened < 900) rewind();
-  else if (reduced() || s * at.h > at.end - .03 * at.h) {
-    if (reduced()) location.href = NEXT;
-    else cross.leave({ dataset: { cross: 'ipad' }, href: NEXT });
-  }
+  else if (reduced() || page * at.h > at.end - .02 * at.h) left = true;
+}
+/** 마지막 장면을 사진으로 남겨 둡니다. ipad.html은 3D를 읽는 동안 그 사진을 같은 자리에 보여 줍니다 */
+function leave() {
+  if (gone) return;
+  gone = true;
+  stage.draw();
+  try { sessionStorage.setItem('light', stage.canvas.toDataURL('image/jpeg', .9)); } catch { /* 못 남기면 어둠에서 열립니다 */ }
+  location.href = NEXT;
 }
 function rewind() {
-  scrollTo({ top: (13.25 + MORE) * at.h, behavior: 'instant' });
+  left = gone = false;
+  scrollTo({ top: (14.5 + COLORS) * at.h, behavior: 'instant' });
   scroll.jump(scrollY);
 }
 addEventListener('pageshow', (e) => { if (e.persisted && kin) { opened = performance.now(); rewind(); stage.wake(); } });
@@ -275,14 +285,27 @@ function frame(dt) {
   else scroll.step(dt);
   if (raw > h * .1 && cross.in < 1) cross.settle();
   cross.step(dt);
-  const S = at.s = calm ? still(raw / h) : scroll.v / h;
-  // 세 가지 작업을 지나는 동안에는 다른 장면의 시계가 천천히 갑니다
+  const page = at.s = calm ? still(raw / h) : scroll.v / h;
+  // 두 가지 색을 보는 동안에는 다른 장면의 시계가 멈추고, 세 가지 작업을 지나는 동안에는 천천히 갑니다
+  const S = page < PAUSE ? page : Math.max(PAUSE, page - COLORS);
   const s = S < TASKS[0] ? S : S < TASKS[1] ? lerp(TASKS[0], TASKS[1] - MORE, span(S, ...TASKS)) : S - MORE;
-  const edge = Math.max(1 - smoother(span(cross.in, .1, 1)), smoother(span(cross.out, 0, .62)), smoother(span(s, ...FOLD)));
-  follow(raw, S);
-  if (!watch.moved([S, edge, cross.in, cross.out])) return false;
+  const edge = 1 - smoother(span(cross.in, .1, 1));
+  follow(raw, page);
+  if (!watch.moved([page, edge, cross.in])) {
+    if (left) leave();
+    return false;
+  }
 
   const o = shot(s);
+  // 두 가지 색. 뒤로 돌아 등을 보이고, 같은 쪽으로 마저 돌아 앞을 봅니다
+  const [away, home] = [smoother(span(page, .25, .98)), smoother(span(page, 1.4, 1.98))];
+  const c = away - home;
+  if (away && home < 1) {
+    const { back } = at;
+    for (const k of ['x', 'y', 'yaw', 'roll']) o[k] = lerp(o[k], back[k], c);
+    o.px = Math.exp(lerp(Math.log(o.px), back.px, c));
+    o.pitch += 188 * away + 172 * home;
+  }
   if (edge && cross.goal) {
     const goal = cross.goal;
     const front = PAD.h / 2 + .009;                          // 누운 iPad의 앞쪽 옆날까지
@@ -291,29 +314,27 @@ function frame(dt) {
     o.px = lerp(o.px, (h * BODY.w) / (d * view), edge);
     o.x = lerp(o.x, goal.x, edge);
     o.y = lerp(o.y, goal.y, edge);
-    o.pitch = lerp(o.pitch, o.pitch > 90 ? 270 : -90, edge);
+    o.pitch = lerp(o.pitch, -90, edge);
     o.yaw *= 1 - edge;
     o.roll *= 1 - edge;
-    if (cross.line) cross.show(cross.out > 0 ? smooth(span(cross.out, .5, .72)) : 1 - smooth(span(cross.in, .02, .13)));
+    cross.show(1 - smooth(span(cross.in, .02, .13)));
   }
-  stage.canvas.style.opacity = cross.out > .66 ? 1 - ramp(cross.out, .66, .92) : '';
   const d = (h * BODY.w) / (o.px * view);
   Object.assign(stage.view, { z: d, near: d * .05, sx: o.x - w / 2, sy: o.y - h / 2 });
-  const dark = at.dark = within(s, .72, 1.12, 12.16, 12.56);
-  devices(s, S, o, edge);
+  const dark = at.dark = ramp(s, .72, 1.12);
+  devices(s, S, o, edge, c);
 
   for (const [node, ...times] of captions) {
-    const opacity = within(S, ...times) * (s > 14 ? 1 : 1 - edge);
+    const opacity = within(page, ...times) * (1 - edge);
     node.style.opacity = opacity.toFixed(3);
     node.inert = opacity < .02;
   }
   nav.classList.toggle('is-away', (s > 1.2 && s < 1.7) || (s > 4.7 && s < 5.2));
   nav.classList.toggle('is-light', dark > .5);
   light.style.opacity = 1 - dark;
-  light.style.setProperty('--even', s > 13 ? edge.toFixed(3) : 0);
-  const day = (1 - edge) * (1 - dark) * (s < 6 ? 1 - ramp(s, .3, .8) : ramp(s, 12.6, 13));
+  const day = (1 - edge) * (1 - dark) * (1 - ramp(s, .3, .8));
   shadow.style.opacity = day;
-  if (day) shadow.style.transform = `translate(${o.x - w / 2 - (s > 6 ? .1 * o.px : 0)}px, ${o.y - h / 2 + o.px * (s > 6 ? .53 : .5)}px) scale(${o.px * 1.1 / w}, .05)`;
+  if (day) shadow.style.transform = `translate(${o.x - w / 2 - .1 * o.px * c}px, ${o.y - h / 2 + o.px * (.5 + .03 * c)}px) scale(${o.px * 1.1 / w}, .05)`;
   return true;
 }
 
