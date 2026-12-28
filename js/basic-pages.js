@@ -1,5 +1,5 @@
 /* Pages의 좌표계는 가로 1180×820, 인쇄할 문서는 846×1196.
-   펜촉, 잉크, 유리 안의 문서와 엽서 위의 별이 같은 좌표를 쓴다. */
+   펜촉과 잉크는 문서와 같은 좌표를 쓴다. */
 import { T, lerp, span, smooth, texture } from './stage.js';
 
 const ramp = (s, a, b) => smooth(span(s, a, b));
@@ -77,7 +77,7 @@ export function pages(pad, pictures, colors, pen) {
         vec2 paper = p * vec2(846.,1196.);
         vec2 q = (paper - vec2(124.,794.))/160.;
         vec4 stroke = texture2D(ink,q);
-        col = mix(col,stroke.rgb,stroke.a*inside(q)*(1.-smoothstep(9.,9.04,s)));
+        col = mix(col,stroke.rgb,stroke.a*inside(q));
 
         // 글이 차례로 입력된 뒤 사진을 선택한다.
         if (s < 6.56) {
@@ -108,20 +108,15 @@ export function pages(pad, pictures, colors, pen) {
       }
       void main() {
         vec2 uv = vec2(1.-portrait.y,portrait.x);
-        vec3 col = vec3(0.);
-        if (s<2.65 || s>16.9) col=wallpaper();
-        else if (s>=9. && s<16.46) {
-          float dusk = smoothstep(13.34,14.6,s);
-          vec3 page = mix(vec3(.99,.943,.82),vec3(.067,.102,.177),dusk);
-          float open = smoothstep(9.12,9.9,s);
-          col = open<1. ? mix(app(uv),page,open) : page;
-          if(s>15.97) col=mix(col,texture2D(night,vec2(.02+uv.x*.96,uv.y)).rgb,smoothstep(15.97,16.46,s));
-        }
-        else {
+        vec3 col;
+        if (s<2.65 || s>=9.88) col=wallpaper();
+        else if (s>=4.88) {
+          col=app(uv);
+          if (s>9.53) col=mix(col,wallpaper(),smoothstep(9.53,9.88,s));
+        } else {
           vec2 photo = vec2(.02+uv.x*.96,uv.y);
-          col=mix(texture2D(day,photo).rgb,texture2D(night,photo).rgb,s>=16. ? 1. : dusk);
-          if (s>=16.) col = mix(col,wallpaper(),smoothstep(16.6,16.9,s));
-          else if (s>4.47) col=mix(col,app(uv),smoothstep(4.47,4.88,s));
+          col=mix(texture2D(day,photo).rgb,texture2D(night,photo).rgb,dusk);
+          if (s>4.47) col=mix(col,app(uv),smoothstep(4.47,4.88,s));
         }
         gl_FragColor=vec4(col,1.);
         #include <colorspace_fragment>
@@ -156,8 +151,5 @@ export function pages(pad, pictures, colors, pen) {
       pen.rotation.set(0, -.5 - lift * .18, .49 + .08 * t + .23 * lift, 'ZYX');
     }
   }
-  // 화면 밖으로 올라갈 때도 손으로 그린 다섯 획을 그대로 잇는다.
-  const scale = 478/846 * w*1000/1180;
-  const star = points.map(([x,y]) => [(x-199)*scale,(874-y)*scale,0]);
-  return { star, show };
+  return { show };
 }

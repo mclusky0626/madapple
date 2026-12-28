@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ko" data-seam style="--fold: 62vh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MacBook Air 성능 · madapple</title>
+<meta name="description" content="팬 없이 조용한 1.13cm 두께의 MacBook Air. M5가 M1보다 동영상을 최대 6.9배 빠르게 다듬고, 긴 글에 최대 9.5배 빠르게 답하는 모습을 3D로 살펴보세요.">
+<meta name="theme-color" content="#f5f5f7">
+<style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } } /* 페이지를 옮길 때 앞 장면이 선으로 접힙니다(css/site.css) */</style>
+<link rel="preload" as="fetch" href="assets/mba/mba.glb" crossorigin>
+<link rel="preload" as="fetch" href="assets/home/family.json" crossorigin>
+<link rel="preload" as="image" href="assets/mba/wall-sky.webp">
+<link rel="modulepreload" href="vendor/three.min.js">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400..800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/mba.css">
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header class="nav" id="nav">
+  <a class="nav__home" href="./">madapple</a>
+  <nav aria-label="기기"><a href="./#iphone">iPhone</a><a href="./#ipad">iPad</a><a href="./#mac" aria-current="true">Mac</a><a href="./#airpods">AirPods</a></nav>
+</header>
+
+<main id="main" class="show">
+  <div class="light" aria-hidden="true"></div>
+  <div class="seam seam--macbook-air" aria-hidden="true"><i></i></div>
+  <div class="show__stage" id="stage"></div>
+  <div class="words over">
+    <section class="intro">
+      <h1>MacBook Air</h1>
+      <p>M5의 속도를 소리 없이.</p>
+    </section>
+    <section class="top thin" inert>
+      <h2><span>1.13</span>cm</h2>
+      <p>1.23kg의 몸체에 팬이 없습니다. 영상을 편집할 때도 조용합니다.<sup>1</sup></p>
+    </section>
+    <div class="silicon" inert>
+      <img src="assets/mba/m5.jpg" width="2160" height="1830" decoding="sync" alt="Apple M5 칩">
+      <section class="chip">
+        <h2>AI 작업은<br> GPU가 거듭니다.</h2>
+        <p>GPU 코어마다 Neural Accelerator가 들어 있습니다. 사진과 영상을 다듬고 긴 글을 읽는 AI 작업을 MacBook&nbsp;Air 안에서 처리합니다.</p>
+        <dl>
+          <div><dt>CPU</dt><dd>10코어</dd></div>
+          <div><dt>GPU</dt><dd>최대 10코어</dd></div>
+          <div><dt>통합 메모리</dt><dd>최대 32GB</dd></div>
+        </dl>
+      </section>
+    </div>
+    <section class="top video" inert>
+      <h2><small>최대</small> 6.9배</h2>
+      <p>AI로 동영상을 선명하게. M1이 한 컷을 마칠 때, M5는 일곱 번째 컷에 가 있습니다.<sup>2</sup></p>
+    </section>
+    <p class="mark mark--m5" aria-hidden="true">M5</p>
+    <p class="mark mark--m1" aria-hidden="true">M1</p>
+    <section class="side chat" inert>
+      <h2><small>최대</small> 9.5배</h2>
+      <p>긴 글을 건네고 첫 마디를 듣기까지. M1이 아직 읽는 동안 M5는 답을 써 내려갑니다.<sup>3</sup></p>
+      <dl aria-hidden="true">
+        <div><dt>M5</dt><dd id="m5">읽는 중</dd></div>
+        <div><dt>M1</dt><dd id="m1">읽는 중</dd></div>
+      </dl>
+    </section>
+    <section class="top retina" inert>
+      <h2>13과 15. 같은 선명함.</h2>
+      <p>10억 가지 색을 500니트로 밝히는 Liquid Retina 디스플레이. 대각선 34.5cm와 38.9cm 중에서 고릅니다.<sup>4</sup></p>
+    </section>
+    <section class="top desk" inert>
+      <h2>화면을 두 대 더.</h2>
+      <p>덮개를 연 채로 6K 디스플레이를 두 대까지 연결합니다.<sup>1</sup></p>
+    </section>
+    <section class="side battery" inert>
+      <h2><small>최대</small> 18시간</h2>
+      <p>한 번 충전으로 동영상을 스트리밍할 때. 급속 충전하면 약 30분 만에 절반이 찹니다.<sup>5</sup></p>
+    </section>
+    <section class="side finish" inert>
+      <h2>네 가지 색.</h2>
+      <div class="swatches" role="group" aria-label="MacBook Air 색상">
+        <button type="button" aria-pressed="true" aria-label="스카이 블루" style="--color:#c3d3e0"></button>
+        <button type="button" aria-pressed="false" aria-label="실버" style="--color:#dfe0e2"></button>
+        <button type="button" aria-pressed="false" aria-label="스타라이트" style="--color:#e9e0d1"></button>
+        <button type="button" aria-pressed="false" aria-label="미드나이트" style="--color:#2e3642"></button>
+      </div>
+      <p id="colour" aria-live="polite">스카이 블루</p>
+      <a class="btn" href="mac.html" data-cross="mac">MacBook Pro 보러 가기</a>
+    </section>
+  </div>
+</main>
+
+<footer class="foot">
+  <p>성능은 Apple이 2026년 1월에 M5 탑재 MacBook Air 시제품과 M1 탑재 MacBook Air로 테스트한 결과입니다. M5 모델은 10코어 CPU, 10코어 GPU, 32GB 메모리, M1 모델은 8코어 CPU, 8코어 GPU, 16GB 메모리를 갖추었습니다. 이 사이트에서 재지 않았으며, 실제 성능은 사용 환경에 따라 달라집니다.</p>
+  <ol>
+    <li><a href="https://www.apple.com/kr/macbook-air/specs/">MacBook Air 13의 두께와 무게, 외장 디스플레이 사양</a></li>
+    <li><a href="https://www.apple.com/kr/macbook-air/">Topaz Video의 AI 동영상 향상</a>. 발사 장면은 배수를 설명하는 그림이며 Topaz Video로 처리하지 않았습니다.</li>
+    <li><a href="https://www.apple.com/kr/macbook-air/">LM Studio에서 14B 모델에 8K 토큰 프롬프트를 넣고 첫 토큰이 나오기까지 걸린 시간</a>. 화면 속 대화는 설명을 위해 만들었습니다.</li>
+    <li><a href="https://www.apple.com/kr/macbook-air/specs/">모서리를 직사각형으로 보고 잰 대각선 길이</a></li>
+    <li><a href="https://www.apple.com/kr/macbook-air/specs/">급속 충전에는 70W 이상의 USB PD 어댑터 필요</a></li>
+  </ol>
+  <p>MacBook Air와 Studio Display 모델, 배경화면, M5 칩 사진의 저작권은 Apple에 있습니다. 발사 장면과 우주, 달 사진은 NASA에서 가져왔습니다. 이 사이트는 Apple, NASA와 관련이 없는 개인 작업입니다. <a href="https://github.com/mclusky0626/madapple#출처">자료 출처</a></p>
+</footer>
+
+<script type="module" src="js/mba.js"></script>
+</body>
+</html>

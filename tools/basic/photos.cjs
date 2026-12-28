@@ -3,7 +3,7 @@
 const { execFileSync } = require('node:child_process');
 const path = require('node:path');
 const sharp = require('sharp');
-const scenes = { day: 16412236, coast: 29112375, night: 39180681 };
+const scenes = { day: 16412236, night: 39180681 };
 
 async function convert() {
   for (const [name, id] of Object.entries(scenes)) {
