@@ -1,0 +1,103 @@
+/* 아홉 장면이 한 무대에서 이어집니다. 글의 자리는 js/mini.js의 구도와 짝입니다. */
+.show { height: 1500vh; height: 1500lvh; background: #000; }
+.light, .show .words { position: sticky; top: 0; height: 100vh; height: 100lvh; margin-bottom: -100vh; margin-bottom: -100lvh; pointer-events: none; overflow: clip; }
+.light { background: #f7f9fc; }
+.light > div { position: absolute; inset: 0; }
+.sky { background: linear-gradient(162deg, #b9c9df 0%, #d3deec 30%, #edf2f8 60%, #fff 90%); }
+.sky--cream { opacity: 0; background: linear-gradient(162deg, #ead2ae 0%, #f3e4cd 30%, #faf4ea 60%, #fff 90%); }
+.shadow { background: radial-gradient(closest-side, #14243c42, transparent); }
+.show .words section { position: absolute; translate: -50% -50%; text-align: center; }
+.show .words section[inert] { opacity: 0; visibility: hidden; }
+.words :is(button, a) { pointer-events: auto; }
+.words button { cursor: pointer; }
+.words sup { font-size: .58em; margin-left: .16em; }
+.btn { background: var(--blue); font-size: clamp(15px, 1.18vw, 18px); font-weight: 550; }
+.btn:hover { background: #0077ed; }
+.intro, .finish { left: 23%; top: 49svh; width: max-content; }
+.intro h1 { font-size: min(8vw, 13svh); font-weight: 750; line-height: 1.06; letter-spacing: -.065em; }
+.intro p, .profile p { font-size: min(2.24vw, 4svh); line-height: 1.35; letter-spacing: -.052em; font-weight: 700; }
+.intro p { margin-top: .4em; color: #3d5474; }
+.profile { left: 50%; top: 34%; width: 100%; }
+.profile h2 { font-size: min(8vw, 12vh); font-weight: 700; letter-spacing: -.064em; line-height: 1.1; color: #26364c; }
+.profile h2 span { font-size: 1.56em; margin-right: .04em; }
+.profile p { margin-top: .4em; }
+
+.show .words :is(.size, .chip, .display, .story) { text-align: left; }
+.words :is(.size, .chip, .display, .story, .pencil) h2 { font-size: clamp(32px, min(4.25vw, 7.4vh), 82px); font-weight: 750; line-height: 1.15; letter-spacing: -.058em; text-wrap: initial; }
+.words :is(.size, .chip, .display, .story, .pencil) > p { margin-top: 1.2em; color: #575960; font-size: clamp(16px, min(1.48vw, 2.55vh), 24px); font-weight: 550; line-height: 1.55; letter-spacing: -.028em; text-wrap: pretty; }
+.size { left: 22%; top: 50%; width: min(31vw, 480px); }
+.chip { left: 72%; top: 51%; width: min(38vw, 615px); color: #fff; }
+.words :is(.chip, .display) > p { color: #b6b8c2; }
+.cores { display: flex; align-items: flex-start; gap: min(3.1vw, 48px); margin: min(5vh, 48px) 0 0; }
+.cores > div { display: flex; flex-direction: column-reverse; }
+.cores dd { margin: 0; font-size: clamp(23px, min(2.5vw, 4.3vh), 44px); line-height: 1.2; font-weight: 700; letter-spacing: -.052em; white-space: nowrap; }
+.cores dt { font-size: clamp(13px, 1.1vw, 18px); margin-top: .25em; color: #d0d2de; font-weight: 600; letter-spacing: -.02em; }
+.speed { left: 50%; top: 66%; width: min(92%, 1500px); color: #fff; }
+.speed h2 { font-size: min(2.4vw, 4.5vh); line-height: 1.25; font-weight: 650; letter-spacing: -.04em; }
+.results { display: flex; justify-content: center; margin-top: 5.2vh; }
+.results p { flex: 1; font-size: clamp(16px, min(1.54vw, 2.6vh), 25px); line-height: 1.4; font-weight: 600; letter-spacing: -.035em; color: #c0c4d0; }
+.results p + p { border-left: 1px solid #ffffff38; }
+.results strong { display: block; font-size: min(6.6vw, 13vh); line-height: 1.25; margin-bottom: .08em; letter-spacing: -.064em; color: #fff; }
+.results small { font-size: .36em; letter-spacing: -.04em; font-weight: 650; }
+.display { left: 25%; top: 50%; width: min(34vw, 540px); color: #fff; }
+.story { left: 21%; top: 50%; width: min(29vw, 440px); }
+.pencil { left: 50%; top: 19%; width: 80%; }
+.finish h2 { font-size: min(4.45vw, 7vh); line-height: 1.2; letter-spacing: -.06em; }
+.swatches { display: flex; justify-content: center; margin: clamp(16px, 3.5vh, 40px) 0 8px; }
+.swatches button { position: relative; flex: 0 0 48px; height: 48px; padding: 6px; border: 0; border-radius: 50%; background: none; }
+.swatches button::before { display: block; content: ""; width: 100%; height: 100%; border-radius: inherit; background: #59626c; box-shadow: inset 0 1.5px 3px #0004; }
+.swatches button:nth-child(2)::before { background: #ebe2d6; }
+/* 선택 테두리 하나가 버튼 간격만큼 이동합니다. */
+.swatches button:first-child::after { content: ""; position: absolute; inset: 1px; border: 2px solid var(--blue); border-radius: 50%; transform: translateX(calc(var(--selected, 0) * 48px)); pointer-events: none; z-index: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .swatches button:first-child::after { transition: transform .38s cubic-bezier(.22, .8, .28, 1); }
+}
+#color { font-size: 16px; font-weight: 600; margin-bottom: clamp(24px, 5vh, 50px); }
+.foot ol { padding-left: 1.5em; }
+.foot :is(p, li) { max-width: 84ch; }
+@media (max-aspect-ratio: 1/1) {
+  .intro, .finish { left: 50%; top: 24svh; }
+  .intro h1 { font-size: min(16.4vw, 9.5svh); }
+  .intro p, .profile p { font-size: min(5.2vw, 3.2svh); }
+  .profile { top: 39%; }
+  .profile h2 { font-size: 13vw; }
+  .show .words :is(.size, .chip, .display, .story, .pencil) { width: 85%; left: 50%; text-align: center; }
+  .words :is(.size, .chip, .display, .story, .pencil) h2 { font-size: min(8.65vw, 5.2svh); }
+  .words :is(.size, .chip, .display, .story, .pencil) > p { width: min(100%, 26em); margin: 1em auto 0; font-size: clamp(14px, min(4.05vw, 2.05svh), 21px); text-wrap: balance; }
+  .size, .display, .story { top: 25%; }
+  .chip { top: 65%; }
+  .cores { margin-top: 3.2svh; justify-content: center; gap: 5.5vw; }
+  .cores dd { font-size: min(5.8vw, 3.6svh); }
+  .speed { top: 64%; }
+  .speed h2 { font-size: min(5.1vw, 3.3vh); }
+  .results { flex-direction: column; gap: 2.4vh; margin-top: 3.4vh; }
+  .results p { width: 100%; font-size: min(4.2vw, 2.2vh); }
+  .results p + p { border: 0; }
+  .results strong { font-size: min(13vw, 7vh); line-height: 1.15; }
+  .finish h2 { font-size: min(10vw, 5.8svh); }
+  .finish { top: 25svh; }
+  .finish .btn { min-height: 44px; }
+  .swatches { margin: 1.6svh 0 .35svh; }
+  #color { margin-bottom: 2.5svh; }
+}
+@media (max-height: 550px) and (orientation: landscape) {
+  .intro, .finish, .story, .chip, .size, .display { top: 54%; }
+  .words :is(.size, .chip, .display, .story, .pencil) h2 { font-size: 6.8vh; }
+  .words :is(.size, .chip, .display, .story, .pencil) > p { font-size: clamp(12px, 3.2vh, 16px); margin-top: .8em; line-height: 1.4; }
+  .cores { margin-top: 3vh; }
+  #color { margin-bottom: 12px; }
+}
+/* 3D를 켜지 못할 때 */
+.nav--flat { background: #f5f5f7f2; }
+.flat .light { display: none; }
+.flat { padding: 0; background: #fff; }
+.flat .words section { margin: 0 auto; padding: 9vh var(--gutter); width: 100%; text-align: center; }
+.flat .intro { background: linear-gradient(#cfdaea, #fff); padding-top: 15vh !important; }
+.flat .words section > p { max-width: 32em; margin-inline: auto; }
+.flat .illustrated::after { content: ""; display: block; margin: 6vh auto 0; width: min(88%, 600px); aspect-ratio: 1.532; border: 12px solid #101113; border-radius: 26px; background: center/cover url(../assets/mini/midnight.webp); }
+.flat .display.illustrated::after { background-image: url(../assets/mini/fish.webp); border-color: #1c1d20; }
+.flat .profile, .flat .story, .flat .pencil { background: #eef3f9; }
+.flat .chip, .flat .speed, .flat .display { background: #000; }
+.flat .cores { justify-content: center; }
+.flat .swatches { display: none; }
+.flat #color { margin-top: 1.5em; }
