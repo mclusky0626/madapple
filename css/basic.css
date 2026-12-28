@@ -1,14 +1,11 @@
-.show { height: 1900vh; height: 1900lvh; }
+.show { height: 1200vh; height: 1200lvh; }
 .light, .show .words { position: sticky; top: 0; height: 100vh; height: 100lvh; margin-bottom: -100vh; margin-bottom: -100lvh; pointer-events: none; overflow: clip; }
 .light { background: linear-gradient(160deg, #e3eff7, #fff 82%); }
 .light > div { position: absolute; inset: 0; }
 .studio { background: linear-gradient(151deg, var(--wash,#ffd9e2), #fff 88%); }
-.show #postcard { position: absolute; top: 878vh; top: 878lvh; }
-.sunset { opacity: 0; background: linear-gradient(152deg,#bf9bd3,#ffbd9a 54%,#ffe4a4); }
-.cloud { opacity: 0; background: linear-gradient(160deg, #aadaf5, #eff8fc 54%, #ffefd9); }
+.show #pages { position: absolute; top: 897vh; top: 897lvh; }
 .dark { background: radial-gradient(ellipse at 26% 40%, #222b3b, #0b0f17 45%, #050607 82%); }
-.evening { background: radial-gradient(ellipse at 54% 77%,#753058 0%, #282150 42%, #080e26 83%); }
-.dark, .evening, .shadow { opacity: 0; }
+.dark, .shadow { opacity: 0; }
 .shadow { background: radial-gradient(closest-side, #12234a42, #0b172f11 50%, transparent); }
 .show .stage__gl { transition: none; }
 .show .words section { position: absolute; left: 8%; top: 51%; transform: translateY(-50%); width: 35%; }
@@ -76,7 +73,7 @@ dialog button { background: #eee; border-radius: 50%; font-size: 25px; width: 38
   dl { margin-top: 2vh; }
   dd { font-size: 20px; }
 }
-.flat #postcard { display: block; scroll-margin-top: var(--nav); }
+.flat #pages { display: block; scroll-margin-top: var(--nav); }
 .flat { padding: var(--nav) 0 5vh; }
 .flat :is(.light,.show__stage,.seam,.swatches,.switch) { display: none; }
 .flat section { padding: 7vh var(--gutter); text-align: center; }
@@ -86,7 +83,7 @@ dialog button { background: #eee; border-radius: 50%; font-size: 25px; width: 38
 .flat .still { width: min(100%,580px); display: block; margin: 2rem auto 0; border-radius: 12px; }
 .flat .still[hidden] { display: none; }
 .flat .intro img { width: min(68%,340px); aspect-ratio: .694; border: 11px solid #121212; border-radius: 26px; }
-.flat .story img:first-of-type { max-width: 370px; }
+.flat .story img { max-width: 370px; }
 @media (prefers-reduced-motion: reduce) {
   .show, .show *, .flat, .flat *, .nav { transition: none !important; }
 }

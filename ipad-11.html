@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>iPad · madapple</title>
-<meta name="description" content="iPad의 A16 칩과 11인치 Liquid Retina 디스플레이를 살펴보세요. Pages에 쓴 여행기가 iPad 위에서 전철이 달리는 입체 엽서로 펼쳐집니다.">
+<meta name="description" content="iPad의 A16 칩과 11인치 Liquid Retina 디스플레이를 살펴보세요. Magic Keyboard Folio로 여행기를 쓰고 Apple Pencil로 그림을 더해 보세요.">
 <meta name="theme-color" content="#fce4ea">
 <style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } } /* 페이지를 옮길 때 앞 장면이 선으로 접힙니다(css/site.css) */</style>
 <link rel="preload" as="fetch" href="assets/home/ipad.glb" crossorigin>
@@ -36,9 +36,6 @@
   <div class="light" aria-hidden="true">
     <div class="studio"></div>
     <div class="dark"></div>
-    <div class="cloud"></div>
-    <div class="sunset"></div>
-    <div class="evening"></div>
     <div class="shadow"></div>
   </div>
   <div class="seam seam--ipad-11" aria-hidden="true"><i></i></div>
@@ -81,13 +78,11 @@
       <h2>Apple Pencil로<br>남긴 별 하나.</h2>
       <p>키보드를 떼고 Apple Pencil(USB-C)을 들어 보세요. Pages에서 마음에 드는 사진 옆에 손글씨를 쓰거나 그림을 그릴 수 있습니다.</p>
     </section>
-    <span id="postcard" aria-hidden="true"></span>
+    <span id="pages" aria-hidden="true"></span>
     <section class="story">
       <h2>그해 여름, 도쿄</h2>
-      <p>Pages에 그린 별이 떠오르자 iPad 위로 도시가 펼쳐집니다. 아키하바라의 간판 앞을 초록색 전철이 지나가고, 밤이 되면 불꽃이 피어납니다.</p>
+      <p>아키하바라의 한낮과 요코하마의 밤을 한 장에 담았습니다. 사진 옆에는 Apple Pencil로 그린 파란 별 하나.</p>
       <img class="still" src="assets/basic/letter.webp" alt="사진 두 장을 넣은 도쿄 여행기">
-      <img class="still" src="assets/basic/coast.webp" alt="가마쿠라 바다 옆을 달리는 전철">
-      <img class="still" src="assets/basic/night.webp" alt="요코하마의 불꽃놀이">
     </section>
     <section class="end">
       <h2>iPad</h2>
@@ -104,18 +99,17 @@
   <p>Pages 속 여행기는 이 장면을 위해 썼습니다. 칩과 액세서리는 설명용 모형입니다. madapple은 Apple과 무관한 개인 프로젝트입니다.</p>
   <ul>
     <li>아키하바라 · <a href="https://www.pexels.com/photo/signs-of-buildings-in-tokyo-16412236/">AXP Photography</a></li>
-    <li>가마쿠라 · <a href="https://www.pexels.com/photo/scenic-kamakura-city-tram-by-the-coastline-29112375/">Frank Lee</a></li>
     <li>요코하마 · <a href="https://www.pexels.com/photo/spectacular-fireworks-display-over-yokohama-bay-39180681/">Duy Hưng</a></li>
   </ul>
 </dialog>
 <script>
-  // 일반 본문에선 여행기 바로 앞, 스크롤 무대에선 엽서가 열리기 직전이다.
-  const bookmark = document.getElementById('postcard');
+  // 3D와 일반 본문 모두 완성된 여행기로 바로 이동할 수 있게 한다.
+  const bookmark = document.getElementById('pages');
   main.prepend(bookmark);
   function readStory() {
     main.className = 'flat';
     document.querySelector('.story').before(bookmark);
-    if (location.hash === '#postcard') bookmark.scrollIntoView();
+    if (location.hash === '#pages') bookmark.scrollIntoView();
   }
   addEventListener('load', () => { if (!window.__page) readStory(); }, {once:true});
   document.querySelector('.sources').addEventListener('click', () => document.querySelector('dialog').showModal());
