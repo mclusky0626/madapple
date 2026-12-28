@@ -169,7 +169,7 @@ const fragment = /* glsl */`
     }
     else if (vPart == 1) { rough = .13; base = uHue * .62; sun = .5; }                 // 사과
     else if (vPart == 2) { metal = 0.; base = uHue * .78; rough = .6; }               // 자석 단자
-    else if (vPart == 3) { metal = 0.; base = vec3(.0025); coat = 1.; }               // 카메라 유리
+    else if (vPart == 3) { metal = 0.; base = vec3(.0015); coat = .32; }             // 카메라 유리
     else if (vPart == 4 || vPart == 6) { metal = 0.; base = vec3(.002); ao = .3; }
     else if (vPart == 7) {
       vec2 r = vO.xy - vec2(-8.365, 5.23);
