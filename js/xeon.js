@@ -1,166 +1,104 @@
-/* Xeon W의 코어 수를 보여 주는 설명용 모형. 금속 받침 위에 배선과 코어 28개를 따로 올립니다.
-   타일의 무늬와 배치는 실제 회로도가 아닙니다. */
-import { T } from './stage.js';
+/* 28코어 Xeon. 덮개와 기판, 다이가 모두 실제로 찍은 사진입니다 (tools/macpro/xeon.py).
+   덮개를 걷으면 다이가 드러나고, 고른 수만큼 코어에 불이 들어옵니다. 너비를 1로 셉니다. */
+import { T, picture, texture } from './stage.js';
 
-function pattern(w, h, paint) {
-  const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
-  const c = canvas.getContext('2d');
-  const box = (x, y, a, b, color) => { c.fillStyle = color; c.fillRect(x, y, a, b); };
-  paint(c, box);
-  const map = new T.CanvasTexture(canvas);
+const W = 1, H = 1023 / 761;                            // 칩 사진의 비율. 실제로는 56.5 × 76mm
+export const DIE = { w: 31.8 / 56.5, h: (31.8 / 56.5) * (686 / 1023), y: .027 };
+const COLS = [52, 205.5, 354.5, 509.5, 666.5, 816.5, 970].map((x) => x / 1023);
+const ROWS = [109, 223, 339.5, 452, 567, 681].map((y) => 1 - y / 686);
+const vert = 'varying vec2 vUv; varying vec3 vN, vP; void main() { vUv = uv; vN = normalize(normalMatrix * normal); vec4 p = modelViewMatrix * vec4(position, 1.); vP = p.xyz; gl_Position = projectionMatrix * p; }';
+
+/* 가운데에서 가까운 코어부터 켭니다. 둘째 줄의 양 끝은 메모리 컨트롤러라 켜지지 않습니다 */
+const rank = new Array(30).fill(99);
+[...rank.keys()].filter((i) => i !== 6 && i !== 11)
+  .sort((a, b) => far(a) - far(b)).forEach((i, n) => { rank[i] = n; });
+function far(i) { return Math.hypot((i % 6) - 2.5, Math.floor(i / 6) - 2.02) + i * 1e-4; }
+
+const photo = async (name) => {
+  const map = texture(await picture(`assets/macpro/${name}.webp`), false);
+  map.flipY = true;
   return map;
+};
+
+/** 모서리가 둥근 판. 윗면에 사진의 같은 자리를 입힙니다 */
+function plate(x0, y0, x1, y1, r, depth, bevel) {
+  const s = new T.Shape();
+  s.moveTo(x0 + r, y0); s.lineTo(x1 - r, y0); s.quadraticCurveTo(x1, y0, x1, y0 + r);
+  s.lineTo(x1, y1 - r); s.quadraticCurveTo(x1, y1, x1 - r, y1);
+  s.lineTo(x0 + r, y1); s.quadraticCurveTo(x0, y1, x0, y1 - r);
+  s.lineTo(x0, y0 + r); s.quadraticCurveTo(x0, y0, x0 + r, y0);
+  const g = new T.ExtrudeGeometry(s, { depth, bevelSize: bevel, bevelThickness: bevel, bevelOffset: -bevel, bevelSegments: 4, curveSegments: 10 });
+  const [p, uv] = [g.attributes.position, g.attributes.uv];
+  for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / W + .5, p.getY(i) / H + .5);
+  return g;
 }
 
-// 네 변의 접점과 작은 소자들. 회전시켜도 각 변을 따라 같은 간격으로 이어집니다.
-function board() {
-  const map = pattern(1200, 1050, (c, box) => {
-    box(0, 0, 1200, 1050, '#152331');
-    c.translate(600, 525);
-    for (let side = 0; side < 4; side++) {
-      c.rotate(Math.PI / 2);
-      const w = side % 2 ? 600 : 525;
-      const y = 1125 - w;
-      box(-w, y - 6, 2 * w, 2, '#7e97a2');
-      for (let i = -w + 21; i < w - 21; i += 6) {
-        box(i, y - 23, 3, 10, '#bc9867');
-        box(i, y - 19, 3, 3, '#ffe4b3');
-        box(i, y - 164, 1, 126, '#355168');
-      }
-      for (let i = -w + 56; i < w - 70; i += 24) {
-        const d = (i + w - 56) / 24;
-        for (let j = 0; j < 2; j++) {
-          if ((d + j * 2) % 9 === 0) continue;
-          const a = y - 60 - j * 33;
-          box(i, a, 14, 23, '#070d19');
-          box(i, a, 12, 20, '#93a5b4');
-          box(i, a + 4, 12, 12, j ? '#435469' : '#856645');
-          box(i, a + 5, 12, 2, '#c6ced1');
-        }
-      }
-      box(-w + 28, y - 46, 13, 13, '#e7bd7a');
-    }
-  });
-  map.colorSpace = T.SRGBColorSpace;
-  return map;
-}
-
-// 캐시와 연산부를 그린 타일 한 장을 모든 코어가 함께 씁니다.
-function circuit() {
-  return pattern(384, 384, (c, box) => {
-    box(0, 0, 384, 384, '#123366');
-    const trace = (x, y, w, h, tint, step) => {
-      box(x, y, w, h, '#080f2e');
-      box(x + 2, y + 2, w - 4, h - 4, tint);
-      for (let a = 5; a < w - 2; a += step) box(x + a, y + 2, 2, h - 4, '#042753');
-      for (let b = 6; b < h - 2; b += 10) box(x + 2, y + b, w - 4, 1, '#82eaff');
-    };
-    for (let i = 0; i < 4; i++) {
-      trace(9 + 92 * i, 9, 89, 62, '#398dff', 6);
-      trace(9 + 92 * i, 311, 89, 64, '#5aafff', 5);
-      trace(9, 78 + 58 * i, 57, 54, '#3864be', 4);
-      trace(318, 78 + 58 * i, 57, 54, '#85b7fc', 7);
-    }
-    for (let i = 0; i < 16; i++) {
-      const x = 77 + i % 4 * 58, y = 79 + Math.floor(i / 4) * 57;
-      trace(x, y, 55, 53, ['#2964be', '#72e2ff', '#527dee'][i % 3], 5 + i % 4);
-      box(x + 4, y + 4, 16, 5, '#a9ffff');
-    }
-    c.strokeStyle = '#b7efff';
-    c.lineWidth = 3;
-    c.strokeRect(3, 3, 378, 378);
-    c.strokeRect(72, 74, 239, 234);
-  });
-}
-
-// 가운데 줄의 양 끝은 코어와 구별되도록 구리색 배선을 둡니다.
-function contacts() {
-  const map = pattern(256, 256, (c, box) => {
-    box(0, 0, 256, 256, '#17293d');
-    for (let i = 0; i < 3; i++) {
-      const y = 5 + i * 84;
-      box(2, y, 252, 77, '#0a1422');
-      box(7, y + 4, 242, 69, '#4f5964');
-      for (let x = 12; x < 248; x += 8) {
-        box(x, y + 6, 5, 65, '#15263c');
-        box(x, y + 12, 4, 53, '#b18855');
-        box(x, y + 16, 4, 10, '#ffdfa7');
-      }
-      box(8, y + 33, 240, 6, '#293b52');
-    }
-  });
-  map.colorSpace = T.SRGBColorSpace;
-  return new T.MeshBasicMaterial({ map, toneMapped: false });
-}
-
-export function processor() {
+export async function processor() {
+  const [chip, die] = await Promise.all([photo('xeon'), photo('die')]);
   const root = new T.Group();
-  const plate = (w, h, z, depth, color, metalness) => {
-    const shape = new T.Shape();
-    const x = w / 2, y = h / 2, r = .018;
-    shape.moveTo(-x + r, -y);
-    shape.lineTo(x - r, -y); shape.quadraticCurveTo(x, -y, x, -y + r);
-    shape.lineTo(x, y - r); shape.quadraticCurveTo(x, y, x - r, y);
-    shape.lineTo(-x + r, y); shape.quadraticCurveTo(-x, y, -x, y - r);
-    shape.lineTo(-x, -y + r); shape.quadraticCurveTo(-x, -y, -x + r, -y);
-    const g = new T.ExtrudeGeometry(shape, { depth, bevelSize: .006, bevelThickness: .004, bevelSegments: 3 });
-    const m = new T.Mesh(g, new T.MeshStandardMaterial({ color, metalness, roughness: .26 }));
-    m.position.z = z;
-    root.add(m);
-  };
-  plate(1, .88, -.075, .045, 0x394b60, .92);
-  plate(.998, .878, -.023, .016, 0x84939b, .8);
-  const pcb = new T.Mesh(new T.PlaneGeometry(.98, .858), new T.MeshStandardMaterial({ map: board(), metalness: .54, roughness: .46 }));
-  root.add(pcb);
-  plate(.80, .68, .002, .016, 0xcaaf84, .89);
-  plate(.79, .67, .023, .015, 0x0e1e33, .68);
+  const count = { value: 28 }, bare = { value: 0 }, glint = { value: 0 };
 
-  const count = { value: 28 };
-  const tile = new T.ShaderMaterial({
-    uniforms: { uChip: { value: circuit() }, uCount: count },
-    vertexShader: `
-      varying vec2 vTile, vFace;
-      flat varying float vIndex;
+  // 기판. 덮개에 가려 사진에 찍히지 않은 자리는 어두운 기판색으로 둡니다
+  const board = new T.Mesh(plate(-W / 2, -H / 2, W / 2, H / 2, .008, .026, .002), new T.ShaderMaterial({
+    transparent: true,
+    uniforms: { uMap: { value: chip }, uBare: bare },
+    vertexShader: vert,
+    fragmentShader: `varying vec2 vUv; varying vec3 vN, vP; uniform sampler2D uMap; uniform float uBare;
       void main() {
-        vTile = uv;
-        vec4 p = instanceMatrix * vec4(position, 1.);
-        vFace = p.xy;
-        vIndex = float(gl_InstanceID);
-        gl_Position = projectionMatrix * modelViewMatrix * p;
+        vec3 c = texture2D(uMap, vUv).rgb;
+        vec2 q = abs(vUv - vec2(.498, .4868)) * vec2(1., ${H.toFixed(4)}) - vec2(.452, .643);
+        float under = smoothstep(.006, -.004, max(q.x, q.y));
+        c = mix(c, vec3(.03, .115, .15) * (1. + .5 * vUv.y), under);
+        c = vN.z < .3 && abs(vN.z) < .3 ? c * .4 : c;
+        gl_FragColor = vec4(c * .95 * (.55 + .45 * smoothstep(1.4, .2, length(vUv - vec2(.3, .8)))), 1. - smoothstep(.08, .72, uBare));
       }`,
-    fragmentShader: `
-      uniform sampler2D uChip;
-      uniform float uCount;
-      varying vec2 vTile, vFace;
-      flat varying float vIndex;
+  }));
+  board.position.z = -.03;
+  board.renderOrder = -1;
+
+  const lid = new T.Mesh(plate(-.446, -.6535, .4422, .617, .055, .034, .008), new T.ShaderMaterial({
+    uniforms: { uMap: { value: chip }, uGlint: glint },
+    vertexShader: vert,
+    fragmentShader: `varying vec2 vUv; varying vec3 vN, vP; uniform sampler2D uMap; uniform float uGlint;
       void main() {
-        float light = smoothstep(0., 1., uCount - vIndex);
-        vec3 c = texture2D(uChip, vTile).rgb;
-        float ray = dot(vFace, vec2(.66, -.81));
-        float shine = .5 + .5 * cos(8. * ray + uCount * .075);
-        c *= mix(vec3(.55,.76,1.24), vec3(1.1,1.32,1.18), shine);
-        vec2 d = abs(vTile - .5);
-        c += vec3(.02,.22,.4) * smoothstep(.29, .5, max(d.x,d.y));
-        c += vec3(.5,.7,1.) * pow(shine, 14.) * .44;
-        gl_FragColor = vec4(mix(vec3(.035,.062,.1) + c * .19, c, light), 1.);
+        vec3 c = texture2D(uMap, vUv).rgb;
+        float band = vUv.x * .62 + vUv.y - uGlint;
+        float light = .62 + .6 * exp(-band * band * 7.) + .3 * max(0., dot(normalize(vN), normalize(vec3(-.5, .7, .1))));
+        c = pow(c, vec3(1.35)) * light;
+        gl_FragColor = vec4(c, 1.);
       }`,
-  });
-  const unit = new T.PlaneGeometry(.123, .123), links = contacts();
-  const cells = new T.InstancedMesh(unit, tile, 28);
-  const matrix = new T.Matrix4();
-  let i = 0;
-  for (let y = 2; y >= -2; y--) {
-    for (let x = -2.5; x <= 2.5; x++) {
-      if (!y && Math.abs(x) > 2) {
-        const contact = new T.Mesh(unit, links);
-        contact.position.set(x * .129, 0, .044);
-        root.add(contact);
-        continue;
-      }
-      cells.setMatrixAt(i++, matrix.makeTranslation(x * .129, y * .129, .044));
-    }
-  }
-  root.add(cells);
-  return { root, count };
+  }));
+
+  const chipDie = new T.Mesh(new T.PlaneGeometry(DIE.w, DIE.h), new T.ShaderMaterial({
+    uniforms: { uMap: { value: die }, uCount: count, uGlint: glint, uCols: { value: COLS }, uRows: { value: ROWS }, uRank: { value: rank } },
+    vertexShader: vert,
+    fragmentShader: `varying vec2 vUv; uniform sampler2D uMap; uniform float uCount, uGlint, uCols[7], uRows[6], uRank[30];
+      void main() {
+        vec3 c = texture2D(uMap, vUv).rgb;
+        float n = 99.;
+        for (int y = 0; y < 5; y++) for (int x = 0; x < 6; x++)
+          if (vUv.x > uCols[x] && vUv.x < uCols[x + 1] && vUv.y < uRows[y] && vUv.y > uRows[y + 1]) n = uRank[y * 6 + x];
+        float on = n > 90. ? 0. : clamp(uCount - n, 0., 1.);
+        float grey = dot(c, vec3(.3, .6, .1));
+        vec3 off = n > 90. ? c * .62 : mix(vec3(grey), c, .3) * vec3(.13, .13, .2);
+        float band = vUv.x + vUv.y * .5 - uGlint;
+        vec3 lit = c * (1. + .34 * exp(-band * band * 9.)) + vec3(1., .72, .5) * 1.4 * on * (1. - on) * (.3 + grey);
+        gl_FragColor = vec4(mix(off, lit, smoothstep(0., .5, on)), 1.);
+      }`,
+  }));
+  chipDie.position.set(0, DIE.y, .022);
+  const edge = new T.Mesh(new T.BoxGeometry(DIE.w + .004, DIE.h + .004, .018), new T.MeshBasicMaterial({ color: 0x16161f }));
+  edge.position.set(0, DIE.y, .0125);
+  root.add(board, edge, chipDie, lid);
+
+  /** open 0이면 덮개를 씌운 칩, 1이면 덮개가 위로 빠진 칩. near가 1에 가까우면 다이만 남고 기판은 어둠에 잠깁니다 */
+  const lift = (open, near) => {
+    lid.position.set(0, 2.3 * open * open, .001 + .16 * Math.sin(Math.min(open * 1.6, 1) * Math.PI / 2));
+    lid.rotation.x = -.5 * open;
+    lid.visible = open < 1;
+    bare.value = near;
+    board.visible = near < 1;
+  };
+  lift(0, 0);
+  return { root, count, glint, lift };
 }

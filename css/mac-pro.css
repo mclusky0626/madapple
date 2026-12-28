@@ -3,7 +3,7 @@
 .light, .show .words { position: sticky; top: 0; height: 100vh; height: 100lvh; margin-bottom: -100vh; margin-bottom: -100lvh; pointer-events: none; overflow: clip; }
 .light { background: linear-gradient(158deg, #dce3ef, #f2f4f8 48%, #fff 83%); }
 .light::before, .light::after { content: ""; position: absolute; inset: 0; background: var(--paper); opacity: var(--even, 0); }
-.light::after { background: radial-gradient(ellipse at 26% 55%, #0a1a32, transparent 51%), #030407; opacity: var(--night, 0); }
+.light::after { background: radial-gradient(ellipse at 26% 55%, #1c0f1f, transparent 51%), #030407; opacity: var(--night, 0); }
 .light--front { z-index: 1; background: none; }
 .light--front::before, .light--front::after { content: none; }
 .rest.seam { position: absolute; opacity: 0; view-transition-name: none; }
@@ -25,7 +25,7 @@
 .cpu h2 { font-size: min(5vw, 9.4svh); }
 .score { margin-top: min(6vh, 70px); }
 .score p { font-size: clamp(15px, min(1.25vw, 2.4vh), 23px); font-weight: 550; line-height: 1.5; letter-spacing: -.025em; color: #b2bbc9; }
-.score strong { display: block; font-size: min(5.45vw, 9.4svh); font-weight: 700; line-height: 1.25; color: #94dfff; letter-spacing: -.055em; margin: .03em 0 .1em; font-variant-numeric: tabular-nums; }
+.score strong { display: block; font-size: min(5.45vw, 9.4svh); font-weight: 700; line-height: 1.25; color: #ffb08c; letter-spacing: -.055em; margin: .03em 0 .1em; font-variant-numeric: tabular-nums; }
 .score strong span + span { font-size: .64em; margin-left: .08em; }
 .words dl { display: flex; gap: min(3vw, 60px); margin: min(4.3vh, 46px) 0 0; }
 .words dl div { display: flex; flex-direction: column-reverse; }
@@ -53,7 +53,7 @@ html:has(.notes[open]) { overflow: hidden; }
 .notes li + li { margin-top: .6em; }
 .notes a { color: #055ea8; }
 @media (max-aspect-ratio: 1/1) {
-  .light::after { background: radial-gradient(ellipse at 50% 29%, #0e2340, transparent 50%), #030407; }
+  .light::after { background: radial-gradient(ellipse at 50% 29%, #23131f, transparent 50%), #030407; }
   .show .words section, .show .words :is(.intro, .memory, .fans, .use, .cpu) { left: 50%; top: 23svh; translate: -50% -50%; width: 90%; text-align: center; }
   .show .words .cpu { top: 70svh; }
   .show .words :is(.gpu, .memory, .ports) { top: 25svh; }
@@ -101,9 +101,10 @@ html:has(.notes[open]) { overflow: hidden; }
 .flat .words section > p, .flat .sources { margin-inline: auto; }
 .flat .words dl { justify-content: center; }
 .flat .use .picks { display: none; }
-.flat .words :is(.intro, .case, .gpu, .memory, .fans, .use)::after { content: ""; display: block; margin: 5vh auto 0; width: min(88%, 720px); aspect-ratio: 3/2; background: center/contain no-repeat var(--still); }
+.flat .words :is(.intro, .case, .cpu, .gpu, .memory, .fans, .use)::after { content: ""; display: block; margin: 5vh auto 0; width: min(88%, 720px); aspect-ratio: 3/2; background: center/contain no-repeat var(--still); }
 .flat .intro { --still: url(../assets/macpro/still/intro.webp); }
 .flat .case { --still: url(../assets/macpro/still/case.webp); }
+.flat .cpu { --still: url(../assets/macpro/die.webp); }
 .flat .gpu { --still: url(../assets/macpro/still/gpu.webp); }
 .flat .memory { --still: url(../assets/macpro/still/memory.webp); }
 .flat .fans { --still: url(../assets/macpro/still/fans.webp); }

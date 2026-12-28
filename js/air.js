@@ -218,9 +218,10 @@ function frame(dt) {
   const dark = within(s, 1.53, 2.05, 5.03, 5.61);
   const flying = (s > 9.22 && s < 9.68) || (s > 11.53 && s < 11.96);
   nav.classList.toggle('is-away', flying || (s > 1.89 && s < 2.4) || (s > 4.85 && s < 5.26));
-  nav.classList.toggle('is-light', dark > .56 || cross.out > .54);
-  light.style.opacity = (1 - dark) * (1 - cross.out);
-  sky.style.opacity = 1 - .8 * ramp(s, 5, 5.7) + .41 * within(s, 6.5, 7.75, 13.28, 14.33) + .39 * o.pen;
+  nav.classList.toggle('is-light', dark > .56);
+  light.style.opacity = 1 - dark;
+  light.style.backgroundColor = cross.out ? `rgb(${250 + 5 * cross.out} ${251 - 34 * cross.out} ${253 - 27 * cross.out})` : '';
+  sky.style.opacity = (1 - cross.out) * (1 - .8 * ramp(s, 5, 5.7) + .41 * within(s, 6.5, 7.75, 13.28, 14.33) + .39 * o.pen);
   spill.style.opacity = .65 * motion;
   spill.style.transform = `translate(${o.x - w / 2}px, ${o.y - h / 2}px)`;
   const scale = PAD.w * h / (o.d * view);

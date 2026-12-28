@@ -28,10 +28,16 @@ export const press = (m, y, k) => m.premultiply(M.makeScale(1, k, 1).setPosition
 export const LINE = {
   /* 네 대가 나란히 누우면 다음 페이지에 누워 있는 열두 대의 한가운데 토막이 됩니다 */
   i18: { w: 12 * PHONE.w, thick: PHONE.d, part: [1 / 3, 2 / 3], at: ([x, y, z]) => [x, y + 0.075, z], put: (out, [x, y, z], i) => lie(out, x + (i - 1.5) * PHONE.w, y + 0.075, z) },
+  i17e: { w: .0724, thick: .0078, at: ([x, y, z]) => [x, y + .075, z], put: (out, [x, y, z]) => lie(out, x, y + .075, z) },
   /* 접힌 채 옆으로 눕습니다. 등뼈는 왼쪽, 위쪽 옆날이 앞을 봅니다 */
   duo: { w: 0.083, at: ([x, y, z]) => [x - 0.0019, y + 0.056, z], put: (out, [x, y, z]) => out.set(0, 0, 1, x - 0.0415, 1, 0, 0, y + 0.056, 0, 1, 0, z - 0.1188, 0, 0, 0, 1) },
   ipadpro: { w: PAD.w, at: ([x, y, z]) => [x, y - PAD.d / 2, z + PAD.h / 2 - 0.0125], put: (out, [x, y, z]) => lie(out, x, y, z) },
+  ipad: { w: .2489, thick: .007, at: ([x, y, z]) => [x, y + .13, z], put: (out, [x, y, z]) => out.set(0, 1, 0, x - .12445, 0, 0, 1, y + .13, 1, 0, 0, z, 0, 0, 0, 1) },
   ipadair: { w: 0.2814, at: ([x, y, z]) => [x, y + 0.134, z + 0.1815] },
+  /* 닫으면 옆모습이 그대로 다음 페이지의 선이 됩니다 */
+  mba13: { w: 0.3036, at: ([x, y, z]) => [x, y + 0.0057, z + 0.1075] },
+  mba15: { w: 0.3404, at: ([x, y, z]) => [x, y + 0.0058, z + 0.1185] },
+  neo: { w: 0.2975, at: ([x, y, z]) => [x, y + 0.0063, z + 0.103] },
   /* 덮개와 몸통 사이의 틈 */
   mbp: { w: MAC.w * 0.975, at: ([x, y, z]) => [x, y + 0.0038 - MAC.foot, z + MAC.d / 2], put: flat, night: true },
   /* 다음 페이지에는 일곱 색이 등을 보이며 60cm마다 한 대씩 서 있습니다. 화면이 8도 누워 있어, 이만큼 내려다보면 옆날만 남습니다. 여기 있는 것은 맨 왼쪽의 파란색입니다 */
