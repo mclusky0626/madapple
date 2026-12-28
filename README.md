@@ -1,7 +1,7 @@
 # madapple
 Yee
 
-웹에서 3D로 만든 Apple 기기 스물한 가지입니다. 첫 페이지에는 모두가 실제 크기 비율로 한자리에 서고, 그 가운데 iPhone 18 Pro, iPhone 17e, iPhone Duo, iPad Pro, iPad Air, iPad, MacBook Air, MacBook Pro, MacBook Neo, iMac, Studio Display XDR, AirPods Pro에는 페이지가 하나씩 더 있습니다. 이 페이지들은 모두 가로선 하나에서 열려 그 선으로 다음 기기에 이어집니다. iPhone과 iPad, 맥에서는 카메라가 화면 속 앱으로 날아들고, 화면이 없는 AirPods에서는 소리가 눈에 보입니다.
+웹에서 3D로 만든 Apple 기기 스물한 가지입니다. 첫 페이지에는 모두가 실제 크기 비율로 한자리에 서고, 그 가운데 iPhone 18 Pro, iPhone Air, iPhone 17e, iPhone Duo, iPad Pro, iPad Air, iPad, MacBook Air, MacBook Pro, MacBook Neo, iMac, Studio Display XDR, AirPods Pro에는 페이지가 하나씩 더 있습니다. 이 페이지들은 모두 가로선 하나에서 열려 그 선으로 다음 기기에 이어집니다. iPhone과 iPad, 맥에서는 카메라가 화면 속 앱으로 날아들고, 화면이 없는 AirPods에서는 소리가 눈에 보입니다.
 
 | 페이지 | 볼 것 |
 | --- | --- |
