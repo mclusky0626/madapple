@@ -1,6 +1,8 @@
 /* 아홉 장면이 한 무대에서 이어집니다. 글의 자리는 js/mini.js의 구도와 짝입니다. */
 .show { height: 1500vh; height: 1500lvh; background: #000; }
-.light, .show .words { position: sticky; top: 0; height: 100vh; height: 100lvh; margin-bottom: -100vh; margin-bottom: -100lvh; pointer-events: none; overflow: clip; }
+.light, .show .words { position: sticky; top: 0; height: 100vh; height: 100lvh; pointer-events: none; overflow: clip; }
+/* 아래가 아니라 위로 당겨 겹칩니다. 그래야 마지막 장면이 각주와 겹치지 않고 함께 올라갑니다 */
+.show .show__stage, .show .words { margin: -100vh 0 0; margin: -100lvh 0 0; }
 .light { background: #f7f9fc; }
 .light > div { position: absolute; inset: 0; }
 .sky { background: linear-gradient(162deg, #b9c9df 0%, #d3deec 30%, #edf2f8 60%, #fff 90%); }
@@ -53,6 +55,7 @@
   .swatches button:first-child::after { transition: transform .38s cubic-bezier(.22, .8, .28, 1); }
 }
 #color { font-size: 16px; font-weight: 600; margin-bottom: clamp(24px, 5vh, 50px); }
+.foot { background: #fff; }
 .foot ol { padding-left: 1.5em; }
 .foot :is(p, li) { max-width: 84ch; }
 @media (max-aspect-ratio: 1/1) {
