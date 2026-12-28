@@ -1,7 +1,7 @@
 # madapple
 Yee
 
-웹에서 3D로 만든 Apple 기기 스물한 가지입니다. 첫 페이지에는 모두가 실제 크기 비율로 한자리에 서고, 그 가운데 iPhone 18 Pro, iPhone 17e, iPhone Duo, iPad Pro, iPad Air, iPad, MacBook Air, MacBook Pro, iMac, Studio Display XDR, AirPods Pro에는 페이지가 하나씩 더 있습니다. 이 페이지들은 모두 가로선 하나에서 열려 그 선으로 다음 기기에 이어집니다. iPhone과 iPad, 맥에서는 카메라가 화면 속 앱으로 날아들고, 화면이 없는 AirPods에서는 소리가 눈에 보입니다.
+웹에서 3D로 만든 Apple 기기 스물한 가지입니다. 첫 페이지에는 모두가 실제 크기 비율로 한자리에 서고, 그 가운데 iPhone 18 Pro, iPhone 17e, iPhone Duo, iPad Pro, iPad Air, iPad, MacBook Air, MacBook Pro, MacBook Neo, iMac, Studio Display XDR, AirPods Pro에는 페이지가 하나씩 더 있습니다. 이 페이지들은 모두 가로선 하나에서 열려 그 선으로 다음 기기에 이어집니다. iPhone과 iPad, 맥에서는 카메라가 화면 속 앱으로 날아들고, 화면이 없는 AirPods에서는 소리가 눈에 보입니다.
 
 | 페이지 | 볼 것 |
 | --- | --- |
@@ -16,6 +16,8 @@ Yee
 | `ipad-11.html` | 네 가지 색의 일반 iPad에서 A16 칩을 살펴보고, 디스플레이에 띄운 낮과 밤 사진을 바꿔 봅니다. Magic Keyboard Folio로 쓴 여행기에 Apple Pencil로 별을 그리면 iPad 위에 입체 엽서가 펼쳐집니다. 바닷가 전철을 따라 해가 지고 도시 위로 불꽃이 피어납니다. |
 | `macbook-air.html` | 닫힌 MacBook Air의 옆모습 1.13cm에서 M5로 이어집니다. 로켓이 떠오르는 영상이 일곱 컷으로 펼쳐지고, M1이 한 컷을 선명하게 다듬는 동안 M5는 일곱 번째 컷까지 갑니다. 긴 보고서를 건네면 M1이 아직 읽는 사이 M5가 달의 뒷면을 설명하는 답을 써 내려갑니다. 13과 15가 나란히 섰다가 디스플레이 두 대와 한 장의 성운을 나누어 보이고, 18시간의 배터리를 지나 네 가지 색 가운데 하나를 고릅니다. |
 | `mac.html` | 14형 MacBook Pro의 M5 Pro와 M5 Max 렌더링 성능을 앱별로 비교하고, Liquid Retina XDR과 배터리 시간, 포트를 살펴봅니다. 실버와 스페이스 블랙 중 하나를 고르면 그 색 그대로 덮개가 닫힙니다. 덮인 MacBook Pro의 틈으로 샌 빛이 젖은 바닥에 번지고, 덮개가 열리는 만큼 방이 밝아집니다. 음악 앱의 앨범 표지 마흔네 장이 두께를 얻어 터져 나와 방을 둥글게 두르고, 카메라가 그 한가운데를 돕니다. 자판을 누르면 글자가 Pages로 날아가고, 카메라가 그 뒤를 따라 종이 속으로 들어가 madapple이 다섯 줄로 솟는 사이를 누빕니다. Finder, 음악, Pages, 사진, Xcode의 창을 테두리 밖으로 끌어내 던지고, 중력을 켜 책상에 쏟을 수 있습니다. 화면에 비친 iPhone은 테두리를 넘으며 두께를 얻고, 코드 속 숫자를 밀면 맥이 따라 움직입니다. 그다음 맥은 유리부터 밑판까지 여덟 겹으로 벌어지고, 키캡 80개가 빛기둥 위에서 물결칩니다. |
+| `neo.html` | iPhone 16 Pro의 기판 사진에서 A18 Pro만 그 자리에 남고, 둘레가 MacBook Neo의 기판으로 바뀝니다. 웹 서핑과 사진 편집, AI 성능은 Neo 화면에 뜬 사진으로 하나씩 보여 줍니다. 디스플레이를 지나면 해가 Neo를 돌며 배터리 시간을 세고, 단자와 네 가지 색을 지나면 밤이 됩니다. 덮개가 닫히면 `neo-morning.html`이 이어집니다. |
+| `neo-morning.html` | 어둠 속에서 MacBook Neo 한 대가 열리고, 카메라가 물러나면 네 가지 색 Neo 천여 대가 밭을 이루고 있습니다. 해가 뜨면 먼 줄부터 화면이 켜지고, 한 자리에서 모든 화면이 튤립밭 사진 한 장으로 이어집니다. 비켜서면 다시 나뉘고, 앞줄부터 덮개가 닫힙니다. |
 | `imac.html` | 24형 iMac의 M6 성능을 M1, M4와 비교하고 4.5K Retina 디스플레이, 카메라와 포트를 가까이서 살펴봅니다. 고른 색을 가운데 두고 일곱 대의 윗날이 한 줄을 이룹니다. 일곱 대가 차례로 돌아서며 화면이 켜집니다. 가운데 화면 속으로 들어가면 파란 iMac이 얼어붙은 호수에 서 있고, 그 화면 속에는 라벤더밭의 보라색 iMac이 있습니다. 카메라는 멈추지 않고 화면을 일곱 번 지나 흰 방으로 나옵니다. 옆모습 11.5mm를 보인 iMac은 한 바퀴 돌 때마다 색을 갈아입고, 불이 꺼지면 화면만 남습니다. |
 | `mac-pro.html` | 2019년 Mac Pro의 케이스가 열리면 Xeon W 모형이 나타납니다. 8코어부터 28코어까지 구성을 고르면 켜지는 코어 수와 멀티코어 점수가 함께 바뀝니다. 그래픽 모듈과 메모리, 팬을 지나면 Pro Display XDR에서 Afterburner 장착 전후의 8K 동시 재생 수를 비교할 수 있습니다. 확장 슬롯을 지나 끝까지 스크롤하면 Mac Pro가 한 줄로 접히고 `mac-pro-wind.html`이 이어집니다. |
 | `mac-pro-wind.html` | 방이 어두워지고 조명 한 줄이 Mac Pro의 격자를 훑습니다. 카메라가 구멍 하나로 들어가 도는 팬의 날개 사이를 지나고, 그래픽 카드와 프로세서 사이의 바람길을 따라 옆으로 빠져나옵니다. 파란 바람이 부품을 지나며 주황색으로 데워져 뒤로 나가고, 반대편에서는 블로어가 메모리 위의 공기를 끌어당깁니다. 부품이 흩어졌다가 다시 모이고, 케이스가 내려와 격자만 남습니다. |
@@ -149,6 +151,12 @@ tools/    모델과 그림, 소리, 글자의 윤곽을 만든 스크립트. 페
 8K ProRes RAW를 CPU만으로 두 개, Afterburner를 장착하면 여섯 개까지 동시에 재생하는 조건은 [Apple의 Mac Pro 기술 백서 22쪽과 45쪽](https://web.archive.org/web/20200224222933id_/https://www.apple.com/mac-pro/pdf/Mac_Pro_White_Paper_Feb_2020.pdf#page=22)을 따랐습니다. Apple이 2019년 11월 28코어 Mac Pro에서 Final Cut Pro 10.4.7로 측정한 값입니다. Pro Display XDR에 보이는 장면은 사진으로 재현했습니다.
 
 속까지 열리는 모델은 Apple의 Mac Pro AR 모델(케이스를 연 것)을 `tools/macpro/`로 부품 스무 덩어리로 나누고, 겉에서 안 보이는 면을 덜고, 그늘을 미리 구운 것입니다. 케이스와 Pro Display XDR은 첫 페이지의 것입니다. 편집 화면의 여섯 장면(`assets/macpro/streams.webp`)은 iPhone Duo의 열기구 사진과 디스플레이 페이지의 사진 다섯 장을 `tools/macpro/streams.py`로 모은 것이고, CC BY-SA 사진이 들어 있어 이 파일도 같은 조건을 따릅니다. 바람은 실제로 잰 흐름이 아니라 Apple이 설명한 길을 따라 그린 것입니다.
+
+**MacBook Neo의 성능.** 칩과 화면, 배터리, 단자는 [Apple의 기술 사양](https://www.apple.com/kr/macbook-neo/specs/)을, PC와 견준 배수는 [Apple의 발표](https://www.apple.com/newsroom/2026/03/say-hello-to-macbook-neo/)를 2026년 12월에 읽고 옮긴 것이며 직접 재지 않았습니다. 기판 사진 두 장은 [iFixit의 분해 기사](https://www.ifixit.com/News/116152/)에서 가져와 바탕을 지우고 이어 붙였습니다(`tools/neo/boards.py`). 원본과 고친 파일(`assets/neo/board-*.webp`)은 [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/)을 따르며 상업적으로 쓸 수 없습니다. 배경화면은 [Apple의 AR 모델](https://www.apple.com/105/media/us/macbook-neo/2026/eee281c9-06d4-45d9-9a37-ef16ad413279/ar/macbook-neo.usdz)에서 꺼냈고 저작권은 Apple에 있습니다(`tools/neo/photos.py`).
+
+화면 속 사진은 [Pexels 이용 조건](https://www.pexels.com/license/)을 따릅니다: 비구름 아래의 노란 튤립밭 [Siarhei Nester](https://www.pexels.com/photo/vast-tulip-fields-under-dramatic-sky-in-belarus-37827279/), 양귀비밭 [Ruriko Photo](https://www.pexels.com/photo/vibrant-poppy-field-in-scenic-mountain-landscape-37855628/), 무지개 튤립밭 [Siegfried Poepperl](https://www.pexels.com/photo/field-of-colorful-tulips-16559772/), 해 질 녘의 튤립밭 [Jens Reinheimer](https://www.pexels.com/photo/vibrant-tulip-fields-at-sunrise-in-the-netherlands-36582891/). 사진을 보정하고 배경을 흐린 모습은 `tools/neo/screens.py`와 `js/neo-screen.js`로 재현했습니다. 웹 페이지 장면(`assets/neo/web.webp`)은 이 사진들과 다른 페이지에 걸린 사진을 모은 것입니다. 주소는 아래에 있습니다.
+
+**MacBook Neo 밭.** 화면들이 이어 그리는 튤립밭은 [Mike van Schoonderwalt](https://www.pexels.com/photo/tulips-on-field-5505744/)가 찍었고 [Pexels 이용 조건](https://www.pexels.com/license/)을 따릅니다. 맨 앞의 한 대는 첫 페이지의 모델이고(`tools/neo/pick.mjs`), 나머지는 그 모델을 위에서 찍은 그림(`tools/neo/paint.mjs`)을 입혀 `js/meadow.js`에서 그립니다.
 
 **iMac의 성능.** [12코어 M6와 Thunderbolt 4 포트 네 개가 있는 24형 iMac](https://support.apple.com/ko-kr/148299)의 사양을 따릅니다. Excel, Affinity, LM Studio의 성능은 [Apple이 M1과 M4 탑재 iMac을 각각 비교한 테스트](https://www.apple.com/kr/newsroom/2026/10/apple-unveils-new-imac-with-m6/) 기준입니다. 색상별 배경화면은 [Apple의 iMac AR 모델](https://www.apple.com/105/media/us/imac/2026/0911ce49-99a8-4b75-a2da-ef3de434e5f9/ar/imac-with-accessories-blue.usdz) 일곱 개에서 원본 그대로 꺼냈습니다(`tools/imac/wallpaper.sh`). [M6 칩 사진](https://www.apple.com/kr/newsroom/2026/10/apple-introduces-the-new-14-inch-macbook-pro-with-m6/)은 [Apple Newsroom 원본](https://www.apple.com/newsroom/images/2026/10/apple-introduces-the-new-14-inch-macbook-pro-with-m6/article/Apple-MacBook-Pro-14-in-with-M6-chip-261027.zip)입니다. 배경화면과 칩 사진의 저작권은 Apple에 있습니다. 칩 사진은 동봉된 이용 조건에 따라 비상업적인 개인 또는 편집 용도로만 쓸 수 있으며 Apple의 명시적인 허락 없이 수정할 수 없습니다.
 

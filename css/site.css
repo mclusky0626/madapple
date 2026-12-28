@@ -91,6 +91,8 @@ button { font: inherit; }
 .seam--mac-pro { --w: min(58vh, 72vw); --h: 5px; --y: 70vh; --y: 70svh; --seam: linear-gradient(#f4f5f6, #b9bcc2 60%, #8f939b); } /* 옆에서 본 알루미늄 케이스 */
 .seam--mac-pro-wind { --w: min(44vh, 66vw); --h: 3px; --y: 60vh; --y: 60svh; --seam: #fff; } /* 어둠 속의 조명 한 줄 */
 .seam--mac-pro-wind.is-out { --seam: linear-gradient(#e8e9ec, #a6a9b0); }
+.seam--neo, .seam--neo-morning { --w: min(46vh, 62vw); --h: calc(var(--w) * .036); --y: 60vh; --y: 60svh; border-radius: 3px; --seam: linear-gradient(#f3f08a, #dcd84a 30% 70%, #8f8c2a); } /* 앞에서 본 닫힌 시트러스 한 대 */
+.seam--neo-morning { --seam: linear-gradient(#b9b64f, #6f6d28 40%, #23220c); }
 .seam--display { --w: calc((100vw - 2 * var(--gutter)) * .9); --h: calc(var(--w) / 64); --y: 60vh; --y: 60svh; --bead: radial-gradient(circle, #fff 24%, rgb(170 200 255 / .5) 34%, transparent 62%) 0 0 / calc(var(--w) / 64) 100%; --seam: var(--bead); border-radius: 0; } /* 조명 예순네 칸 */
 .seam--display.is-out { --bead: radial-gradient(circle, #aebfdc 26%, transparent 58%) 0 0 / calc(var(--w) / 64) 100%; } /* 흰 방으로 건너갑니다 */
 .seam--display i { -webkit-mask: var(--bead); mask: var(--bead); }
