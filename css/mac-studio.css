@@ -94,6 +94,6 @@
 .flat .silicon .chips img { position: static; }
 .flat .chip dl { justify-content: center; }
 .flat .words section > p { max-width: 32em; margin-inline: auto; }
-.flat .words :is(.streams, .image) { background: #000; }
+.flat .words :is(.streams, .image) { background: #000; color: #fff; }
 .flat .words .streams::after, .flat .words .eight::after { content: ""; display: block; margin: 5vh auto 0; width: min(100%, 980px); aspect-ratio: 16/9; background: top/cover url(../assets/studio/streams.webp); }
 .flat .words .eight::after { aspect-ratio: 2.515/.71; background-image: url(../assets/studio/dawn.webp); }
