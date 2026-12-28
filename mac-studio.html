@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ko" data-seam style="--fold: 62vh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mac Studio 성능 · madapple</title>
+<meta name="description" content="M5 Max 두 개를 하나로 이은 M5 Ultra. 가로 19.7cm의 Mac Studio가 8K 영상 33개를 한꺼번에 재생하고 디스플레이 여덟 대를 채우는 모습을 3D로 살펴보세요.">
+<meta name="theme-color" content="#f5f5f7">
+<style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } } /* 페이지를 옮길 때 앞 장면이 선으로 접힙니다(css/site.css) */</style>
+<link rel="preload" as="fetch" href="assets/studio/studio.glb" crossorigin>
+<link rel="preload" as="fetch" href="assets/home/family.json" crossorigin>
+<link rel="modulepreload" href="vendor/three.min.js">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400..800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/mac-studio.css">
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header class="nav" id="nav">
+  <a class="nav__home" href="./">madapple</a>
+  <nav aria-label="기기"><a href="./#iphone">iPhone</a><a href="./#ipad">iPad</a><a href="./#mac" aria-current="true">Mac</a><a href="./#airpods">AirPods</a></nav>
+</header>
+
+<main id="main" class="show">
+  <div class="light" aria-hidden="true"></div>
+  <div class="seam seam--mac-studio" aria-hidden="true"><i></i></div>
+  <div class="show__stage" id="stage"></div>
+  <div class="words over">
+    <section class="intro">
+      <h1>Mac Studio</h1>
+      <p>책상 위에 놓는 M5 Ultra.</p>
+    </section>
+    <section class="top size" inert>
+      <h2><span>19.7</span>cm</h2>
+      <p>가로와 세로가 같습니다. 높이는 9.5cm라서 Studio&nbsp;Display 아래에 들어갑니다.<sup>1</sup></p>
+    </section>
+    <div class="silicon" inert>
+      <div class="chips">
+        <img class="chips__a" src="assets/studio/m5-max.webp" width="960" height="960" decoding="sync" alt="Apple M5 Max 칩">
+        <img class="chips__b" src="assets/studio/m5-max.webp" width="960" height="960" decoding="sync" alt="">
+        <img class="chips__ultra" src="assets/studio/m5-ultra.webp" width="960" height="960" decoding="sync" alt="Apple M5 Ultra 칩">
+      </div>
+      <section class="chip">
+        <h2>M5 Max 두 개를<br> 하나로.</h2>
+        <p>이렇게 만든 칩이 M5 Ultra입니다. M1 Ultra보다 CPU는 최대 2.4배, GPU는 최대 4.7배 빠릅니다.<sup>2</sup></p>
+        <dl>
+          <div><dt>CPU</dt><dd>최대 36코어</dd></div>
+          <div><dt>GPU</dt><dd>최대 80코어</dd></div>
+          <div><dt>통합 메모리</dt><dd>최대 512GB</dd></div>
+        </dl>
+      </section>
+    </div>
+    <section class="streams" inert>
+      <h2><span id="count">33</span>개</h2>
+      <p>8K ProRes 422 영상을 이만큼 한꺼번에 재생합니다. M5&nbsp;Max는 19개까지입니다.<sup>3</sup></p>
+    </section>
+    <section class="top image" inert>
+      <h2><small>최대</small> 8.2배</h2>
+      <p>글을 그림으로. M1 Ultra가 한 장을 그리는 동안 M5 Ultra는 여덟 장을 마칩니다.<sup>4</sup></p>
+    </section>
+    <dl class="pace" aria-hidden="true">
+      <div><dt>M5 Ultra</dt><dd id="five">첫 장</dd></div>
+      <div><dt>M1 Ultra</dt><dd id="one">첫 장</dd></div>
+    </dl>
+    <section class="top eight" inert>
+      <h2>디스플레이 여덟 대.</h2>
+      <p>19.7cm짜리 상자 하나가 여덟 화면을 모두 채웁니다. M5&nbsp;Max는 다섯 대까지입니다.<sup>1</sup></p>
+    </section>
+    <section class="top ports" inert>
+      <h2>Thunderbolt 5 여섯 개.</h2>
+      <p>뒤에 네 개, 앞에 두 개. 포트마다 최대 120Gb/s로 저장 장치와 디스플레이를 잇습니다.<sup>1</sup></p>
+    </section>
+    <section class="side finish" inert>
+      <h2>두 가지 칩.</h2>
+      <div class="picks" role="group" aria-label="Mac Studio의 칩">
+        <button type="button" aria-pressed="false" aria-label="M5 Max"><img src="assets/studio/m5-max.webp" width="960" height="960" alt=""></button>
+        <button type="button" aria-pressed="true" aria-label="M5 Ultra"><img src="assets/studio/m5-ultra.webp" width="960" height="960" alt=""></button>
+      </div>
+      <dl class="spec" aria-live="polite">
+        <div><dt>CPU</dt><dd>최대 36코어</dd></div>
+        <div><dt>GPU</dt><dd>최대 80코어</dd></div>
+        <div><dt>통합 메모리</dt><dd>최대 512GB</dd></div>
+        <div><dt>무게</dt><dd>3.6kg</dd></div>
+      </dl>
+      <a class="btn" href="display.html" data-cross="display">Studio Display XDR 보러 가기</a>
+    </section>
+  </div>
+</main>
+
+<footer class="foot">
+  <p>성능은 Apple이 2026년 7월에 M5 Ultra 탑재 Mac Studio 시제품과 M1 Ultra 탑재 Mac Studio로 테스트한 결과입니다. M5 Ultra 모델은 36코어 CPU, 80코어 GPU, 512GB 메모리, M1 Ultra 모델은 20코어 CPU, 64코어 GPU, 128GB 메모리를 갖추었습니다. 이 사이트에서 재지 않았으며, 실제 성능은 사용 환경에 따라 달라집니다.</p>
+  <ol>
+    <li><a href="https://www.apple.com/kr/mac-studio/specs/">Mac Studio의 크기와 무게, 디스플레이 지원, 포트 사양</a>. 앞쪽 포트 두 개는 M5 Ultra 모델에서 Thunderbolt 5, M5 Max 모델에서 USB‑C입니다.</li>
+    <li><a href="https://www.apple.com/kr/mac-studio/">CPU는 Xcode의 프로젝트 빌드, GPU는 Redshift의 렌더링</a></li>
+    <li><a href="https://www.apple.com/kr/mac-studio/">Final Cut Pro에서 8192×4320 해상도, 초당 30프레임인 ProRes 422 영상을 동시에 재생</a>. 화면에 띄운 것은 작게 줄여 한 파일로 모은 영상입니다.</li>
+    <li><a href="https://www.apple.com/kr/mac-studio/">120억 개 매개변수 모델로 글에서 이미지를 생성</a>. 여덟 장은 배수를 설명하려고 고른 사진이며 AI로 만들지 않았습니다.</li>
+  </ol>
+  <p>Mac Studio와 Studio Display 모델, M5 Max와 M5 Ultra 칩 사진의 저작권은 Apple에 있습니다. 영상 33개는 NASA에서, 사진은 Pexels에서 가져왔습니다. 이 사이트는 Apple, NASA와 관련이 없는 개인 작업입니다. <a href="https://github.com/mclusky0626/madapple#출처">자료 출처</a></p>
+</footer>
+
+<script type="module" src="js/mac-studio.js"></script>
+</body>
+</html>
