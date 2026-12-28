@@ -40,6 +40,7 @@ const pace = $('.pace'), five = $('#five'), one = $('#one'), count = $('#count')
 const picks = [...document.querySelectorAll('.picks button')];
 const stage = new Stage($('#stage'));
 stage.fine = 1.4;
+stage.cam.far = 40;                                     // 세로로 긴 화면에서는 여덟 대를 담으려고 멀리 물러납니다
 const cross = new Cross(stage, { come: 1.4, go: 1.1 });
 const scroll = new Spring(scrollY, 210, 29);
 const swap = new Spring(1, 60, 15.5);                    // 고른 칩의 사진으로 바뀐 정도
