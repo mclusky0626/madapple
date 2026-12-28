@@ -90,6 +90,7 @@ button { font: inherit; }
 /* 위에서 내려다본 iMac 일곱 대. js/imac-page.js의 COLORS와 같은 차례입니다 */
 .seam--imac { --w: calc((100vw - 2 * var(--gutter)) * .97); --h: 4px; --y: 60vh; --y: 60svh; border-radius: 0; --gap: linear-gradient(90deg, #000 91.5%, transparent 0) 0 0 / calc(100% / 7) 100%; --seam: linear-gradient(90deg, #2f6fb8 calc(100% / 7), #6a62a8 0 calc(200% / 7), #e0405a 0 calc(300% / 7), #c9cacd 0 calc(400% / 7), #f0532d 0 calc(500% / 7), #f5b400 0 calc(600% / 7), #2f8a56 0); -webkit-mask: var(--gap); mask: var(--gap); }
 .seam--macbook-air { --w: min(38vw, 70vh); --h: calc(var(--w) * .037); --y: 62vh; --y: 62svh; border-radius: 0 0 9px 9px / 0 0 70% 70%; --seam: linear-gradient(#d3e0ec, #b4c5d6 46%, #6f7f90 49% 53%, #bccddd 56%, #93a5b7); } /* 닫힌 채 앞에서 본 스카이 블루 */
+.seam--mac-mini { --w: min(38vh, 60vw); --h: calc(var(--w) * .024); --y: 58vh; --y: 58svh; border-radius: 4px; --seam: linear-gradient(#f3f3f4, #c4c5c9 40% 70%, #85868b); } /* 납작하게 누른 Mac mini */
 .seam--mac-pro { --w: min(58vh, 72vw); --h: 5px; --y: 70vh; --y: 70svh; --seam: linear-gradient(#f4f5f6, #b9bcc2 60%, #8f939b); } /* 옆에서 본 알루미늄 케이스 */
 .seam--mac-pro-wind { --w: min(44vh, 66vw); --h: 3px; --y: 60vh; --y: 60svh; --seam: #fff; } /* 어둠 속의 조명 한 줄 */
 .seam--mac-pro-wind.is-out { --seam: linear-gradient(#e8e9ec, #a6a9b0); }

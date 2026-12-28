@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ko" data-seam style="--fold: 58vh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mac mini 성능 · madapple</title>
+<meta name="description" content="가로세로 12.7cm의 Mac mini. M6가 M1보다 3D 장면을 최대 10.3배 빠르게 그리고, 긴 글을 최대 13.5배 빠르게 읽는 모습을 3D로 살펴보세요.">
+<meta name="theme-color" content="#f5f5f7">
+<style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } } /* 페이지를 옮길 때 앞 장면이 선으로 접힙니다(css/site.css) */</style>
+<link rel="preload" as="fetch" href="assets/macmini/mini.glb" crossorigin>
+<link rel="preload" as="fetch" href="assets/macmini/sd.glb" crossorigin>
+<link rel="preload" as="fetch" href="assets/home/family.json" crossorigin>
+<link rel="modulepreload" href="vendor/three.min.js">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400..800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/mac-mini.css">
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header class="nav" id="nav">
+  <a class="nav__home" href="./">madapple</a>
+  <nav aria-label="기기"><a href="./#iphone">iPhone</a><a href="./#ipad">iPad</a><a href="./#mac" aria-current="true">Mac</a><a href="./#airpods">AirPods</a></nav>
+</header>
+
+<main id="main" class="show">
+  <div class="light" aria-hidden="true"></div>
+  <div class="seam seam--mac-mini" aria-hidden="true"><i></i></div>
+  <div class="show__stage" id="stage"></div>
+  <div class="words over">
+    <section class="intro">
+      <h1>Mac mini</h1>
+      <p>책상 한 뼘에 M6.</p>
+    </section>
+    <section class="top size" inert>
+      <h2><span>12.7</span>cm</h2>
+      <p>M1 탑재 Mac mini가 차지하던 자리의 절반도 쓰지 않습니다.<sup>1</sup></p>
+    </section>
+    <p class="mark mark--new" aria-hidden="true">M6</p>
+    <p class="mark mark--old" aria-hidden="true">M1</p>
+    <div class="silicon" inert>
+      <section>
+        <img src="assets/macmini/m6.webp" width="750" height="750" decoding="sync" alt="Apple M6 칩">
+        <h2>매일 쓰는 일에.</h2>
+        <p>12코어 CPU, 12코어 GPU<br>최대 32GB 통합 메모리</p>
+      </section>
+      <section>
+        <img src="assets/macmini/m5-pro.webp" width="750" height="750" decoding="sync" alt="Apple M5 Pro 칩">
+        <h2>더 큰 일에.</h2>
+        <p>최대 18코어 CPU, 20코어 GPU<br>최대 64GB 통합 메모리</p>
+      </section>
+    </div>
+    <section class="top render" inert>
+      <h2><small>최대</small> 10.3배</h2>
+      <p>빛이 비치고 꺾이는 길까지 따라가는 3D 렌더링. M1이 한 장을 그릴 때, M6는 열한 장째를 그립니다.<sup>2</sup></p>
+    </section>
+    <section class="side read" inert>
+      <h2><small>최대</small> 13.5배</h2>
+      <p>AI에게 긴 글을 건네면 M6가 먼저 읽고 답하기 시작합니다. M1이 한 쪽을 읽는 동안 열네 쪽째를 읽는 속도입니다.<sup>3</sup></p>
+    </section>
+    <section class="top front" inert>
+      <h2>자주 꽂는 것은 앞에.</h2>
+      <p>USB‑C 두 개와 헤드폰 잭.</p>
+    </section>
+    <section class="top back" inert>
+      <h2>꽂아 두는 것은 뒤에.</h2>
+      <p>Thunderbolt 세 개와 HDMI, 2.5Gb 이더넷.</p>
+    </section>
+    <section class="side stack" inert>
+      <h2>모자라면,<br>한 대 더.</h2>
+      <p>M5&nbsp;Pro&nbsp;모델은 최대 120Gb/s의 Thunderbolt&nbsp;5로 여러 대를 묶을 수 있습니다. 한 대에 담기 어려운 AI 모델도 나누어 돌립니다.<sup>4</sup></p>
+    </section>
+    <section class="side air" inert>
+      <h2>숨은<br>바닥으로 쉽니다.</h2>
+      <p>찬 공기가 바닥으로 들어와 안을 돌고, 더운 공기는 뒤쪽 바닥으로 나갑니다. 대기 중에 나는 소리는 5dBA입니다.<sup>5</sup></p>
+    </section>
+    <section class="top desk" inert>
+      <h2>화면은 세 대까지.</h2>
+      <p>M6는 6K 두 대와 5K 한 대를, M5&nbsp;Pro는 6K 세 대를 함께 켭니다.<sup>6</sup></p>
+    </section>
+    <section class="side finish" inert>
+      <h2>자리는 조금만<br>비워 두세요.</h2>
+      <p>M6&nbsp;모델은 0.67kg, M5&nbsp;Pro&nbsp;모델은 0.73kg입니다.</p>
+      <a class="btn" href="mac.html" data-cross="mac">MacBook Pro 보러 가기</a>
+    </section>
+  </div>
+</main>
+
+<footer class="foot">
+  <p>성능은 Apple이 2026년 7월에 M6 탑재 Mac mini 시제품과 M1 탑재 Mac mini로 테스트한 결과입니다. M6 모델은 12코어 CPU, 12코어 GPU, 32GB 메모리, M1 모델은 8코어 CPU, 8코어 GPU, 16GB 메모리를 갖추었습니다. 이 사이트에서 재지 않았으며, 실제 성능은 사용 환경에 따라 달라집니다.</p>
+  <ol>
+    <li><a href="https://www.apple.com/kr/mac-mini/">M1 탑재 Mac mini와 비교한 면적</a>. M1 모델은 가로세로 19.7cm이며, 화면 속 M1 모델은 이 치수에 맞춰 만들었습니다.</li>
+    <li><a href="https://www.apple.com/kr/mac-mini/">Blender 5.2.0의 내장 벤치마크</a>. M5 Pro 모델은 M1보다 최대 15.9배 빠릅니다. 체스판은 이 페이지를 위해 Blender로 미리 그린 그림이며, 그려지는 순서와 속도는 배수를 옮긴 연출입니다.</li>
+    <li><a href="https://www.apple.com/kr/mac-mini/">LM Studio에서 14B 모델에 8K 토큰 프롬프트를 넣고 첫 토큰이 나오기까지 걸린 시간</a>. M5 Pro 모델은 M1보다 최대 22.3배 빠릅니다. 바닥의 글은 루이스 캐럴의 『이상한 나라의 앨리스』이며, 달린 거리는 배수를 옮긴 연출입니다.</li>
+    <li><a href="https://www.apple.com/kr/mac-mini/">여러 대의 Mac mini로 구성하는 클러스터</a>. 지원하는 앱이 필요하며 케이블은 따로 삽니다.</li>
+    <li><a href="https://www.apple.com/kr/mac-mini/specs/">작동 위치에서 잰 음압 수준</a>. 공기의 흐름은 Apple의 설명과 그림을 보고 그린 것으로, 재거나 계산한 값이 아닙니다.</li>
+    <li><a href="https://www.apple.com/kr/mac-mini/specs/">외장 디스플레이 지원 사양</a>. 디스플레이는 따로 삽니다.</li>
+  </ol>
+  <p>Mac mini와 Studio Display 모델, M6와 M5 Pro 칩 사진의 저작권은 Apple에 있습니다. 체스 말은 <a href="https://polyhaven.com/a/chess_set">Poly Haven</a>, 산 사진은 <a href="https://www.pexels.com/photo/mountains-in-autumn-12527038/">Pexels</a>에서 가져왔습니다. 이 사이트는 Apple과 관련이 없는 개인 작업입니다. <a href="https://github.com/mclusky0626/madapple#출처">자료 출처</a></p>
+</footer>
+
+<script type="module" src="js/mac-mini.js"></script>
+</body>
+</html>
