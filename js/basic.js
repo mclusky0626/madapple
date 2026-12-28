@@ -1,5 +1,4 @@
-/* 일반 iPad. 스크롤 한 화면이 1, 문서가 유리를 떠나는 순간이 9다.
-   앱을 띄운 iPad와 접힌 종이가 같은 카메라를 사용한다. */
+/* 일반 iPad. 스크롤 한 화면이 1. Pages에서 그린 별이 뜨고 기기 위에 입체 엽서가 열린다. */
 import { T, Stage, RAD, Spring, Watch, picture, smooth, span, lerp, reduced } from './stage.js';
 import { Family } from './family.js';
 import { Cross } from './cross.js';
@@ -9,10 +8,10 @@ import { chip } from './basic-chip.js';
 import { pencil } from './basic-pencil.js';
 import { folio } from './basic-folio.js';
 import { pages } from './basic-pages.js';
-import { flight } from './basic-flight.js';
+import { postcard } from './basic-postcard.js';
 
 const $ = q => document.querySelector(q);
-const show = $('#main'), nav = $('#nav');
+const nav = $('#nav');
 const captions = [
   ['.intro', -1, 0, .28, .68],
   ['.cpu', 1.22, 1.56, 2.31, 2.61],
@@ -45,7 +44,7 @@ const finishes = [
 ];
 const paints = finishes.map((_, i) => new Spring(+(i === 0), 92, 19.2));
 const darken = new Spring(0, 108, 21);
-const cloud = $('.cloud'), studio = $('.studio'), shade = $('.shadow'), dark = $('.dark');
+const cloud = $('.cloud'), sunset = $('.sunset'), evening = $('.evening'), studio = $('.studio'), shade = $('.shadow'), dark = $('.dark');
 function buttons(parent, choose) {
   const group = [...$(parent).querySelectorAll('button')];
   function press(n) {
@@ -77,7 +76,7 @@ function layout() {
   const hero = { x: tall ? .646 : .737, y: tall ? .668 * low / h : .54,
     size: tall ? fit(.656, .47 * low / h) : fit(.475, .706), pitch: -6, yaw: -12, roll: 80 };
   const screen = { x: tall ? .5 : .718, y: compact ? .711 : tall ? .672 : .53, size: tall ? fit(.88, .58) : fit(.5, .84) };
-  const lifted = fit(.92, 1.15);
+  const documentSize = fit(.92, 1.15);
   road = path([
     [0, hero],
     [.34, { yaw: 1, roll: 86 }],
@@ -93,17 +92,21 @@ function layout() {
     [6.82, { x: tall ? .68 : .518, y: tall ? .51 : .54, size: tall ? fit(1.46, 1.24) : fit(.966, 1.31), pitch: -4, yaw: 0 }],
     [7.58, { ...screen, yaw: -8, pitch: -14, roll: 4 }],
     [8.23, { pitch: -8, yaw: 0 }],
-    [8.93, { x: .5, y: .5, size: lifted, pitch: 0, yaw: 0, roll: 0 }],
+    [8.93, { x: .5, y: .5, size: documentSize, pitch: 0, yaw: 0, roll: 0 }],
     [9, {}],
-    [9.44, { pitch: -18, roll: 6, size: lifted * .9 }],
-    [9.91, { pitch: -42, roll: 12, size: lifted * .55 }],
-    [15.85, { size: Math.max(a/.9098,1/.6315) * 1.025, pitch: 0, yaw: 0, roll: 0 }],
-    [16.22, {}],
+    [9.6, { pitch: -31, roll: -11, size: fit(.87,1.08) }],
+    [10.42, { pitch: -52, roll: -20, y: tall ? .513 : .544, size: fit(.76,1.1) }],
+    [11.54, { pitch: -58, roll: -14, y: tall ? .525 : .562, size: fit(.82,1.14) }],
+    [12.19, { pitch: -70, roll: -26, x: tall ? .874 : .712, y: tall ? .549 : .636, size: fit(2.43,2.59) }],
+    [12.89, { pitch: -78, roll: -8, x: tall ? .458 : .53, y: tall ? .566 : .69, size: fit(3.48,3.35) }],
+    [13.55, { pitch: -69, roll: 19, x: tall ? .117 : .28, y: tall ? .56 : .66, size: fit(2.42,2.42) }],
+    [14.26, { pitch: -60, roll: 19, x: .5, y: tall ? .59 : .666, size: fit(.824,1.066) }],
+    [15.51, { pitch: -69, roll: 3, y: tall ? .616 : .722, size: fit(.897,1.043) }],
+    [16.42, { pitch: -11, roll: -6, y: .5, size: fit(.87,1.08) }],
     [16.73, { size: fit(.8, .95), pitch: -4, yaw: 10, roll: -3 }],
     [17.25, { size: fit(.62,.74), x: tall ? .5 : .68, y: tall ? .675 : .53, pitch: 4, yaw: 54, roll: 49 }],
     [17.8, { ...hero, y: tall ? .67 : hero.y }],
   ], hero);
-  kin.trip.layout(a, lifted);
   cross.measure();
   watch.a.length = 0;
   stage.wake();
@@ -145,11 +148,12 @@ function camera(s, turn, dusk, weights) {
   }
   const night = within(s, .74, 1.16, 2.54, 3.04);
   const chipOn = within(s, 1.12, 1.44, 2.38, 2.65);
-  const side = (s <= 1.12 || s >= 2.65) && (s < 9.97 || s >= 16);
-  group.visible = side;
+  group.visible = s <= 1.12 || s >= 2.65;
   cpu.visible = chipOn > 0;
   dark.style.opacity = Math.max(night, ramp(cross.out, .16, .85));
-  cloud.style.opacity = within(s, 8.49, 9.74, 11.64, 12.21);
+  cloud.style.opacity = within(s, 8.9, 10.44, 15.98, 16.65);
+  sunset.style.opacity = within(s,13,13.72,14,14.65);
+  evening.style.opacity = within(s,13.65,14.47,15.98,16.65);
   studio.style.opacity = (1 - ramp(s, .75, 1.13) + ramp(s, 16.6, 17.4)) * (1 - cross.out);
   stage.canvas.style.opacity = (1 - ramp(line, .93, 1)) * (cpu.visible ? chipOn : 1 - within(s, .87, 1.12, 2.65, 2.92));
   let cx = p.x, cy = p.y;
@@ -162,8 +166,8 @@ function camera(s, turn, dusk, weights) {
   }
   Object.assign(stage.view, { sx: (cx - .5) * w, sy: (cy - .5) * h });
   const open = within(s, 4.34, 5.07, 6.19, 6.65);
-  group.rotation.set(p.pitch * RAD, p.yaw * RAD + turn * .165, p.roll * RAD, 'ZYX');
-  group.position.set(0, -.92 * ramp(s, 9, 9.97) * (1-ramp(s, 10, 11)), -.73 * ramp(s, 9, 9.97) * (1 - ramp(s, 10, 11)));
+  // 엽서를 볼 때는 수평선을 유지한 채 기기의 법선 축을 중심으로 돈다.
+  group.rotation.set(p.pitch * RAD, p.yaw * RAD + turn * .165, p.roll * RAD, s>9 && s<16.6 ? 'XYZ' : 'ZYX');
   group.scale.setScalar(p.size);
   keys.open(open);
   keys.type(span(s, 5.02, 6.24));
@@ -175,22 +179,23 @@ function camera(s, turn, dusk, weights) {
     rear.rotation.set(.04, Math.PI + .15 - turn * .18, -1.76, 'ZYX');
   }
   book.show(s, dusk, weights);
-  trip.update(s, a);
-  sun.intensity = 1.25 + within(s, 9.5, 10.5, 14.2, 15.1) * 1.4;
+  trip.update(s,a,cy);
+  sun.intensity = 1.25 - within(s,13.34,14.62,15.98,16.65);
   sun.position.set(-2 + Math.sin(s * .9), 3, 3.1);
-  const rest = (pair + open) * (1 - ramp(s, 5.87, 6.29) + ramp(s, 16,17));
+  const city = within(s,9.08,10.48,15.9,16.65) * (1-within(s,11.63,12.18,13.63,14.19));
+  const rest = city + (pair + open) * (1 - ramp(s, 5.87, 6.29) + ramp(s, 16,17));
   const breadth = p.size * (open ? 1.75 : 1.4);
   shade.style.opacity = rest * .74;
   shade.style.width = breadth * h + 'px';
   shade.style.height = p.size * .13 * h + 'px';
-  shade.style.transform = `translate(${cx*w-(breadth*.5+p.size*pair*.2)*h}px,${(cy+p.size*(open ? .764 : .5))*h}px)`;
+  shade.style.transform = `translate(${cx*w-(breadth*.5+p.size*pair*.2)*h}px,${(cy+p.size*(open ? .764 : city ? .28 : .5))*h}px)`;
   nav.classList.toggle('is-light', night > .54 || cross.out > .54 || s > 14.47 && s < 16.5);
   nav.classList.toggle('is-away', s > 5.95 && s < 7.17 || s > 8.5 && s < 16.72);
   tint(night > .55 || s > 14.45 && s < 16.42 ? '#090c12' : s > 2 && s < 17 ? '#e3eff7' : '');
 }
 
 // 동작 줄이기에서는 각 장의 정지 구도를 보여 주고 색상과 사진 단추는 그대로 둔다.
-const still = [0, 1.89, 3.58, 5.44, 6.76, 8.21, 9.56, 10.49, 12.24, 13.61, 15.47, 16.72, 18];
+const still = [0, 1.89, 3.58, 5.44, 6.76, 8.21, 8.98, 10.5, 11.55, 12.85, 13.66, 15.51, 16.72, 18];
 function frame(dt) {
   const quiet = reduced();
   const y = Math.max(0, scrollY);
@@ -222,10 +227,10 @@ function frame(dt) {
 function fallback(err) {
   if (err instanceof Error) console.warn(err);
   stage.onframe = stage.onresize = null;
-  show.className = 'flat';
   nav.classList.remove('is-away', 'is-light');
   tint('');
   for (const [el] of captions) { el.inert = false; el.style.opacity = ''; }
+  readStory();
 }
 stage.host.addEventListener('stage-lost', fallback, { once: true });
 stage.onresize = () => { if (kin) { layout(); frame(.001); } };
@@ -241,7 +246,7 @@ stage.start(async st => {
   const { group, rear } = buildTablet(pad);
   const keys = folio(), pen = pencil(), cpu = chip(icon);
   const book = pages(pad, all, Object.fromEntries(images.slice(0, finishes.length)), pen);
-  const trip = flight(st.scene, book, $('.sky'));
+  const trip = postcard(st.scene, group, book);
   group.add(keys.root, pen);
   const sun = new T.DirectionalLight();
   st.scene.add(group, rear, cpu, sun);
