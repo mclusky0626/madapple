@@ -8,7 +8,7 @@
    ===================================================================== */
 import { T, Stage, Spring, Watch, RAD, clamp, lerp, smooth, smoother, span, reduced } from './stage.js';
 import { MacPro, SIZE } from './macpro.js';
-import { processor } from './xeon.js';
+import { processor, DIE } from './xeon.js';
 import { tint } from './site.js';
 import { Streams } from './streams.js';
 import { path } from './shots.js';
@@ -59,6 +59,7 @@ for (const b of cores) b.addEventListener('click', () => {
   const score = Number(b.dataset.score);
   const delta = Math.round(100 * (score / reference - 1));
   press(cores, b);
+  if (kin && !reduced() && at.s < 3.3) scrollTo({ top: 3.42 * at.h, behavior: 'smooth' });   // 아직 덮개가 있으면 다이까지 엽니다
   active.to = n;
   stage.wake();
   $('#threads').textContent = `${n}코어로 ${2 * n}개의 스레드를 동시에 처리합니다.`;
@@ -149,13 +150,19 @@ function frame(dt) {
   const dark = within(s, 1.94, 2.32, 4.06, 4.46);
   const cpu = chip.root.visible = s >= 2.29 && s < 4.09;
   const reveal = within(s, 2.29, 2.58, 3.88, 4.09);
-  const turn = span(s, 2.29, 4.09);
-  chip.count.value = active.v * ramp(s, 2.29, 2.58);
-  chip.root.rotation.z = lerp(-17, -4, turn) * RAD;
+  // 덮개를 씌운 칩이 먼저 서고, 덮개가 케이스처럼 위로 빠지면 다이로 다가갑니다
+  const near = smoother(span(s, 2.74, 3.1));
+  chip.lift(smoother(span(s, 2.66, 3.02)), near);
+  chip.count.value = active.v * smooth(span(s, 2.98, 3.3));
+  chip.glint.value = lerp(-.3, 1.7, span(s, 2.29, 4.09));
+  chip.root.rotation.z = lerp(-5, -2.5, near) * RAD;
+  const asp = w / h, still = lerp(1.1, 1, reveal);
   let o = cpu ? {
-    az: lerp(27, 9, turn), el: lerp(18, 6, turn),
-    tall: Math.log(Math.max(1 / ((w / h) * (at.tall ? .735 : .405)), 1 / (at.tall ? .342 : .625)) * lerp(1.16, 1, reveal)),
-    tx: 0, ty: 0, tz: 0, cx: at.tall ? .5 : .27, cy: at.tall ? .278 : .52,
+    az: lerp(lerp(24, 16, span(s, 2.29, 2.8)), lerp(13, 5, span(s, 3, 4.09)), near), el: lerp(12, 9, near),
+    tall: Math.log(lerp(
+      Math.max(1.42 / (at.tall ? .44 : .74), 1.12 / (asp * (at.tall ? .8 : .4))),
+      Math.max(DIE.w / (asp * (at.tall ? .88 : .43)), DIE.h / (at.tall ? .34 : .74)), near) * still),
+    tx: 0, ty: DIE.y * near, tz: 0, cx: at.tall ? .5 : .275, cy: at.tall ? .29 : .52,
   } : road(s);
   o = toLine(o, open, at.first, 90, SIZE.d);
   o = toLine(o, fold, at.last, 180, SIZE.w);
@@ -224,6 +231,7 @@ function frame(dt) {
 function still(s) {
   const scene = captions.find(([, , , end, leave]) => s < (end + leave) / 2) ?? captions.at(-1);
   if (scene[0] === captions[0][0]) return 0;
+  if (scene[0].matches('.cpu')) return 3.5;
   return scene[0].matches('.use') ? clamp(s, scene[2], scene[3]) : (scene[2] + scene[3]) / 2;
 }
 
@@ -281,12 +289,11 @@ function fallback(e) {
 stage.host.addEventListener('stage-lost', fallback, { once: true });
 stage.onresize = () => { if (kin) layout(); };
 stage.start(async (st) => {
-  const [pro, film] = await Promise.all([new MacPro().load(), new Streams().load()]);
+  const [pro, film, chip] = await Promise.all([new MacPro().load(), new Streams().load(), processor()]);
   const lamp = new T.DirectionalLight(0xffffff, 0), floor = shade();
   st.scene.add(pro.root, pro.xdr.root, floor, lamp);
   film.draw(st.gl, 2, 0);
   pro.xdr.show(film.map);
-  const chip = processor();
   st.scene.add(chip.root);
   kin = { pro, film, lamp, floor, chip };
   st.onrender = (gl) => { if (pro.xdr.root.visible) film.draw(gl, many.v, at.s * 3.4); };
