@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>iPhone Air · madapple</title>
-<meta name="description" content="두께 5.64mm, 무게 165g의 iPhone Air. A19 Pro와 48MP Fusion 카메라를 살펴보고, 직접 고른 색의 iPhone이 수면 위로 떠오르는 모습을 만나보세요.">
+<meta name="description" content="물 위에 한 줄로 비친 5.64mm의 옆면. 무게 165g의 iPhone Air가 떠오르면 A19 Pro와 48MP Fusion 카메라를 가까이에서 살펴보세요.">
 <meta name="theme-color" content="#eaf2fa">
 <style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>
 <link rel="preload" as="fetch" href="assets/home/iphone.glb" crossorigin>
@@ -27,7 +27,7 @@
     main.className = 'show';
     function readAir() {
       main.className = 'flat';
-      main.querySelector('.film').before(document.getElementById('water'));
+      main.querySelector('.weight').before(document.getElementById('water'));
       if (location.hash === '#water') {
         requestAnimationFrame(() => document.getElementById('water').scrollIntoView());
       }
@@ -45,8 +45,10 @@
       <h2>5.64<span>mm</span></h2>
       <p>광택을 낸 티타늄 프레임.<br>옆에서 보면 한 줄의 빛.</p>
     </section>
+    <span id="water" aria-hidden="true"></span>
     <section class="weight">
       <h2>165<span>g</span></h2>
+      <img class="still water" loading="lazy" width="1680" height="1050" src="assets/iphone-air/water.webp" alt="물결 위로 가볍게 떠오르는 스카이 블루 iPhone Air">
       <p>한 손에 가볍게. 앞면은 Ceramic Shield 2로, 뒷면은 Ceramic Shield로 감쌌습니다.</p>
     </section>
     <section class="chip right">
@@ -71,8 +73,8 @@
       <p id="focal" aria-live="polite">26mm · 48MP 메인</p>
       <img class="still portrait" src="assets/iphone-air/sail.webp" alt="마르세유 앞바다의 하얀 돛단배">
     </section>
-    <section class="finish">
-      <h2>네 가지 빛깔.</h2>
+    <section class="finish end">
+      <h2>iPhone Air</h2>
       <div class="swatches" role="group" aria-label="iPhone Air 색상">
         <button type="button" aria-pressed="true" aria-label="스카이 블루" style="--c:#bdd4e9"></button>
         <button type="button" aria-pressed="false" aria-label="클라우드 화이트" style="--c:#f9fafa"></button>
@@ -81,16 +83,6 @@
       </div>
       <p id="color" aria-live="polite">스카이 블루</p>
       <p class="still">스카이 블루, 클라우드 화이트, 라이트 골드, 스페이스 블랙.</p>
-    </section>
-    <span id="water" aria-hidden="true"></span>
-    <section class="film">
-      <h2>수면 위의 iPhone Air</h2>
-      <img class="still water" loading="lazy" width="1680" height="1050" src="assets/iphone-air/water.webp" alt="수면 바로 위에 떠 있는 스카이 블루 iPhone Air">
-      <p>물결에 비친 티타늄 옆면이 한 줄의 빛으로 가늘어지고, iPhone이 수면을 스치듯 떠오릅니다.</p>
-    </section>
-    <section class="end">
-      <h2>iPhone Air</h2>
-      <p>165g의 가벼움.</p>
       <a class="btn" href="iphone-17e.html" data-cross="iphone-17e">iPhone 17e 보러 가기</a>
       <button class="source" type="button" aria-haspopup="dialog">사양 및 사진 출처</button>
     </section>
