@@ -5,13 +5,15 @@ const { writeFileSync } = require('node:fs');
 const { join } = require('node:path');
 
 async function render() {
-  const url = new URL('iphone-air.html#water', process.argv[2] || 'http://127.0.0.1:3000/');
+  const url = new URL('iphone-air.html', process.argv[2] || 'http://127.0.0.1:3000/');
   const browser = await chromium.launch({ executablePath: process.argv[3], args: ['--enable-unsafe-swiftshader'] });
   try {
     const page = await browser.newPage({ viewport: { width: 1120, height: 700 }, deviceScaleFactor: 1.5 });
     await page.goto(url.href, { waitUntil: 'domcontentloaded' });
-    await page.waitForFunction(() => window.__ready && Math.abs(__page.at.s - 12.4) < .005, null, { timeout: 60000 });
+    await page.waitForFunction(() => window.__ready, null, { timeout: 60000 });
     const image = await page.evaluate(() => {
+      // 문구가 없는 정지 화면에는 기기가 중앙에서 막 떠오르는 순간을 쓴다.
+      scrollTo(0, 2.08 * __page.stage.h);
       __page.tick(120);
       return __page.stage.canvas.toDataURL('image/webp', .94);
     });
