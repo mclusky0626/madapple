@@ -69,7 +69,7 @@ export class Cross {
     main.append(this.line);
     this.measure();
     main.classList.add('is-leaving');
-    this.day = a.dataset.cross === 'air';   // 밝은 방에서 밝은 방으로 건너갑니다
+    this.day = ['air', 'ipad-mini'].includes(a.dataset.cross);   // 밝은 방에서 밝은 방으로 건너갑니다
     this.href = a.href;
     this.way = 1;
     this.stage.wake();

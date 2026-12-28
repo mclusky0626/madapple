@@ -139,8 +139,8 @@ function camera(s, turn, dusk, weights) {
   const chipOn = within(s, 1.12, 1.44, 2.38, 2.65);
   group.visible = s <= 1.12 || s >= 2.65;
   cpu.visible = chipOn > 0;
-  dark.style.opacity = Math.max(night, ramp(cross.out, .16, .85));
-  studio.style.opacity = (1 - ramp(s, .75, 1.13) + ramp(s, 9.44, 10.52)) * (1 - cross.out);
+  dark.style.opacity = Math.max(night, cross.day ? 0 : ramp(cross.out, .16, .85));
+  studio.style.opacity = (1 - ramp(s, .75, 1.13) + ramp(s, 9.44, 10.52)) * (cross.day ? 1 : 1 - cross.out);
   stage.canvas.style.opacity = (1 - ramp(line, .93, 1)) * (cpu.visible ? chipOn : 1 - within(s, .87, 1.12, 2.65, 2.92));
   let cx = p.x, cy = p.y;
   if (cpu.visible) {
@@ -171,7 +171,7 @@ function camera(s, turn, dusk, weights) {
   shade.style.width = breadth * h + 'px';
   shade.style.height = p.size * .13 * h + 'px';
   shade.style.transform = `translate(${cx*w-(breadth*.5+p.size*pair*.2)*h}px,${(cy+p.size*(open ? .764 : .5))*h}px)`;
-  nav.classList.toggle('is-light', night > .54 || cross.out > .54);
+  nav.classList.toggle('is-light', night > .54 || (cross.out > .54 && !cross.day));
   nav.classList.toggle('is-away', s > 5.95 && s < 7.17 || s > 8.5 && s < 9.84);
   tint(night > .55 ? '#090c12' : s > 2 && s < 10 ? '#e3eff7' : '');
 }
