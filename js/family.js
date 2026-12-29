@@ -12,6 +12,7 @@
      air.spin(90);                          기기를 눕힌 만큼 화면 속 사진을 돌려 세웁니다
      air.wear(1.5);                         색이 여럿인 것만. 1번 옷에서 2번 옷으로 반쯤 갈아입은 색입니다
      air.apart.value = 1;                   자판이나 펜슬이 떨어진 만큼, 또는 덮개를 닫은 만큼. 그늘이 그 모습의 것으로 바뀝니다
+     kin.twin('sd');                        같은 기기를 한 대 더. 도형은 나눠 쓰고 화면과 진하기, 자리는 저마다입니다. kin.root에 넣지 않고 돌려줍니다
      air.detail(0.0004);                    한 픽셀에 담기는 길이. 작게 보이는 기기는 성긴 면으로 그립니다
 
    색과 거칠기는 꼭짓점에 새기지 않고 표(assets/home/family.json)에 두고, 꼭짓점에는 표의 몇 번째 줄인지만 적어 두었습니다.
@@ -246,6 +247,7 @@ const UNDER = { value: 0.82 };                              // 덮개가 자판�
 class Device {
   constructor(name, book, meshes) {
     this.name = name;
+    this.book = book;
     this.size = book.size;
     this.face = book.face;
     this.nodes = book.nodes;                               // 부품마다의 [가장 작은 자리, 가장 큰 자리]
@@ -277,7 +279,7 @@ class Device {
       this.body.add(this.lid);
     }
     for (const [key, mesh] of Object.entries(meshes)) {
-      const g = unpack(mesh);
+      const g = mesh.isBufferGeometry ? mesh : unpack(mesh);
       const lid = this.lid && /lid|screen/.test(key);
       const deck = key === 'kit' || this.lid && !lid;        // 판이나 덮개가 위에 드리우는 자리
       const own = { ...u, ...(lid && { uLamp: DARK }), ...(this.lid && !lid && { uApart: UNDER }), ...(/kit|stand|pencil/.test(key) && { uFade: this.prop }) };
@@ -376,5 +378,10 @@ export class Family {
       this.root.add(d.root);
     }
     return Object.keys(meshes);
+  }
+  /** 덮개가 있는 기기는 도형을 덮개의 축으로 옮겨 두므로 나눠 쓰지 못합니다 */
+  twin(name) {
+    const { book: b, part } = this.of[name];
+    return new Device(name, b, Object.fromEntries(Object.entries(part).map(([key, { geometry }]) => [key, geometry])));
   }
 }
