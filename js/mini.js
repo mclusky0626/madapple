@@ -62,7 +62,9 @@ function layout() {
   const rain = { x: (tall ? .5 : .69) * w, y: (tall ? .67 : .52) * h, d: wide(1.06, .585, .92), pitch: -24, yaw: -22, roll: 5 };
   const desk = { x: .5 * w, y: (tall ? .56 : .635) * h, d: wide(.9, .62, .98), pitch: -37, yaw: 0, roll: 0, pen: 1 };
   const rest = { x: .5 * w, y: (tall ? .56 : .63) * h, d: wide(.78, .6, .9), pitch: -13, yaw: -14, roll: 0 };
-  const last = { x: (tall ? .6 : .755) * w, y: (tall ? .69 : .55) * h, d: wide(.9, .53, tall ? .64 : .92), pitch: 180, yaw: -20, roll: 90, pen: 0 };
+  // 마지막 두 대의 바깥 모서리까지 메뉴와 출처 사이에 둔다. 세로 화면에서는 글 아래로 내려온다.
+  const pairWidth = tall ? Math.min(.8 * w, .46 * h) : Math.min(.505 * w, h * clamp(1 - 118 / h, .5, .76));
+  const last = { x: tall ? w / 2 + .2 * pairWidth : .738 * w, y: (tall ? .666 : .518) * h, d: distance(pairWidth), pitch: 180, yaw: -20, roll: 90, pen: 0 };
   Object.assign(at, { h, tall, end: show.offsetHeight - h });
   cross.measure();
   shot = path([
