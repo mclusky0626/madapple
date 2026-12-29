@@ -1,9 +1,9 @@
 /* =====================================================================
-   헤드폰에 비치는 두 곳. 지하철 승강장과, 노이즈 캔슬링을 켜면 그 자리에 펼쳐지는 눈밭입니다.
+   헤드폰에 비치는 두 곳. 지하철 승강장과, 음악 구간에서 펼쳐지는 눈밭입니다.
 
    눈밭은 360도 사진 한 장이고(tools/airpods-max/places.py), 뒤에 보이는 것과 금속에 비치는 것이 같은 식 field()에서 나옵니다.
    눈앞의 승강장은 js/max-station.js가 진짜 모양으로 그립니다. 금속에는 헤드폰의 자리에서 둘러본 승강장의 그림이 비치고,
-   열차와 천장의 등, 번지는 고요는 같은 값을 함께 읽으므로 뒤의 풍경과 함께 달라집니다.
+   열차와 천장의 등은 같은 값을 함께 읽으므로 뒤의 풍경과 함께 달라집니다.
 
    길이는 눈높이를 1로 셉니다(약 1.6m). 원점은 헤드폰의 한가운데이고 바닥은 y = -1입니다.
    선로는 z축을 따라 뻗고, 열차의 옆면은 x = SIDE에 있습니다.
@@ -45,9 +45,9 @@ export const WORLD = /* glsl */`
   uniform vec4 uRun;                  // 열차가 놓인 자리(선로를 따라 m)의 가까운 끝과 먼 끝, 문을 열고 선 정도, 있는 정도
   uniform vec4 uBlur;                 // 열차가 번지는 길이(m), 창문 무늬가 놓인 자리, 한 대의 길이
   uniform vec4 uBeam;                 // 전조등의 자리(m)와 세기
-  uniform vec4 uWave;                 // 번지는 물결: 거리, 가장자리의 두께, 휘는 정도, 안쪽에 있는 곳(1 눈밭, 0 승강장)
+  uniform float uSkyMix;                // 음악 장면으로 넘어간 정도
   uniform vec4 uNight;                // 눈밭의 하늘: 밤이 된 정도, 오로라, 별, 한낮이 된 정도
-  uniform vec4 uRail;                 // 눈밭 저편을 지나가는 열차의 방위와 있는 정도, 별이 돈 각도 (cos, sin)
+  uniform vec2 uStars;                // 별이 돈 각도 (cos, sin)
   const float SIDE = 1.1375;          // 헤드폰에서 열차의 옆면까지
 
   vec3 open(vec3 c) { c = pow(c, vec3(2.2)); return c / (1.012 - c); }
@@ -65,10 +65,9 @@ export const WORLD = /* glsl */`
 
   /* ---------- 승강장 ----------
      눈앞의 승강장은 js/max-station.js가 진짜 모양으로 그립니다. 여기 있는 것은 금속에 비칠 승강장으로, 헤드폰 자리에서 둘러본 그림입니다 */
-  /* 벽, 터널, 바닥, 천장으로 된 긴 상자. 번지는 물결이 재는 거리는 모서리를 둥글려 셉니다 */
+  /* 벽, 터널, 바닥, 천장으로 된 긴 상자 */
   vec2 sides(vec3 o, vec3 d) { return (vec2(d.x < 0. ? -1.16 : 3.5, d.y < 0. ? -1. : 1.17) - o.xy) / (d.xy + vec2(d.x < 0. ? -1e-5 : 1e-5, d.y < 0. ? -1e-5 : 1e-5)); }
   float box(vec3 o, vec3 d) { vec2 q = sides(o, d); return min(min(q.x, q.y), 40.); }
-  float bubble(vec3 o, vec3 d) { vec2 q = pow(max(sides(o, d), vec2(1e-3)), vec2(-2.4)); return length(o + d * min(pow(q.x + q.y, -1. / 2.4), 90.)); }
   vec3 ball(vec2 p, float k, float b) {
     vec3 c = open(blurry(p, k + 1., max(b, 0.)));
     return b < 0. ? mix(c, open(textureLod(uBall, (clamp(p, vec2(5e-4, 1e-3), vec2(.9995, .999)) + vec2(mod(k, 2.), floor(k * .5))) * .5, 0.).rgb), min(-b, 1.)) : c;
@@ -79,15 +78,9 @@ export const WORLD = /* glsl */`
     k = mix(k, uBank[1].x, smoothstep(17. - w, 17. + w, s)); k = mix(k, uBank[1].y, smoothstep(26. - w, 26. + w, s)); k = mix(k, uBank[1].z, smoothstep(36. - w, 36. + w, s));
     return mix(k, uBank[1].w, smoothstep(48. - w, 48. + w, s));
   }
-  vec3 platform(vec3 o, vec3 d, float b, out float far) {
+  vec3 platform(vec3 o, vec3 d, float b) {
     vec3 p = o + d * box(o, d);
-    far = uWave.x > 0. && uWave.x < 90. ? bubble(o, d) : 0.;
-    vec3 q = p;
-    if (uWave.x > 0. && uWave.x < 90.) {                       // 가장자리가 지나가는 자리는 물결처럼 일렁입니다
-      float k = (far - uWave.x) / uWave.y;
-      q.xz *= 1. + uWave.z * exp(-k * k * .6) * sin(k * 2.2);
-    }
-    vec2 at = pano(normalize(q)); float w = wide(b), s = -p.z * 1.6, lit = bank(s, 2. + w * 12.);
+    vec2 at = pano(normalize(p)); float w = wide(b), s = -p.z * 1.6, lit = bank(s, 2. + w * 12.);
     vec3 c = ball(at, 0., b) * lit * vec3(.76, .95, 1.17) + ball(at, 1., b) * uGleam.x;
     if (uRun.w > 0.) {
       // 열차의 옆면에 부딪히는 자리
@@ -103,7 +96,6 @@ export const WORLD = /* glsl */`
         v += room * vec3(1., .84, .68) * uGleam.w * .46 * hit * smoothstep(-dh, dh, h) * smoothstep(1. + dh, 1. - dh, h);
       }
       c = mix(c, v, on);
-      if (far > 0.) far = mix(far, length(o + d * min(t, 60.)), on * hit);
     }
     if (uBeam.w > 0.) {                                        // 다가오는 전조등
       vec3 a = uBeam.xyz / 1.6 - o; float l = length(a), k = .09 / l, g = k * k + w * w;
@@ -128,7 +120,7 @@ export const WORLD = /* glsl */`
   }
   const vec3 POLE = vec3(-.6225, .6691, -.4061);              // 별들이 도는 축
   float star(vec3 d) {
-    d = d * uRail.z + cross(POLE, d) * uRail.w + POLE * dot(POLE, d) * (1. - uRail.z);
+    d = d * uStars.x + cross(POLE, d) * uStars.y + POLE * dot(POLE, d) * (1. - uStars.x);
     vec3 a = abs(d); vec2 q; float f;
     if (a.y > max(a.x, a.z)) { q = d.xz / a.y; f = 1.; } else if (a.x > a.z) { q = d.zy / a.x; f = 2. + sign(d.x); } else { q = d.xy / a.z; f = 5. + sign(d.z); }
     q *= 46.; vec2 i = floor(q); float s = 0.;
@@ -139,27 +131,6 @@ export const WORLD = /* glsl */`
       s += smoothstep(.55, 1., m) * exp(-dot(v, v) * mix(1500., 620., pow(m, 30.))) * (.22 + 6. * pow(m, 60.));
     }
     return s;
-  }
-  /* 눈과 숲이 만나는 높이. 사진에서 8도마다 읽었습니다 (라디안) */
-  const float FOOT[33] = float[33](-.0310, -.0330, -.0353, -.0323, -.0307, -.0323, -.0337, -.0384, -.0461, -.0522, -.0599, -.0644, -.0705, -.0752, -.0785, -.0752, -.0705, -.0644, -.0583, -.0522, -.0506, -.0500, -.0490, -.0480, -.0475, -.0414, -.0337, -.0276, -.0215, -.0169, -.0154, -.0169, -.0215);
-  float foot(float a) {
-    float x = clamp(a * 7.1619724 + 17., 1., 30.), i = floor(x), f = x - i; int k = int(i);
-    float p = FOOT[k - 1], q = FOOT[k], r = FOOT[k + 1], s = FOOT[k + 2];
-    return q + .5 * f * (r - p + f * (2. * p - 5. * q + 4. * r - s + f * (3. * (q - r) + s - p)));
-  }
-  /* 숲 밑을 지나가는 먼 열차. 창문에 불이 켜져 있고, 소리는 들리지 않습니다 */
-  vec3 passing(vec3 d, float w, vec3 back) {
-    float a = atan(d.x, -d.z), x = mod(uRail.x - a + .2, 2.0943951) - .2, e = asin(clamp(d.y, -1., 1.)) - foot(a);
-    if (x > .4 || e > .06 || e < -.06) return back;
-    const float L = .36, H = .0104;
-    float s = max(w * .30, .0009), y = e / H, soft = s / H, in_ = smoothstep(-s, s, x) * smoothstep(s, -s, x - L);
-    float at = x / L * 5., car = fract(at), one = fract(car * 8.), sx = s / (L / 40.) * .7, who = floor(at) * 8. + floor(car * 8.);
-    float pane = smoothstep(.20 - sx, .20 + sx, one) * smoothstep(.80 + sx, .80 - sx, one) * smoothstep(.02, .07, car) * smoothstep(.98, .93, car) * smoothstep(.44 - soft, .44 + soft, y) * smoothstep(.76 + soft, .76 - soft, y);
-    vec3 body = mix(mix(vec3(.13, .15, .215), vec3(.34, .38, .46), uNight.w), vec3(.012, .017, .03), uNight.x) * (.8 + .55 * smoothstep(.78, 1., y));
-    vec3 c = body + vec3(1.02, .52, .17) * pane * (.62 + .5 * dust(vec2(who, 3.))) * (1. - uNight.w * .85);
-    back = mix(back, c, in_ * smoothstep(-s, s, e) * smoothstep(s, -s, e - H) * uRail.y);
-    float under = exp(-max(-e, 0.) / .007) * smoothstep(.002, -.004, e) * in_, r = x * x + (e - H * .3) * (e - H * .3);        // 눈 위에 떨어진 창문의 빛과 전조등
-    return back + (vec3(1., .66, .36) * under * .09 + vec3(1., .86, .62) * (.6 * exp(-r / 5e-6) + .10 * exp(-r / 1.6e-4))) * uRail.y * (1. - uNight.w * .8);
   }
   vec3 field(vec3 o, vec3 d, float b) {
     o = spin(o, uTurn.zw); d = spin(d, uTurn.zw);
@@ -175,22 +146,15 @@ export const WORLD = /* glsl */`
       if (d.y > -.12) up += textureLod(uAurora, vec2(at.x, max(d.y, 0.) * .98 + .01), clamp(b * 1.4 + 1.4, 0., 6.)).rgb * uNight.y;
     }
     if (b < 0.) c = mix(c, mix(heaven(vec3(d.x, .06, d.z), w) * .9, vec3(.50, .54, .70) * mix(1., .1, uNight.x), .45), (exp(-abs(d.y) * 24.) * .6 + .05) * smoothstep(.10, -.02, d.y));   // 먼 숲은 저녁 안개에 옅어집니다
-    if (uRail.y > 0. && b < -.9) c = passing(d, w, c);
     if (uNight.z > 0. && b < -1. && d.y > 0.) up += vec3(.8, .9, 1.1) * star(d) * uNight.z * smoothstep(.02, .22, d.y);
     return b < 0. ? mix(c, up, sky) : c + up * sky;            // 더 흐린 그림의 땅에는 땅이 차지하는 몫이 이미 곱해져 있습니다
   }
 
   /* o에서 d로 보이는 것. b는 흐린 정도(-2 또렷함, 0 – 2 금속에 비칠 때, 3 천에 닿는 빛) */
   vec3 world(vec3 o, vec3 d, float b) {
-    bool whole = uWave.x <= 0. || uWave.x > 90., inside = uWave.x > 90.;
-    if (whole && inside == (uWave.w > .5)) return field(o, d, b);
-    float far;
-    vec3 c = platform(spin(o, uTurn.xy), spin(d, uTurn.xy), b, far);
-    if (whole) return c;
-    float deep = far * far * .006, e = uWave.y * (.5 + max(b, 0.)) + deep, k = smoothstep(e, -e, far - uWave.x), rim = (far - uWave.x) / (uWave.y + deep * .8);      // 멀수록 두껍게 재야 화면에서 같은 너비로 보입니다
-    if (uWave.w < .5) k = 1. - k;
-    if (k > 0.) c = mix(c, field(o, d, b), k);
-    return c + vec3(.5, .68, 1.) * exp(-rim * rim * 3.) * uWave.z * 1.6 * (b < 2.5 ? 1. : .2);
+    if (uSkyMix >= 1.) return field(o, d, b);
+    vec3 c = platform(spin(o, uTurn.xy), spin(d, uTurn.xy), b);
+    return uSkyMix <= 0. ? c : mix(c, field(o, d, b), uSkyMix);
   }`;
 
 const vertex = /* glsl */`
@@ -202,20 +166,12 @@ const fragment = /* glsl */`
   in vec3 vD;
   out vec4 color;
   uniform float uSoft;                // 배경의 초점이 나간 정도 (-2 – 0)
-  uniform vec4 uBead;                 // 단추에서 부풀어 나오는 둥근 막: 화면에서의 자리와 반지름 (px), 진하기
   ${FILM}
   ${WORLD}
   void main() {
     if (shut()) { color = vec4(0., 0., 0., 1.); return; }
     vec3 d = normalize(vD);
-    float k = 0.;
-    if (uBead.w > 0.) {                                        // 막의 가장자리에서는 뒤가 휘어 보입니다
-      vec2 v = gl_FragCoord.xy - uBead.xy; float r = length(v), x = (r - uBead.z) / (uBand.w * .055);
-      k = exp(-x * x) * uBead.w;
-      vec2 n = v / max(r, 1.) * -x * k * .05 * uBand.w;
-      d = normalize(vD + dFdx(vD) * n.x + dFdy(vD) * n.y);
-    }
-    color = vec4(develop(field(cameraPosition / ${EYE.toFixed(1)}, d, uSoft) + vec3(.55, .72, 1.) * k * k * .07), 1.);
+    color = vec4(develop(field(cameraPosition / ${EYE.toFixed(1)}, d, uSoft)) * smoothstep(.5, 1., uSkyMix), 1.);
   }`;
 
 /* ---------- 오로라 ----------
@@ -281,12 +237,12 @@ export async function loadWorld() {
   const u = {
     uBall: { value: plain(ball) }, uSnow: { value: plain(snow) }, uSnowSoft: { value: plain(snowSoft) },
     uBlurs: { value: plain(glow, { wrapS: T.ClampToEdgeWrapping }) }, uStrip: { value: plain(strip) }, uAurora: { value: aurora.map.texture },
-    uTurn: { value: new T.Vector4(1, 0, 1, 0) }, uWave: { value: new T.Vector4(0, 0.5, 0.1, 1) },
+    uTurn: { value: new T.Vector4(1, 0, 1, 0) }, uSkyMix: { value: 0 },
     uBank: { value: [new T.Vector4(), new T.Vector4()] }, uGleam: { value: new T.Vector4(1, 1, 1, 1) }, uRun: { value: new T.Vector4(0, 0, 0, 0) }, uBlur: { value: new T.Vector4(0.9, 0, 30.51, 1) }, uBeam: { value: new T.Vector4(0, 0, 0, 0) },
-    uNight: { value: new T.Vector4(0, 0, 0, 0) }, uRail: { value: new T.Vector4(0, 0, 1, 0) },
+    uNight: { value: new T.Vector4(0, 0, 0, 0) }, uStars: { value: new T.Vector2(1, 0) },
     uFilm: { value: new T.Vector4(1, 0.3, 0.02, 0) }, uBand: { value: new T.Vector4(0, 1e5, 1, 1) },
   };
-  const own = { ...u, uRay: { value: new T.Matrix4() }, uSoft: { value: -2 }, uBead: { value: new T.Vector4(0, 0, 1, 0) } };
+  const own = { ...u, uRay: { value: new T.Matrix4() }, uSoft: { value: -2 } };
   const g = new T.BufferGeometry();
   g.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
   const wall = new T.Mesh(g, new T.ShaderMaterial({ glslVersion: '300 es', vertexShader: vertex, fragmentShader: fragment, uniforms: own, depthWrite: false }));
