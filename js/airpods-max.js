@@ -460,9 +460,13 @@ function still(s) {
   return scene[0].matches('.hush') ? 5.6 : scene[0].matches('.back') ? 14.8 : (scene[2] + scene[3]) / 2;
 }
 
+// 3D를 켤 수 없으면 글은 그대로 두고, 장면 셋을 그림으로 보입니다 (tools/airpods-max/still.mjs)
+const STILLS = [['.intro', 'station', 558, '열차가 지나가는 지하철 승강장에 떠 있는 오렌지색 AirPods Max'], ['.hush', 'snow', 468, '해가 진 뒤의 눈밭에 떠 있는 AirPods Max. 멀리 열차가 소리 없이 지나갑니다'], ['.five', 'colors', 558, '승강장에 나란히 선 다섯 가지 색의 AirPods Max']];
 function fallback(e) {
   if (e instanceof Error) console.warn(e);
+  if (show.className === 'flat') return;
   stage.onframe = stage.onresize = stage.onrender = null;
+  for (const [q, name, height, alt] of STILLS) $(q).append(Object.assign(new Image(1200, height), { src: `assets/airpods-max/still/${name}.webp`, alt }));
   nav.classList.add('is-light', 'nav--flat');
   tint('#000');
   show.className = 'flat';

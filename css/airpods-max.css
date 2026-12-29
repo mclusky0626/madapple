@@ -64,8 +64,10 @@ body { background: #000; }
 /* 3D를 켤 수 없을 때 */
 .nav--flat { background: #000c; }
 .flat { padding: 0 0 8vh; background: #000; color: #fff; }
-.flat .words section { position: static; translate: none; padding: 7vh var(--gutter); text-align: center; }
-.flat .words .intro { padding-top: 18vh; }
+.flat .words section { position: static; width: auto; translate: none; padding: 7vh var(--gutter); text-align: center; text-shadow: none; }
+.flat .words .intro { padding-top: 16vh; }
+.flat img { width: min(100%, 1100px); }
+.flat .btn { background: #fff; color: var(--ink); }
 .flat .words p { margin-inline: auto; }
 .flat .names { display: flex; flex-wrap: wrap; justify-content: center; gap: .4em 1.4em; margin-top: 1.2em; }
 .flat .names li { position: static; transform: none !important; }
