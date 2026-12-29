@@ -182,7 +182,7 @@ tools/    모델과 그림, 소리, 글자의 윤곽을 만든 스크립트. 페
 
 승강장과 열차는 3D 모델입니다(`tools/airpods-max/station/`). 열차는 받은 파일의 이름과 모양으로 보아 CGTrader에 무료로 공개된 vodolagavaceslav의 [Light Rail Train Kinki Sharyo P3010](https://www.cgtrader.com/3d-models/vehicle/train/light-rail-train-kinki-sharyo-p3010)이며, [Royalty Free 이용 조건](https://www.cgtrader.com/terms-and-conditions)(AI 학습에는 쓸 수 없음)을 따릅니다. 승강장은 이 저장소의 주인이 건넨 Blender 파일 `Subway_Station_v1.blend`로, 만든 사람과 이용 조건을 아직 확인하지 못했습니다. 두 원본은 저장소에 담지 않았습니다. 페이지에 있는 것은 새로 그린 그림과 크게 줄인 모양이고, 이 저장소의 코드 라이선스에 포함되지 않습니다. 따로 떼어 쓰거나 나눠 줄 수 없습니다.
 
-승강장과 눈밭, 지나가는 열차는 Poly Haven에 CC0로 공개된 360도 사진 [Metro Vijzelgracht](https://polyhaven.com/a/metro_vijzelgracht)(Greg Zaal), [Metro Noord](https://polyhaven.com/a/metro_noord)(Greg Zaal), [Horn-Koppe Snow](https://polyhaven.com/a/horn-koppe_snow)(Grzegorz Wronkowski)로 만들었습니다. 암스테르담의 지하철역 두 곳과 폴란드 남서쪽의 눈밭으로, 승강장의 사진에 다른 역에 서 있던 열차를 펴서 얹었습니다(`tools/airpods-max/places.py`).
+눈밭은 Poly Haven에 CC0로 공개된 360도 사진 [Horn-Koppe Snow](https://polyhaven.com/a/horn-koppe_snow)(Grzegorz Wronkowski)로 만들었습니다. 폴란드 남서쪽의 눈밭입니다(`tools/airpods-max/places.py`).
 
 지나가는 열차와 역에 서고 떠나는 열차의 소리는 npm에 MIT 라이선스로 공개된 [sounds-for-focus](https://www.npmjs.com/package/sounds-for-focus) 0.1.0의 `train.mp3`와 `subway-station.mp3`를 잘라 섞었습니다(`tools/airpods-max/sound.py`). 이 꾸러미에는 녹음한 사람이 따로 적혀 있지 않습니다. 노이즈 캔슬링과 주변음 허용으로 바뀔 때 나는 두 음은 녹음이 아닙니다. Apple의 공식 AirPods 영상에서 자막이 그 소리라고 짚는 순간의 음높이와 크기, 길이를 재고 사인파를 쌓아 다시 만들었습니다(`tools/airpods-max/tones.py`). AirPods Max 2에서 직접 녹음해 견주지는 않았습니다.
 
