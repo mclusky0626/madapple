@@ -554,9 +554,13 @@ let was = false;
 let hid = false;               // 바닥이 바꿔 끼운 도시에 가려져 있는지
 let puff = 1;                  // 0 선 – 1 케이스
 
+/** 떠날 때 다음 페이지의 선에서 케이스가 눕는 토막 (0 – 1). 선이 화면 끝까지 뻗어 있으면 케이스는 그 한가운데에서 화면에 다 담길 만큼만 커지고, 남은 양옆은 선이 뻗어 채웁니다 */
+const stub = () => (cross.out > 0 ? Math.min(1, (0.8 * stage.w) / cross.goal.w, ((stage.h - cross.goal.y) * 0.94 * SEAM[1]) / SEAM[0] / cross.goal.w) : 1);
+
 /** 선이 부풀어 케이스가 됩니다. 똑바로 마주 본 케이스는 납작한 그림이나 마찬가지라, 그림을 이음새에서부터 세로로 폅니다 */
 function swell() {
   const { in: a, out: b } = cross;
+  if (b > 0 && cross.line) cross.line.style.clipPath = `inset(0 ${(50 * (1 - stub()) * (1 - smoother(span(b, 0.76, 1)))).toFixed(2)}%)`;
   const k = a < 1 ? 1 - Math.exp(-7.5 * a) * Math.cos(8.6 * a) : 1 - smoother(span(b, 0.46, 0.9));
   if (k === puff) return;
   if (a < 1 && puff < 0.86 && k >= 0.86 && a > 0) strike(0.6);   // 다 부푼 순간 글자가 들썩입니다
@@ -598,7 +602,7 @@ function frame(dt) {
   const v = stage.view;
   const edge = Math.max(1 - smoother(span(cross.in, 0.26, 1)), smoother(span(cross.out, 0, 0.58)));
   if (edge > 0) {
-    const { x, y, w } = cross.goal;
+    const { x, y } = cross.goal, w = cross.goal.w * stub();
     const to = { az: 360 * Math.round(eye.az / 360), el: 0, d: Math.log(SEAM[1] / ((w / stage.h) * 2 * Math.tan((eye.fov * RAD) / 2))), x: 0, y: SEAM[0], z: 0, cx: x / stage.w, cy: (y + Math.max(0, scrollY - at.end)) / H };
     for (const k in to) eye[k] = lerp(eye[k], to[k], edge);
   }
