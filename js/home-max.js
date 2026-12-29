@@ -22,7 +22,7 @@ const PAINT = [
 
 function paint(maps, fade, net) {
   const m = new T.MeshStandardMaterial({ dithering: true });
-  if (net) Object.assign(m, { transparent: true, depthWrite: false, side: T.DoubleSide });
+  if (net) Object.assign(m, { transparent: true, side: T.DoubleSide });          // 두 겹의 그물이 머리띠의 가장자리에서 뒤바뀌어 겹치지 않게 깊이도 적습니다
   const v3 = (i) => ({ value: new T.Vector3(...tones[i]) });
   const u = {
     uFade: fade, uShade: { value: maps.shade }, uWeave: { value: net ? maps.net : maps.knit }, uInner: { value: maps.netIn }, uLow: v3(net ? 7 : 5), uHigh: v3(net ? 8 : 6),
