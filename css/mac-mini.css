@@ -12,11 +12,11 @@
 
 .show .words .intro { left: 28%; top: 49svh; width: max-content; }
 .intro h1 { font-size: min(7.4vw, 14svh); font-weight: 750; line-height: 1.06; letter-spacing: -.062em; }
-.words .intro > p { margin-top: .42em; color: #6a5f50; font-size: min(2.14vw, 3.9svh); line-height: 1.35; letter-spacing: -.04em; font-weight: 650; }
+.words .intro > p { margin-top: .42em; color: #6a5f50; font-size: var(--product-subtitle); line-height: 1.35; letter-spacing: -.04em; font-weight: 650; }
 
-.words h2 { font-size: clamp(32px, min(4.25vw, 7.3vh), 84px); font-weight: 750; line-height: 1.16; letter-spacing: -.055em; text-wrap: balance; }
+.words h2 { font-size: var(--product-heading); font-weight: 750; line-height: 1.16; letter-spacing: -.055em; text-wrap: balance; }
 .words h2 small { font-size: .4em; letter-spacing: -.04em; margin-right: .1em; }
-.words section > p { margin-top: .95em; color: #5d5954; font-size: clamp(16px, min(1.46vw, 2.6vh), 24px); font-weight: 550; line-height: 1.55; letter-spacing: -.032em; text-wrap: balance; }
+.words section > p { margin-top: .95em; color: #5d5954; font-size: var(--product-copy); font-weight: 550; line-height: 1.55; letter-spacing: -.032em; text-wrap: balance; }
 .show .words .top { left: 50%; top: 22%; width: 92%; }
 .show .words .side { left: 23%; top: 50%; width: 36%; }
 .side > p { max-width: 21em; margin-inline: auto; }

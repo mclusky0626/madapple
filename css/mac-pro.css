@@ -14,9 +14,9 @@
 .words button { cursor: pointer; }
 .show .words .intro { width: max-content; top: 49svh; }
 .intro h1 { font-size: min(8.4vw, 16svh); font-weight: 750; line-height: 1.06; letter-spacing: -.062em; }
-.words .intro > p { margin-top: .4em; font-size: min(2.08vw, 3.9svh); line-height: 1.35; letter-spacing: -.04em; font-weight: 650; color: #475470; }
-.words h2 { font-size: min(4.04vw, 7.3svh); font-weight: 750; line-height: 1.16; letter-spacing: -.055em; text-wrap: balance; }
-.words section > p { max-width: 20em; margin-top: 1.12em; color: #555b65; font-size: clamp(16px, min(1.46vw, 2.6vh), 24px); font-weight: 550; line-height: 1.55; letter-spacing: -.032em; text-wrap: pretty; }
+.words .intro > p { margin-top: .4em; font-size: var(--product-subtitle); line-height: 1.35; letter-spacing: -.04em; font-weight: 650; color: #475470; }
+.words h2 { font-size: var(--product-heading); font-weight: 750; line-height: 1.16; letter-spacing: -.055em; text-wrap: balance; }
+.words section > p { max-width: 20em; margin-top: 1.12em; color: #555b65; font-size: var(--product-copy); font-weight: 550; line-height: 1.55; letter-spacing: -.032em; text-wrap: pretty; }
 .show .words :is(.memory, .fans) { left: 61%; width: 32%; }
 .show .words .cpu { left: 55%; width: 42%; top: 52%; }
 .words .cpu { color: white; }

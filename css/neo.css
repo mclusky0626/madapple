@@ -15,9 +15,9 @@
 .words sup { font-size: .58em; margin-left: .16em; }
 .show .words .intro { width: max-content; top: 49svh; }
 .intro h1 { font-size: min(7.1vw, 14svh); font-weight: 750; line-height: 1.06; letter-spacing: -.062em; }
-.words .intro > p { max-width: none; margin-top: .4em; font-size: min(2.08vw, 3.9svh); line-height: 1.35; letter-spacing: -.04em; font-weight: 650; color: #6c6d33; }
-.words h2 { font-size: min(4.04vw, 7.3svh); font-weight: 750; line-height: 1.16; letter-spacing: -.055em; text-wrap: balance; }
-.words section > p { max-width: 21em; margin-top: 1.05em; color: #55565c; font-size: clamp(16px, min(1.46vw, 2.6vh), 24px); font-weight: 550; line-height: 1.55; letter-spacing: -.032em; text-wrap: pretty; }
+.words .intro > p { max-width: none; margin-top: .4em; font-size: var(--product-subtitle); line-height: 1.35; letter-spacing: -.04em; font-weight: 650; color: #6c6d33; }
+.words h2 { font-size: var(--product-heading); font-weight: 750; line-height: 1.16; letter-spacing: -.055em; text-wrap: balance; }
+.words section > p { max-width: 21em; margin-top: .95em; color: #55565c; font-size: var(--product-copy); font-weight: 550; line-height: 1.55; letter-spacing: -.032em; text-wrap: pretty; }
 
 /* 같은 칩, 다른 기판 */
 .show .words .chip { left: 50%; top: calc(var(--nav) + 11svh); width: 92%; translate: -50% -50%; text-align: center; color: #fff; }

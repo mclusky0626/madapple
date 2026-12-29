@@ -1,3 +1,41 @@
+/* 공통 본문은 제품에서 장면으로 이어져도 같은 활자 크기로 읽힌다.
+   각 제품의 이름, 큰 수치, 색은 기기의 비례에 맞춰 해당 페이지에서 정한다. */
+:root {
+  --product-subtitle: min(2.15vw, 3.9svh);
+  --product-heading: clamp(30px, min(4.2vw, 7.3svh), 84px);
+  --product-copy: clamp(16px, min(1.46vw, 2.6svh), 24px);
+  --scene-heading: clamp(30px, min(4.05vw, 6.95svh), 72px);
+}
+.show :is(.pin, .step) .text .headline {
+  font-size: var(--scene-heading);
+  font-weight: 750;
+  line-height: 1.16;
+  letter-spacing: -.055em;
+  text-wrap: balance;
+}
+.show :is(.pin, .step) .text .lead {
+  margin-top: .95em;
+  font-size: var(--product-copy);
+  line-height: 1.55;
+  font-weight: 540;
+  letter-spacing: -.032em;
+  text-wrap: pretty;
+}
+.show :is(.pin, .step) .text > .lead:first-child { margin-top: 0; }
+.show .btn[data-cross], .show .finish a.btn {
+  font-size: clamp(15px, 1.18vw, 18px);
+  min-height: clamp(44px, 3.4vw, 50px);
+  padding-inline: clamp(20px, 1.67vw, 28px);
+  font-weight: 600;
+}
+@media (max-width: 760px), (max-aspect-ratio: 4/5) {
+  :root { --scene-heading: clamp(24px, min(8.6vw, 5.6svh), 54px); }
+  .show :is(.pin, .step) .text .lead { margin-top: .76em; }
+}
+@media (max-height: 520px) {
+  .show :is(.pin, .step) .text .lead { font-size: 15px; line-height: 1.44; margin-top: .55em; }
+}
+
 /* 마지막 장면을 그대로 둔 채 근거와 출처를 확인한다. */
 .show ~ .foot.has-credits { padding: 0; }
 .credits-link {
@@ -223,7 +261,7 @@ dialog[aria-labelledby] form button {
 .opening__copy p {
   margin-top: .4em;
   color: var(--accent, #515158);
-  font-size: min(2.15vw, 3.8svh);
+  font-size: var(--product-subtitle);
   font-weight: 680;
   line-height: 1.35;
   letter-spacing: -.05em;

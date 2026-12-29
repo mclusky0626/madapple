@@ -13,10 +13,10 @@
 .show .still { display: none; }
 .show section[inert], .show section:not(.hero):not([style]) { visibility: hidden; }
 .show section:not([inert]) :is(a,button) { pointer-events: auto; }
-.words h1,.words h2 { font-size: clamp(33px,min(4.4vw,7.3vh),90px); letter-spacing: -.057em; line-height: 1.13; font-weight: 670; }
+.words h1,.words h2 { font-size: var(--product-heading); letter-spacing: -.055em; line-height: 1.16; font-weight: 670; }
 .words h1,.end h2 { font-size: min(8.6vw,12.4svh); font-weight: 570; letter-spacing: -.055em; line-height: 1.06; }
 .end h2 { font-size: min(6vw,11vh); }
-.words p { font-size: clamp(16px,min(1.46vw,2.55vh),24px); line-height: 1.6; color:#485968; font-weight: 500; letter-spacing: -.027em; margin-top: 1.18em; max-width: 23em; text-wrap: pretty; }
+.words p { font-size: var(--product-copy); line-height: 1.55; color:#485968; font-weight: 500; letter-spacing: -.032em; margin-top: 1.18em; max-width: 23em; text-wrap: pretty; }
 :is(.hero,.profile) p { font-size: clamp(19px,min(2.14vw,3.6svh),42px); margin-top: .42em; color:inherit; font-weight: 480; letter-spacing: -.047em; line-height: 1.42; }
 :is(.hero,.profile) p { margin-inline:auto; }
 :is(.profile,.weight) h2 { font-size: min(14.5vw,21.5vh); font-weight: 580; letter-spacing: -.042em; line-height: 1; }

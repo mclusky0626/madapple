@@ -14,8 +14,8 @@
 .show .still, .show section[inert], .show section:not(.intro):not([style]) { visibility: hidden; }
 .show .still { display: none; }
 .show section:not([inert]) :is(a,button) { pointer-events: auto; }
-.words h2 { font-size: clamp(29px, min(4.28vw, 7.4vh), 84px); line-height: 1.13; font-weight: 750; letter-spacing: -.058em; text-wrap: initial; }
-.words p { font-size: clamp(16px, min(1.43vw, 2.55vh), 24px); font-weight: 540; letter-spacing: -.025em; line-height: 1.57; margin: 1.2em 0 0; color: #535761; max-width: 24em; text-wrap: pretty; }
+.words h2 { font-size: var(--product-heading); line-height: 1.16; font-weight: 750; letter-spacing: -.055em; text-wrap: initial; }
+.words p { font-size: var(--product-copy); font-weight: 540; letter-spacing: -.032em; line-height: 1.55; margin: 1.2em 0 0; color: #535761; max-width: 24em; text-wrap: pretty; }
 .words .intro, .words .end { left: 10%; }
 .words h1, .words .end h2 { font-size: clamp(66px, min(9.4vw, 18vh), 188px); letter-spacing: -.063em; font-weight: 730; line-height: 1.07; }
 :is(.intro,.end) p { margin-top: .48em; font-size: clamp(18px, min(2.1vw, 3.9vh), 38px); color: inherit; font-weight: 620; letter-spacing: -.043em; }

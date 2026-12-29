@@ -12,11 +12,9 @@
 .words section { text-align: center; }
 .words :is(button, a) { pointer-events: auto; }
 .words button { cursor: pointer; }
-.btn { background: var(--blue); font-size: clamp(15px, 1.18vw, 18px); font-weight: 550; }
-.btn:hover { background: #0077ed; }
 .intro, .finish { left: 23%; top: 49svh; width: max-content; }
 .intro h1 { font-size: min(8vw, 13svh); font-weight: 750; line-height: 1.06; letter-spacing: -.065em; }
-.intro p, .profile p { font-size: min(2.24vw, 4svh); line-height: 1.35; letter-spacing: -.052em; font-weight: 700; }
+.intro p, .profile p { font-size: var(--product-subtitle); line-height: 1.35; letter-spacing: -.052em; font-weight: 700; }
 .intro p { margin-top: .4em; color: #23609f; background: linear-gradient(110deg, #115689 14%, #267ebc 54%, #3168a4); background-clip: text; -webkit-text-fill-color: transparent; }
 .profile { left: 50%; top: 34%; width: 100%; }
 .profile h2 { font-size: min(8vw, 12vh); font-weight: 700; letter-spacing: -.064em; line-height: 1.1; color: #24527e; background: linear-gradient(120deg, #18344e 36%, #5597c6 62%); background-clip: text; -webkit-text-fill-color: transparent; }
@@ -24,8 +22,8 @@
 .profile p { margin-top: .4em; }
 
 .words :is(.chip, .story) { text-align: left; }
-.words :is(.chip, .story, .display) h2 { font-size: clamp(32px, min(4.25vw, 7.4vh), 82px); font-weight: 750; line-height: 1.15; letter-spacing: -.058em; text-wrap: initial; }
-.words :is(.chip, .story, .display) > p { margin-top: 1.2em; color: #575960; font-size: clamp(16px, min(1.48vw, 2.55vh), 24px); font-weight: 550; line-height: 1.55; letter-spacing: -.028em; text-wrap: pretty; }
+.words :is(.chip, .story, .display) h2 { font-size: var(--product-heading); font-weight: 750; line-height: 1.16; letter-spacing: -.055em; text-wrap: initial; }
+.words :is(.chip, .story, .display) > p { margin-top: .95em; color: #575960; font-size: var(--product-copy); font-weight: 550; line-height: 1.55; letter-spacing: -.032em; text-wrap: pretty; }
 .chip { left: 71%; top: 51%; width: min(38vw, 615px); color: white; }
 .show .chip img { display: none; }
 .words .chip > p { color: #b6b8c2; }

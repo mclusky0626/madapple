@@ -13,11 +13,11 @@
 .show .still { display: none; }
 .show section:not([inert]) :is(button,a), .show .sources { pointer-events: auto; }
 .words :is(h1,h2,strong,dd) { letter-spacing: -.057em; line-height: 1.13; font-weight: 740; }
-.words h2 { font-size: clamp(30px,min(4.5vw,7.7vh),84px); }
+.words h2 { font-size: var(--product-heading); }
 .words .hero h1, .words .end h2 { font-size: clamp(44px,min(7.23vw,13.5vh),147px); line-height: 1.05; white-space: nowrap; }
 .hero h2 { margin-top: .57em; font-size: clamp(24px,min(2.82vw,5vh),55px); color: #884755; line-height: 1.18; }
 .hero strong { display: block; margin-top: 1em; letter-spacing: -.03em; font-weight: 680; font-size: clamp(17px,min(1.6vw,3.1vh),30px); }
-.words p { max-width: 22em; margin-top: 1.24em; color: #525059; font-weight: 540; font-size: clamp(16px,min(1.44vw,2.7vh),25px); letter-spacing: -.026em; line-height: 1.57; text-wrap: pretty; }
+.words p { max-width: 22em; margin-top: .95em; color: #525059; font-weight: 540; font-size: var(--product-copy); letter-spacing: -.032em; line-height: 1.55; text-wrap: pretty; }
 .words .hero p { margin-top: 1.12em; max-width: 28em; }
 .words .dim { color: white; }
 .words .dim p { color: #c4bec7; }
@@ -32,7 +32,7 @@ dd { margin: 0; font-size: clamp(25px,min(2.52vw,4.9vh),46px); font-variant-nume
 .dim dt { color: #bfbac5; }
 .upgrade .basis { font-size: clamp(13px,1.1vw,19px); margin-top: 2em; }
 .upgrade dl { margin-top: .74em; }
-.prices { gap: 0; width: min(23em, 93%); font-size: clamp(16px,min(1.44vw,2.7vh),25px); flex-direction: column; margin-top: 1.2em; }
+.prices { gap: 0; width: min(23em, 93%); font-size: var(--product-copy); flex-direction: column; margin-top: .95em; }
 .prices div { flex-direction: row; justify-content: space-between; align-items: baseline; width: 100%; }
 .prices dt { margin-top: 0; font-size: 1em; letter-spacing: -.01em; }
 .prices dd { font-size: 1.28em; font-weight: 660; letter-spacing: -.032em; }

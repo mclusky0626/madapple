@@ -5,8 +5,8 @@ body { background: #000; }
 .show .words section { position: absolute; }
 .show .words section[inert] { opacity: 0; visibility: hidden; }
 .words :is(a, button) { pointer-events: auto; }
-.words h2 { font-size: clamp(30px, min(4vw, 7vh), 80px); font-weight: 750; line-height: 1.16; letter-spacing: -.055em; text-wrap: balance; }
-.words p { font-size: clamp(16px, min(1.44vw, 2.5vh), 24px); font-weight: 550; line-height: 1.55; letter-spacing: -.032em; text-wrap: balance; }
+.words h2 { font-size: var(--product-heading); font-weight: 750; line-height: 1.16; letter-spacing: -.055em; text-wrap: balance; }
+.words p { font-size: var(--product-copy); font-weight: 550; line-height: 1.55; letter-spacing: -.032em; text-wrap: balance; }
 .words h2 + p { margin-top: .8em; }
 .words sup { font-size: .58em; margin-left: .16em; }
 
