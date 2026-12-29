@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>iPhone 18 Pro 성능 · madapple</title>
+<title>iPhone 18 Pro · madapple</title>
 <meta name="description" content="A20 Pro의 코어와 지난 iPhone 대비 속도, 게임의 지속 성능, 디스플레이, 8배 줌, 34시간 배터리와 15분 충전까지 iPhone 18 Pro의 성능을 살펴봅니다.">
 <meta name="theme-color" content="#f5f5f7">
 <style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } } /* 페이지를 옮길 때 앞 장면이 선으로 접힙니다(css/site.css) */</style>
@@ -11,9 +11,11 @@
 <link rel="preload" as="image" href="assets/a20/chip.webp">
 <link rel="preload" as="image" href="assets/a20/game.webp">
 <link rel="modulepreload" href="vendor/three.min.js">
+<link rel="preload" as="fetch" href="iphone.html" crossorigin>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400..800&display=swap" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/iphone.css">
 <link rel="stylesheet" href="css/a20.css">
 <link rel="stylesheet" href="css/product.css">
 </head>
@@ -24,7 +26,7 @@
   <nav aria-label="기기"><a href="./#iphone" aria-current="true">iPhone</a><a href="./#ipad">iPad</a><a href="./#mac">Mac</a><a href="./#airpods">AirPods</a></nav>
 </header>
 
-<main id="main" class="show">
+<main id="main" class="show" data-chapter="iphone">
   <div class="light" aria-hidden="true"><div class="shadow"></div></div>
   <div class="seam seam--iphone-pro" aria-hidden="true"><i></i></div>
   <div class="show__stage" id="stage"></div>
@@ -88,7 +90,7 @@
       <p>60W 이상 어댑터를 USB-C로 연결했을 때. 같은 단자로 파일도 최대 10Gb/s로 옮깁니다.<sup>5</sup></p>
     </section>
     <section class="finish" inert>
-      <h2>네 가지 색.</h2>
+      <h2>네 가지 마감.</h2>
       <div class="swatches" role="group" aria-label="iPhone 18 Pro 색상">
         <button type="button" aria-pressed="true" aria-label="버건디"></button>
         <button type="button" aria-pressed="false" aria-label="글레이셔"></button>
@@ -96,12 +98,12 @@
         <button type="button" aria-pressed="false" aria-label="블랙"></button>
       </div>
       <p aria-live="polite" id="colour">버건디</p>
-      <a class="btn" href="iphone.html">iPhone 18 Pro 계속 보기</a>
+      <a class="btn" data-continue href="iphone.html">iPhone 18 Pro 계속 보기</a>
     </section>
   </div>
 </main>
 
-<footer class="foot" data-finish>
+<footer class="foot">
   <p>성능과 배터리는 모두 Apple이 공개한 최대 수치이며 이 사이트에서 재지 않았습니다. 실제 성능과 사용 시간은 쓰는 방법과 환경에 따라 달라집니다.</p>
   <ol>
     <li><a href="https://www.apple.com/kr/iphone-18-pro/">Apple의 iPhone 18 Pro 제품 페이지. 베이퍼 챔버의 표면적과 지속 성능은 iPhone 17 Pro와 비교</a></li>
@@ -112,8 +114,7 @@
   </ol>
   <p>줌 장면은 NASA가 찍은 사진 한 장을 배율만큼 잘라 보여 주며, iPhone으로 찍은 것이 아닙니다. 게임 화면은 이 사이트에서 만들었습니다. 이 사이트는 Apple과 관련이 없는 개인 작업입니다. <a href="https://github.com/mclusky0626/madapple#출처">자료 출처</a></p>
 </footer>
-<script type="module" src="js/credits.js"></script>
-
-<script type="module" src="js/a20.js"></script>
+<script src="kit/data.js"></script>
+<script type="module" src="js/sequence.js"></script>
 </body>
 </html>

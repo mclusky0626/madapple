@@ -1,5 +1,18 @@
 /* iPhone 18 Pro 성능 페이지. 글의 자리만 여기서 정하고, 언제 보일지는 js/a20.js가 정합니다 */
-.show { height: 1295vh; height: 1295lvh; background: #000; }
+/* 두 번째 장면을 받는 동안에도 새로고침할 때의 스크롤 자리를 확보한다. */
+.show:not(:has(.hero)) { min-height: 3405vh; }
+.show .words + .hero { margin-top: 1250vh; margin-top: 1250lvh; }
+.show .hero { z-index: 2; pointer-events: none; }
+.show .hero[inert] { visibility: hidden; }
+.show .hero .bridge { padding-top: 15svh; }
+.show .hero .hero__side { position: static; display: flex; flex-direction: column; align-items: center; width: auto; margin: 12px auto 0; gap: 16px; }
+.show .hero .lead { max-width: min(34em, 88vw); text-align: center; text-wrap: balance; }
+.show .hero #perform { pointer-events: auto; margin: 0; min-height: 42px; font-size: 16px; }
+@media (max-height: 520px) {
+  .show .hero .bridge { padding-top: var(--nav); font-size: 26px; }
+  .show .hero .hero__side { flex-direction: row; justify-content: center; }
+  .show .hero .lead { font-size: 14px; }
+}
 .light, .show .words { position: sticky; top: 0; height: 100vh; height: 100lvh; margin-bottom: -100vh; margin-bottom: -100lvh; pointer-events: none; overflow: clip; }
 .light { background: linear-gradient(158deg, #d5ddeb, #f3f5fa 51%, #fff 87%); }
 .light::before { content: ""; position: absolute; inset: 0; background: #f5f5f7; opacity: var(--even, 0); } /* 다음 페이지의 고른 바탕으로 */

@@ -1,29 +1,15 @@
-/* =====================================================================
-   iPhone 18 Pro 성능 페이지. 스크롤 한 화면을 1로 셉니다.
-
-     선 → iPhone 18 Pro → A20 Pro → 지난 iPhone과 견준 속도 → 게임 → 디스플레이 → 8배 줌 → 34시간 → 15분 → 네 가지 색 → 다시 선 → iphone.html
-
-   3D는 iPhone 한 대뿐입니다. 장면마다 그 화면에 쓰는 모습을 띄웁니다(js/a20-screen.js).
-   끝까지 스크롤하면 열두 대가 iphone.html의 첫 선으로 눕고, 끝에 닿으면 그 페이지로 넘어갑니다.
-
-   카메라는 움직이지 않습니다. z = 0에서 화면의 한 픽셀이 늘 같은 길이(at.unit)라서, 자리와 크기를 모두 픽셀로 적습니다(layout).
-   ===================================================================== */
-import { T, Stage, Spring, Watch, RAD, clamp, lerp, smooth, smoother, span, reduced } from './stage.js';
-import { loadFleet, lockScreen, FINISH, PHONE } from './fleet.js';
+/* A20 Pro에서 색상까지 같은 열두 대 중 첫 번째 iPhone을 당겨서 쓴다.
+   마감을 고르면 그 몸체가 물결 속의 자기 자리로 미끄러진다. */
+import { T, Spring, Watch, RAD, lerp, smooth, smoother, span } from './stage.js';
+import { FINISH, PHONE } from './fleet.js';
 import { loadScreen, FRAMES } from './a20-screen.js';
 import { path } from './shots.js';
-import { Cross, ahead } from './cross.js';
+import { ink, tint } from './site.js';
 
 const $ = (q) => document.querySelector(q);
 const all = (q) => [...document.querySelectorAll(q)];
-const show = $('#main');
-const nav = $('#nav');
-const N = 12;
 const GAME = [3.62, 4.72];                             // 구슬이 언덕을 오르는 동안
 const ZOOM = [6.32, 7.42];                             // 1배에서 8배까지
-const FOLD = [11, 11.9];                               // 열두 대가 선으로 눕는 자리
-const sources = $('footer.foot dialog');
-const NEXT = $('.finish .btn').href;
 const captions = [
   ['.intro', -1, 0, .21, .57],
   ['.silicon', .79, 1.12, 3.02, 3.41],
@@ -37,16 +23,10 @@ const captions = [
   ['.finish', 10.16, 10.42, 10.78, 11],
 ].map(([q, ...times]) => [$(q), ...times]);
 const light = $('.light'), shadow = $('.shadow');
-const stage = new Stage($('#stage'));
-stage.fine = 1.4;
-const cross = new Cross(stage, { come: 1.3, go: .45 });
-const scroll = new Spring(scrollY, 210, 29);
 const zoom = new Spring(0, 90, 19);                    // 배율의 log2
 const watch = new Watch();
 const at = {};
-const TALL = .24;                                      // 화면의 세로에 담기는 길이 (m)
-const view = 2 * Math.tan(11 * RAD);
-let kin, road, opened = Infinity, asked = false, chosen = 0, picked = null;
+let stage, cross, fleet, screen, original, road, chosen = 0, picked = null, active = false;
 
 /* ---------- 고르는 단추 ---------- */
 const press = (list, on) => list.forEach((b) => b.setAttribute('aria-pressed', b === on));
@@ -62,38 +42,26 @@ swatches.forEach((b, i) => b.addEventListener('click', () => {
   press(swatches, b);
   $('#colour').textContent = b.getAttribute('aria-label');
   chosen = i;
-  if (kin) dress();
+  if (fleet && active) dress();
   watch.a.length = 0;
   stage.wake();
 }));
-/** 앞의 한 대가 고른 색을 입고, 그 색이던 iPhone은 버건디를 입습니다. 선으로 누울 때 색의 차례가 그대로입니다 */
-function dress() { for (let i = 0; i < 4; i++) kin.fleet.paint(i, FINISH[i === 0 ? chosen : i === chosen ? 0 : i]); }
+function dress() {
+  fleet.paint(0, FINISH[chosen]);
+  fleet.paint(1, FINISH[chosen === 1 ? 0 : 1]);
+}
 
 const ramp = (s, a, b) => smooth(span(s, a, b));
 const within = (s, a, b, c, d) => ramp(s, a, b) * (1 - ramp(s, c, d));
 
-/** iphone.html이 열릴 때의 선의 자리. 여는 선이 이미 사라졌으면 잠깐 세워서 잽니다 */
-function goals() {
-  const read = (name) => {
-    const probe = Object.assign(document.createElement('div'), { className: `seam seam--${name} is-out` });
-    probe.style.cssText = 'display: block !important; visibility: hidden';
-    show.append(probe);
-    const [r, s] = [probe.getBoundingClientRect(), stage.host.getBoundingClientRect()];
-    probe.remove();
-    return { x: r.left + r.width / 2 - s.left, y: r.top + r.height / 2 - s.top, w: r.width };
-  };
-  at.first = read('iphone-pro');
-  at.last = read('iphone');
-}
-
-function layout() {
+function layout(height) {
   const { w, h, low } = stage;
   const tall = w <= h;
   const THIN = PHONE.w / PHONE.h;
   const mid = { x: w / 2, y: h / 2 };
   const hero = THIN * low * (tall ? .5 : .68);
-  Object.assign(at, { w, h, tall, unit: TALL / h, end: show.offsetHeight - h });
-  goals();
+  Object.assign(at, { w, h, tall, unit: height / h });
+  at.first = cross.goal;
 
   // 누운 iPhone의 길이에서 너비를 얻습니다
   const wide = Math.min((tall ? .92 : .66) * w, 1.24 * h) * THIN;
@@ -120,12 +88,13 @@ function layout() {
     [9.34, { x: .5 * w, y: (tall ? .6 : .635) * h, px: port, yaw: 0, pitch: -77, roll: 0 }],
     [9.68, { pitch: -74 }],
     [10.4, { x: (tall ? .5 : .3) * w, y: (tall ? .64 : .53) * h, px: back, yaw: 158, pitch: -3, roll: -4 }],
-    [10.95, { yaw: 168 }],
+    [10.92, { yaw: 168 }],
+    [11.5, { x: w / 2, y: .55 * h, px: THIN * h * .55, yaw: 180, roll: 0, pitch: 0 }],
   ].map(([t, o]) => [t, 'px' in o ? { ...o, px: Math.log(o.px) } : o]);
   const go = path(poses, { ...first, px: 0 });
   // 너비는 배율로 이어야 다가가고 물러나는 빠르기가 고릅니다
   road = (s) => { const o = go(s); o.px = Math.exp(o.px); return o; };
-  at.first.px = at.first.w;
+  if (at.first) at.first = { ...at.first, px: at.first.w };
   watch.a.length = 0;
 }
 
@@ -146,30 +115,16 @@ function phone(i, o, visible, lie = 0, line = null) {
     p.yaw = lerp(p.yaw, 180 * Math.round(p.yaw / 180), lie);
     p.roll *= 1 - lie;
   }
-  kin.fleet.set(i, { ...p, scale });
+  fleet.set(i, { ...p, scale });
 }
 
-function devices(s, o, open, fold) {
-  const { fleet, u } = kin;
+function devices(s, o, open) {
   const { w, tall } = at;
-  const line = fold > 0 ? at.last : at.first;
-  const slot = (n) => ({ x: at.last.x + (n - 5.5) * (at.last.w / N), y: at.last.y, px: at.last.w / N });
-  const mine = 4 + chosen;
-
-  // 앞의 한 대가 모든 장면을 지나갑니다. 나머지는 선이 될 때 양옆에서 들어옵니다
-  phone(0, o, 1, Math.max(open, fold), fold > 0 ? slot(mine) : line);
-  const pair = (1 - ramp(s, .3, .85)) * (1 - ramp(open, 0, .2));   // 앞의 iPhone이 거의 다 선 다음에 뒤에서 나옵니다
-  for (let i = 1; i < N; i++) {
-    if (i === 1 && s < 1) {
-      phone(1, { x: o.x - (tall ? .15 : .115) * w * pair, y: o.y - .02 * at.h * pair, z: -.035 - .1 * open, px: o.px * .97, pitch: -3, yaw: 158 + 20 * (1 - pair), roll: -7 * pair }, pair > .004 ? smooth(pair * 3) : 0);
-      continue;
-    }
-    const n = i < 4 ? (i === chosen ? 4 : 4 + i) : i < 8 ? i - 4 : i;   // 색의 차례가 iphone.html의 선과 같습니다
-    const to = slot(n);
-    to.x += (n < mine ? -1 : 1) * w * (1 - smoother(span(fold, .25, 1)));
-    phone(i, { ...to, pitch: -90, yaw: 180, roll: 0 }, +(fold > 0), +(fold > 0), to);
-  }
-
+  const u = screen.userData.u;
+  phone(0, o, 1, open, at.first);
+  const pair = (1 - ramp(s, .3, .85)) * (1 - ramp(open, 0, .2));
+  phone(1, { x: o.x - (tall ? .15 : .115) * w * pair, y: o.y - .02 * at.h * pair, z: -.064 - .16 * open,
+    px: o.px * .97, pitch: -3, yaw: 158 + 20 * (1 - pair), roll: -7 * pair }, pair > .004 ? smooth(pair * 3) : 0);
   u.uPic.value = s < 1 || s > 10.1 ? 0 : 1 + ramp(s, 4.86, 5.2) + ramp(s, 5.86, 6.16) + ramp(s, 7.72, 8.1);
   u.uFrame.value = Math.round(span(s, ...GAME) * (FRAMES - 1));
   u.uZoom.value = 2 ** zoom.v;
@@ -182,35 +137,11 @@ function still(s) {
   return scene[3] * (scene[0] !== captions[0][0]);
 }
 
-/** 끝에 닿으면 다음 페이지로 넘어갑니다. 뒤로 가기나 새로 고침으로 끝에서 열렸으면 네 가지 색으로 물러나 둡니다 */
-function follow(raw, s) {
-  if (s > 9 && !asked) { asked = true; ahead(NEXT); }
-  if (raw < at.end - 4 || cross.way > 0) return;
-  if (performance.now() - opened < 900) rewind();
-  else if (reduced() || s * at.h > at.end - .03 * at.h) {
-    if (reduced()) location.href = NEXT;
-    else cross.leave({ dataset: { cross: 'iphone' }, href: NEXT });
-  }
-}
-function rewind() {
-  scrollTo({ top: 10.6 * at.h, behavior: 'instant' });
-  scroll.jump(scrollY);
-}
-addEventListener('pageshow', (e) => { if (e.persisted && kin) { opened = performance.now(); rewind(); stage.wake(); } });
-
-function frame(dt) {
+function draw(dt, position, calm) {
   const { w, h } = stage;
-  const raw = clamp(scrollY, 0, at.end);
-  const calm = reduced();
-  scroll.to = raw;
-  if (calm || Math.abs(raw - scroll.v) > 2.5 * h) scroll.jump(raw);
-  else scroll.step(dt);
-  if (raw > h * .1 && cross.in < 1) cross.settle();
-  cross.step(dt);
-  const s = at.s = calm ? still(raw / h) : scroll.v / h;
+  const s = at.s = calm ? still(position) : position;
   const open = 1 - smoother(span(cross.in, .1, 1));
-  const fold = Math.max(smoother(span(cross.out, 0, .62)), smoother(span(s, ...FOLD)));
-  if (!sources?.open) follow(raw, s);
+  const fold = smoother(span(s, 10.92, 11.5));
   // 단추로 고른 배율은 다시 스크롤할 때까지 남습니다
   if (picked && Math.abs(scrollY - picked.from) > .06 * h) picked = null;
   zoom.to = picked ? picked.zoom : 3 * smooth(span(s, ...ZOOM));
@@ -219,11 +150,9 @@ function frame(dt) {
   if (!watch.moved([s, open, fold, cross.in, cross.out, zoom.v])) return false;
 
   const o = road(s);
-  if (cross.line) cross.show(cross.out > 0 ? smooth(span(cross.out, .5, .72)) : 1 - smooth(span(cross.in, .02, .13)));
-  stage.canvas.style.opacity = cross.out > .66 ? 1 - ramp(cross.out, .66, .92) : '';
-  Object.assign(stage.view, { z: TALL / view, near: .02 });
+  if (cross.line) cross.show(1 - smooth(span(cross.in, .02, .13)));
   const dark = at.dark = within(s, .79, 1.12, 3.02, 3.41);
-  devices(s, o, open, fold);
+  devices(s, o, open);
 
   for (const [node, ...times] of captions) {
     const opacity = within(s, ...times) * (1 - Math.max(open, fold));
@@ -232,7 +161,8 @@ function frame(dt) {
   }
   const stop = Math.min(3, Math.floor(zoom.v + .02));
   if (at.stop !== stop) { at.stop = stop; press(lenses, lenses[stop]); $('#lens').textContent = LENS[stop]; }
-  nav.classList.toggle('is-light', dark > .5);
+  ink(dark > .5);
+  tint(dark > .5 ? '#000' : '', stage.host);
   light.style.setProperty('--even', Math.max(open, s > 10 ? fold : 0).toFixed(3));
   // 바닥에 드리운 그림자. 누우면 넓어집니다
   const turn = Math.abs(Math.sin(o.roll * RAD)), long = o.px * (PHONE.h / PHONE.w);
@@ -244,40 +174,29 @@ function frame(dt) {
   return true;
 }
 
-function fallback(e) {
-  if (e instanceof Error) console.error(e);
-  nav.classList.remove('is-light', 'is-away');
-  nav.classList.add('nav--flat');
-  show.className = 'flat';
-  show.querySelector('.seam')?.remove();
-  stage.host.hidden = true;
-  $('#colour').textContent = swatches.map((b) => b.getAttribute('aria-label')).join(' · ');
-  for (const [node] of captions) { node.inert = false; node.style.opacity = ''; }
+async function load(st, transition, phones, wall) {
+  stage = st;
+  cross = transition;
+  fleet = phones;
+  original = fleet.screens[0].material;
+  const image = wall.clone();
+  image.colorSpace = T.NoColorSpace;
+  image.needsUpdate = true;
+  screen = await loadScreen(image);
 }
 
-stage.host.addEventListener('stage-lost', fallback, { once: true });
-stage.onresize = () => { if (kin) layout(); };
-stage.start(async (st) => {
-  const [fleet, wall] = await Promise.all([loadFleet(N), lockScreen('burgundy')]);
-  wall.colorSpace = T.NoColorSpace;
-  wall.needsUpdate = true;
-  fleet.screens[0].material = await loadScreen(wall);
-  for (let i = 0; i < N; i++) fleet.paint(i, FINISH[i % 4]);
-  st.scene.add(fleet.root);
-  kin = { fleet, u: fleet.screens[0].material.userData.u };
-  dress();
-  layout();
-  scroll.jump(scrollY);
-  frame(.001);
-}).then(() => {
-  cross.start();
-  opened = performance.now();
+function toggle(on) {
+  active = on;
+  fleet.screens[0].material = on ? screen : original;
   watch.a.length = 0;
-  stage.onframe = frame;
-  stage.onaim = () => kin.fleet.cast(stage.cam);
-  document.documentElement.dataset.ready = '';
-  window.__ready = true;
-}).catch(fallback);
+  if (on) {
+    dress();
+    for (let i = 2; i < fleet.count; i++) fleet.set(i, { x: 0, y: 0, z: 0, pitch: 0, roll: 0, yaw: 0, show: 0 });
+  } else {
+    for (const [node] of captions) node.inert = true;
+    light.style.setProperty('--even', 1);
+    shadow.style.opacity = 0;
+  }
+}
 
-const tick = (n = 60, dt = 1 / 60) => { for (let i = 0; i < n; i++) frame(dt); stage.draw(); };
-window.__page = { tick, frame, stage, at, scroll, cross, get kin() { return kin; } };
+export const intro = { load, layout, toggle, draw, at, get chosen() { return chosen; }, get active() { return active; } };
