@@ -30,11 +30,11 @@ const REACH = FORE[1] - REAR[1];
 const GAP = { board: 5.5, film: 17.5, lcd: 27.5, glass: 36.5 };  // 다 벌어졌을 때 몸통에서 떨어진 거리 (cm)
 
 export const u = {
-  uFilm: { value: null }, uRank: { value: null }, uCount: { value: ALL }, uRows: { value: 1 }, uBeads: { value: 0 }, uFade: { value: 1 }, uFlat: { value: new T.Vector2(-1, 0) },
+  uFilm: { value: null }, uRank: { value: null }, uCount: { value: ALL }, uRows: { value: 1 }, uZones: { value: 0 }, uBeads: { value: 0 }, uFade: { value: 1 }, uFlat: { value: new T.Vector2(-1, 0) },
   uFrame: { value: 0 }, uWhite: { value: 0 }, uInside: { value: 0 }, uPlane: { value: 0 }, uApart: { value: 0 }, uDay: { value: 0 }, uDim: { value: 0.05 }, uFace: { value: new T.Matrix4() }, uMirrored: MIRRORED,
 };
 const COMMON = `
-  uniform sampler2D uFilm, uRank; uniform float uFrame, uCount, uRows, uBeads, uFade, uWhite, uInside, uApart, uDay, uMirrored; uniform vec2 uFlat;
+  uniform sampler2D uFilm, uRank; uniform float uFrame, uCount, uRows, uZones, uBeads, uFade, uWhite, uInside, uApart, uDay, uMirrored; uniform vec2 uFlat;
   const vec2 GRID = vec2(${COLS}., ${ROWS}.);
   float lum(vec3 c) { return max(max(c.r, c.g), c.b) * .6 + dot(c, vec3(.2, .3, .1)) * .7; }
   /** 줄마다 켜진 정도: 한가운데 줄부터 위아래로 */
@@ -226,6 +226,11 @@ class Panel {
       pic += vec3(.9, .95, 1.) * exp(-abs(at.x - uFlat.x) * SIZE.x * 9.) * uFlat.y;
       // 칸마다의 조명만 보일 때
       vec3 bead = vec3(.78, .88, 1.) * (exp(-dot(f, f) * 34.) * 2.6 + exp(-dot(f, f) * 5.) * .22);
+      // 분해 장면의 미니 LED와 동일한 64 × 36 영역을 사진 위로 비춘다.
+      if (uZones > 0.) {
+        float energy = zone(cell);
+        pic = mix(pic, bead * energy + pic * .36, uZones);
+      }
       vec3 c = mix(pic, bead, uBeads) * on;
       c = mix(c, vec3(5.), uWhite) * uFade;
       if (!gl_FrontFacing) c = vec3(.004);

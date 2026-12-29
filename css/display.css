@@ -66,8 +66,6 @@
 .count { display: inline-block; font-variant-numeric: tabular-nums; }
 
 .s-line { height: 200vh; }
-.line__words { padding: calc(var(--nav) + 5.5vh) var(--gutter) 0; pointer-events: none; }
-.line__lead { position: absolute; left: var(--gutter); right: var(--gutter); top: calc(100vh - 6.5vh - 30px); top: calc(100lvh - 6.5vh - 30px - var(--bar)); color: rgb(255 255 255 / .68); }
 .s-zone { height: 290vh; }
 .s-apart { height: 430vh; }
 .s-through { height: 500vh; }
@@ -81,7 +79,6 @@
 
 @media (max-width: 760px), (max-aspect-ratio: 4/5) {
   .pin .text { width: 100%; }
-  .line__lead { top: calc(100vh - 6.5vh - 62px); top: calc(100lvh - 6.5vh - 62px - var(--bar)); }
 }
 @media (max-height: 500px) { :is(.s-zone, .s-apart, .s-through, .s-stand, .s-back) .lead { display: none; } }
 

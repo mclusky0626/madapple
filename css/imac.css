@@ -113,8 +113,6 @@
 .pin .btn { margin-top: 22px; }
 
 .s-line { height: 330vh; }
-.line__words { padding: calc(var(--nav) + 5.5vh) var(--gutter) 0; pointer-events: none; }
-.line__lead { position: absolute; left: var(--gutter); right: var(--gutter); top: calc(100vh - 6.5vh - 30px); top: calc(100lvh - 6.5vh - 30px - var(--bar)); color: var(--ink-2); }
 .s-dive { height: 1080vh; }
 /* 풍경마다의 글은 하늘에 놓입니다. 땅은 꽃과 얼음으로 어지럽습니다 */
 .s-dive .pin.over { display: block; padding-top: calc(var(--nav) + 6vh); }
@@ -132,6 +130,5 @@
 
 @media (max-width: 760px), (max-aspect-ratio: 4/5) {
   .pin .text { width: calc(100% - 2 * var(--gutter)); }
-  .line__lead { top: calc(100vh - 6.5vh - 62px); top: calc(100lvh - 6.5vh - 62px - var(--bar)); }
 }
-@media (max-height: 500px) { .pin .lead, .line__lead { display: none; } }
+@media (max-height: 500px) { .pin .lead { display: none; } }

@@ -21,8 +21,7 @@ stage.cam.far = 40;                                        // 좁은 화면에�
 const tan = Math.tan((FOV * RAD) / 2);
 const ROW = ['blue', 'purple', 'pink', 'silver', 'orange', 'yellow', 'green'].map((c) => COLORS.indexOf(c));   // 첫 장면에 선 차례 (왼쪽부터)
 const GAP = 0.6;                                           // 한 줄로 누웠을 때 iMac과 iMac 사이 (m)
-const TURNS = ['silver', 'pink', 'orange', 'yellow', 'green', 'blue'];   // 흰 방에서 한 바퀴마다 갈아입는 색
-const DARK_SKY = [false, false, false, true, true, true, true, true, false];   // 방마다 위쪽 막대의 글자를 희게 할지
+const TURNS = [7, 3, 4, 5, 6, 1];   // 흰 방에서 한 바퀴마다 갈아입는 색
 const at = {};
 const tr = {};
 let worlds;
@@ -71,9 +70,10 @@ function layout() {
   });
   const words = (el, from, end, a = 0.2, b = 0.16) => ({ el, from, end, a, b, v: -1 });
   for (const p of at.pins || []) p.el.style.opacity = '';
+  at.rooms = worlds.order.map((c, i) => words(says[c], at.hold[i + 1] - .42 * H, at.hold[i + 1] + .42 * H, .2, .22));
   at.pins = [
-    words($('.line__lead span'), start, start + 0.1 * H), words(headline, start - .06 * H, start + 0.95 * H, .3, .3),
-    ...says.map((el, i) => words(el, at.hold[i + 1] - 0.42 * H, at.hold[i + 1] + 0.42 * H, 0.2, 0.22)),
+    words(headline, start - .1 * H, start + .56 * H, .34, .3),
+    ...at.rooms,
     words($('.s-thin .text'), N, C - 1.1 * H), words($('.s-turn .text'), C - 0.1 * H, E - 1.1 * H), words($('.s-end .text'), E + 0.1 * H, 1e7),
   ];
 }
@@ -99,6 +99,10 @@ function frame(dt) {
   const intro = worlds.product = at.product(s / start, calm, cross.in);
   const color = finish(dt);
   if (intro) intro.wash = color.wash;
+  if (color.selected !== worlds.order[0]) {
+    worlds.startWith(color.selected);
+    at.rooms.forEach((p, i) => { p.el = says[worlds.order[i]]; p.v = -1; });
+  }
 
   // 고른 한 대가 첫 방의 문입니다. 가운데에 있던 실버와 자리를 맞바꿉니다.
   ROW.forEach((k, i) => {
@@ -143,7 +147,8 @@ function frame(dt) {
   const dark = worlds.dark.value = smooth(read('dark', s));
   free.yaw = lerp(read('yaw', s) + spin.v * (s > at.N - 0.3 * H ? 1 : 0), 2160, gone);
   free.lean = read('lean', s);
-  worlds.solo.wear(TURNS[clamp(Math.floor((free.yaw - 90) / 360) + 1, 0, 5)]);
+  const turn = clamp(Math.floor((free.yaw - 90) / 360) + 1, 0, 5);
+  worlds.solo.wear(worlds.colorOf(TURNS[turn]));
   free.band = 1 - smoother(span(cross.out, 0.3, 0.8)) * 0.985;
   free.beads = smooth(span(cross.out, 0.5, 0.85));
   if (s > at.N - 0.9 * H) {
@@ -167,11 +172,11 @@ function frame(dt) {
 
   // 막대와 글
   const { now } = worlds;
-  const white = intro ? intro.dark : now === LAST ? dark > 0.5 : DARK_SKY[now];
+  const white = intro ? intro.dark : now === LAST ? dark > 0.5 : now > 0 && !at.rooms[now - 1].el.classList.contains('is-ink');
   ink(white);
   tint(intro?.dark || (now === LAST && dark > 0.5) ? '#000' : '');
-  // 일곱 대가 일어서는 동안 제목을 위에 붙여 두고, 그 뒤부터 본문과 함께 넘깁니다.
-  const shift = raw < start ? `translateY(${Math.max(-H, raw - start)}px)` : '';
+  // 한 줄이 된 본체 위에 문장 하나를 고정한다.
+  const shift = `translateY(${clamp(raw - start, -H, H)}px)`;
   if (headline.style.transform !== shift) headline.style.transform = shift;
   for (const p of at.pins) {
     const o = smooth(span(raw, p.from - p.a * H, p.from)) * (1 - smooth(span(raw, p.end, p.end + p.b * H)));

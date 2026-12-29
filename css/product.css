@@ -179,3 +179,20 @@ dialog[aria-labelledby] form button {
     :is(.swatches, .colors) button:first-child::after { transition: transform .36s cubic-bezier(.22, .8, .28, 1); }
   }
 }
+
+/* 제품이 화면 가운데로 돌아오는 동안 그 위의 한 줄만 남긴다. */
+.show .bridge {
+  position: relative;
+  z-index: 2;
+  padding: max(calc(var(--nav) + 4svh), 19svh) var(--gutter) 0;
+  pointer-events: none;
+  font-size: clamp(27px, min(4.1vw, 7svh), 78px);
+  font-weight: 730;
+  line-height: 1.18;
+  letter-spacing: -.055em;
+  text-align: center;
+}
+.show .bridge--side { padding: 42svh 0 0 7.5vw; color: #fff; text-align: left; }
+@media (max-aspect-ratio: 1/1), (max-width: 760px) {
+  .show .bridge { padding: max(calc(var(--nav) + 3svh), 20svh) var(--gutter) 0; text-align: center; font-size: min(7.4vw, 5.4svh); }
+}

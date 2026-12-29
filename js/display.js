@@ -96,8 +96,7 @@ function layout() {
   for (const p of at.pins || []) p.el.style.opacity = '';
   const words = (q, stop, from, fade = 0.14) => ({ el: $(`${q} .pin.over .text`), end: stop - H, from, fade, v: -1 });
   at.pins = [
-    { el: headline, from: start - .06 * H, end: start + .95 * H, fade: .16, v: -1 },
-    { el: $('.line__lead span'), end: start + .08 * H, from: start, fade: .16, v: -1 },
+    { el: headline, from: start - .26 * H, end: start + .6 * H, fade: .34, v: -1 },
     words('.s-zone', A), words('.s-apart', F, A + 0.1 * H),
     words('.s-through', N, reduced() ? undefined : N - 1.5 * H),
     words('.s-noon', S), words('.s-stand', B), words('.s-back', E), words('.s-end', 1e7, E - 0.15 * H),
@@ -137,7 +136,8 @@ function frame(dt) {
   if (cross.on && cross.in < 1 && raw > 0.12 * H) cross.t += raw > H ? cross.come : dt * 6;          // 열리는 도중에 넘기면 서둘러 다 폅니다. 한 줄과 다음 장면이 섞이지 않습니다
   cross.step(dt);
   const intro = at.product(s / start, calm, cross.in, dt);
-  const open = Math.min(cross.in, intro?.open ?? 1);
+  const open = cross.in;
+  u.uZones.value = intro?.zones ?? 0;
   const studio = intro?.day ?? 0;
   u.uFrame.value = intro?.frame ?? 0;
 
@@ -180,7 +180,7 @@ function frame(dt) {
   eye.el = clamp(eye.el + look[1].v * 1.5, 0.6, 60);
   if (edge > 0) {
     // 화면을 돌렸다면 첫 로딩 때 잰 선 대신 지금 보이는 화면에 조명 한 줄을 맞춥니다.
-    const { x, y, w } = intro?.open < 1 ? { x: stage.w / 2, y: H * .56, w: stage.w * .82 } : cross.goal;
+    const { x, y, w } = cross.goal;
     const to = { az: 360 * Math.round(eye.az / 360), el: 0, d: fit(SCREEN.w * K, w / stage.w) + SCREEN.z * K, tx: 0, ty: MID + LINE, tz: 0, cx: x / stage.w, cy: (y + Math.max(0, raw - at.end)) / H };
     for (const k of CAM) eye[k] = lerp(eye[k], to[k], edge);
     cross.show(cross.out > 0 ? smooth(span(cross.out, 0.42, 0.56)) : 1 - smooth(span(cross.in, 0.02, 0.12)));
@@ -208,8 +208,8 @@ function frame(dt) {
   tint(bright ? '#f5f5f7' : '#000');
   show.classList.toggle('is-night', !lit(stage.w * (narrow ? 0.5 : 0.16), H * (narrow ? 0.92 : 0.86)));
 
-  // 첫 제목이 제품 설명 위로 먼저 올라오지 않게, 조명 한 줄이 펴질 때까지 제자리에 둡니다.
-  const shift = raw < start ? `translateY(${Math.max(-H, raw - start)}px)` : '';
+  // 조명 구역이 사진으로 돌아올 때까지 같은 자리에 남긴다.
+  const shift = `translateY(${clamp(raw - start, -H, H)}px)`;
   if (headline.style.transform !== shift) headline.style.transform = shift;
   for (const p of at.pins) {
     const o = (p.from === undefined ? 1 : smooth(span(raw, p.from - 0.25 * H, p.from + 0.05 * H))) * (1 - smooth(span(raw, p.end - 0.04 * H, p.end + p.fade * H)));

@@ -72,7 +72,7 @@ export class Worlds {
     this.product = null;
     this.now = 0;
     this.lens = new T.Vector2(1, 1);
-    this.places = [PAPER, ...COLORS.map((c) => PLACE[c]), PAPER];
+    this.startWith(0);
     this.dark = { value: 0 };                              // 흰 방의 불이 꺼진 정도
     this.org = this.places.map(() => new T.Vector3());
     this.ref = this.places.map(() => new T.Vector3(0, EYE, 0));
@@ -196,7 +196,12 @@ export class Worlds {
     this.lens.set(0.5 / (high * (2304 / 1296)), 0.5 / high);
   }
   photo(color, map) { this.photos[color] = map; }
-  colorOf(k) { return k > 0 && k < LAST ? COLORS[k - 1] : null; }
+  /** 고른 마감이 맨 앞에 오도록 순서를 돌린다. 공간 좌표는 그대로 둔다. */
+  startWith(first) {
+    this.order = COLORS.map((_, i) => (first + i) % COLORS.length);
+    this.places = [PAPER, ...this.order.map((i) => PLACE[COLORS[i]]), PAPER];
+  }
+  colorOf(k) { return k > 0 && k < LAST ? COLORS[this.order[k - 1]] : null; }
   /** k번째 방에서 다음 방으로 가는 iMac */
   door(k) { return k === 0 ? this.units[6] : k === LAST ? this.solo : this.units[k - 1]; }
 
@@ -261,7 +266,7 @@ export class Worlds {
       const p = hero ? this.hero[i] : solo ? { x: this.org[k].x, z: this.org[k].z, yaw: free.yaw, on: free.on } : { x: this.org[k].x, z: this.org[k].z, yaw: 0, on: 1 };
       if (!solo) {
         if (hero && p.weights) m.blend(p.weights);
-        else m.wear(hero && p.color ? p.color : COLORS[i]);
+        else m.wear(hero ? p.color || COLORS[i] : this.colorOf(k));
       }
       m.lean(solo ? free.lean : 0);
       m.place(p.x, p.z, p.yaw);
@@ -276,7 +281,7 @@ export class Worlds {
       u.uShow.value = !through || !open ? 1 : hero ? 1 - this.ajar : smooth(span(far, 6.1 + (this.step - STEP) * 3, 7.4 + (this.step - STEP) * 3));
       u.uBand.value = solo ? free.band : 1;
       u.uBeads.value = solo ? free.beads : 0;
-      let pic = this.photos[solo ? m.color : through && hero ? 'blue' : COLORS[i]];
+      let pic = this.photos[hero ? p.color || COLORS[i] : m.color];
       if (single) pic = product.photo ? this.photos.purple || pic : this.walls[p.color] || this.walls.blue || pic;
       u.uPic.value = pic || this.none;
       u.uGlare.value = (solo ? free.glare * (1 - this.dark.value) : 1) * (through ? 0.1 * smooth(span(far, 0.9, 2.2)) : 0.16);

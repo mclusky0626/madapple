@@ -1,5 +1,5 @@
-/* 한 대를 켜고, 작업 공간과 빛을 살펴본 뒤, 화면 한가운데의 조명 한 줄에서 오로라를 엽니다. */
-import { Spring, clamp, picture, smooth, span, track } from './stage.js';
+/* 한 대를 켜고, 작업 공간과 빛을 살펴본 뒤, 백라이트 구역을 따라 오로라가 드러납니다. */
+import { Spring, clamp, picture, smooth, smoother, span, track } from './stage.js';
 import { BODY, MID } from './panel.js';
 import { path } from './shots.js';
 import { ink, tint } from './site.js';
@@ -35,7 +35,7 @@ export function productPath(stage, fit, line) {
   const keys = [
     [0, hero], [.28, { az: 19 }], [1.02, wide], [1.84, wide],
     [2.47, color], [2.94, { az: -13 }], [3.43, edge], [3.86, ports], [4.3, ports],
-    [4.69, edge], [5.2, night], [5.72, { az: 10 }], [6.34, line], [7, line],
+    [4.69, edge], [5.2, night], [5.72, { az: 10 }], [6.78, line], [7, line],
   ];
   const view = path(keys.map(([s, o]) => [s, o.d ? { ...o, d: Math.log(o.d) } : o]), hero);
   let last, entered;
@@ -60,10 +60,10 @@ export function productPath(stage, fit, line) {
       eye,
       day: smooth(span(enter, .15, .87)) * (1 - smooth(span(t, 4.41, 4.98))),
       frame: frame.step(dt) * smooth(span(t, .75, 1.07)) * (1 - smooth(span(t, 1.82, 2.28))),
-      // 뒷면이나 조명만 보일 때 다음 사진으로 넘겨, 보이지 않는 두 사진을 매 프레임 섞지 않습니다.
-      reel: t < 4 ? -3 + smooth(span(t, .38, .94)) : t < 6.32 ? -1 : 0,
+      // 해파리에서 오로라로 넘어가는 동안 같은 패널에 그 사진의 실제 구역별 밝기를 그린다.
+      reel: t < 4 ? -3 + smooth(span(t, .38, .94)) : -1 + smoother(span(t, 5.82, 6.8)),
       near: track([[1.91, 0], [2.98, 1], [3.7, 0], [5.2, 1], [6.3, 0]], t),
-      open: 1 - span(t, 5.73, 6.32) + span(t, 6.32, 7),
+      zones: smooth(span(t, 5.73, 6.22)) * (1 - smooth(span(t, 6.39, 6.95))),
     };
   };
 }

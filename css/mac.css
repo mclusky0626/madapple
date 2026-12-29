@@ -102,8 +102,6 @@
 .show.is-night .btn { background: #fff; color: var(--ink); }
 
 .s-shut { height: 190vh; }
-.shut__words { padding: calc(var(--nav) + 5.5vh) var(--gutter) 0; pointer-events: none; }
-.shut__lead { position: absolute; left: var(--gutter); right: var(--gutter); top: calc(100vh - 13vh - 34px); --pale: rgb(255 255 255 / .62); color: var(--pale); text-wrap: pretty; }
 .s-desk { height: 430vh; }
 .s-type { height: 790vh; }
 @media (prefers-reduced-motion: reduce) { .s-desk { height: 220vh; } .s-type { height: 240vh; } } /* 카메라가 들어가지 않으니 짧게 지나갑니다 */
@@ -132,7 +130,6 @@
 /* ---------- 좁은 화면 ---------- */
 @media (max-width: 760px), (max-aspect-ratio: 4/5) {
   .pin .text { width: 100%; }
-  .shut__lead { top: calc(100vh - 22vh); }
   .s-out .text { width: 100%; }
   .out__words { font-size: clamp(40px, 13vw, 124px); }
   .out__words br { display: inline; }
