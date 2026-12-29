@@ -95,6 +95,12 @@ when = lambda part, sec: round(start[part] + sec - parts[part][0], 2)
 bright = np.tile(out, (2, 1)); bright = (band(bright, 45) + band(bright, 2600) * .5)[m:]
 loud = np.abs(bright).max(1); e = np.sqrt(sosfiltfilt(butter(2, .8, 'low', fs=R, output='sos'), np.tile(loud ** 2, 3)))[m:2 * m]
 station = bright / (e[:, None] / np.median(e)) ** .42                                              # 들어오고 떠날 때만 너무 크지 않게 고릅니다
+def tame(x, lo, limit):
+    """바퀴가 선로를 긁는 날카로운 소리를 누릅니다. lo보다 높은 소리가 평소의 limit배를 넘으면 넘은 만큼 줄입니다"""
+    q = np.tile(x, (3, 1)); high = sosfiltfilt(butter(4, lo, 'high', fs=R, output='sos'), q, axis=0)
+    e = np.sqrt(np.maximum(sosfiltfilt(butter(2, 9, 'low', fs=R, output='sos'), (high ** 2).mean(1)), 1e-12)); top = np.median(e) * limit
+    return (q - high * (1 - np.minimum(1, top / e))[:, None])[len(x):2 * len(x)]
+station = tame(tame(station, 3000, 1.4), 1500, 2.8)
 station = np.tanh(station / rms(station) * .17) * .95
 save('station.m4a', np.concatenate([station[-pre:], station, station[:pre * 2]]), 64)
 
