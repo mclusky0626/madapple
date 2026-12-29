@@ -35,18 +35,19 @@ export class Bands {
 const SNAP = { open: [0.1, 0.012, 0.85], shut: [1.1, 0.05, 0.85], out: [2.1, 0.01, 0.4], back: [2.6, 0.02, 0.5] };
 
 /* 줄 하나: 되풀이되는 도시, 노래 한 곡, 한 번 지나가는 목소리 */
-class Line {
-  constructor(score, { loop = 0, from = 0 } = {}) {
+export class Line {
+  constructor(score, { loop = 0, from = 0, lead = 0 } = {}) {
     this.score = score;
     this.loop = loop;          // 되풀이하는 길이. 0이면 한 번만
     this.from = from;          // 파일에서 시작하는 자리
+    this.lead = lead;          // 되풀이하기 전에 한 번만 들려주는 앞부분의 길이
     this.live = false;
     this.level = 0;
     this.cut = 20000;          // 이보다 높은 소리는 막힙니다
     this.rate = 1;
     this.buffer = null;
   }
-  get t() { const t = this.score.now - this.zero; return this.loop ? ((t % this.loop) + this.loop) % this.loop : t; }
+  get t() { const t = this.score.now - this.zero, { loop, lead } = this; return !loop || t < lead ? t : lead + (((t - lead) % loop) + loop) % loop; }
   play(at = 0) { this.began = at; this.zero = this.score.now - at; this.live = true; this.hush(0.02); this.sound(); return this; }
   stop(fade = 0.25) { this.live = false; this.hush(fade); }
   hush(fade) {
@@ -75,7 +76,7 @@ class Line {
     const s = ctx.createBufferSource();
     s.buffer = this.buffer;
     s.playbackRate.value = this.rate;
-    if (this.loop) { s.loop = true; s.loopStart = this.from; s.loopEnd = this.from + this.loop; }
+    if (this.loop) { s.loop = true; s.loopStart = this.from + this.lead; s.loopEnd = s.loopStart + this.loop; }
     this.env = ctx.createGain();
     this.env.gain.value = 0;
     this.env.gain.setTargetAtTime(1, ctx.currentTime, t < 0.05 ? 0.004 : 0.06);
@@ -102,7 +103,9 @@ class Line {
 }
 
 export class Score {
-  constructor() {
+  /** folder: 소리 파일이 있는 곳 (assets 밑) */
+  constructor(folder = 'airpods') {
+    this.folder = folder;
     this.now = 0;
     this.on = false;
     this.files = {};
@@ -117,7 +120,7 @@ export class Score {
   }
   /** 때와 자리를 적은 표. 소리 파일은 켤 때 받습니다 */
   async load() {
-    this.note = await (await fetch(asset('assets/airpods/sound.json'))).json();
+    this.note = await (await fetch(asset(`assets/${this.folder}/sound.json`))).json();
     this.city.bands = new Bands(this.note.city.bands);
     return this.note;
   }
@@ -173,7 +176,7 @@ export class Score {
   }
   async file(name) {
     try {
-      const b = this.files[name] = await this.decode(asset(`assets/airpods/${name}.m4a`));
+      const b = this.files[name] = await this.decode(asset(`assets/${this.folder}/${name}.m4a`));
       if (name === 'snap') { // 압축을 푸는 방식에 따라 앞에 붙는 짧은 침묵이 다릅니다. 첫 '탁'의 자리로 그 차이를 잽니다
         const d = b.getChannelData(0);
         let [best, at] = [0, 0];
