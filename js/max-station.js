@@ -307,11 +307,12 @@ export async function loadStation(world) {
     return [t, m];
   });
 
+  let whole = false;                                                   // 열차의 옆면이 온통 번진 무늬인지
   const eye = new T.Matrix4(), turn = new T.Quaternion(), tilt = new T.Euler(0, 0, 0, 'YXZ'), spot = new T.Vector3(), CM = new T.Matrix4().makeScale(100, 100, 100);
   return {
     group, u, rail, note,
-    /** 고요가 번지는 동안인지. 장면의 다른 것을 모두 정한 다음에 부릅니다 */
-    hush(on) { for (const [t, m] of twins) { t.visible = on && m.visible; t.count = m.count; } },
+    /** 고요가 번지는 동안인지. 장면의 다른 것을 모두 정한 다음에 부릅니다. 반쯤 비치는 옆면은 깊이를 남기지 않아야 그 뒤의 진짜 모양이 지워지지 않습니다 */
+    hush(on) { for (const [t, m] of twins) { t.visible = on && m.visible && (m !== side || whole); t.count = m.count; } },
     /** 열차를 선로에 놓습니다. fast는 빠르게 지나가는 정도(1이면 앞머리만 진짜 모양이고 옆면은 번진 무늬), beam은 전조등의 세기 */
     ride({ near, far, way, on }, fast, beam) {
       const it = cars.body, long = 2 * note.half * note.scale, { array } = seat, { array: spot } = spots;
@@ -332,6 +333,7 @@ export async function loadStation(world) {
       it.visible = cars.glass.visible = n > 0;
       it.instanceMatrix.needsUpdate = seat.needsUpdate = spots.needsUpdate = true;
       side.visible = on > 0 && fast > 0;
+      whole = fast >= 1;
       glare.visible = spot.some((v, i) => (i & 3) === 3 && v !== 0);
     },
     /** 선로를 따라 s만큼 간 자리의, 레일에서 h만큼 위 (m) */
