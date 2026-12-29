@@ -5,7 +5,7 @@
    어두운 곳에서 윤곽을 세우는 가는 조명만 js/pods.js의 소프트박스에서 빌려 옵니다.
    길이는 cm, 원점은 두 이어컵의 한가운데입니다. 오른쪽 이어컵이 +x에 있고, 쓴 사람은 -z를 봅니다.
    ===================================================================== */
-import { T, glb, picture, unpack, clamp } from './stage.js';
+import { T, glb, picture, unpack } from './stage.js';
 import { Rig, LIGHT } from './pods.js';
 import { WORLD, FILM, EYE } from './max-world.js';
 
@@ -47,7 +47,7 @@ const fragment = (net) => /* glsl */`
   out vec4 color;
   uniform sampler2D uShade, uKnit, uNet, uNetIn;
   uniform vec3 uTone[9];              // 마감의 빛깔 (FINISHES와 같은 차례)
-  uniform vec4 uBody;                 // 헤드폰의 자리 (cm)와, 바깥 풍경이 비치는 정도
+  uniform vec3 uCast;                 // 풍경의 빛에 더하는 색 온도. 푸른 저녁에도 제 빛깔이 남게 합니다
   uniform vec4 uTouch;                // 단추의 자리와, 눌린 순간의 빛
   uniform float uFade;                // 옅어진 정도
   ${LIGHT}
@@ -64,6 +64,7 @@ const fragment = (net) => /* glsl */`
   float spread(vec3 r, float b) { float w = max(length(dFdx(r)), length(dFdy(r))); return max(b, clamp(log2(max(w, 1e-5) / .035) * .9, -1., 2.6)); }
 
   void main() {
+    if (shut()) discard;
     vec3 V = normalize(cameraPosition - vW), N = normalize(vN) * (gl_FrontFacing ? 1. : -1.), flat_ = N;
     vec3 o = vW / ${EYE.toFixed(1)};
     float ao = texture(uShade, vAo).r, alpha = 1.;
@@ -95,7 +96,7 @@ const fragment = (net) => /* glsl */`
     float nv = clamp(dot(N, V), 1e-3, 1.), fres = pow(1. - nv, 5.);
     vec3 R = reflect(-V, N), c = vec3(0.);
     if (metal < 1.) {
-      vec3 E = world(o, N, 3.) * uBody.w + bath(N);
+      vec3 E = world(o, N, 3.) * uCast + bath(N);
       c = base * E * mix(vec3(ao), vec3(1. - (1. - ao) * .8), base);          // 밝은 천의 골은 서로 되비춰 덜 어둡습니다
       c += fuzz * E * ao * (base * .5 + .02) * pow(1. - max(dot(flat_, V), 0.), 3.) * .9;
       c += E * ao * .035 * (1. - fuzz * .6);
@@ -104,7 +105,7 @@ const fragment = (net) => /* glsl */`
       vec3 f0 = mix(vec3(.04), base, metal);
       vec3 f = f0 + (max(vec3(1. - rough), f0) - f0) * fres;
       float so = clamp(pow(nv + ao, exp2(-16. * rough - 1.)) - 1. + ao, 0., 1.) * mix(1., ao, .35);
-      vec3 e = world(o, R, spread(R, look - fres * .5)) * uBody.w + studio(R, rough * .62);
+      vec3 e = world(o, R, spread(R, look - fres * .5)) * uCast + studio(R, rough * .62);
       c += f * e * so;
     }
     if (uTouch.w > 0.) { vec3 v = vW - uTouch.xyz; c += vec3(.75, .87, 1.) * uTouch.w * exp(-dot(v, v) * .55) * (metal * base + .1); }
@@ -127,7 +128,7 @@ export async function loadMax(world) {
 
   /** 하나 더. 도형과 그림은 함께 쓰고 마감만 다릅니다 */
   function make(finish = 0) {
-    const own = { uTone: { value: Array.from({ length: 9 }, () => new T.Vector3()) }, uBody: { value: new T.Vector4(0, 0, 0, 1) }, uFade: { value: 1 } };
+    const own = { uTone: { value: Array.from({ length: 9 }, () => new T.Vector3()) }, uCast: { value: new T.Vector3(1, 1, 1) }, uFade: { value: 1 } };
     const uniforms = { ...shared, ...own };
     const solid = new T.ShaderMaterial({ glslVersion: '300 es', vertexShader: vertex, fragmentShader: fragment(false), uniforms });
     const thin = [T.BackSide, T.FrontSide].map((side) => new T.ShaderMaterial({ glslVersion: '300 es', vertexShader: vertex, fragmentShader: fragment(true), uniforms, side, transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor }));
@@ -154,4 +155,3 @@ export async function loadMax(world) {
   return { make, rig, shared, forms };
 }
 const TONE = new T.Vector3();
-export const near = (v) => clamp(v);
