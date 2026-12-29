@@ -10,6 +10,13 @@ body { background: #000; }
 .words h2 + p { margin-top: .8em; }
 .words sup { font-size: .58em; margin-left: .16em; }
 
+/* 선은 위아래 두 가닥으로 갈라져 띠의 가장자리를 따라 벌어집니다. --open은 한쪽이 벌어진 높이입니다 */
+.seam--airpods-max:not(.is-out)[style*="--open"] { background: none; }
+.seam--airpods-max:not(.is-out)[style*="--open"] i { opacity: 0; transition: opacity .2s; }
+.seam--airpods-max:not(.is-out)::before, .seam--airpods-max:not(.is-out)::after { content: ""; position: absolute; left: 0; right: 0; height: 1px; background: #fff; }
+.seam--airpods-max:not(.is-out)::before { top: 0; transform: translateY(calc(-1 * var(--open, 0px))); }
+.seam--airpods-max:not(.is-out)::after { bottom: 0; transform: translateY(var(--open, 0px)); }
+
 /* 첫 장면. 불 꺼진 승강장의 어두운 쪽에 적힙니다 */
 .words .intro { left: calc(var(--gutter) + 1vw); top: 47svh; translate: 0 -50%; }
 .intro h1 { font-size: clamp(36px, min(4.7vw, 8.6svh), 92px); font-weight: 750; line-height: 1.14; letter-spacing: -.06em; white-space: nowrap; }

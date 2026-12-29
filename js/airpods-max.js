@@ -361,7 +361,8 @@ function frame(dt) {
   if (cross.in < 1) { tall = lerp(line.h, tall, eyelid); mid = lerp(line.y, mid, eyelid); }
   if (cross.out > 0) { tall = lerp(tall, line.h, fold); mid = lerp(mid, line.y, fold); }
   U.uBand.value.set((h - mid - tall / 2) * px, (h - mid + tall / 2) * px, stage.canvas.width, stage.canvas.height);
-  cross.show(cross.in < 1 ? 1 - ramp(cross.in, 0.1, 0.34) : ramp(cross.out, 0.62, 0.84));
+  if (cross.in < 1 && cross.line && cross.on) cross.line.style.setProperty('--open', `${((tall - line.h) / 2).toFixed(2)}px`);
+  cross.show(cross.in < 1 ? 1 - ramp(cross.in, 0.34, 0.66) : ramp(cross.out, 0.62, 0.84));
 
   // 두 곳
   const lamp = s < 3 ? lerp(58, -9, smoother(span(s, ...LIT))) : lerp(-9, 76, span(s, ...DUSK) ** 1.6);
