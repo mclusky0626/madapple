@@ -90,7 +90,7 @@ function layout() {
   const floor = text('.hands')[0] - 0.035, hands = { az: 143, el: 5, tall: fit(17, up ? 0.74 : 0.4, 20.4, Math.min(floor - roof, up ? 0.45 : 0.62)), x: 0, y: 4.1, z: 0, fov: 30, cx: 0.5, cy: up ? lerp(roof, floor, 0.58) : (roof + floor) / 2 };
   // 다섯 가지 색. 넓은 화면에서는 승강장을 따라 멀어지는 한 줄로, 좁은 화면에서는 주사위의 다섯처럼 둡니다. [가운데에서 옆으로, 위로 (화면의 너비와 높이를 1로), 크기]
   const spots = up ? [[-0.24, 0.215, 0.98], [0.24, 0.215, 0.98], [0, 0, 1], [-0.24, -0.215, 1.02], [0.24, -0.215, 1.02]] : [[-0.392, 0, 1.3], [-0.185, 0, 1.13], [0, 0, 1], [0.166, 0, 0.885], [0.312, 0, 0.785]];
-  const row = { az: up ? 212 : 209, el: up ? 0 : 2, tall: Math.log(up ? 17 / 0.37 / asp : 17 / 0.138 / asp), x: 0, y: 4.1, z: 0, fov: 30, cx: up ? 0.5 : 0.56, cy: up ? 0.545 : 0.53 };
+  const row = { az: up ? 212 : 209, el: up ? 0 : 2, tall: Math.log(up ? Math.max(17 / 0.37 / asp, 19 / 0.2) : 17 / 0.138 / asp), x: 0, y: 4.1, z: 0, fov: 30, cx: up ? 0.5 : 0.56, cy: up ? 0.545 : 0.53 };
   if (kin) {
     const d = Math.exp(row.tall) / (2 * Math.tan(15 * RAD)), [a, e] = [row.az * RAD, row.el * RAD];
     spots.forEach(([x, y, size], i) => {
