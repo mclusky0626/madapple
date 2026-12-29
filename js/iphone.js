@@ -604,8 +604,14 @@ tints.forEach((b, i) => b.addEventListener('click', () => {
 
 /* ---------- 장면이 바뀔 때 ---------- */
 let scene = WAVE;
+let screensRequested = false;
 function enter(n) {
   scene = n;
+  // 첫 화면은 이미 준비돼 있다. 음악 앱에 들어올 때 나머지 세 화면만 받아 둔다.
+  if (n === MUSIC && !screensRequested) {
+    screensRequested = true;
+    feed.rest();
+  }
   turn.to = 0;
   turn.v = ((turn.v + 180) % 360 + 360) % 360 - 180;
 }
@@ -806,8 +812,7 @@ stage.start(async (s) => {
   if (intro || reduced()) flip.forEach((f) => f.jump(0)); else setTimeout(() => ripple(0, 80), cross.in < 1 ? 1350 : 350);
   // 첫 장면과 무관한 사진은 나중에 받고, 새로고침한 뒤에는 옛 문서에서 요청하지 않는다.
   const dusk = setTimeout(() => night.load(s.gl), 2500);
-  const screens = setTimeout(() => feed.rest(), 3200);
-  addEventListener('pagehide', () => { clearTimeout(dusk); clearTimeout(screens); }, { once: true });
+  addEventListener('pagehide', () => clearTimeout(dusk), { once: true });
   document.documentElement.dataset.ready = '';
   window.__ready = true;
 }).catch((e) => {
