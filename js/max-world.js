@@ -88,7 +88,7 @@ export const WORLD = /* glsl */`
       q.xz *= 1. + uWave.z * exp(-k * k * .6) * sin(k * 2.2);
     }
     vec2 at = pano(normalize(q)); float w = wide(b), s = -p.z * 1.6, lit = bank(s, 2. + w * 12.);
-    vec3 c = ball(at, 0., b) * lit + ball(at, 1., b) * uGleam.x;
+    vec3 c = ball(at, 0., b) * lit * vec3(.76, .95, 1.17) + ball(at, 1., b) * uGleam.x;
     if (uRun.w > 0.) {
       // 열차의 옆면에 부딪히는 자리
       float t = (SIDE - o.x) / max(d.x, 1e-3), y = o.y + d.y * t, dy = w * t + .01, hit = step(1e-3, d.x) * smoothstep(-1.35 - dy, -1.35 + dy, y) * smoothstep(.80 + dy, .80 - dy, y), hs = -(o.z + d.z * t) * 1.6;
@@ -97,7 +97,10 @@ export const WORLD = /* glsl */`
       if (hit * on > .01) {
         float row = clamp(log2(max(uBlur.x + w * t * 2., .3) / .3) / 1.585, 0., 2.), i = floor(row), h = (3.03 - (y * 1.6 + 2.795) / 1.12) / 1.26, dh = dy * 1.14, x = (hs - uBlur.y) / uBlur.z, g = mix(clamp(h, 0., 1.), .5, smoothstep(.1, .5, dh));
         vec3 room = mix(open(textureLod(uStrip, vec2(x, (i * 520. + 4. + g * 512.) / 2340.), 0.).rgb), open(textureLod(uStrip, vec2(x, (min(i + 1., 2.) * 520. + 4. + g * 512.) / 2340.), 0.).rgb), row - i);
-        v += room * uGleam.w * .8 * hit * smoothstep(-dh, dh, h) * smoothstep(1. + dh, 1. - dh, h);
+        // 차체의 청록색 띠와 따뜻한 창빛도 금속 표면의 거칠기에 맞춰 번집니다.
+        float stripe = smoothstep(1.04 - dh, 1.04 + dh, h) * (1. - smoothstep(1.32 - dh, 1.32 + dh, h));
+        v = mix(v, vec3(.006, .14, .15) * lit + v * .18, stripe * hit);
+        v += room * vec3(1., .84, .68) * uGleam.w * .46 * hit * smoothstep(-dh, dh, h) * smoothstep(1. + dh, 1. - dh, h);
       }
       c = mix(c, v, on);
       if (far > 0.) far = mix(far, length(o + d * min(t, 60.)), on * hit);
