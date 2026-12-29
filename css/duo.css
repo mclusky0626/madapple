@@ -1,9 +1,7 @@
 /* Duo 페이지. 흰 방에 기기 한 대와 사진 한 장만 둡니다 */
 .part { position: relative; }
 .s-open { height: 330vh; }
-.s-open > div { position: static; }
-.open__words { padding: calc(var(--nav) + 5.5vh) var(--gutter) 0; pointer-events: none; }
-.open__lead { position: absolute; z-index: 2; left: var(--gutter); top: calc(100vh - 6.5vh - 62px); top: calc(100lvh - 6.5vh - 62px - var(--bar)); width: min(34vw, 420px); }
+.s-open .opening { --accent: #91503d; }
 .s-sky { height: 200vh; }
 .s-line { height: 270vh; }
 .s-hinge { height: 400vh; }
@@ -19,6 +17,6 @@
 .pin .lead { margin-top: 16px; }
 .pin .btn { margin-top: 24px; pointer-events: auto; }
 @media (max-width: 760px), (max-aspect-ratio: 4/5) {
-  .open__lead, .pin .text { width: auto; right: var(--gutter); }
+  .pin .text { width: auto; right: var(--gutter); }
 }
 @media (max-height: 500px) { .s-sky .lead { display: none; } }

@@ -1,19 +1,11 @@
 /* 단독으로도 열 수 있는 뒷부분에서 장면만 가져온다. 두 구간이 같은 카메라와
    스크롤을 쓰도록 무대, 내비게이션, 모듈은 한 번만 만든다. */
+import { savedY } from './product.js';
+
 const main = document.getElementById('main');
 const link = main.querySelector('[data-continue]');
 const url = new URL(link.href);
 const phone = main.dataset.chapter === 'iphone';
-
-// Safari가 빠르게 스크롤한 직후 한 장면 전 위치를 복원할 수 있다.
-// 이 방문 기록에만 마지막 자리를 남긴다. 뒤로 가기와 링크 이동은 브라우저에 맡긴다.
-const reload = performance.getEntriesByType('navigation')[0]?.type === 'reload';
-const saved = reload && history.state?.chapterY;
-addEventListener('pagehide', (e) => {
-  if (!e.persisted && main.classList.contains('show')) {
-    try { history.replaceState({ ...history.state, chapterY: scrollY }, ''); } catch { /* 자동 복원 */ }
-  }
-});
 
 function readOnly() {
   main.className = 'flat';
@@ -60,7 +52,7 @@ async function join() {
   main.append(...scenes);
   link.href = phone ? '#wave' : '#light';
   await import('./credits.js');
-  if (Number.isFinite(saved)) scrollTo({ top: saved, behavior: 'instant' });
+  if (Number.isFinite(savedY)) scrollTo({ top: savedY, behavior: 'instant' });
   else if (!scrollY && location.hash === link.hash) scenes[0].scrollIntoView();
 }
 

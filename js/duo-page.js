@@ -9,6 +9,7 @@
 
    카메라 쪽 반은 제자리에 서 있고 바깥 화면 쪽 반만 돕니다. 사진은 두 화면에서 같은 자리, 같은 크기로 이어집니다.
    ===================================================================== */
+import './product.js';
 import { T, Stage, Spring, Watch, RAD, clamp, lerp, smooth, smoother, span, track, reduced, picture, texture, asset } from './stage.js';
 import { loadDuo } from './duo.js';
 import { Table } from './table.js';
@@ -40,7 +41,8 @@ let sky, space, world, stand;                   // 화면에 띄울 사진
 const scroll = new Spring(scrollY, 260, 32);
 const look = [new Spring(0, 40, 13), new Spring(0, 40, 13)];
 const cross = new Cross(stage, { come: 1.7, go: 0.95 });
-const words = [$('.open__lead'), $('.s-sky .text'), $('.s-line .text'), $('.s-hinge .text'), $('.s-stand .text'), $('.s-night .text'), $('.s-pop .text'), $('.s-shut .text')];
+const closing = $('.s-shut .opening');
+const words = [$('.s-open .opening'), $('.s-sky .text'), $('.s-line .text'), $('.s-hinge .text'), $('.s-stand .text'), $('.s-night .text'), $('.s-pop .text')];
 const watch = new Watch();
 
 function layout() {
@@ -73,7 +75,7 @@ function layout() {
     yaw: [[0, n ? -16 : -24], [0.7 * H, n ? -14 : -20], [1.75 * H, 0], [C + 0.45 * H, 0], [C + 1.45 * H, n ? -16 : -24]],
     d: [[0, shut], [0.2 * H, shut], [1.6 * H, open], [W - 0.6 * H, open], [W, full], [L - 0.75 * H, full], [L, line], [L + 0.5 * H, line], [L + 1.75 * H, near], [G - 0.5 * H, near * 0.6], [G - 0.1 * H, fit(0.02, 1, 0.014, 1)], [G + 0.4 * H, fit(0.02, 1, 0.014, 1)], [G + 1.2 * H, fit(n ? 0.03 : 0.052, 1, 0.024, 1)], [G + 2.1 * H, fit(n ? 0.03 : 0.052, 1, 0.024, 1)], [Q - H, fit(0.17, n ? 0.92 : 0.6, 0.12, 0.6)], [Q + 0.6 * H, fit(0.155, n ? 0.92 : 0.52, 0.119, n ? 0.5 : 0.62)], [Q + 1.1 * H, fit(0.155, n ? 0.92 : 0.52, 0.119, n ? 0.5 : 0.62)], [Q + 2 * H, fit(0.135, n ? 0.92 : 0.5, 0.13, n ? 0.5 : 0.74)], [Q + 3.1 * H, fit(0.135, n ? 0.92 : 0.54, 0.13, n ? 0.5 : 0.8)], [N, fit(0.13, n ? 0.92 : 0.5, 0.1, n ? 0.5 : 0.62)], [P - 0.1 * H, fit(0.13, n ? 0.96 : 0.56, 0.1, n ? 0.5 : 0.7)], [K - 0.1 * H, fit(0.17, n ? 0.92 : 0.56, 0.13, 0.7)], [K + 0.6 * H, fit(0.17, n ? 0.94 : 0.58, 0.13, n ? 0.5 : 0.78)], [K + 3.2 * H, fit(0.17, n ? 0.98 : 0.74, 0.13, n ? 0.5 : 0.84)], [C - 0.4 * H, fit(0.17, n ? 0.98 : 0.74, 0.13, n ? 0.5 : 0.84)], [C + 0.45 * H, full], [C + 1.45 * H, shut]],
     cx: [[0, n ? 0.5 : 0.7], [0.3 * H, n ? 0.5 : 0.7], [1.45 * H, 0.5], [W - 0.6 * H, 0.5], [W, n ? 0.5 : 0.645], [L - 0.75 * H, n ? 0.5 : 0.645], [L - 0.1 * H, 0.5], [Q - 0.8 * H, 0.5], [Q + 0.3 * H, n ? 0.5 : 0.65], [P, n ? 0.5 : 0.65], [K + 0.3 * H, n ? 0.5 : 0.66], [K + 1.1 * H, n ? 0.5 : 0.66], [K + 2.2 * H, 0.5], [C - 0.7 * H, 0.5], [C + 0.1 * H, n ? 0.5 : 0.655], [C + 1.45 * H, n ? 0.5 : 0.7]],
-    cy: [[0, n ? 0.61 : 0.55], [0.3 * H, n ? 0.61 : 0.55], [1.45 * H, n ? 0.45 : 0.5], [W - 0.6 * H, n ? 0.45 : 0.5], [W, n ? 0.38 : 0.5], [L - 0.75 * H, n ? 0.38 : 0.5], [L, 0.4], [L + 0.5 * H, 0.4], [L + 1.75 * H, 0.33], [G - 0.5 * H, 0.42], [G + 0.4 * H, 0.42], [G + 1.2 * H, 0.5], [G + 2.1 * H, 0.5], [Q - H, 0.42], [Q + 0.5 * H, n ? 0.4 : 0.52], [P, n ? 0.4 : 0.52], [K + 0.4 * H, n ? 0.46 : 0.54], [C - 0.4 * H, n ? 0.46 : 0.54], [C + 0.5 * H, n ? 0.4 : 0.52]],
+    cy: [[0, n ? 0.61 : 0.55], [0.3 * H, n ? 0.61 : 0.55], [1.45 * H, n ? 0.45 : 0.5], [W - 0.6 * H, n ? 0.45 : 0.5], [W, n ? 0.38 : 0.5], [L - 0.75 * H, n ? 0.38 : 0.5], [L, 0.4], [L + 0.5 * H, 0.4], [L + 1.75 * H, 0.33], [G - 0.5 * H, 0.42], [G + 0.4 * H, 0.42], [G + 1.2 * H, 0.5], [G + 2.1 * H, 0.5], [Q - H, 0.42], [Q + 0.5 * H, n ? 0.4 : 0.52], [P, n ? 0.4 : 0.52], [K + 0.4 * H, n ? 0.46 : 0.54], [C - 0.4 * H, n ? 0.46 : 0.54], [C + 0.5 * H, n ? 0.57 : 0.52], [C + 1.45 * H, n ? 0.65 : 0.55]],
     lift: [[0.75 * H, 0], [1.75 * H, 0.009], [C + 0.45 * H, 0.009], [C + 1.45 * H, 0]],
     lie: [[L - 0.75 * H, 0], [L, 1]],
     el: [[L - 0.75 * H, 5], [L, 0], [L + 0.5 * H, 0], [L + 1.75 * H, 24], [G - 0.5 * H, 5], [G - 0.1 * H, 2], [G + 0.4 * H, 2], [G + 1.2 * H, -66], [G + 2.1 * H, -72], [Q - H, 24], [Q + 0.6 * H, 5], [Q + 1.1 * H, 5], [Q + 2 * H, 21], [Q + 3.1 * H, 18], [N, 7], [P - 0.1 * H, 5], [K - 0.1 * H, 24], [K + 0.6 * H, 21], [K + 3.2 * H, 16], [C - 0.4 * H, 16], [C + 0.5 * H, 5]],
@@ -202,11 +204,17 @@ function frame(dt) {
   const out = d * Math.cos(el);
   Object.assign(v, { x: out * Math.sin(az), y: ty + d * Math.sin(el), z: tz + out * Math.cos(az), tx: 0, ty, tz, near: clamp(d * 0.1, 0.002, 0.02), fov: FOV, sx: (cx - 0.5) * stage.w, sy: (cy - 0.5) * stage.h - Math.max(0, raw - at.end) });
   // 기기가 지나갈 자리를 글이 먼저 비켜 줍니다
-  [0.06, at.L / at.H - 1.02, at.L / at.H + 0.9, at.G / at.H + 0.7, at.Q / at.H + 2.7, at.P / at.H - 0.75, at.K / at.H + 1.15, 99].forEach((from, i) => {
+  [0.24, at.L / at.H - 1.02, at.L / at.H + 0.9, at.G / at.H + 0.7, at.Q / at.H + 2.7, at.P / at.H - 0.75, at.K / at.H + 1.15].forEach((from, i) => {
     // 어두운 방의 흰 글은 방이 어두워지는 만큼 나타납니다
     const o = ((1 - smooth(span(raw / at.H, from, from + 0.2))) * (i === 5 ? smooth(span(dark, 0.45, 0.95)) : 1)).toFixed(3);
     if (o !== words[i].style.opacity) words[i].style.opacity = o;
   });
+  const endCopy = smooth(span((s - at.C) / at.H, 0.9, 1.38));
+  if (endCopy !== at.endCopy) {
+    at.endCopy = endCopy;
+    closing.style.opacity = endCopy;
+    closing.inert = endCopy < 0.05;
+  }
   ink(dark > 0.5);
   return watch.moved([v.x, v.y, v.z, clear, wipe, rise, fly, away, pose, dark, dim, night ? clock.minute : 0, v.sx, v.sy, fold, yaw, lift, k, edge, lie, cross.in, cross.out]);
 }

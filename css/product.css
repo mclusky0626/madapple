@@ -196,3 +196,50 @@ dialog[aria-labelledby] form button {
 @media (max-aspect-ratio: 1/1), (max-width: 760px) {
   .show .bridge { padding: max(calc(var(--nav) + 3svh), 20svh) var(--gutter) 0; text-align: center; font-size: min(7.4vw, 5.4svh); }
 }
+
+/* 첫 화면은 제품 옆에 이름과 한 문장만 둔다. 세로 화면에서는 제품 위에 놓는다. */
+.show .opening {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  pointer-events: none;
+}
+.opening__copy {
+  position: absolute;
+  top: 49svh;
+  left: 26%;
+  transform: translate(-50%, -50%);
+  width: max-content;
+  max-width: 45vw;
+  text-align: center;
+}
+.opening__copy :is(h1, h2) {
+  font-size: min(7.25vw, 13svh);
+  font-weight: 750;
+  line-height: 1.06;
+  letter-spacing: -.065em;
+  white-space: nowrap;
+}
+.opening__copy p {
+  margin-top: .4em;
+  color: var(--accent, #515158);
+  font-size: min(2.15vw, 3.8svh);
+  font-weight: 680;
+  line-height: 1.35;
+  letter-spacing: -.05em;
+  text-wrap: balance;
+}
+.s-shut .opening__copy h2 { font-size: min(5.6vw, 10svh); }
+.s-shut .opening__copy p { font-size: clamp(16px, min(1.55vw, 2.7svh), 26px); font-weight: 550; margin-top: .7em; }
+.opening__copy .btn {
+  margin-top: clamp(16px, 3svh, 36px);
+  pointer-events: auto;
+}
+@media (max-width: 760px), (max-aspect-ratio: 4/5) {
+  .opening__copy { top: max(22svh, calc(var(--nav) + 12svh)); left: 50%; max-width: 90vw; }
+  .opening__copy :is(h1, h2) { font-size: min(14vw, 9.6svh); }
+  .opening__copy p { font-size: min(5.25vw, 3.45svh); }
+  .s-shut .opening__copy h2 { font-size: min(11vw, 7.6svh); }
+  .s-shut .opening__copy p { font-size: min(4.45vw, 3svh); }
+  .opening__copy .btn { min-height: 44px; margin-top: 2svh; font-size: 15px; }
+}

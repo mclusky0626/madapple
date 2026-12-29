@@ -6,6 +6,7 @@
    스크롤은 카메라와 빛을 정하고, 순간은 시간이 정합니다. 뚜껑은 문턱을 넘는 순간 제 힘으로 튀고,
    그 소리와 물결, 유리 고리와 글자의 흔들림이 모두 같은 때에서 나옵니다. 길이는 cm입니다.
    ===================================================================== */
+import './product.js';
 import { T, Stage, Spring, Watch, RAD, asset, clamp, lerp, smooth, smoother, span, reduced } from './stage.js';
 import { loadPods, mirror, BASE, HEART, HOVER, PANELS } from './pods.js';
 import { Pins } from './pins.js';
@@ -232,10 +233,10 @@ function layout() {
   /** a에서 b까지 카메라에 태웁니다. from과 to는 카메라 앞의 자리 */
   const ride = (a, b, from, to) => Array.from({ length: 5 }, (_, i) => { const [s, x] = [lerp(a, b, i / 4), i / 4]; return [s, before(eyeAt(s), ...from.map((v, k) => lerp(v, to[k], x)))]; });
   eyeAt = path(shots([
-    [0, { az: -26, el: 7, w: n ? 8.6 : 14.4, h: 10.4, x: 0, y: 2.5, z: 0, fov: 22, cx: 0.5, cy: ((n ? 0.6 : 0.63) * stage.low) / H }],
-    [O, { az: -15, el: 9, w: n ? 8.4 : 13, h: 9.6, y: 2.7, cy: n ? 0.6 : 0.63 }],
-    [O + 0.42 * H, { az: -9, el: 11, w: n ? 8.6 : 14, h: 11, y: 4, cy: 0.58 }],
-    [O + 1.05 * H, { az: 6, el: 6, w: n ? 9 : 13, h: 10, y: 6.6, cy: 0.52 }],
+    [0, { az: -26, el: 7, w: n ? 8.6 : 14.4, h: 10.4, x: 0, y: 2.5, z: 0, fov: 22, cx: n ? 0.5 : 0.71, cy: ((n ? 0.635 : 0.515) * stage.low) / H }],
+    [O, { az: -15, el: 9, w: n ? 8.4 : 13, h: 9.6, y: 2.7, cy: n ? 0.635 : 0.54 }],
+    [O + 0.42 * H, { az: -9, el: 11, w: n ? 8.6 : 14, h: 11, y: 4, cx: n ? 0.5 : 0.6, cy: 0.57 }],
+    [O + 1.05 * H, { az: 6, el: 6, w: n ? 9 : 13, h: 10, y: 6.6, cx: 0.5, cy: 0.52 }],
     [N - 0.42 * H, { az: 9, el: 4, w: n ? 9 : 13, h: 9.4, x: 0, y: 11, cy: 0.5 }],
     [N, { az: -60, el: 10, w: n ? 8 : 12.4, h: 7.2, x: C[0], y: C[1] - 0.3, z: C[2], fov: 20, cx: n ? 0.5 : 0.64, cy: n ? 0.36 : 0.48 }],
     [N + 0.5 * H, { az: -36, el: 9, w: n ? 6 : 8.6, h: 5.4 }],
@@ -261,8 +262,8 @@ function layout() {
     [B + 0.95 * H, { az: -20, el: 17, w: n ? 9.4 : 17, h: 13.6, y: 4.5, fov: 28 }],
     [B + 1.4 * H, { az: -6, el: 12, w: n ? 9 : 15, h: 12, y: 4.4, fov: 24 }],
     [at.shut - 0.06 * H, { az: 12, el: 9, w: n ? 8.4 : 13.4, h: 9.8, y: 2.7, fov: 22, cy: 0.6 }],
-    [at.shut + 0.3 * H, { az: 16, w: n ? 8.6 : 14, h: 10.2, y: 2.5, cy: n ? 0.6 : 0.65 }],
-    [at.end, { az: 30, el: 7 }],
+    [at.shut + 0.3 * H, { az: 16, w: n ? 8.6 : 14, h: 10.2, y: 2.5, cx: n ? 0.5 : 0.69, cy: n ? 0.635 : 0.515 }],
+    [at.end, { az: 30, el: 7, cx: n ? 0.5 : 0.71 }],
   ]), FIRST);
 
   if (n !== talk.narrow) board(n);
@@ -353,6 +354,7 @@ function strike(power) {
   kick.s -= 5 * power;
   nudge(power);
 }
+const opening = $('.s-hero .opening');
 const steps = $$('.step');
 const letters = [];
 for (const h of $$('.hero__words, .shut__words')) { // 한 글자씩 나눕니다. 읽어 주는 이름은 그대로입니다
@@ -578,6 +580,13 @@ function frame(dt) {
   if (leap) scroll.jump(raw); else scroll.step(dt);
   const s = at.s = scroll.v;
   const { H, open: O } = at;
+  // 이어버드가 떠오르기 전에 제목과 소리 단추가 먼저 자리를 비운다.
+  const intro = 1 - smooth(span(s / H, 0.42, 0.79));
+  if (intro !== at.intro) {
+    at.intro = intro;
+    opening.style.opacity = intro;
+    opening.inert = intro < 0.05;
+  }
   cross.step(dt);
   score.step(dt);
   clock += dt;

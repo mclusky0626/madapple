@@ -4,7 +4,6 @@
 .show.is-night .part { color: #fff; }
 .show.is-night .btn { background: #fff; color: var(--ink); }
 .pin { position: sticky; top: 0; height: 100vh; }
-.pin--two { margin-top: -100vh; }
 .pin.over, .step.over { display: flex; align-items: flex-end; padding: 0 var(--gutter) max(6.5vh, 34px); pointer-events: none; }
 .text { width: min(34vw, 430px); }
 .text > * { pointer-events: auto; }
@@ -14,11 +13,8 @@
 
 /* ---------- 첫 장면 ---------- */
 .s-hero { height: 210vh; }
-.hero__words { padding: 21.5vh var(--gutter) 0; text-align: center; font-size: clamp(56px, min(11.7vw, 23vh), 230px); line-height: 1; letter-spacing: -.06em; white-space: nowrap; pointer-events: none; }
-.hero__words br { display: none; }
-.hero__words .ch { display: inline-block; will-change: transform; }
-.hero__text { width: 264px; }
-.hero__text .lead { margin-top: 0; text-wrap: balance; }
+.s-hero .opening { --accent: #515665; }
+.hero__words .ch, .shut__words .ch { display: inline-block; will-change: transform; }
 #loud { transition: transform .35s cubic-bezier(.3, 1.6, .5, 1), opacity .3s, visibility .3s; }
 #loud[hidden] { visibility: hidden; opacity: 0; } /* 소리가 켜지면 사라지되, 위의 글이 따라 내려오지 않게 자리는 남깁니다 */
 
@@ -80,11 +76,8 @@
 /* ---------- 닫힘 ----------
    앞 장면의 마지막 화면과 겹쳐 둡니다. 어두운 방의 벽에 이미 적혀 있던 말이 불이 돌아오며 보입니다 */
 .s-shut { margin-top: -120vh; height: 250vh; pointer-events: none; }
-.shut__words { padding: 15vh var(--gutter) 0; text-align: center; font-size: clamp(96px, min(20.5vw, 40vh), 420px); line-height: 1; letter-spacing: -.06em; white-space: nowrap; }
-.shut__words br { display: none; }
-.shut__words .ch { display: inline-block; will-change: transform; }
-.shut__text { width: 300px; visibility: hidden; opacity: 0; transition: opacity .3s, visibility 0s .3s; }
-.is-shut .shut__text { visibility: visible; opacity: 1; transition: opacity .6s .9s, visibility 0s; }
+.shut__text { visibility: hidden; opacity: 0; transition: opacity .3s, visibility 0s .3s; }
+.is-shut .shut__text { visibility: visible; opacity: 1; transition: opacity .5s .15s, visibility 0s; }
 
 /* 소리: 꺼져 있으면 막대에 줄이 그어지고, 켜면 들리는 만큼 섭니다 */
 .nav__sound i { position: relative; }
@@ -93,14 +86,10 @@
 
 /* ---------- 좁은 화면 ---------- */
 @media (max-width: 760px), (max-aspect-ratio: 4/5) {
-  .text, .hero__text { width: 100%; }
+  .text { width: 100%; }
   .step:last-child .lead { max-width: 13em; }
   .tune .headline { font-size: clamp(26px, 7.7vw, 60px); }
   .tunes { width: calc(100vw - 2 * var(--gutter)); }
-  .hero__words { padding-top: calc(var(--nav) + 7vh); font-size: clamp(54px, min(18.8vw, 15vh), 190px); line-height: 1.02; }
-  .hero__words br, .shut__words br { display: inline; }
-  .shut__words { padding-top: calc(var(--nav) + 3.5vh); font-size: clamp(90px, min(37vw, 20vh), 300px); line-height: 1.1; }
-  .shut__text { width: 100%; }
   .hush .lead { bottom: 17vh; }
   [data-town]:not([data-town="city"]) .hush .headline { font-size: clamp(60px, 15.5vw, 150px); }
   [data-town="rain"] .hush .headline { transform: translateY(19vh); } /* 좁아진 두 쪽 사이 대신 그 밑의 어둠에 */
