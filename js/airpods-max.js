@@ -139,7 +139,7 @@ const wave = { to: 0, t: DONE };
 const push = { t: 9 };
 const ride = [0, 0];                                       // 첫 번째 길에서 두 번째로, 두 번째에서 세 번째로 옮겨 탄 시간
 let asked = 0, mine = 0;
-const reach = (t) => (t >= DONE ? 100 : t <= 0 ? 0 : 1.2 * (t / 0.45) ** 2.6);
+const reach = (t) => (t >= DONE ? 100 : t <= 0 ? 0 : 1.2 * (t / 0.45) ** 2.6 * (1 + 4 * Math.max(0, t - 0.95) ** 2));
 function steer(dt, s, leap) {
   const hands = s > HANDS[0] && s < HANDS[1];
   if (!hands && mine) mine = 0;

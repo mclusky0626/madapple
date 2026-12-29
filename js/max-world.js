@@ -58,10 +58,10 @@ export const WORLD = /* glsl */`
 
   /* ---------- 승강장 ---------- */
   /* 바닥, 벽, 천장으로 된 긴 상자. o에서 d로 본 곳까지의 거리 */
-  float box(vec3 o, vec3 d) {
-    vec2 q = (vec2(d.x < 0. ? -WALL : WALL, d.y < 0. ? -1. : ROOF) - o.xy) / (d.xy + vec2(d.x < 0. ? -1e-5 : 1e-5, d.y < 0. ? -1e-5 : 1e-5));
-    return min(min(q.x, q.y), 70.);
-  }
+  vec2 sides(vec3 o, vec3 d, float wall) { return (vec2(d.x < 0. ? -wall : wall, d.y < 0. ? -1. : ROOF) - o.xy) / (d.xy + vec2(d.x < 0. ? -1e-5 : 1e-5, d.y < 0. ? -1e-5 : 1e-5)); }
+  float box(vec3 o, vec3 d) { vec2 q = sides(o, d, WALL); return min(min(q.x, q.y), 70.); }
+  /* 번지는 물결이 재는 거리. 상자의 모서리를 둥글려, 멀리 마지막까지 남은 자리도 네모난 창이 아니라 둥글게 닫힙니다 */
+  float bubble(vec3 o, vec3 d, float wall) { vec2 q = pow(max(sides(o, d, wall), vec2(1e-3)), vec2(-2.4)); return length(o + d * min(pow(q.x + q.y, -1. / 2.4), 90.)); }
   /* 불은 먼 곳부터 켜져 옵니다. 켜진 등의 빛은 아직 어두운 곳까지 번집니다 */
   float lamps(float z) { float a = abs(z) - uLamp.y; return uLamp.z + (uLamp.x - uLamp.z) * mix(exp(min(a, 0.) * .36) * .3, 1., smoothstep(-1.6, 2.2, a)); }
   /* 지나가는 열차. 옆면은 사진 한 량을 이어 붙인 띠입니다. w만큼 번져 보입니다 */
@@ -108,7 +108,7 @@ export const WORLD = /* glsl */`
   }
   vec3 platform(vec3 o, vec3 d, float b, out float far) {
     float t = box(o, d); vec3 p = o + d * t;
-    far = length(p);
+    far = uWave.x > 0. && uWave.x < 90. ? bubble(o, d, WALL) : 0.;
     float w = wide(b);
     vec3 q = p;
     if (uWave.x > 0. && uWave.x < 90.) {                       // 가장자리가 지나가는 자리는 물결처럼 일렁입니다
@@ -127,7 +127,7 @@ export const WORLD = /* glsl */`
         c = mix(c, r.rgb * (.35 + .65 * lit), r.a * (.05 + .55 * pow(1. - min(-d.y, 1.), 5.)));
       }
       c += c * car.w * exp(-abs(p.z - car.x) * .16) * smoothstep(0., 2., -car.x * (car.x > car.y ? 1. : -1.) + 4.) * uLamp.w;     // 전조등이 벽과 바닥을 훑습니다
-      if (on.a > .5) far = length(o + d * ((p.x < 0. ? -EDGE : EDGE) - o.x) / d.x);
+      if (far > 0.) far = mix(far, bubble(o, d, EDGE), on.a);
       c = mix(c, on.rgb * (.55 + .45 * lit / max(uLamp.x, .01)) * mix(.6, 1., uLamp.x), on.a);
       c = head(o, d, w, c);
     }
@@ -208,7 +208,7 @@ export const WORLD = /* glsl */`
     float far;
     vec3 c = platform(spin(o, uTurn.xy), spin(d, uTurn.xy), b, far);
     if (whole) return c;
-    float e = uWave.y * (.5 + max(b, 0.)), k = smoothstep(e, -e, far - uWave.x), rim = (far - uWave.x) / uWave.y;
+    float deep = far * far * .006, e = uWave.y * (.5 + max(b, 0.)) + deep, k = smoothstep(e, -e, far - uWave.x), rim = (far - uWave.x) / (uWave.y + deep * .8);      // 멀수록 두껍게 재야 화면에서 같은 너비로 보입니다
     if (uWave.w < .5) k = 1. - k;
     if (k > 0.) c = mix(c, field(o, d, b), k);
     return c + vec3(.5, .68, 1.) * exp(-rim * rim * 3.) * uWave.z * 1.6 * (b < 2.5 ? 1. : .2);
