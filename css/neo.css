@@ -1,5 +1,6 @@
 /* MacBook Neo 성능 페이지. 글의 자리만 여기서 정하고, 언제 보일지는 js/neo.js가 정합니다 */
-.show { height: 1570vh; height: 1570lvh; }
+.show { height: 2570vh; height: 2570lvh; }
+.show #morning { position: absolute; top: 1715vh; top: 1715lvh; }
 .light, .silicon, .show .words { position: sticky; top: 0; height: 100vh; height: 100lvh; margin-bottom: -100vh; margin-bottom: -100lvh; pointer-events: none; overflow: clip; }
 .light { background: linear-gradient(158deg, var(--room, #eeefd0), #f8f8f7 52%, #fff 86%); }
 .light::before, .light::after { content: ""; position: absolute; inset: 0; background: var(--paper); opacity: var(--even, 0); }
@@ -47,8 +48,6 @@
 .swatches button:nth-child(4)::before { background: linear-gradient(145deg, #c9cace, #f2f2f4); }
 .swatches [aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--blue); }
 .words .finish > p { margin: .55em auto 0; color: var(--ink); }
-.finish .btn { margin-top: 24px; }
-.show .finish .btn:not(:focus-visible) { position: absolute; opacity: 0; pointer-events: none; } /* 스크롤로 이어지므로 자판으로 짚을 때만 보입니다 */
 
 
 @media (max-aspect-ratio: 1/1) {

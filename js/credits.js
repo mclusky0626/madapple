@@ -14,10 +14,8 @@ if (foot && typeof HTMLDialogElement !== 'undefined' && HTMLDialogElement.protot
   dialog.querySelector('h2').textContent = button.textContent;
   dialog.append(...foot.childNodes);
   foot.classList.add('has-credits');
-  // 색상 장면에서는 키보드로 다음 장면에 가기 전에 출처를 만난다.
-  const next = foot.hasAttribute('data-finish') && document.querySelector('.finish .btn');
-  if (next) next.before(button);
-  else foot.append(button);
+  const host = foot.hasAttribute('data-finish') ? document.querySelector('.finish') : foot;
+  host.insertBefore(button, host.querySelector('a.btn'));
   foot.append(dialog);
   button.addEventListener('click', () => dialog.showModal());
 }

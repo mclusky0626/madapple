@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>MacBook Neo 성능 · madapple</title>
+<title>MacBook Neo · madapple</title>
 <meta name="description" content="iPhone에 들어가던 A18 Pro가 실린 MacBook Neo. 웹 서핑과 사진 편집, AI 성능, 디스플레이, 배터리와 네 가지 색을 살펴보세요.">
 <meta name="theme-color" content="#f5f5f7">
 <style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } } /* 페이지를 옮길 때 앞 장면이 선으로 접힙니다(css/site.css) */</style>
@@ -14,10 +14,12 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400..800&display=swap" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="css/site.css">
 <link rel="stylesheet" href="css/neo.css">
+<link rel="stylesheet" href="css/neo-morning.css">
 <link rel="stylesheet" href="css/product.css">
 </head>
 <body>
 <a class="skip" href="#main">본문으로 건너뛰기</a>
+<a class="skip" href="#morning">아침 장면으로 건너뛰기</a>
 <header class="nav" id="nav">
   <a class="nav__home" href="./">madapple</a>
   <nav aria-label="기기"><a href="./#iphone">iPhone</a><a href="./#ipad">iPad</a><a href="./#mac" aria-current="true">Mac</a><a href="./#airpods">AirPods</a></nav>
@@ -89,7 +91,19 @@
         <button type="button" aria-pressed="false" aria-label="실버"></button>
       </div>
       <p aria-live="polite" id="colour">시트러스</p>
-      <a class="btn" href="neo-morning.html">MacBook Neo 계속 보기</a>
+    </section>
+  </div>
+  <div id="morning"></div>
+  <div class="morning over">
+    <section class="asleep" inert>
+      <h2>아침을 여는 색.</h2>
+    </section>
+    <section class="whole" inert>
+      <h2>화면마다 한 조각씩.</h2>
+    </section>
+    <section class="end" inert>
+      <h2>다시, 네 가지 색으로.</h2>
+      <a class="btn" href="mac.html" data-cross="mac">MacBook Pro 보러 가기</a>
     </section>
   </div>
 </main>
