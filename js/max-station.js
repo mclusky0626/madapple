@@ -24,7 +24,7 @@ const SHOT = (g) => /* glsl */`
   uniform vec3 uHead, uEyeAt;         // 헤드폰과 카메라의 자리 (m)
   uniform vec4 uWave;                 // js/max-world.js와 같습니다
   uniform float uSoft;                // 초점이 나간 정도: 0 또렷함, 1 0.18도, 2 0.5도, 3 1.3도
-  uniform float uHood;                // 위쪽 막대의 글자가 등불에 묻히지 않도록 화면 맨 위를 가리는 정도
+  uniform vec2 uHood;                 // 위쪽의 글자가 등불에 묻히지 않도록 화면 위를 가리는 정도와, 가리기 시작하는 높이
   uniform float uFine;                // 큰 그림의 화소가 화면의 화소보다 얼마나 잔지 (밉맵의 단)
   ${FILM}
   vec3 open(vec3 c) { c = pow(c, vec3(2.2)); return c / (1.012 - c); }
@@ -76,7 +76,7 @@ const SHOT = (g) => /* glsl */`
   vec4 finish(vec3 c, vec3 p) {
     float rim, k = hush(p, rim);
     vec3 glow = vec3(.5, .68, 1.) * rim;
-    return vec4(develop(c + glow) * (1. - uHood * smoothstep(.84, .97, gl_FragCoord.y / uBand.w)) * (1. - k) + glow * k * .5, 1. - k);
+    return vec4(develop(c + glow) * (1. - uHood.x * smoothstep(uHood.y, .97, gl_FragCoord.y / uBand.w)) * (1. - k) + glow * k * .5, 1. - k);
   }`;
 
 /* 헤드폰은 떠 있는 것이므로 승강장의 무엇에도 가려지지 않습니다. 승강장의 깊이는 먼 곳까지 고르게 가려낼 수 있도록 따로 셉니다 */
@@ -265,7 +265,7 @@ export async function loadStation(world) {
   const u = {
     uLamps: { value: plain(lamps, { generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter }) }, uNightly: { value: plain(night) }, uPass: { value: plain(pass) }, uStand: { value: plain(stand) }, uHazeA: { value: plain(hazeA) }, uHazeB: { value: plain(hazeB) }, uBanks: { value: plain(banks) },
     ...Object.fromEntries(['uStrip', 'uBank', 'uGleam', 'uRun', 'uBlur', 'uBeam', 'uWave', 'uFilm', 'uBand', 'uBlurs'].map((k) => [k, world.u[k]])), uBead: world.own.uBead,
-    uInside: { value: plain(inside) }, uHead: { value: new T.Vector3() }, uEyeAt: { value: new T.Vector3() }, uSoft: { value: 0 }, uFine: { value: 0 }, uHood: { value: 0 },
+    uInside: { value: plain(inside) }, uHead: { value: new T.Vector3() }, uEyeAt: { value: new T.Vector3() }, uSoft: { value: 0 }, uFine: { value: 0 }, uHood: { value: new T.Vector2(0, 0.84) },
   };
   const grain = lamps.width / (lon[1] - lon[0]);                        // 큰 그림에서 1도에 담긴 화소
   const make = (vertexShader, fragmentShader, more) => new T.ShaderMaterial({ glslVersion: '300 es', vertexShader, fragmentShader, uniforms: u, transparent: true, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, side: T.DoubleSide, ...more });

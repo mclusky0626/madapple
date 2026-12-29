@@ -4,10 +4,10 @@
     python -I sound.py <녹음 폴더> ../../assets/airpods-max
 
 녹음 폴더에는 npm 꾸러미 sounds-for-focus 0.1.0(MIT)의 audio/ 를 넣어 둡니다. 쓰는 것은 두 개입니다.
-    transport/train.mp3            건널목을 지나는 열차
+    transport/train.mp3            지나가는 열차
     places/subway-station.mp3      열차가 들어와 서고, 문을 여닫고, 떠나는 지하철역
 
-화면의 열차는 이 소리와 같은 시계로 움직입니다. 언제 어느 쪽으로 지나가고 언제 서고 떠나는지는 sound.json에 함께 적습니다.
+화면의 열차는 이 소리와 같은 시계로 움직입니다. 머리가 언제 곁을 지나고 언제 서고 떠나는지는 sound.json에 함께 적습니다.
 station의 열차는 전동기 소리의 높낮이에서 빠르기를 읽어, 들리는 대로 줄이고 들리는 대로 떠납니다.
 """
 import json, subprocess, sys
@@ -53,32 +53,31 @@ def ring(x, wet):
 
 # ---------- 지나가는 열차 ----------
 LOOP, COME = 16., 3.                                   # 되풀이하는 길이, 첫 열차가 멀리서 다가오는 동안
-CARS, CAR = 5, 21.28
-PASS = [dict(at=.6, side=1), dict(at=8.6, side=-1)]     # 머리가 헤드폰 옆을 지나는 때와 쪽 (1 오른쪽)
-LONG = 6.8                                             # 다 지나가는 데 걸리는 시간
-SPEED = CARS * CAR / LONG
-n = int(LOOP * R); t = np.arange(n) / R
-rush = np.zeros((n, 2))
-raw = {1: load('transport/train.mp3', 4.6, 17), -1: load('transport/train.mp3', 17.4, 29.8)}
-wind = load('places/subway-station.mp3', 10.6, 15.4)
-for p in PASS:
-    x = raw[p['side']] / rms(raw[p['side']])
-    m = len(x); s = np.arange(m) / R - 2.6                 # 머리가 지나는 때를 0으로
-    env = .05 * step(s, -2.6, -1.4) + .2 * step(s, -1.5, -.25) + .75 * step(s, -.22, .1)
-    env *= 1 - .16 * step(s, .6, 3)                       # 바람이 지나간 만큼 잦아들고
-    env *= 1 - step(s, LONG - .1, LONG + 1.1) ** .7       # 꼬리가 지나면 멀어집니다
-    far = band(x, None, 420)                              # 굴 저편에서는 낮은 소리만 먼저 옵니다
-    x = far * (1 - step(s, -1.1, .05))[:, None] * 1.5 + x * step(s, -1.1, .05)[:, None]
-    w = np.zeros_like(x); g = wind[:m] / rms(wind); a = int(1.9 * R); w[a:a + len(g)] = g[:len(w) - a]
-    w = band(w, 60, 1900) * (np.exp(-((s - .15) / .62) ** 2) * (s < .15) + np.exp(-((s - .15) / 1.5) ** 2) * (s >= .15))[:, None]
-    x = pan(x * env[:, None] + w * 1.15, p['side'] * (.62 - .3 * step(s, 0, LONG)))
-    i = (np.arange(m) + int((p['at'] - 2.6) * R)) % n
-    np.add.at(rush, i, x)
+UNIT, UNITS, SPEED = 30.51, 7, 15.647                  # 두 량을 이은 한 대의 길이(m)와 이은 수, 빠르기(m/s). 길이는 js/max-sound.js와 같습니다
+AT, LONG = .6, UNITS * UNIT / SPEED                    # 머리가 헤드폰 옆을 지나는 때, 다 지나가는 데 걸리는 시간
+HEAD, TAIL = 3., 1.4                                   # 머리가 오기 전과 꼬리가 지난 뒤에 이 열차가 들리는 동안
+n, lead = int(LOOP * R), int(COME * R)
+x = load('transport/train.mp3', 7.2 - HEAD, 7.2 + LONG + TAIL); x /= rms(x)
+m = len(x); s = np.arange(m) / R - HEAD                # 머리가 지나는 때를 0으로
+env = .05 * step(s, -2.9, -1.5) + .2 * step(s, -1.6, -.25) + .75 * step(s, -.22, .1)
+env *= 1 - .22 * step(s, .8, 5) + .1 * step(s, LONG - 4, LONG - .4)                          # 바람이 지나간 만큼 잦아들고, 꼬리가 다가오면 조금 돌아옵니다
+env *= 1 - step(s, LONG - .1, LONG + 1.2) ** .7        # 꼬리가 지나면 멀어집니다
+far = band(x, None, 420)                               # 굴 저편에서는 낮은 소리만 먼저 옵니다
+x = far * (1 - step(s, -1.1, .05))[:, None] * 1.5 + x * step(s, -1.1, .05)[:, None]
+g = load('places/subway-station.mp3', 10.6, 15.4); w = np.zeros_like(x); a = int((HEAD - .7) * R); w[a:a + len(g)] = g / rms(g)
+w = band(w, 60, 1900) * (np.exp(-((s - .15) / .62) ** 2) * (s < .15) + np.exp(-((s - .15) / 1.5) ** 2) * (s >= .15))[:, None]      # 머리가 밀고 오는 바람
+side = -.12 * (1 - step(s, -2.4, -.5)) + .62 * step(s, -1.2, .15) - .22 * step(s, .5, 4) + .16 * step(s, LONG - 1.2, LONG)       # 굽이 저편에서 와서 오른쪽 곁을 지나 뒤로 갑니다
+x = pan(x * env[:, None] + w * 1.15, side)
 air = load('places/subway-station.mp3', 28, 28 + LOOP + 1.5); k = int(1.5 * R); f = np.sqrt(np.linspace(0, 1, k))[:, None]
-air[:k] = air[:k] * f + air[n:n + k] * f[::-1]; rush += air[:n] / rms(air) * .05
+air[:k] = air[:k] * f + air[n:n + k] * f[::-1]; air = air[:n] / rms(air) * .05               # 처음과 끝이 이어진 승강장의 바탕 소리
+rush = air.copy(); np.add.at(rush, (np.arange(m) + int((AT - HEAD) * R)) % n, x)
 rush = ring(band(np.tile(rush, (2, 1)), 34)[n:], .34)
-rush = np.tanh(rush / rms(rush) * .30) * .9
-come = rush[-int(COME * R):] * (np.linspace(0, 1, int(COME * R)) ** 2.2)[:, None]            # 되풀이의 끝 자락을 서서히 키워 첫 열차가 다가오게 합니다
+first = np.zeros((lead + n, 2)); a = lead + int((AT - HEAD) * R); q = x[max(-a, 0):]; a = max(a, 0); q = q[:len(first) - a]; first[a:a + len(q)] = q     # 앞선 열차 없이 처음 다가오는 한 대
+first += np.concatenate([air[-lead:], air]); first = band(first, 34); first = first + fftconvolve(first, IR, axes=0)[:len(first)] * .34
+come = first[:lead] * step(np.arange(lead) / R, 0, 1.6)[:, None]; k = int(.5 * R); f = np.linspace(0, 1, k)[:, None]
+come[-k:] = come[-k:] * (1 - f) + rush[-k:] * f                                                  # 되풀이하는 소리의 처음으로 이어집니다
+loud = rms(rush); squeeze = lambda v: np.tanh(v / loud * .30) * .9
+rush, come = squeeze(rush), squeeze(come)
 pre = int(PRE * R)
 save('rush.m4a', np.concatenate([np.zeros((pre, 2)), come, rush, rush[:pre * 2]]), 96)
 
@@ -114,9 +113,8 @@ def bands(x, rate=20):
         rows.append(np.round(np.clip((v / np.percentile(v, 98)) ** .7, 0, 1) * 63).astype(int))
     return ''.join(ABC[v] for row in zip(*rows) for v in row)
 note = dict(
-    train=dict(cars=CARS, car=CAR),
-    rush=dict(pre=PRE, come=COME, loop=LOOP, speed=round(SPEED, 3), passes=PASS, bands=bands(rush)),
-    station=dict(pre=PRE, loop=round(m / R, 4), doors=when(0, 22.5), shut=when(1, 117.5), go=when(1, 119.8), speedup=1.1, stop=when(2, 20.6), slow=1.3, bands=bands(station)),
+    rush=dict(pre=PRE, come=COME, loop=LOOP, speed=SPEED, at=AT, units=UNITS, bands=bands(rush)),
+    station=dict(pre=PRE, loop=round(m / R, 4), doors=when(0, 22.5), shut=when(1, 117.5), go=when(1, 119.8), speedup=1.1, stop=when(2, 20.6), slow=1.3, units=4, bands=bands(station)),
     tones=dict(quiet=.1, open=1.1),
 )
 (OUT / 'sound.json').write_text(json.dumps(note, separators=(',', ':')))

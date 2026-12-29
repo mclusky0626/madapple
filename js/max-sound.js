@@ -6,19 +6,18 @@
    ===================================================================== */
 import { asset, clamp, lerp, smooth, span } from './stage.js';
 import { Score, Line, Bands } from './score.js';
-import { CAR } from './max-world.js';
 
-const METRE = 1 / 1.6;                                   // 눈높이 1.6m를 1로 셉니다
+const UNIT = 30.51;                                      // 두 량을 이은 한 대의 길이 (m)
+const HERE = 7.2;                                        // 서 있을 때 두 량의 이음매가 놓이는 자리 (m)
 
 export class Platform extends Score {
   constructor() { super('airpods-max'); this.wanted = ['tones', 'rush', 'station']; }
   async load() {
-    const { rush, station, train } = this.note = await (await fetch(asset('assets/airpods-max/sound.json'))).json();
+    const { rush, station } = this.note = await (await fetch(asset('assets/airpods-max/sound.json'))).json();
     this.rush = new Line(this, { from: rush.pre, lead: rush.come, loop: rush.loop });
     this.station = new Line(this, { from: station.pre, loop: station.loop });
     this.rush.bands = new Bands(rush.bands);
     this.station.bands = new Bands(station.bands);
-    this.long = train.cars * CAR;
     return this.note;
   }
   get lines() { return [this.rush, this.station, this.song].filter(Boolean); }
@@ -45,25 +44,28 @@ export class Platform extends Score {
   }
 
   /* ---------- 열차 ----------
-     앞머리와 꼬리가 헤드폰 옆에서 얼마나 떨어져 있는지(눈높이의 배), 얼마나 빠른지(m/s)를 돌려줍니다 */
-  /** 지나가는 열차 두 대. 0은 첫 번째로 지나가는 쪽 */
-  passing(side) {
-    const { rush } = this, { speed, passes, loop, come } = this.note.rush;
+     선로는 하나입니다. near와 far는 헤드폰 옆에서 선로를 따라 잰 열차의 두 끝(m, 저편이 +), way는 나아가는 쪽(1 저편으로, -1 이쪽으로),
+     speed는 빠르기(m/s), open은 문이 열린 정도입니다. 선로가 비어 있으면 null */
+  /** 쉬지 않고 지나가는 열차. 저편에서 와서 헤드폰 곁을 지나 뒤로 사라집니다 */
+  passing() {
+    const { rush } = this, { speed, at, units, loop, come } = this.note.rush, long = units * UNIT;
     if (!rush.live) return null;
-    const t = rush.t - come, first = this.now - rush.zero < loop;       // 처음 다가올 때는 앞서 지나간 열차가 없습니다
-    let p = t - passes[side].at;
-    if (p > 11) p -= loop; else if (p < -5 && !first) p += loop;
-    if (p < -5) return null;
-    return { head: p * speed * METRE, speed };
+    let p = rush.t - come - at;                                        // 머리가 헤드폰 옆을 지난 지 몇 초인지
+    if (p * speed > long + 1) p -= loop;                               // 꼬리까지 지나갔으면 다음 열차를 봅니다
+    return { near: -p * speed, far: long - p * speed, speed, way: -1, open: 0 };
   }
-  /** 서고 떠나는 열차. 문이 열린 동안에는 헤드폰이 열차의 한가운데에 있습니다 */
+  /** 서고 떠나는 열차. 이쪽에서 들어와 저편으로 떠납니다 */
   standing() {
-    const { station } = this, { loop, go, speedup, stop, slow } = this.note.station;
+    const { station } = this, { loop, doors, shut, go, speedup, stop, slow, units } = this.note.station;
     if (!station.live) return null;
-    const { t } = station, half = this.long / 2, gone = t - go;
-    if (gone > 0 && gone < 14) return { head: half + 0.5 * speedup * gone * gone * METRE, speed: speedup * gone };
-    const to = (gone > 0 ? stop : stop - loop) - t, far = to > 0 ? 0.5 * slow * to * to * METRE : 0;                      // 다음에 설 때까지 남은 시간과 거리
-    return far > 130 ? null : { head: half - far, speed: slow * Math.max(to, 0) };
+    const { t } = station, near = HERE - UNIT / 2, far = near + units * UNIT, gone = t - go;
+    let move = 0, speed = 0;
+    if (gone > 0 && gone < 17.5) { move = 0.5 * speedup * gone * gone; speed = speedup * gone; } else if (gone > 0 || t < stop - loop) {
+      const to = (gone > 0 ? stop : stop - loop) - t;                  // 다음 열차가 설 때까지 남은 시간
+      if (far - 0.5 * slow * to * to < -4) return null;
+      move = -0.5 * slow * to * to; speed = slow * to;
+    }
+    return { near: near + move, far: far + move, speed, way: 1, open: smooth(span(t, doors, doors + 1.7)) * (1 - smooth(span(t, shut, shut + 1.7))) };
   }
 
   /** 지금 바깥에서 들리는 네 음역의 세기 */
