@@ -1,18 +1,13 @@
-/* =====================================================================
-   Mac Pro 성능 페이지. 스크롤 한 화면을 1로 셉니다.
-
-     선 → Mac Pro → 케이스 → 28코어 → 그래픽 → 메모리 → 팬 → Pro Display XDR의 8K 영상 → 확장 슬롯 → 다시 선 → mac-pro-wind.html
-
-   3D는 속까지 열리는 Mac Pro 한 대(js/macpro.js), 프로세서 모형(js/xeon.js)과 Pro Display XDR입니다.
-   끝까지 스크롤하면 Mac Pro가 다음 페이지의 첫 선으로 납작해지고, 끝에 닿으면 그 페이지로 넘어갑니다.
-   ===================================================================== */
+/* Mac Pro 한 대를 따라간다. 케이스를 열어 부품을 살펴보고, 후면 슬롯에서
+   앞으로 돌아오면 조명이 격자를 비춘다. 그 구멍을 따라 팬과 부품 사이로 들어간다. */
 import { T, Stage, Spring, Watch, RAD, clamp, lerp, smooth, smoother, span, reduced } from './stage.js';
 import { MacPro, SIZE } from './macpro.js';
 import { processor, DIE } from './xeon.js';
 import { tint } from './site.js';
 import { Streams } from './streams.js';
 import { path } from './shots.js';
-import { Cross, ahead } from './cross.js';
+import { airflow } from './airflow.js';
+import { Cross } from './cross.js';
 
 const $ = (q) => document.querySelector(q);
 const all = (q) => [...document.querySelectorAll(q)];
@@ -23,8 +18,7 @@ const DROP = [9.05, 9.75];                             // 다시 내려오는 �
 const CARD = [4.6, 5.2, 6.15, 6.6];                      // 그래픽 모듈이 나왔다 들어가는 동안
 const RAM = [6.95, 7.5, 8.1, 8.5];                     // 메모리가 나왔다 들어가는 동안
 const SPLIT = [10.35, 10.75];                          // 영상이 두 줄에서 여섯 줄로 늘어나는 동안
-const FOLD = [13.1, 14.1];                           // 선으로 납작해지는 동안
-const NEXT = $('.ports .btn').href;
+const WIND = 14.5;                                     // 정면 격자에 닿는 때 (화면 높이 단위)
 const captions = [
   ['.intro', -1, 0, .21, .57],
   ['.case', .77, .99, 1.36, 1.53],
@@ -35,17 +29,17 @@ const captions = [
   ['.use', 9.7, 9.95, 11.2, 11.45],
   ['.ports', 12.05, 12.3, 12.85, 13.1],
 ].map(([q, ...times]) => [$(q), ...times]);
-const light = $('.light'), rest = $('.rest');
+const light = $('.light');
 const stage = new Stage($('#stage'));
 stage.fine = 1.4;
-const cross = new Cross(stage, { come: 1.4, go: .45 });
+const cross = new Cross(stage, { come: 1.4, go: 1 });
 const scroll = new Spring(scrollY, 210, 29);
 const many = new Spring(2, 70, 17);                    // 화면에 흐르는 영상의 수
 const watch = new Watch();
 const at = {};
 const FOV = 22;
 const tan = Math.tan((FOV * RAD) / 2);
-let kin, road, opened = Infinity, asked = false, picked = null;
+let kin, road, picked = null, inside = false;
 
 /* ---------- 고르는 단추 ---------- */
 const press = (list, on) => list.forEach((b) => b.setAttribute('aria-pressed', b === on));
@@ -86,7 +80,7 @@ function seam(name) {
 function layout() {
   const { w, h, low } = stage;
   const asp = w / h, tall = w <= h;
-  Object.assign(at, { w, h, tall, end: show.offsetHeight - h, first: seam('mac-pro'), last: seam('mac-pro-wind') });
+  Object.assign(at, { w, h, tall, end: show.offsetHeight - h, first: seam('mac-pro') });
   /** 너비 a와 높이 b (m)를 담습니다 */
   const fit = (a, b) => Math.log(tall ? Math.max(a / (asp * .88), b / .56) : Math.max(a / (asp * .46), b / .74));
   const [left, right, mid] = tall ? [.5, .5, .5] : [.285, .715, .5];
@@ -95,6 +89,7 @@ function layout() {
   // 좁은 화면에서도 글 자리는 남기고, 살펴볼 부품이 차지할 폭과 높이만 맞춥니다.
   const close = (x, y) => Math.log(Math.max(x / (asp * (tall ? .9 : .44)), y / (tall ? .4 : .66)));
   const lower = tall ? .736 : .565;
+  const front = kin.air.layout(seam('mac-pro-wind'));
   road = path([
     [0, first],
     [.49, { az: 40, cy }],
@@ -114,6 +109,9 @@ function layout() {
     [11.2, { az: 4, el: 5 }],
     [12.25, { az: 152, el: 8, tall: fit(.44, .56), tx: 0, ty: SIZE.h / 2, tz: 0, cx: right, cy }],
     [12.9, { az: 146 }],
+    [13.65, { az: 84, el: 6, tall: fit(.55, .58), cx: tall ? mid : .6, cy: .54 }],
+    [WIND, { az: 0, el: 0, tall: front, cx: mid, cy: .5 }],
+    [WIND + .25, {}],
   ], first);
   watch.a.length = 0;
 }
@@ -136,17 +134,39 @@ function frame(dt) {
   else scroll.step(dt);
   if (raw > h * .1 && cross.in < 1) cross.settle();
   cross.step(dt);
-  const s = at.s = calm ? still(raw / h) : scroll.v / h;
+  const pos = scroll.v / h;
+  const s = at.s = !calm ? pos : pos < WIND ? still(pos) : WIND + kin.air.still(pos - WIND);
   const open = 1 - smoother(span(cross.in, .1, 1));
-  const fold = Math.max(smoother(span(cross.out, 0, .62)), smoother(span(s, ...FOLD)));
-  if (!notes.open) follow(raw, s);
   // 단추로 고른 것은 다시 스크롤할 때까지 남습니다
   if (picked && Math.abs(scrollY - picked.from) > .06 * h) picked = null;
   many.to = picked ? picked.many : 2 + 4 * smooth(span(s, ...SPLIT));
-  if (calm) { many.jump(many.to); active.jump(active.to); }
+  if (calm || s >= WIND) { many.jump(many.to); active.jump(active.to); }
   else { many.step(dt); active.step(dt); }
-  if (!watch.moved([s, open, fold, cross.in, cross.out, many.v, active.v])) return false;
-  const { pro, lamp, floor, chip } = kin;
+  if (!watch.moved([s, open, cross.in, cross.out, many.v, active.v])) return false;
+  const { pro, lamp, floor, chip, air } = kin;
+
+  // 두 구간이 같은 카메라 구도와 조명 값을 공유한다. 멀리 건너뛰어도
+  // 직전 프레임의 부품 위치, 렌즈, 자막이 남지 않게 경계에서만 정리한다.
+  if (inside !== (s >= WIND)) {
+    inside = s >= WIND;
+    if (inside) {
+      for (const [node] of captions) { node.inert = true; node.style.opacity = 0; }
+      lamp.intensity = 0;
+      floor.visible = chip.root.visible = pro.xdr.root.visible = false;
+      pro.root.visible = true;
+      pro.root.scale.y = 1;
+      pro.part['cover-a'].visible = pro.part['cover-b'].visible = true;
+      pro.slide(0);
+      light.style.setProperty('--night', 1);
+      nav.classList.add('is-light');
+      tint('#030407');
+    } else {
+      air.reset();
+      stage.view.fov = FOV;
+    }
+  }
+  if (inside) return air.render(s - WIND);
+  const dusk = ramp(s, 13.1, WIND);
   const dark = within(s, 1.94, 2.32, 4.06, 4.46);
   const cpu = chip.root.visible = s >= 2.29 && s < 4.09;
   const reveal = within(s, 2.29, 2.58, 3.88, 4.09);
@@ -156,16 +176,15 @@ function frame(dt) {
   chip.count.value = active.v * smooth(span(s, 2.98, 3.3));
   chip.glint.value = lerp(-.3, 1.7, span(s, 2.29, 4.09));
   chip.root.rotation.z = lerp(-5, -2.5, near) * RAD;
-  const asp = w / h, still = lerp(1.1, 1, reveal);
+  const asp = w / h, zoom = lerp(1.1, 1, reveal);
   let o = cpu ? {
     az: lerp(lerp(24, 16, span(s, 2.29, 2.8)), lerp(13, 5, span(s, 3, 4.09)), near), el: lerp(12, 9, near),
     tall: Math.log(lerp(
       Math.max(1.42 / (at.tall ? .44 : .74), 1.12 / (asp * (at.tall ? .8 : .4))),
-      Math.max(DIE.w / (asp * (at.tall ? .88 : .43)), DIE.h / (at.tall ? .34 : .74)), near) * still),
+      Math.max(DIE.w / (asp * (at.tall ? .88 : .43)), DIE.h / (at.tall ? .34 : .74)), near) * zoom),
     tx: 0, ty: DIE.y * near, tz: 0, cx: at.tall ? .5 : .275, cy: at.tall ? .29 : .52,
   } : road(s);
   o = toLine(o, open, at.first, 90, SIZE.d);
-  o = toLine(o, fold, at.last, 180, SIZE.w);
   const far = Math.exp(o.tall) / (2 * tan);
   const [a, e] = [o.az * RAD, o.el * RAD];
   Object.assign(stage.view, {
@@ -173,12 +192,10 @@ function frame(dt) {
     x: o.tx + far * Math.sin(a) * Math.cos(e), y: o.ty + far * Math.sin(e), z: o.tz + far * Math.cos(a) * Math.cos(e),
     sx: (o.cx - .5) * w, sy: (o.cy - .5) * h,
   });
-  if (cross.line) cross.show(cross.out > 0 ? smooth(span(cross.out, .5, .72)) : 1 - smooth(span(cross.in, .02, .13)));
-  stage.canvas.style.opacity = cpu ? reveal : 1 - Math.max(dark, ramp(cross.out, .66, .92), ramp(fold, .9, 1));
+  if (cross.line) cross.show(1 - ramp(cross.in, .02, .13));
+  stage.canvas.style.opacity = cpu ? reveal : 1 - dark;
 
-  const line = Math.max(open, fold);
-  const thin = (line === fold ? at.last : at.first);
-  pro.root.scale.y = lerp(1, (thin.h * Math.exp(o.tall)) / h / SIZE.h, line);
+  pro.root.scale.y = lerp(1, (at.first.h * Math.exp(o.tall)) / h / SIZE.h, open);
   const up = smoother(span(s, ...LIFT)) * (1 - smoother(span(s, ...DROP)));
   // 프레임이 드러나면 글이 사라진 자리를 지나 위로 빠집니다.
   const clear = smoother(span(s, 1.5, LIFT[1])) * (1 - smoother(span(s, DROP[0], 9.32)));
@@ -201,29 +218,30 @@ function frame(dt) {
   xdr.fade.value = desk;
   xdr.root.position.set(-.56 - .14 * (1 - desk), 0, -.02);
   xdr.root.rotation.y = 5 * RAD;
-  floor.lay(1 - line, desk, xdr.root.position.x);
+  floor.lay((1 - open) * (1 - dusk), desk, xdr.root.position.x);
   // 카메라의 왼쪽 위에서 따라다니는 빛. 검은 부품의 모서리가 어느 쪽에서나 드러납니다
   const [la, le] = [a - 38 * RAD, 46 * RAD];
   lamp.position.set(Math.sin(la) * Math.cos(le), Math.sin(le), Math.cos(la) * Math.cos(le));
   const back = within(s, 11.5, 12.2, 13.1, 13.5);
-  lamp.intensity = cpu ? 2.2 : 2.4 * Math.max(up, back) * (1 - line);
+  lamp.intensity = cpu ? 2.2 : 2.4 * Math.max(up, back) * (1 - open);
   pro.dim.value = Math.max(pro.dim.value, back);         // 뒤에서 보면 단자가 달린 자리가 열려 있습니다
 
   for (const [node, ...times] of captions) {
-    const opacity = within(s, ...times) * (1 - smooth(line * 2.4));   // 본체가 다 일어선 다음에 글이 나옵니다
+    const opacity = within(s, ...times) * (1 - smooth(open * 2.4));   // 본체가 다 일어선 다음에 글이 나옵니다
     node.style.opacity = opacity.toFixed(3);
     node.inert = opacity < .02;
   }
   const six = many.to > 4;
   if (at.six !== six) { at.six = six; press(cards, cards[+six]); $('#many').textContent = `${six ? 6 : 2}개`; }
-  rest.style.opacity = ramp(fold, .86, 1).toFixed(3);
-  nav.classList.toggle('is-light', dark > .5);
+  air.approach(dusk);
+  const night = Math.max(dark, dusk);
+  nav.classList.toggle('is-light', night > .5);
   nav.classList.toggle('is-away', (s > 1.45 && s < 2.22) || (!at.tall && s > 4.15 && s < 8.49) || (s > 9.05 && s < 9.6));
-  tint(dark > .5 ? '#030407' : '');
+  tint(night > .5 ? '#030407' : '');
   pro.root.visible = !cpu;
   floor.visible &&= !cpu;
-  light.style.setProperty('--night', dark.toFixed(3));
-  light.style.setProperty('--even', line.toFixed(3));
+  light.style.setProperty('--night', night.toFixed(3));
+  light.style.setProperty('--even', open.toFixed(3));
   return true;
 }
 
@@ -234,22 +252,6 @@ function still(s) {
   if (scene[0].matches('.cpu')) return 3.5;
   return scene[0].matches('.use') ? clamp(s, scene[2], scene[3]) : (scene[2] + scene[3]) / 2;
 }
-
-/** 끝에 닿으면 다음 페이지로 넘어갑니다. 뒤로 가기나 새로 고침으로 끝에서 열렸으면 앞 장면으로 물러나 둡니다 */
-function follow(raw, s) {
-  if (s > 11 && !asked) { asked = true; ahead(NEXT); }
-  if (raw < at.end - 4 || cross.way > 0) return;
-  if (performance.now() - opened < 900) rewind();
-  else if (reduced() || s * at.h > at.end - .03 * at.h) {
-    if (reduced()) location.href = NEXT;
-    else cross.leave({ dataset: { cross: 'mac-pro-wind' }, href: NEXT });
-  }
-}
-function rewind() {
-  scrollTo({ top: 12.5 * at.h, behavior: 'instant' });
-  scroll.jump(scrollY);
-}
-addEventListener('pageshow', (e) => { if (e.persisted && kin) { opened = performance.now(); rewind(); stage.wake(); } });
 
 /** 바닥에 드리운 그림자. 네모난 바닥의 가장자리에서 멀어질수록 옅어집니다 */
 function shade() {
@@ -283,11 +285,11 @@ function fallback(e) {
   stage.host.hidden = true;
   $('#many').textContent = '6개';
   $('.use p').textContent = 'Final Cut Pro에서 8K ProRes RAW를 재생할 때 CPU만으로는 2개, Afterburner를 장착하면 6개까지 동시에 재생합니다.';
-  for (const [node] of captions) { node.inert = false; node.style.opacity = ''; }
+  for (const node of show.querySelectorAll('section')) { node.inert = false; node.style.opacity = ''; }
 }
 
 stage.host.addEventListener('stage-lost', fallback, { once: true });
-stage.onresize = () => { if (kin) layout(); };
+stage.onresize = () => { if (kin) { layout(); cross.measure(); } };
 stage.start(async (st) => {
   const [pro, film, chip] = await Promise.all([new MacPro().load(), new Streams().load(), processor()]);
   const lamp = new T.DirectionalLight(0xffffff, 0), floor = shade();
@@ -295,14 +297,13 @@ stage.start(async (st) => {
   film.draw(st.gl, 2, 0);
   pro.xdr.show(film.map);
   st.scene.add(chip.root);
-  kin = { pro, film, lamp, floor, chip };
+  kin = { pro, film, lamp, floor, chip, air: airflow(st, pro, cross, WIND * 640) };
   st.onrender = (gl) => { if (pro.xdr.root.visible) film.draw(gl, many.v, at.s * 3.4); };
   layout();
   scroll.jump(scrollY);
   frame(.001);
 }).then(() => {
   cross.start();
-  opened = performance.now();
   watch.a.length = 0;
   stage.onframe = frame;
   document.documentElement.dataset.ready = '';

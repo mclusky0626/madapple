@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mac Pro 성능 · madapple</title>
+<title>Mac Pro · madapple</title>
 <meta name="description" content="2019년 Mac Pro의 케이스를 열고 Xeon W의 코어별 성능과 그래픽, 메모리를 살펴보세요. Afterburner로 동시에 재생할 수 있는 8K 영상 수도 비교합니다.">
 <meta name="theme-color" content="#f5f5f7">
 <style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } } /* 페이지를 옮길 때 앞 장면이 선으로 접힙니다(css/site.css) */</style>
@@ -16,10 +16,12 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400..800&display=swap" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="css/site.css">
 <link rel="stylesheet" href="css/mac-pro.css">
+<link rel="stylesheet" href="css/mac-wind.css">
 <link rel="stylesheet" href="css/product.css">
 </head>
 <body>
 <a class="skip" href="#main">본문으로 건너뛰기</a>
+<a class="skip" href="#wind">공기의 흐름으로 건너뛰기</a>
 <header class="nav" id="nav">
   <a class="nav__home" href="./">madapple</a>
   <nav aria-label="기기"><a href="./#iphone">iPhone</a><a href="./#ipad">iPad</a><a href="./#mac" aria-current="true">Mac</a><a href="./#airpods">AirPods</a></nav>
@@ -29,7 +31,6 @@
   <div class="light" aria-hidden="true"></div>
   <div class="seam seam--mac-pro" aria-hidden="true"><i></i></div>
   <div class="show__stage" id="stage"></div>
-  <div class="light light--front" aria-hidden="true"><div class="rest seam seam--mac-pro-wind is-out"></div></div>
   <div class="words">
     <section class="intro">
       <h1>Mac Pro</h1>
@@ -73,7 +74,7 @@
     </section>
     <section class="fans" inert>
       <h2>세 개의 팬과<br> 하나의 블로어.</h2>
-      <p>전면의 팬이 프로세서와 그래픽 모듈에 찬 공기를 보냅니다. 반대편 블로어는 메모리와 전원 공급 장치의 열을 빼냅니다.</p>
+      <p>케이스를 닫아도 앞뒤 격자에 난 구멍을 통해 공기가 드나듭니다.</p>
     </section>
     <section class="use" inert>
       <h2 aria-live="polite" aria-atomic="true">8K 영상 최대 <span id="many">2개</span>를 동시에.</h2>
@@ -87,7 +88,30 @@
       <h2>여덟 개의<br> PCI Express 슬롯.</h2>
       <p>오디오 인터페이스부터 영상 캡처 카드까지. 작업에 맞춰 카드를 더하고, 두 개의 10Gb 이더넷 포트로 대용량 파일을 옮길 수 있습니다.</p>
       <button class="sources" type="button" aria-haspopup="dialog">테스트 조건 및 출처</button>
-      <a class="btn" href="mac-pro-wind.html">Mac Pro 계속 보기</a>
+    </section>
+  </div>
+  <div id="wind"></div>
+  <div class="airflow is-dark over">
+    <section class="grille" inert>
+      <h2>바람이 지나는 길.</h2>
+    </section>
+    <section class="in" inert>
+      <h2>격자 너머, 세 개의 팬.</h2>
+    </section>
+    <section class="heat" inert>
+      <h2>카드 사이로 흐르는 공기.</h2>
+      <p>팬이 밀어 넣은 공기가 프로세서와 그래픽 카드의 열을 싣고 뒤로 빠져나갑니다.</p>
+    </section>
+    <section class="pull" inert>
+      <h2>열을 끌어내는 블로어.</h2>
+      <p>메모리와 저장 장치 위로 공기를 끌어와 전원 공급 장치를 식힙니다.</p>
+    </section>
+    <section class="apart" inert>
+      <h2>바람길을 따라 놓인 부품들.</h2>
+    </section>
+    <section class="end" inert>
+      <h2>공기가 드나드는 격자.</h2>
+      <a class="btn" href="display.html" data-cross="display">Studio Display XDR 보러 가기</a>
     </section>
   </div>
 </main>

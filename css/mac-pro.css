@@ -1,12 +1,11 @@
 /* 알루미늄 케이스의 밝은 방에서 코어만 빛나는 방으로. */
-.show { height: 1515vh; height: 1515lvh; }
+.show { height: 2830vh; height: 2830lvh; }
+/* 격자에 카메라가 멈춘 자리. 동작 줄이기에서도 같은 장면에 도착한다. */
+.show #wind { position: absolute; top: 1490vh; top: 1490lvh; }
 .light, .show .words { position: sticky; top: 0; height: 100vh; height: 100lvh; margin-bottom: -100vh; margin-bottom: -100lvh; pointer-events: none; overflow: clip; }
 .light { background: linear-gradient(158deg, #dce3ef, #f2f4f8 48%, #fff 83%); }
 .light::before, .light::after { content: ""; position: absolute; inset: 0; background: var(--paper); opacity: var(--even, 0); }
 .light::after { background: radial-gradient(ellipse at 26% 55%, #1c0f1f, transparent 51%), #030407; opacity: var(--night, 0); }
-.light--front { z-index: 1; background: none; }
-.light--front::before, .light--front::after { content: none; }
-.rest.seam { position: absolute; opacity: 0; view-transition-name: none; }
 .show .words { z-index: 2; }
 .show.is-leaving .words { visibility: hidden; }
 .show .words section { position: absolute; left: 8%; top: 51%; width: 38%; translate: 0 -50%; }
@@ -42,8 +41,6 @@
 .picks button[aria-pressed=true] { background: #fff; color: #16161a; }
 .use .picks { margin-top: min(2vh, 24px); }
 .sources { display: block; padding: 0; margin-top: 1.4em; background: transparent; color: #434f68; font-size: clamp(14px, 1.1vw, 18px); font-weight: 550; border: none; text-decoration: underline; text-underline-offset: .22em; }
-.ports .btn { margin-top: 28px; }
-.show .ports .btn:not(:focus-visible) { position: absolute; opacity: 0; pointer-events: none; }
 @media (max-aspect-ratio: 1/1) {
   .light::after { background: radial-gradient(ellipse at 50% 29%, #23131f, transparent 50%), #030407; }
   .show .words section, .show .words :is(.intro, .memory, .fans, .use, .cpu) { left: 50%; top: 23svh; translate: -50% -50%; width: 90%; text-align: center; }
