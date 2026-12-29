@@ -75,15 +75,18 @@ function layout() {
   /** 너비 a가 화면 너비의 p만큼, 높이 b가 화면 높이의 q만큼을 넘지 않게 담습니다 */
   const fit = (a, p, b, q) => Math.log(Math.max(a / (asp * p), b / q));
   const b = band / h, c = mid / h;                         // 띠의 높이와 가운데
+  const roof = (nav.offsetHeight + 0.012 * h) / h, text = (q) => { const n = $(q); return [n.offsetTop / h, (n.offsetTop + n.offsetHeight) / h]; };      // 막대 아래와, 글의 위아래 (화면의 높이를 1로)
   const right = up ? 0.5 : 0.68;
   const hero = { az: 151, el: 2, tall: fit(17, up ? 0.78 : 0.4, 19, (up ? 0.5 : 0.78) * b), y: 4.1, cx: right, cy: up ? c - 0.09 * k : c };
   const button = { az: 137, el: 5, nod: 23, tall: fit(8.8, up ? 0.8 : 0.46, 6.8, 0.8 * b), x: 7.3, y: 3, z: -1.2, fov: 30, cx: 0.5, cy: c };
   const wide = { az: 150, el: 2.5, tall: fit(17, up ? 0.4 : 0.2, 19, 0.155), x: 0, y: 4.1, z: 0, fov: 34, cx: 0.5, cy: 0.7 };
   const front = { az: 180, el: 1, tall: fit(27, up ? 0.94 : 0.5, 19, up ? 0.3 : 0.47), x: 0, y: 3.4, z: 0, fov: 26, cx: 0.5, cy: up ? 0.42 : 0.4 };
   const gap = { az: 180, el: 0, tall: fit(20.4, up ? 0.96 : 0.6, 15.4, up ? 0.4 : 0.62), x: 0, y: -0.2, z: 0, fov: 26, cx: 0.5, cy: up ? 0.42 : 0.4 };
+  gap.cy = Math.min(gap.cy, text('.chip')[0] - 0.03 - 5.4 / Math.exp(gap.tall));
+  front.cy = Math.min(front.cy, text('.mics')[0] - 0.03 - 9.2 / Math.exp(front.tall));
   const sky = { az: 184, el: -7, tall: fit(17, up ? 0.4 : 0.2, 19, up ? 0.17 : 0.215), x: 0, y: 4.1, z: 0, fov: 50, cx: 0.5, cy: up ? 0.76 : 0.755 };
   const back = { az: 200, el: 1, tall: fit(17, up ? 0.7 : 0.36, 19, up ? 0.36 : 0.6), x: 0, y: 4.1, z: 0, fov: 32, cx: right, cy: up ? 0.6 : 0.52 };
-  const hands = { az: 143, el: 5, tall: fit(17, up ? 0.74 : 0.36, 19, up ? 0.42 : 0.56), x: 0, y: 4.1, z: 0, fov: 30, cx: 0.5, cy: up ? 0.45 : 0.43 };
+  const floor = text('.hands')[0] - 0.035, hands = { az: 143, el: 5, tall: fit(17, up ? 0.74 : 0.4, 20.4, Math.min(floor - roof, up ? 0.45 : 0.62)), x: 0, y: 4.1, z: 0, fov: 30, cx: 0.5, cy: up ? lerp(roof, floor, 0.58) : (roof + floor) / 2 };
   // 다섯 가지 색. 넓은 화면에서는 승강장을 따라 멀어지는 한 줄로, 좁은 화면에서는 주사위의 다섯처럼 둡니다. [가운데에서 옆으로, 위로 (화면의 너비와 높이를 1로), 크기]
   const spots = up ? [[-0.24, 0.215, 0.98], [0.24, 0.215, 0.98], [0, 0, 1], [-0.24, -0.215, 1.02], [0.24, -0.215, 1.02]] : [[-0.392, 0, 1.3], [-0.185, 0, 1.13], [0, 0, 1], [0.166, 0, 0.885], [0.312, 0, 0.785]];
   const row = { az: up ? 212 : 209, el: up ? 0 : 2, tall: Math.log(up ? 17 / 0.37 / asp : 17 / 0.138 / asp), x: 0, y: 4.1, z: 0, fov: 30, cx: up ? 0.5 : 0.56, cy: up ? 0.545 : 0.53 };
