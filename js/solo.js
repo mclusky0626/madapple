@@ -17,6 +17,8 @@ export function solo(name, create) {
   function layout() {
     const { w, h } = stage;
     const line = Object.assign(document.createElement('div'), { className: `seam seam--${name} is-out` });
+    // 동작 줄이기는 실제 선을 숨기지만 카메라 거리를 잴 때는 폭이 필요하다.
+    line.style.display = 'block';
     line.style.visibility = 'hidden';
     show.append(line);
     const r = line.getBoundingClientRect();
