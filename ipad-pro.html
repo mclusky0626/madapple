@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>iPad Pro 성능 · madapple</title>
+<title>iPad Pro · madapple</title>
 <meta name="description" content="M5와 M1 iPad Pro가 같은 3D 그림을 나란히 그립니다. M5의 코어와 작업마다의 속도를 지나 OLED 두 장의 빛까지, 빛을 가장 잘 다루는 화면을 3D로 살펴봅니다.">
 <meta name="theme-color" content="#f5f5f7">
 <style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } } /* 페이지를 옮길 때 앞 장면이 선으로 접힙니다(css/site.css) */</style>
@@ -11,10 +11,13 @@
 <link rel="preload" as="image" href="assets/pro/chip.webp">
 <link rel="preload" as="image" href="assets/pro/island.webp">
 <link rel="modulepreload" href="vendor/three.min.js">
+<link rel="preload" as="fetch" href="ipad.html" crossorigin>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400..800&display=swap" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/ipad.css">
 <link rel="stylesheet" href="css/pro.css">
+<link rel="stylesheet" href="css/product.css">
 </head>
 <body>
 <a class="skip" href="#main">본문으로 건너뛰기</a>
@@ -23,7 +26,7 @@
   <nav aria-label="기기"><a href="./#iphone">iPhone</a><a href="./#ipad" aria-current="true">iPad</a><a href="./#mac">Mac</a><a href="./#airpods">AirPods</a></nav>
 </header>
 
-<main id="main" class="show">
+<main id="main" class="show" data-chapter="ipad">
   <div class="light" aria-hidden="true"><div class="shadow"></div></div>
   <div class="seam seam--ipad" aria-hidden="true"><i></i></div>
   <div class="show__stage" id="stage"></div>
@@ -37,13 +40,12 @@
     </section>
     <section class="chip chip--m5" inert>
       <h2>M5를<br>열어 보면.</h2>
-      <p>화면에 뜨는 빛은 모두 이 칩이 계산합니다. 아래로 내리면 맡은 일의 차례대로 켜집니다.</p>
+      <p>앱을 실행하는 CPU부터 빛의 경로를 계산하는 GPU까지. 칩 안에서 각 코어가 하는 일을 살펴보세요.</p>
     </section>
     <section class="chip chip--cpu" inert>
       <h2><span>최대</span> 10코어 CPU</h2>
-      <p>무거운 일은 고성능 코어 네 개가, 가벼운 일은 효율 코어 여섯 개가 나누어 맡습니다.</p>
+      <p>1TB와 2TB 모델은 고성능 코어 4개와 효율 코어 6개가 작업을 나눠 맡습니다.</p>
     </section>
-    <section class="basis chip--cpu-basis" inert><p>10코어 CPU는 저장 용량 1TB와 2TB 모델입니다. <a href="https://www.apple.com/kr/ipad-pro/#footnote-7">256GB와 512GB 모델은 고성능 코어가 세 개인 9코어입니다.</a></p></section>
     <section class="chip chip--gpu" inert>
       <h2>10코어 GPU</h2>
       <p>코어마다 AI 계산을 맡는 Neural Accelerator가 들어 있습니다. 빛이 튀는 길을 따라가는 레이 트레이싱도 하드웨어가 처리합니다.</p>
@@ -53,8 +55,8 @@
       <p>글을 요약하고 사진 속 사물을 알아보는 일을 iPad 안에서 끝냅니다.</p>
     </section>
     <section class="race" inert>
-      <h2>같은 그림을 나란히 그리면</h2>
-      <p>빛의 길을 하나하나 계산해 그리는 3D 그림입니다.</p>
+      <h2>같은 그림, 다른 속도.</h2>
+      <p>Octane X에서 측정한 M1과 M5의 렌더링 속도를 비교해 보세요.</p>
     </section>
     <section class="race race--end" inert>
       <h2><small>최대</small> 6.7배</h2>
@@ -63,39 +65,45 @@
     <section class="pair" inert>
       <p class="pair__m1"><strong>M1</strong> 완성 <b>0</b>장</p>
       <p class="pair__m5"><strong>M5</strong> 완성 <b>0</b>장</p>
-      <p class="pair__note"><a href="https://www.apple.com/kr/ipad-pro/#footnote-5">Apple이 2025년 8월과 9월에 Octane X로 M5 iPad Pro 13과 M1 iPad Pro 12.9(5세대), 모두 16GB 모델을 견준 결과를 옮긴 장면입니다.</a> 이 페이지에서 잰 속도가 아니고, 그림은 이 사이트에서 만들었습니다. 실제 성능은 사용 환경에 따라 달라집니다.</p>
     </section>
     <section class="story task task--video" inert>
       <h2><small>M1보다 최대</small> 6.0배</h2>
       <h3>빠른 동영상 변환</h3>
       <p>4K 영상 한 편을 편집하기 좋은 ProRes로 바꾸는 일입니다.</p>
     </section>
-    <section class="basis task--video-basis" inert><p><a href="https://www.apple.com/kr/ipad-pro/#footnote-8">Apple이 2025년 8월과 9월에 Final Cut Pro에서 4K HEVC 영상을 ProRes 422로 바꿔 견준 결과입니다.</a> 화면의 오로라는 NASA가 찍은 영상입니다.</p></section>
     <section class="story task task--image" inert>
       <h2><small>M1보다 최대</small> 4배</h2>
       <h3>빠른 AI 이미지 생성</h3>
       <p>잡음에서 시작해 한 장의 그림이 될 때까지, 모든 계산을 iPad 안에서 합니다.</p>
     </section>
-    <section class="basis task--image-basis" inert><p><a href="https://www.apple.com/kr/ipad-pro/#footnote-6">Apple이 2025년 8월과 9월에 Draw Things로 1024×1024 이미지를 만들어 견준 결과입니다.</a> 화면은 실제 사진으로 꾸몄습니다.</p></section>
     <section class="story task task--sharp" inert>
       <h2><small>M1보다 최대</small> 3.7배</h2>
       <h3>빠른 AI 동영상 업스케일링</h3>
       <p>HD 영상에 없던 픽셀을 채워 UHD로 키웁니다.</p>
     </section>
-    <section class="basis task--sharp-basis" inert><p><a href="https://www.apple.com/kr/ipad-pro/#footnote-9">Apple이 2025년 8월과 9월에 DaVinci Resolve의 SuperScale로 HD 영상을 UHD로 바꿔 견준 결과입니다.</a> 화면은 실제 사진으로 꾸몄습니다.</p></section>
     <section class="story tandem" inert>
       <h2>OLED 두 장의 빛을<br>하나로.</h2>
-      <p>두 장이 겹친 만큼 밝아집니다. 전체 화면은 최대 1000니트, HDR의 밝은 부분은 최대 1600니트입니다.</p>
+      <p>두 패널의 빛을 합쳐 전체 화면에서 최대 1,000니트, HDR 하이라이트에서 최대 1,600니트까지 밝아집니다.</p>
     </section>
     <section class="story black" inert>
-      <h2>검은 곳은<br>꺼집니다.</h2>
-      <p>픽셀마다 따로 빛나서, 밝은 빛줄기 바로 옆도 까맣습니다. 명암비는 2,000,000:1입니다.</p>
-      <a class="btn" href="ipad.html#light">iPad Pro 계속 보기</a>
+      <h2>빛과 어둠 사이,<br>픽셀 하나.</h2>
+      <p>OLED는 검은 부분의 픽셀을 끕니다. 빛줄기 바로 옆까지 깊은 검은색을 표현하는 2,000,000:1 명암비.</p>
+      <a class="btn" data-continue href="ipad.html#light">iPad Pro 계속 보기</a>
     </section>
-    <section class="basis black-basis" inert><p>제품 사양은 <a href="https://www.apple.com/kr/ipad-pro/specs/">Apple</a>에 근거합니다. 이 사이트는 Apple과 관련이 없는 개인 작업입니다. <a href="https://github.com/mclusky0626/madapple#출처">자료 출처</a></p></section>
   </div>
 </main>
+<footer class="foot">
+  <ol>
+    <li>10코어 CPU는 저장 용량 1TB와 2TB 모델입니다. <a href="https://www.apple.com/kr/ipad-pro/#footnote-7">256GB와 512GB 모델은 고성능 코어가 세 개인 9코어입니다.</a></li>
+    <li><a href="https://www.apple.com/kr/ipad-pro/#footnote-5">Apple이 2025년 8월과 9월에 Octane X로 M5 iPad Pro 13과 M1 iPad Pro 12.9(5세대), 모두 16GB 모델을 견준 결과를 옮긴 장면입니다.</a> 이 페이지에서 잰 속도가 아니고, 그림은 이 사이트에서 만들었습니다. 실제 성능은 사용 환경에 따라 달라집니다.</li>
+    <li><a href="https://www.apple.com/kr/ipad-pro/#footnote-8">Apple이 2025년 8월과 9월에 Final Cut Pro에서 4K HEVC 영상을 ProRes 422로 바꿔 견준 결과입니다.</a> 화면의 오로라는 NASA가 찍은 영상입니다.</li>
+    <li><a href="https://www.apple.com/kr/ipad-pro/#footnote-6">Apple이 2025년 8월과 9월에 Draw Things로 1024×1024 이미지를 만들어 견준 결과입니다.</a> 화면은 실제 사진으로 꾸몄습니다.</li>
+    <li><a href="https://www.apple.com/kr/ipad-pro/#footnote-9">Apple이 2025년 8월과 9월에 DaVinci Resolve의 SuperScale로 HD 영상을 UHD로 바꿔 견준 결과입니다.</a> 화면은 실제 사진으로 꾸몄습니다.</li>
+  </ol>
+  <p>제품 사양은 <a href="https://www.apple.com/kr/ipad-pro/specs/">Apple</a>에 근거합니다. 이 사이트는 Apple과 관련이 없는 개인 작업입니다. <a href="https://github.com/mclusky0626/madapple#출처">자료 출처</a></p>
+</footer>
 
-<script type="module" src="js/pro.js"></script>
+<script src="kit/data.js"></script>
+<script type="module" src="js/sequence.js"></script>
 </body>
 </html>

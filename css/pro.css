@@ -1,5 +1,9 @@
 /* iPad Pro 성능 페이지. 글의 자리만 여기서 정하고, 언제 보일지는 js/pro.js가 정합니다 */
-.show { height: 1785vh; height: 1785lvh; background: #000; }
+/* 화면이 켜져 있는 같은 위치에서 빛의 높이를 드러낸다. */
+.show:not(:has(.s-lamp)) { min-height: 3830vh; }
+.show .words + .s-lamp { margin-top: 1710vh; margin-top: 1710lvh; }
+.show .s-lamp .text { opacity: 0; }
+.show.in-specs .room { background: #000 !important; }
 .light, .show .words { position: sticky; top: 0; height: 100vh; height: 100lvh; margin-bottom: -100vh; margin-bottom: -100lvh; pointer-events: none; overflow: clip; }
 .light { background: linear-gradient(#f5f5f7 40%, #e9e9ee); }
 .shadow { opacity: 0; position: absolute; inset: 0; background: radial-gradient(closest-side, #14141c40, transparent); }
@@ -28,7 +32,6 @@
 .show .words .pair { inset: 0; translate: none; color: #c0c4d0; }
 .pair p { position: absolute; translate: -50% 0; margin: 0; white-space: nowrap; font-size: clamp(14px, min(1.4vw, 2.3vh), 22px); font-weight: 600; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 .pair strong { color: #fff; font-size: 1.3em; margin-right: .3em; }
-.pair .pair__note { left: 50%; bottom: 1.6vh; width: 92%; white-space: normal; text-align: center; }
 
 /* 한 장면에 숫자 하나 */
 .words .task h2 { font-size: min(8.6vw, 15.5vh); line-height: 1.04; letter-spacing: -.066em; white-space: nowrap; }
@@ -42,9 +45,6 @@
 .black .btn:hover { background: #0077ed; }
 .show .black .btn:not(:focus-visible) { position: absolute; opacity: 0; pointer-events: none; } /* 스크롤로 이어지므로 자판으로 짚을 때만 보입니다 */
 /* 수치의 근거는 그 수치가 나오는 장면의 맨 아래에 적습니다 */
-.show .words .basis { left: 50%; top: auto; bottom: 1.6vh; translate: -50% 0; width: 92%; }
-.basis, .pair .pair__note { font-size: clamp(11px, min(.95vw, 1.55vh), 14px); font-weight: 500; line-height: 1.5; letter-spacing: -.02em; color: #85868f; text-wrap: balance; }
-.words :is(.basis, .pair__note) a { color: inherit; text-decoration-color: #47484f; }
 
 @media (max-aspect-ratio: 1/1) {
   .intro, .finish { left: 50%; top: 22svh; }
@@ -62,13 +62,12 @@
   .show .words .race--end { top: 14.5%; }
   .race--end h2 { font-size: min(15vw, 8vh); }
   .race p { text-wrap: balance; }
-  .pair .pair__note, .show .words .basis { bottom: max(1.6vh, env(safe-area-inset-bottom)); }
   .finish h2 { font-size: min(10vw, 5.8svh); }
 }
 
 /* 3D를 켤 수 없을 때 */
 .nav--flat { background: #f5f5f7f2; }
-.flat .light, .flat .pair > :not(.pair__note) { display: none; }
+.flat .light, .flat .pair { display: none; }
 .flat { padding: 0; background: #fff; }
 .flat .words section { margin: 0 auto; padding: 9vh var(--gutter); width: 100%; text-align: center; }
 .flat .words section > p { max-width: 32em; margin-inline: auto; }
@@ -77,7 +76,4 @@
 .flat .race:not(.race--end)::after, .flat .tandem::after { content: ""; display: block; margin: 5vh auto 0; width: min(88%, 640px); aspect-ratio: 4/3; border-radius: 20px; background: center/cover url(../assets/pro/island.webp); }
 .flat .tandem::after { background-image: url(../assets/pro/lava.webp); }
 .flat .words :is(.chip, .story, .race) h2 { color: #fff; }
-.flat .words :is(.basis, .pair) { position: static; background: #000; padding-top: 0; }
-.flat .pair .pair__note { position: static; translate: none; width: auto; max-width: 60ch; }
-.flat .words .basis p { max-width: 60ch; }
 .flat .black .btn { position: static; opacity: 1; pointer-events: auto; }

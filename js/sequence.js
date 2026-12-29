@@ -17,7 +17,7 @@ addEventListener('pagehide', (e) => {
 
 function readOnly() {
   main.className = 'flat';
-  main.querySelectorAll(':scope > section, .seam, .show__stage, .light').forEach((node) => node.remove());
+  main.querySelectorAll(':scope > section, .seam, .show__stage, .light, .room').forEach((node) => node.remove());
   main.querySelectorAll('[inert], .words section').forEach((node) => {
     node.inert = false;
     node.style.opacity = '';
@@ -53,6 +53,9 @@ async function join() {
     title.replaceWith(heading);
     hero.querySelector('.hero__side').classList.remove('over');
     hero.inert = true;
+  } else {
+    // 올려다보는 옆면은 단독 재생의 첫 장면이다. OLED 뒤에는 화면에서 바로 이어진다.
+    scenes.shift();
   }
   main.append(...scenes);
   link.href = phone ? '#wave' : '#light';
@@ -62,4 +65,4 @@ async function join() {
 }
 
 main.addEventListener('stage-lost', readOnly, { once: true, capture: true });
-join().then(() => import('./iphone.js')).catch((err) => { console.warn(err); readOnly(); });
+join().then(() => phone ? import('./iphone.js') : import('./ipad.js')).catch((err) => { console.warn(err); readOnly(); });

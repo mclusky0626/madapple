@@ -26,7 +26,11 @@ import { ink, tint, sound, flat, unclick, Voices } from './site.js';
 const $ = (q, el = document) => el.querySelector(q);
 const show = $('#main');
 const nav = $('#nav');
+const intro = show.hasAttribute('data-chapter') ? (await import('./pro.js')).intro : null;
+const film = new T.Group();
+const lampCopy = $('.s-lamp .text');
 const stage = new Stage($('#stage'));
+if (intro) { stage.cam.far = 40; stage.fine = 1.4; }
 const room = document.createElement('div');
 room.className = 'room';
 show.prepend(room);
@@ -54,7 +58,8 @@ function layout() {
   const H = stage.h;
   const zero = show.getBoundingClientRect().top;
   const [L, P, D, M, N, E] = ['.s-lamp', '.s-draw', '.s-dock', '.s-music', '.s-num', '.s-end'].map((q) => $(q).getBoundingClientRect().top - zero);
-  Object.assign(at, { H, L, P, D, M, N, E, end: show.offsetHeight - H });
+  Object.assign(at, { H, L, P, D, M, N, E, begin: L, end: show.offsetHeight - H });
+  if (intro) intro.layout();
   narrow = stage.w <= 760 || stage.w / stage.h < 0.8;
   cross.measure();
   const asp = stage.w / stage.h;
@@ -109,6 +114,20 @@ function layout() {
     ring: [[D - 0.31 * H, 0], [D + 0.45 * H, 1, (t) => t]],
     veil: [[M - 0.85 * H, 0], [M - 0.1 * H, 1], [N - 0.9 * H, 1], [N - 0.55 * H, 0]],
   });
+  if (intro) {
+    // OLED의 줄무늬가 같은 방향으로 솟도록 가로 화면을 유지한 채 눕힌다.
+    const glide = (key, start, from, to) => {
+      const later = tr[key].filter(([t]) => t > L + 1.3 * H);
+      tr[key] = [[L + start * H, from], [L + 1.3 * H, to, smoother], ...later];
+    };
+    tr.roll = [[L, 0]];
+    glide('d', 0, n ? fit(BODY.w, .92) : fit(BODY.w, .52, BODY.h, .56), n ? fit(.34, .94) : fit(.34, .6, .2, .7));
+    glide('cy', 0, n ? .36 : .41, n ? .38 : .57);
+    glide('pitch', .12, 0, -78);
+    glide('az', .2, 0, -28);
+    glide('el', .2, 0, 15);
+    tr.aur[0][0] = L + .6 * H;
+  }
   sketch.plan(AWAY, n);
 }
 
@@ -130,7 +149,7 @@ const thud = new Spring(0, 220, 14);    // 자석이 붙는 순간의 떨림
 const turned = new Spring(0, 90, 17);   // 화면 속 그림이 도는 정도
 const disc = new Spring(0.878, 130, 17); // 앨범 표지의 크기. 멈추면 한 걸음 물러납니다
 const sway = new Spring(1, 5, 4.4);      // 허공에 긋는 장면에서 카메라가 좌우로 도는 정도. 손이 긋는 동안은 멈춥니다
-const cross = new Cross(stage, { come: 2.1, go: 0.95 }); // 선에서 열리고, 떠날 때는 맥의 틈에서 새는 빛 한 줄이 됩니다
+const cross = new Cross(stage, { come: intro ? 1.3 : 2.1, go: 0.95 }); // 선에서 열리고, 떠날 때는 맥의 틈에서 새는 빛 한 줄이 됩니다
 const scroll = new Spring(scrollY, 260, 32);
 const lamp = [new T.Color('#7fb4ff'), new T.Color('#ffffff'), new T.Color('#ffffff')]; // 무대에 오른 곡의 빛깔 셋
 const swap = { from: 0, k: 1 };          // 곡을 고르면 앞 곡의 빛깔 위로 새 빛깔이 번집니다
@@ -196,7 +215,27 @@ function frame(dt) {
   if (!calm) time += dt;
   disc.to = song.playing ? 1 : 0.878;
   for (const x of [spin, tip, thud, turned, disc, sway]) x.step(dt);
+  if (intro && raw > 40 && cross.in < 1) cross.settle();
   cross.step(dt);
+  if (intro) {
+    const before = s < L;
+    if (intro.active !== before) {
+      film.visible = !before;
+      intro.toggle(before);
+      at.fresh = true;
+      if (before) {
+        enter('line');
+        spin.jump(0);
+        tip.jump(0);
+        hand = null;
+        show.classList.remove('is-turning', 'is-lit');
+        lampCopy.style.opacity = at.brightness = 0;
+      }
+    }
+    if (before) return intro.draw(s / H, calm);
+    const brightness = calm ? 1 : smooth(span(s, L, L + .25 * H));
+    if (brightness !== at.brightness) lampCopy.style.opacity = at.brightness = brightness;
+  }
   const wink = Math.sin(Math.PI * smooth(cross.in));       // 선이 iPad로 열려 화면을 보였다가 다시 선이 됩니다
   const go = smoother(span(cross.out, 0, 0.8));             // 떠나며 다음 페이지의 자리로 내려가는 정도
   const night = smooth(span(cross.out, 0.1, 0.7)) * !cross.day; // 그동안 꺼지는 방의 불. 흰 방으로 이어질 때는 켜 둡니다
@@ -352,7 +391,7 @@ function frame(dt) {
   if (late > 0) { fu.uGlow.value = late * (1 - night) * 1.5; fu.uA.value.copy(JADE); fu.uB.value.copy(JADE); }
 
   if (water < 1) water = calm ? 1 : Math.min(1, water + dt / 1.4);
-  at.wet = read('wet', s) * smooth(water);
+  at.wet = read('wet', s) * (intro ? smooth(span(s, L, L + .4 * H)) : smooth(water));
   const ring = read('ring', s);
   wet.ring(ring > 0 ? (1 - ring) * Math.min(1, ring * 8) : 0, 0.4 * ring, fu.uA.value, fu.uB.value);
   const e = set.pad.matrix.elements;
@@ -422,7 +461,7 @@ let hand = null;
 let moved = false;
 show.addEventListener('pointerdown', (e) => {
   moved = false;
-  if (e.button || !set || e.target.closest('a, button, input')) return;
+  if (intro?.active || e.button || !set || e.target.closest('a, button, input')) return;
   hand = { id: e.pointerId, x: e.clientX, y: e.clientY, spin: spin.v, tip: tip.v, key: -1, mouse: e.pointerType === 'mouse' };
   if (scene === 'draw') { hand.draw = sketch.on; if (hand.draw && hand.mouse) e.preventDefault(); return; }
   if (scene === 'music' || scene === 'num') {
@@ -492,12 +531,13 @@ show.addEventListener('app-play', (e) => {
 
 /* ---------- 시작 ---------- */
 stage.onratio = (w, h) => { RES.value.set(w, h); if (aurora) { aurora.size(w, h); wet.size(w, h); haze.size(w, h); } };
-stage.onresize = () => { if (set) layout(); };
+stage.onresize = () => { if (cups) layout(); };
 document.fonts.ready.then(() => { if (set) layout(); });
 stage.start(async (s) => {
   const [files, digits] = [tabletFiles(), loadDigits()];
+  const product = intro?.load(s, cross, files);
   screen = await loadScreen(new Prints(s));
-  set = await loadTablet({ app: screen.part, files });
+  [set] = await Promise.all([loadTablet({ app: screen.part, files }), product]);
   for (const g of [set.pad, set.pencil]) g.matrixAutoUpdate = false;
   aurora = new Aurora(set.walls.landscape);
   sketch = new Sketch(set);
@@ -512,8 +552,10 @@ stage.start(async (s) => {
   set.root.traverse((o) => { if (o.isMesh && o.material.envMapIntensity !== undefined && o.material.envMapIntensity !== 1) o.material.envMap = s.scene.environment; });
   bulb = new T.DirectionalLight(0xffffff, 0.8);
   bulb.position.set(-0.4, 0.85, 0.7);
-  s.scene.add(set.root, aurora.mesh, sketch.root, veil.root, floor, wet.mesh, gig.mesh, haze.mesh, bulb);
+  film.add(set.root, aurora.mesh, sketch.root, veil.root, floor, wet.mesh, gig.mesh, haze.mesh);
+  s.scene.add(film, bulb);
   s.onrender = (gl, cam) => {
+    if (intro?.active) return;
     wet.draw(gl, cam, s.scene, at.wet, (on, eye) => reflect(on, eye, gl));
     aurora.render(gl, cam, set.pad.matrixWorld);
     haze.draw(gl, cam, at.show, screen.time, gig.mesh.visible ? gig.slab : null);
@@ -548,5 +590,8 @@ stage.start(async (s) => {
   s.onframe = frame;
   document.documentElement.dataset.ready = '';
   window.__ready = true;
-}).catch((e) => { document.documentElement.classList.remove('from-light'); console.error(e); flat(show, 'ipad', 940, 970); });
-Object.assign(window, { __page: { KEYS, stage, song, spin, tip, at, tr, voices, cross, get set() { return set; }, get screen() { return screen; }, get gig() { return gig; }, get haze() { return haze; }, get cups() { return cups; }, get scene() { return scene; }, get aurora() { return aurora; }, get sketch() { return sketch; }, get veil() { return veil; }, get wet() { return wet; }, frame, tick(n = 1) { let on; for (let i = 0; i < n; i++) on = frame(1 / 60); stage.draw(); return on; } } });
+}).catch((e) => {
+  if (intro) { console.warn(e); stage.host.dispatchEvent(new Event('stage-lost')); }
+  else { document.documentElement.classList.remove('from-light'); console.error(e); flat(show, 'ipad', 940, 970); }
+});
+Object.assign(window, { __page: { KEYS, stage, intro, scroll, song, spin, tip, at, tr, voices, cross, get set() { return set; }, get screen() { return screen; }, get gig() { return gig; }, get haze() { return haze; }, get cups() { return cups; }, get scene() { return scene; }, get aurora() { return aurora; }, get sketch() { return sketch; }, get veil() { return veil; }, get wet() { return wet; }, frame, tick(n = 1) { let on; for (let i = 0; i < n; i++) on = frame(1 / 60); stage.draw(); return on; } } });
