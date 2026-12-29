@@ -55,6 +55,7 @@ const size = { value: new T.Vector2(1, 1) };                // 화면의 크기 
 const at = {};
 const tan = Math.tan(11 * RAD);
 const SET = { w: .0962, x: .0295 };                       // 누운 AirTag와 열쇠의 너비와 가운데
+const EDGE = { w: .1085, x: .0352 };                     // 옆에서 볼 때의 너비와 가운데. 열쇠가 앞으로 나와 있어 그만큼 크게 보입니다 (js/line.js의 airtag와 같습니다)
 const SKY = new T.Vector3(0, .25, -.02);                 // iCloud가 뜨는 자리
 const GREEN = new T.Color(.12, .68, .33), SEA = new T.Color(.25, .55, 1);
 const R = .032, EARTH_R = .0034;                          // 지구가 도는 길과 그때의 지구의 반지름
@@ -121,7 +122,7 @@ function layout() {
 /** 선일 때: 앞에서 똑바로 본 채 납작해져 있습니다 */
 function toLine(o, k, g) {
   if (!k || !g) return o;
-  const to = { az: 0, el: 0, tall: Math.log((SET.w * at.h) / g.w), tx: SET.x, ty: TALL / 2, tz: 0, cx: g.x / at.w, cy: g.y / at.h };
+  const to = { az: 0, el: 0, tall: Math.log((EDGE.w * at.h) / g.w), tx: EDGE.x, ty: (EDGE.w * g.h) / g.w / 2, tz: 0, cx: g.x / at.w, cy: g.y / at.h };
   return Object.fromEntries(Object.keys(to).map((key) => [key, lerp(o[key], to[key], k)]));
 }
 
@@ -205,7 +206,7 @@ function frame(dt) {
   const sit = smoother(span(s, ...SIT)) * (1 - smoother(span(s, ...RISE)));
 
   // AirTag와 열쇠. 선일 때는 바닥에서 납작해집니다
-  const squash = open && at.first ? lerp(1, (at.first.h / at.first.w) * (SET.w / TALL), open) : 1;
+  const squash = open && at.first ? lerp(1, (at.first.h / at.first.w) * (EDGE.w / TALL), open) : 1;
   const later = s > EARTH[0], here = later ? ramp(s, 15.2, 15.56) : 1 - ramp(s, 8.6, 8.85), kept = later ? ramp(s, ...BACK) : here;
   const lit = lerp(.92, .42, dark) * lerp(1, .8, sit);
   body.look(here); keys.look(kept);
@@ -336,7 +337,7 @@ function still(s) {
   const scene = captions.find(([, , , end, leave]) => s < (end + leave) / 2) ?? captions.at(-1);
   if (scene === captions[0]) return 0;
   if (scene[0].matches('.finish')) return 18.2;
-  return scene[0].matches('.relay, .map, .world, .year, .swap') ? scene[3] - .02 : scene[0].matches('.seek') ? 3.7 : (scene[2] + scene[3]) / 2;
+  return scene[0].matches('.swap') ? 16.3 : scene[0].matches('.relay, .map, .world, .year') ? scene[3] - .02 : scene[0].matches('.seek') ? 3.7 : (scene[2] + scene[3]) / 2;
 }
 
 function fallback(e) {
