@@ -33,9 +33,6 @@ const LINE = [16.98, 17.74];                               // 나머지 네 색�
 const DUSK = [18.55, 19.35];                               // 불이 꺼지는 동안
 const captions = [
   ['.intro', -1, 0, 0.34, 0.66],
-  ['.late', 1.02, 1.24, 1.74, 1.94],
-  ['.rush', 2.34, 2.56, 3.36, 3.56],
-  ['.knob', 3.96, 4.18, 4.62, PRESS],
   ['.hush', PRESS - 0.02, PRESS, 6.3, 6.6],
   ['.mics', 7.02, 7.24, 7.86, 8.04],
   ['.chip', 8.1, 8.3, 8.94, 9.12],
@@ -73,7 +70,6 @@ function layout() {
   const asp = w / h, up = w <= h, k = low / h;
   const band = clamp(w / 2.2, 0.62 * low, 0.8 * low), mid = 0.47 * low;
   Object.assign(at, { w, h, up, band, mid, end: show.offsetHeight - h });
-  show.style.setProperty('--sill', `${Math.round(h - mid - band / 2)}px`);
   cross.measure();
   if (cross.goal) at.first = { ...cross.goal };
   /** 너비 a가 화면 너비의 p만큼, 높이 b가 화면 높이의 q만큼을 넘지 않게 담습니다 */
@@ -492,6 +488,8 @@ function meter(open) {
 
 // 동작 줄이기에서는 장면마다의 정지 구도로 바로 건너갑니다
 function still(s) {
+  // 자막이 없는 승강장에서도 점등, 열차, 버튼은 차례로 보입니다.
+  if (s >= .5 && s < PRESS) return s < 1.84 ? 1.5 : s < 3.46 ? 2.96 : 4.4;
   const scene = captions.find(([, , , end, leave]) => s < (end + leave) / 2) ?? captions.at(-1);
   if (scene === captions[0]) return 0;
   if (scene[0].matches('.finish')) return 19.4;
