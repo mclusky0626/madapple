@@ -51,7 +51,29 @@ choices('.swatches',(i,item)=>{
   $('#color').textContent=item.getAttribute('aria-label');
   selection.forEach((spring,j)=>spring.to=+(i===j));
 });
+const lens=$('#lens'), focal=$('#focal');
+const mainMM=Number(lens.min), teleMM=Number(lens.max);
+const scale=lens.parentElement;
+for(let mm=mainMM;mm<=teleMM;mm++) scale.prepend(document.createElement('span'));
 const selectZoom=choices('.zoom',i=>manual=i+1);
+lens.addEventListener('input',()=>{
+  manual=lens.valueAsNumber/mainMM;
+  zoom.jump(manual);
+  stage.wake();
+});
+
+// 드래그, 두 배율 단추, 스크롤이 모두 같은 화각과 눈금을 쓴다.
+function frameLens(){
+  const mm=Math.round(zoom.v*mainMM);
+  scale.style.setProperty('--position', (zoom.v-1)*100+'%');
+  if(mm===at.mm) return;
+  at.mm=mm;
+  lens.value=mm;
+  const end=mm===mainMM ? 0 : mm===teleMM ? 1 : -1;
+  selectZoom(end);
+  focal.textContent=mm+' mm'+(end===0 ? ' · Main' : end===1 ? ' · Telephoto' : '');
+  lens.setAttribute('aria-valuetext',focal.textContent);
+}
 $('.source').addEventListener('click',()=>$('dialog').showModal());
 
 function layout(){
@@ -159,12 +181,7 @@ function frame(dt){
   step(zoom);
   if(!watch.moved([s,cross.in,cross.out,zoom.v],selected)) return false;
   at.s=s;
-  const close=zoom.to>1.5;
-  if(close!==at.close){
-    at.close=close;
-    selectZoom(+close);
-    $('#focal').textContent=close?'52 mm · Telephoto':'26 mm · Main';
-  }
+  frameLens();
   const index=Math.min(4,Math.floor(s/1.5));
   const t=ramp(s-index*1.5,.5,.72);
   const colors=[0,0,0,0,0];

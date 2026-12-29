@@ -24,12 +24,49 @@ main p { margin-top:min(3vh,2vw); font-weight:500; font-size:clamp(16px,min(1.6v
 .mist h2, .portrait h2, .finish h2 { font-size:min(9.8vw,16.5vh); }
 .white { color:#39322d; }
 .black { color:#f8efe9; }
-.portrait { color:#ab121c; }
+.portrait { color:#ab121c; --ruler:min(100%,29vw,49vh); }
 button { border:none; background:none; appearance:none; color:inherit; cursor:pointer; }
-.zoom { display:flex; width:fit-content; margin-top:4vh; background:#fff8; border:1px solid #ab121c38; padding:4px; border-radius:40px; }
-.zoom button { border-radius:inherit; min-width:70px; font-size:18px; height:44px; }
-.zoom button[aria-pressed=true] { background:#ab121c; color:white; }
-#focal,#color { font-size:17px; margin-top:12px; }
+/* 렌즈의 초점 거리 눈금. 양 끝의 숫자로도 곧장 이동할 수 있다. */
+.zoom {
+  display:flex;
+  align-items:center;
+  gap:clamp(10px,1.4vw,28px);
+  width:var(--ruler);
+  margin-top:4vh;
+}
+.zoom button {
+  padding:0;
+  min-width:44px;
+  min-height:46px;
+  font:500 clamp(28px,min(2.9vw,5vh),52px)/1 'Bodoni Moda','Times New Roman',serif;
+  letter-spacing:-.05em;
+  color:#876965;
+}
+.zoom button span { font:400 .58em/1 var(--font); vertical-align:.32em; margin-left:.08em; }
+.zoom button[aria-pressed=true] { color:inherit; }
+@media (hover:hover) { .zoom button:hover { color:inherit; } }
+.scale { flex:1; height:46px; position:relative; display:flex; align-items:center; justify-content:space-between; }
+.scale span { width:1px; height:9px; background:currentColor; opacity:.55; }
+.scale span:nth-child(13n + 1) { height:18px; }
+.scale::after { content:""; position:absolute; left:var(--position,0%); width:2px; height:32px; background:currentColor; margin-left:-1px; }
+.scale input {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  -webkit-appearance:none;
+  appearance:none;
+  opacity:0;
+  margin:0;
+  z-index:1;
+  cursor:ew-resize;
+  touch-action:pan-y;
+}
+.scale input::-webkit-slider-thumb { -webkit-appearance:none; width:2px; height:46px; }
+.scale input::-moz-range-thumb { width:2px; height:46px; border:none; }
+.scale:has(:focus-visible) { outline:2px solid; outline-offset:3px; }
+#focal { width:var(--ruler); text-align:center; margin-top:.4em; font-size:16px; font-variant-numeric:tabular-nums; }
+#color { font-size:17px; margin-top:12px; }
 .show .finish { position:sticky; z-index:2; top:0; height:100vh; height:100lvh; margin-left:8%; transform:none; left:auto; display:flex; flex-direction:column; align-items:flex-start; justify-content:center; pointer-events:none; }
 .show .finish :is(a,button) { pointer-events:auto; }
 .show .finish[inert] :is(a,button) { pointer-events:none; }
@@ -52,7 +89,9 @@ dialog::backdrop { background:#21171977; }
   .number { right:5%; width:22%; }
   main h2, .mist h2, .portrait h2, .finish h2 { font-size:min(19vw,11svh); }
   main p { margin-top:1.5svh; font-size:clamp(15px,min(4.3vw,2.45svh),22px); }
+  .portrait { --ruler:min(74vw,42svh); }
   .zoom { margin:1.5vh auto 0; }
+  #focal { margin-inline:auto; }
   .show .finish { align-items:center; justify-content:flex-start; height:100svh; margin:0 auto; padding-top:max(calc(var(--nav) + 1vh),10svh); }
   .finish h2 { font-size:min(15vw,8svh); }
   .swatches { margin:1svh auto 0; }

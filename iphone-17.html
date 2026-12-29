@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>iPhone 17 · madapple</title>
-<meta name="description" content="Five finishes of iPhone 17, from Lavender to Black. Follow the fabric into a portrait and explore two focal lengths.">
+<meta name="description" content="Five finishes of iPhone 17, from Lavender to Black. Follow the fabric into a portrait and frame it from 1× to 2×.">
 <meta name="theme-color" content="#fcf4ef">
 <style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>
 <link rel="preload" as="fetch" href="assets/home/iphone.glb" crossorigin>
@@ -74,10 +74,13 @@
     <section class="portrait right">
       <h2>In focus</h2>
       <div class="zoom" role="group" aria-label="Framing">
-        <button type="button" aria-pressed="true">1×</button>
-        <button type="button" aria-pressed="false">2×</button>
+        <button type="button" aria-pressed="true">1<span>×</span></button>
+        <div class="scale">
+          <input id="lens" type="range" min="26" max="52" value="26" aria-label="Equivalent focal length" aria-valuetext="26 mm · Main">
+        </div>
+        <button type="button" aria-pressed="false">2<span>×</span></button>
       </div>
-      <p id="focal" aria-live="polite">26 mm · Main</p>
+      <p id="focal">26 mm · Main</p>
       <img class="still" src="assets/iphone-17/scarlet.webp" loading="lazy" alt="A profile seen through red chiffon">
     </section>
   </div>
@@ -100,7 +103,7 @@
   <form method="dialog"><button aria-label="Close">×</button></form>
   <h2 id="credit">Details &amp; credits</h2>
   <p>Finishes are 3D representations. The display measures 6.27 inches diagonally as a rectangle. Actual viewable area is less.</p>
-  <p>The 1× and 2× views illustrate framing by cropping a single photograph. The portrait was not shot on iPhone 17.</p>
+  <p>The scale previews framing from 1× to 2× by cropping a single photograph. The portrait was not shot on iPhone 17.</p>
   <p><a href="https://www.apple.com/iphone-17/specs/">Apple · Technical specifications</a><br>
   <a href="https://www.pexels.com/photo/woman-under-red-scarf-5991452/">Portrait · Anna Tarazevich</a><br>
   <a href="https://www.pexels.com/photo/woman-in-blue-dress-10034265/">Blue dress · cottonbro studio</a></p>
