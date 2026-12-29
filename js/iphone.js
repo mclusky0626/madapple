@@ -75,6 +75,18 @@ function layout() {
   v.narrow = stage.w <= 760 || stage.w / stage.h < 0.8;
   cross.measure();
   at.end = show.offsetHeight - H;
+  // 글과 단추를 둘러싼 원이 회전 중에도 기기의 안쪽 모서리에 닿지 않아야 한다.
+  const unit = v.H / H;
+  const short = matchMedia('(max-height: 480px) and (min-aspect-ratio: 4/5)').matches;
+  const space = short ? 0 : Math.min(v.H * .3, (Math.hypot(finale.offsetWidth, finale.offsetHeight) / 2 + 18) * unit);
+  const inset = short ? Math.min(v.W * .7, (finale.offsetWidth + 32) * unit) : 0;
+  const half = PHONE.h * .43;
+  const margin = Math.min(H * .17, $('#nav').offsetHeight + 24) * unit;
+  const extent = Math.min(v.H * .45, v.H * .5 - margin);
+  const side = Math.min(extent, (v.W - inset) * .47);
+  const natural = Math.min(v.H * .465, v.W * lerp(.66, .5, span(v.W / v.H, .5, .68))) / .2;
+  const scale = Math.min(natural, (short ? side : extent) / (.125 + half), (extent - space) / (2 * half));
+  v.ring = { scale, radius: Math.max(.125 * scale, space + half * scale), x: inset / 2 };
   walls.layout({ w: stage.w, h: stage.h, x: stage.w / 2, y: H * (v.narrow ? 0.55 : 0.515), type: H * (v.narrow ? 0.215 : 0.5) });
   walls.pose(calm);
   pool.paint(stage.gl, stage.w, stage.h);
@@ -240,11 +252,9 @@ const FORM = [
   },
   /* 둥글게 */
   (i) => {
-    // 세로로 긴 휴대폰에서는 가운데 글이 들어갈 만큼 고리를 키우고, 세운 태블릿에서는 너비 안에 다 담습니다
-    const sc = Math.min(v.H * 0.465, v.W * lerp(0.66, 0.5, span(v.W / v.H, 0.5, 0.68))) / 0.2;
+    const { radius, scale, x } = v.ring;
     const a = i * 30 + wheel.a;
-    const r = 0.125 * sc;
-    return { x: r * Math.sin(a * RAD), y: Y(0.5) + r * Math.cos(a * RAD), z: 0, yaw: 209, pitch: 0, roll: -a, scale: sc * 0.86 };
+    return { x: x + radius * Math.sin(a * RAD), y: Y(0.5) + radius * Math.cos(a * RAD), z: 0, yaw: 209, pitch: 0, roll: -a, scale: scale * .86 };
   },
 ];
 /** 화면 밖에 비켜선 휴대폰 */
