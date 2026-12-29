@@ -21,7 +21,7 @@
 .words .hero p { margin-top: 1.12em; max-width: 28em; }
 .words .dim { color: white; }
 .words .dim p { color: #c4bec7; }
-.words button, dialog button { appearance: none; color: inherit; background: none; border: 0; cursor: pointer; }
+.words button { appearance: none; color: inherit; background: none; border: 0; cursor: pointer; }
 .colors { margin: min(2.8vh,28px) 0 0 -8px; display: flex; align-items: center; }
 .colors span { font-size: clamp(13px,1.04vw,18px); font-weight: 550; letter-spacing: -.025em; margin-left: 10px; }
 .colors button { display: grid; place-items: center; border-radius: 50%; width: 46px; height: 46px; }
@@ -50,11 +50,6 @@ dd { margin: 0; font-size: clamp(25px,min(2.52vw,4.9vh),46px); font-variant-nume
 .show .sources { position: absolute; right: var(--gutter); bottom: calc(1.6vh + var(--bar)); color: #6b5663; }
 .show .sources.light-ink { color: #d6ccd7; }
 .sources:hover { text-decoration: underline; }
-dialog { border: 0; border-radius: 23px; width: min(540px,92vw); padding: clamp(22px,3.7vw,40px); color: var(--ink); line-height: 1.58; font-size: 16px; }
-dialog::backdrop { background: #1a101d77; }
-dialog p { margin: 1em 0 0; }
-dialog button { display: grid; place-content: center; float: right; background: #eee; font-size: 25px; width: 36px; height: 36px; border-radius: 50%; }
-dialog a { color: #0064bb; }
 @media (max-aspect-ratio: 1/1) {
   .show .words section, .show .words section.right, .show .words section.hero { top: 23%; left: 5%; width: 90%; text-align: center; }
   .show .words section.hero { top: 24.5svh; }

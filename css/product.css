@@ -1,0 +1,73 @@
+/* 마지막 장면을 그대로 둔 채 근거와 출처를 확인한다. */
+.show ~ .foot.has-credits { padding: 0; }
+.credits-link {
+  display: none;
+  appearance: none;
+  border: 0;
+  padding: 0;
+  min-height: 44px;
+  background: transparent;
+  color: #51515a;
+  cursor: pointer;
+}
+.show ~ .foot .credits-link {
+  display: block;
+  position: absolute;
+  right: var(--gutter);
+  bottom: calc(var(--bar) + max(8px, env(safe-area-inset-bottom)));
+}
+.show ~ .foot.on-dark .credits-link { color: #d2d2d7; }
+.credits-link, .show :is(.source, .sources) {
+  font-size: clamp(13px, .96vw, 16px);
+  font-weight: 500;
+  letter-spacing: -.02em;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-underline-offset: .28em;
+}
+@media (hover: hover) {
+  .credits-link:hover, .show :is(.source, .sources):hover { text-decoration-color: currentColor; }
+}
+
+html:has(dialog[open]) { overflow: hidden; }
+dialog[aria-labelledby] {
+  width: min(600px, 92vw);
+  max-height: 84svh;
+  overscroll-behavior: contain;
+  padding: clamp(22px, 4vw, 42px);
+  background: #fff;
+  color: #424248;
+  border: 0;
+  border-radius: 24px;
+  font-size: clamp(15px, 1.1vw, 17px);
+  line-height: 1.65;
+  letter-spacing: -.02em;
+  text-align: left;
+}
+dialog::backdrop { background: rgb(12 14 21 / .46); }
+dialog[aria-labelledby] h2 { font-size: 1.5em; letter-spacing: -.045em; color: #1d1d1f; margin: 0 0 1em; line-height: 1.4; }
+dialog[aria-labelledby] p { margin: .85em 0 0; }
+dialog[aria-labelledby] :is(ul, ol) { padding-left: 1.25em; margin-block: 1em; }
+dialog[aria-labelledby] li + li { margin-top: .55em; }
+dialog[aria-labelledby] a { color: #005bb8; text-underline-offset: .15em; }
+dialog[aria-labelledby] form button {
+  appearance: none;
+  float: right;
+  display: grid;
+  place-content: center;
+  width: 44px;
+  height: 44px;
+  margin: -6px -6px 0 12px;
+  border: 0;
+  border-radius: 50%;
+  color: #343439;
+  background: #f0f0f2;
+  font: 400 24px/1 var(--font);
+  cursor: pointer;
+}
+.flat ~ .foot.has-credits dialog:not([open]) { display: block; position: static; margin: 0 auto; max-height: none; width: 100%; }
+.flat ~ .foot.has-credits form { display: none; }
+.show .finish .credits-link {
+  display: block;
+  margin: .55em auto 0;
+}

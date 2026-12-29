@@ -50,11 +50,6 @@
 .finish .btn { margin-top: 24px; }
 .show .finish .btn:not(:focus-visible) { position: absolute; opacity: 0; pointer-events: none; } /* 스크롤로 이어지므로 자판으로 짚을 때만 보입니다 */
 
-.show .words .notes { left: var(--gutter); right: var(--gutter); width: auto; top: calc(var(--nav) + (56svh - var(--nav)) / 2); }
-.notes { color: #9d9ea6; font-size: clamp(11.5px, 1.7svh, 15px); line-height: 1.62; letter-spacing: -.012em; }
-.notes ol { margin-block: .9em; padding-left: 1.5em; }
-.words .notes > p { max-width: 92ch; margin-top: 0; color: inherit; font: inherit; letter-spacing: inherit; }
-.notes a { color: inherit; }
 
 @media (max-aspect-ratio: 1/1) {
   .show .words section { left: 50%; top: 24svh; width: 90%; translate: -50% -50%; text-align: center; }
@@ -72,7 +67,6 @@
   .row strong { font-size: 1.14em; white-space: normal; }
   .row { align-items: flex-end; }
   .swatches { margin-top: 2.3vh; }
-  .show .words .notes { left: var(--gutter); right: var(--gutter); width: auto; translate: 0 -50%; text-align: left; top: 32svh; font-size: clamp(11px, 1.3svh, 15px); line-height: 1.5; }
 }
 
 [data-ready] .stage__gl { transition: none; } /* 스크롤한 만큼만 옅어지게 스크립트가 정합니다 */
@@ -92,4 +86,3 @@
 .flat .words .soft::after { background-image: url(../assets/neo/poppy-soft.webp); }
 .flat .words .display::after { background-image: url(../assets/neo/rainbow.webp); }
 .flat .words .battery::after { background-image: url(../assets/neo/dusk.webp); }
-.flat .words .notes { background: #000; text-align: left; }

@@ -20,7 +20,7 @@
 .words h1, .words .end h2 { font-size: clamp(66px, min(9.4vw, 18vh), 188px); letter-spacing: -.063em; font-weight: 730; line-height: 1.07; }
 :is(.intro,.end) p { margin-top: .48em; font-size: clamp(18px, min(2.1vw, 3.9vh), 38px); color: inherit; font-weight: 620; letter-spacing: -.043em; }
 .swatches { display: flex; margin: clamp(14px,3vh,36px) 0 0 -9px; }
-.swatches button, .switch button, .sources, dialog button { appearance: none; cursor: pointer; border: none; color: inherit; background: none; }
+.swatches button, .switch button, .sources { appearance: none; cursor: pointer; border: none; color: inherit; background: none; }
 .swatches button { border-radius: 50%; display: grid; place-items: center; width: 46px; height: 46px; }
 .swatches button::before { content: ''; width: 27px; height: 27px; border-radius: 50%; background: var(--color); box-shadow: inset 0 1px 2px #0003; outline-offset: 3px; }
 .swatches button[aria-pressed=true]::before { outline: 2px solid #27272d; }
@@ -36,12 +36,6 @@ dd { font-size: clamp(23px,min(2.35vw,5vh),45px); font-weight: 680; margin: 0; l
 .end a { margin-top: 1.6em; }
 .sources { display: block; font-size: 14px; padding: 14px 0; color: #595961; }
 .sources:hover { text-decoration: underline; }
-dialog { width: min(520px, 92vw); color: var(--ink); padding: 34px; border-radius: 28px; border: 0; font-size: 16px; line-height: 1.62; }
-dialog a { color: #0066c0; }
-dialog p, dialog ul { margin: 1em 0 0; }
-dialog ul { padding-inline-start: 18px; }
-dialog::backdrop { background: #18213873; }
-dialog button { background: #eee; border-radius: 50%; font-size: 25px; width: 38px; height: 38px; float: right; }
 @media (max-aspect-ratio: 1/1) {
   .show .words section, .show .words section.right { left: 6%; width: 88%; top: 24%; text-align: center; }
   .show .words .intro, .show .words .end { top: 25svh; }

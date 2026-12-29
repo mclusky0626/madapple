@@ -19,6 +19,7 @@ const $ = (q) => document.querySelector(q);
 const all = (q) => [...document.querySelectorAll(q)];
 const show = $('#main');
 const nav = $('#nav');
+const sources = $('footer.foot dialog');
 const NEXT = $('.finish .btn').href;
 const SUN = [9.2, 10.45];                              // 해가 한 바퀴 도는 동안
 const DYE = [11.75, 12.75];                            // 네 가지 색을 도는 동안
@@ -35,7 +36,6 @@ const captions = [
   ['.battery', 9.08, 9.3, 10.46, 10.68],
   ['.ports', 11, 11.2, 11.42, 11.58],
   ['.finish', 11.72, 11.92, 12.86, 13.06],
-  ['.notes', 13.72, 13.98, 99, 100],
 ].map(([q, ...times]) => [$(q), ...times]);
 const light = $('.light');
 const silicon = $('.silicon'), boards = { phone: $('.board--phone'), mac: $('.board--mac') };
@@ -150,7 +150,7 @@ function frame(dt) {
   const s = at.s = calm ? still(raw / h) : scroll.v / h;
   const open = 1 - smoother(span(cross.in, .1, 1));
   const fold = Math.max(smoother(span(cross.out, 0, .62)), smoother(span(s, ...FOLD)));
-  follow(raw, s);
+  if (!sources?.open) follow(raw, s);
   // 단추로 고른 색은 다시 스크롤할 때까지 남습니다
   if (picked && Math.abs(scrollY - picked.from) > .06 * h) picked = null;
   const step = (a, b) => ramp(s, a, b);
@@ -197,8 +197,7 @@ function frame(dt) {
   };
 
   for (const [node, ...times] of captions) {
-    const notes = node.matches('.notes');
-    const opacity = within(s, ...times) * (1 - ramp(open, .1, .5)) * (1 - ramp(cross.out, 0, .4)) * (notes ? 1 : 1 - ramp(fold, .02, .2));
+    const opacity = within(s, ...times) * (1 - ramp(open, .1, .5)) * (1 - ramp(cross.out, 0, .4)) * (1 - ramp(fold, .02, .2));
     node.style.opacity = opacity.toFixed(3);
     node.inert = opacity < .02;
   }
@@ -220,7 +219,7 @@ function frame(dt) {
 function still(s) {
   const c = captions.find(([, , , end, leave]) => s < (end + leave) / 2) ?? captions.at(-1);
   if (c === captions[0]) return 0;
-  return c === captions.at(-1) ? 14.6 : /web|edit|soft|battery/.test(c[0].className) ? c[3] : (c[2] + c[3]) / 2;
+  return /web|edit|soft|battery/.test(c[0].className) ? c[3] : (c[2] + c[3]) / 2;
 }
 
 /** 끝에 닿으면 다음 페이지로 넘어갑니다. 뒤로 가기나 새로 고침으로 끝에서 열렸으면 앞 장면으로 물러나 둡니다 */

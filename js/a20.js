@@ -22,6 +22,7 @@ const N = 12;
 const GAME = [3.62, 4.72];                             // 구슬이 언덕을 오르는 동안
 const ZOOM = [6.32, 7.42];                             // 1배에서 8배까지
 const FOLD = [11, 11.9];                               // 열두 대가 선으로 눕는 자리
+const sources = $('footer.foot dialog');
 const NEXT = $('.finish .btn').href;
 const captions = [
   ['.intro', -1, 0, .21, .57],
@@ -34,7 +35,6 @@ const captions = [
   ['.battery', 8.05, 8.32, 8.68, 8.92],
   ['.charge', 9.1, 9.34, 9.68, 9.92],
   ['.finish', 10.16, 10.42, 10.78, 11],
-  ['.notes', 11.8, 12, 13, 13.2],
 ].map(([q, ...times]) => [$(q), ...times]);
 const light = $('.light'), shadow = $('.shadow');
 const stage = new Stage($('#stage'));
@@ -179,7 +179,7 @@ function devices(s, o, open, fold) {
 // 동작 줄이기에서는 회전과 줌 없이 각 장면의 정지 구도로 바로 건너갑니다.
 function still(s) {
   const scene = captions.find(([n, , , end, leave]) => !n.matches('.silicon') && s < (end + leave) / 2) ?? captions.at(-1);
-  return clamp(scene[3], 0, 12.6) * (scene[0] !== captions[0][0]);
+  return scene[3] * (scene[0] !== captions[0][0]);
 }
 
 /** 끝에 닿으면 다음 페이지로 넘어갑니다. 뒤로 가기나 새로 고침으로 끝에서 열렸으면 네 가지 색으로 물러나 둡니다 */
@@ -210,7 +210,7 @@ function frame(dt) {
   const s = at.s = calm ? still(raw / h) : scroll.v / h;
   const open = 1 - smoother(span(cross.in, .1, 1));
   const fold = Math.max(smoother(span(cross.out, 0, .62)), smoother(span(s, ...FOLD)));
-  follow(raw, s);
+  if (!sources?.open) follow(raw, s);
   // 단추로 고른 배율은 다시 스크롤할 때까지 남습니다
   if (picked && Math.abs(scrollY - picked.from) > .06 * h) picked = null;
   zoom.to = picked ? picked.zoom : 3 * smooth(span(s, ...ZOOM));
@@ -226,7 +226,7 @@ function frame(dt) {
   devices(s, o, open, fold);
 
   for (const [node, ...times] of captions) {
-    const opacity = within(s, ...times) * (s > 11.5 ? 1 : 1 - Math.max(open, fold));
+    const opacity = within(s, ...times) * (1 - Math.max(open, fold));
     node.style.opacity = opacity.toFixed(3);
     node.inert = opacity < .02;
   }

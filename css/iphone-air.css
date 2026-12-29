@@ -29,7 +29,7 @@ dl div { display:flex; flex-direction:column-reverse; }
 dt { font-size:clamp(12px,1.08vw,18px); color:#b0b7c3; font-weight:530; }
 dd { font-size:clamp(23px,min(2.25vw,4.8vh),48px); letter-spacing:-.05em; margin:0 0 .16em; font-weight:650; }
 .zoom, .swatches { display:flex; align-items:center; margin-top:min(3.7vh,2.5em); }
-.words button, dialog button { border:none; background:none; appearance:none; color:inherit; cursor:pointer; }
+.words button { border:none; background:none; appearance:none; color:inherit; cursor:pointer; }
 .zoom { background:#15253d13; width:fit-content; border-radius:34px; padding:4px; }
 .zoom button { min-width:78px; height:44px; font-size:18px; font-weight:600; border-radius:inherit; }
 .zoom button[aria-pressed=true] { background:white; box-shadow:0 2px 6px #1c3f6b1a; }
@@ -39,13 +39,8 @@ dd { font-size:clamp(23px,min(2.25vw,4.8vh),48px); letter-spacing:-.05em; margin
 .swatches button[aria-pressed=true]::after { outline:2px solid var(--ink); }
 #color, #focal { margin-top:.78em; font-weight:560; }
 .end .btn { margin-top:1.65em; }
-.source { display:block; padding:14px 0; font-size:14px; }
+.source { display:block; min-height:44px; padding:10px 0; font-size:14px; }
 .source:hover { text-decoration:underline; }
-dialog { width:min(90%,540px); color:var(--ink); padding:30px; border-radius:26px; border:none; line-height:1.6; }
-dialog p { margin-top:1em; }
-dialog a { color:#0467b1; }
-dialog button { background:#eff3f7; font-size:24px; width:36px; height:36px; border-radius:50%; float:right; }
-dialog::backdrop { background:#15223866; }
 @media (max-aspect-ratio:1/1) {
   .show .words section, .show .words .right { text-align:center; top:24%; width:90%; left:5%; }
   .show .words .hero { top:24svh; }
@@ -63,7 +58,7 @@ dialog::backdrop { background:#15223866; }
   .show .swatches { margin-top:1svh; }
   .show #color { margin-top:.2em; }
   .show .end .btn, .show .end .source { position:absolute; left:50%; transform:translateX(-50%); white-space:nowrap; }
-  .show .end .btn { bottom:calc(max(2svh,env(safe-area-inset-bottom)) + 42px); }
+  .show .end .btn { bottom:calc(max(2svh,env(safe-area-inset-bottom)) + 44px); }
   .show .end .source { bottom:max(2svh,env(safe-area-inset-bottom)); }
 }
 @media (max-height:690px) {
