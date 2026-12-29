@@ -27,6 +27,7 @@ const WORK = [6.75, 10.35];                                // 소리를 실로 �
 const TUNE = 10.05;                                        // 노래가 들리기 시작하는 자리
 const HANDS = [15.5, 17.12];                               // 직접 눌러 보는 동안
 const ROW = [17.12, 17.5];                                 // 다섯 가지 색이 줄지어 선 자리까지
+const LINE = [16.98, 17.74];                               // 나머지 네 색이 줄에 들어서는 동안
 const DUSK = [18.55, 19.35];                               // 불이 꺼지는 동안
 const captions = [
   ['.intro', -1, 0, 0.34, 0.66],
@@ -40,8 +41,8 @@ const captions = [
   ['.music', 10.7, 10.96, 11.74, 11.98],
   ['.hours', 12.08, 12.34, 13.02, 13.26],
   ['.back', AGAIN - 0.02, AGAIN, 15.16, 15.42],
-  ['.hands', 15.72, 15.96, 16.84, 17.06],
-  ['.five', 17.42, 17.68, 18.34, 18.56],
+  ['.hands', 15.72, 15.96, 16.74, 16.96],
+  ['.five', 17.5, 17.76, 18.34, 18.56],
   ['.finish', 18.84, 19.12, 99, 100],
 ].map(([q, ...times]) => [$(q), ...times]);
 const modes = [...document.querySelectorAll('.modes button')], names = [...document.querySelectorAll('.names li')];
@@ -91,7 +92,6 @@ function layout() {
     spots.forEach(([x, y, size], i) => {
       const z = d / size, u = x * Math.exp(row.tall) * asp / size, v = y * Math.exp(row.tall) / size, k = d - z;      // 카메라에서 z만큼 떨어진 자리
       kin.row[i].home = [Math.cos(a) * u - Math.sin(a) * Math.sin(e) * v + Math.sin(a) * Math.cos(e) * k, Math.cos(e) * v + Math.sin(e) * k, -Math.sin(a) * u - Math.cos(a) * Math.sin(e) * v + Math.cos(a) * Math.cos(e) * k];
-      if (i !== 2) kin.row[i].root.position.fromArray(kin.row[i].home);
     });
   }
   roads = [
@@ -397,8 +397,8 @@ function frame(dt) {
   const touch = calm ? 0 : ramp(t, 0.02, 0.1) * (1 - ramp(t, 0.18, 0.9)) * 1.5;
   const ready = calm ? 0 : Math.max(within(s, 4.1, 4.5, 4.7, PRESS), within(s, 13.3, 13.6, 13.8, AGAIN)) * (0.3 + 0.2 * Math.sin(clock * 3.4));
   max.shared.uTouch.value.set(P.x + OUT.x * 0.3, P.y + OUT.y * 0.3, P.z + OUT.z * 0.3, Math.max(touch, ready));
-  const lined = ramp(s, 16.95, 17.2) > 0;
-  row.forEach((m, i) => { if (m !== hero) { m.root.visible = lined; m.tilt(-20); } });
+  const lined = s > LINE[0], apart = 1 + 13 * (1 - smoother(span(s, ...LINE))) ** 2;                   // 줄을 따라 멀리서 미끄러져 와 제자리에 섭니다
+  row.forEach((m) => { if (m !== hero) { m.root.visible = lined; m.root.position.fromArray(m.home).multiplyScalar(apart); m.tilt(-20); } });
   shine(s, az / RAD, snow);
 
   // 공기
