@@ -368,7 +368,7 @@ function pose({ k, see, ...st }) {
     let face = turn + star.turn(name) + act.yaw;
     if (goes(name) && !LINE[name]?.put) { const { yaw = 0 } = LINE[name] || {}; face = lerp(face, yaw + 360 * Math.round((face - yaw) / 360), smoother(lie)); act.along *= 1 - smoother(lie); act.lift *= 1 - smoother(lie); }
     if (goes(name) && d?.lid) act.shut = lerp(act.shut, 1, smoother(lie));                                // 노트북은 덮고 건너갑니다
-    if (goes(name) && !LINE[name]) Object.assign(act, { mid: d.size[1] / 2, flat: 0.99 * smoother(lie) });
+    if (goes(name) && (!LINE[name] || LINE[name].flat)) Object.assign(act, { mid: d.size[1] / 2, flat: 0.99 * smoother(lie) });
     if (name === 'duo') act.fold = lerp(act.fold ?? FOLD, 1, goes(name) ? smoother(lie) : 0);
     all.stand(name, px, pz, face, { ...act, show: k > 0 ? on(name) * come(name) * gather : 0, shade: act.shade * (goes(name) ? 1 - lie : 1), then: LINE[name]?.put && ((m) => down(m, name)) });
     if (!d) continue;
@@ -395,6 +395,7 @@ function depart(name, href) {
   star.auto = false;
   cross.leave({ dataset: { cross: new URL(href, location).pathname.match(/([\w-]+)\.html$/)?.[1] }, href });
   if (!cross.line.getBoundingClientRect().width) cross.goal = { x: stage.w / 2, y: stage.h * 0.6, w: stage.w * 0.9, h: 3 };          // 다음 페이지의 선이 아직 정해지지 않았습니다
+  if (is === 'max') cross.line.style.setProperty('--seam', '#fff');                                       // 불을 끄고 떠나므로 선이 하얗습니다
   if (is === 'sdx') cross.line.style.setProperty('--bead', 'radial-gradient(circle, #fff 24%, rgb(170 200 255 / .5) 34%, transparent 62%) 0 0 / calc(var(--w) / 64) 100%');   // 밝은 방에서 떠나는 색을 어두운 방의 색으로
 }
 function lay(st) {
@@ -508,7 +509,7 @@ const PANES = {
   duoL: [{ ...HALF, o: [-HALF.w * cf, 0.115, HALF.w * sf], u: [cf, 0, -sf] }, 0],
   duoR: [{ ...HALF, o: [0, 0.115, 0], u: [cf, 0, sf] }, 0],
 };
-const ORDER = Object.keys(PLACE).filter((n) => !['airpods', 'airtag', 'macmini', 'macstudio', 'pro'].includes(n)).sort((a, b) => PLACE[b][2] - PLACE[a][2]);   // 앞에 선 것부터
+const ORDER = Object.keys(PLACE).filter((n) => !['airpods', 'airtag', 'max', 'macmini', 'macstudio', 'pro'].includes(n)).sort((a, b) => PLACE[b][2] - PLACE[a][2]);   // 앞에 선 것부터
 const sky = new Sky({ y: GROUND, names: ORDER.flatMap((n) => (n === 'duo' ? ['duoL', 'duoR'] : n)) });
 const lamps = Array.from({ length: 8 }, () => new T.Color());
 function lookout({ night, see, cam, ...st }) {

@@ -12,7 +12,7 @@ export const PLACE = {
   // 18 Pro 네 대는 뒷모습으로 겹쳐 서고, 에어는 옆날을, 17은 화면을, 17e는 카메라 하나뿐인 뒷면을 보입니다. Duo는 반쯤 펼칩니다
   'i18-burgundy': ['iphone', 0.346, 0.8, 166], 'i18-glacier': ['iphone', 0.408, 0.845, 174], 'i18-silver': ['iphone', 0.47, 0.89, 182], 'i18-black': ['iphone', 0.532, 0.935, 190],
   air: ['iphone', 0.622, 0.93, -66], i17: ['iphone', 0.706, 0.94, -14], i17e: ['iphone', 0.805, 0.93, 164], duo: ['iphone', 0.934, 0.93, -18],
-  airpods: ['airpods', 0.01, 1.12, 0], airtag: ['airpods', 0.115, 1.13, 0],
+  airpods: ['airpods', -0.025, 1.13, 0], airtag: ['airpods', 0.05, 1.16, 0], max: ['airpods', 0.235, 1.1, 208],
 };
 /** 불이 꺼지면 등을 보이던 아이폰이 돌아서서 화면을 보입니다. 그때 돌아선 각도 */
 export const FRONT = { 'i18-burgundy': 346, 'i18-glacier': 354, 'i18-silver': 362, 'i18-black': 370, air: -10, i17: -12, i17e: 344, duo: -14 };
@@ -29,7 +29,7 @@ export const SHOT = {
   ipad: { at: [-0.42, 0.1, 0.8], w: 1.3, h: 0.76, el: 13, az: -12, cy: 0.63, to: { az: -4 } },
   mac: { at: [-0.01, 0.2, -0.2], w: 2.86, h: 1.42, el: 11, az: 0, cy: 0.605 },
   desk: { at: [-0.72, 0.25, -0.6], w: 1.74, h: 1.06, el: 7, az: 14, cy: 0.6, to: { at: [0.72, 0.25, -0.6], az: -14 } },
-  airpods: { at: [0.07, 0.036, 1.12], w: 0.36, h: 0.19, el: 15, az: 0, cy: 0.64 },
+  airpods: { at: [0.095, 0.085, 1.11], w: 0.5, h: 0.31, el: 12, az: 0, cy: 0.585 },
   night: { at: [-0.03, 0.2, -0.1], w: 2.78, h: 1.71, el: 12, az: -2, cy: 0.572, to: { az: 2 } },
 };
 
