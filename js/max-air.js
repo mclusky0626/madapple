@@ -7,7 +7,7 @@ import { FILM, EYE } from './max-world.js';
 
 /* ---------- 눈 ----------
    카메라를 둘러싼 상자 안에서 내리고, 상자를 벗어나면 반대편에서 다시 들어옵니다.
-   초점에서 먼 눈송이일수록 크고 옅습니다. uReach는 눈이 내리는 거리의 안쪽 끝과 바깥쪽 끝 (cm)입니다. 고요가 번진 곳에만 내리고, 헤드폰은 비켜 갑니다 */
+   초점에서 먼 눈송이일수록 크고 옅습니다. */
 const BOX = [620, 330, 620];
 export function flakes(n = 2600) {
   const g = new T.InstancedBufferGeometry(), seed = new Float32Array(n * 4);
@@ -18,13 +18,13 @@ export function flakes(n = 2600) {
   g.setIndex([0, 1, 2, 0, 2, 3]);
   g.setAttribute('seed', new T.InstancedBufferAttribute(seed, 4));
   g.instanceCount = n;
-  const u = { uTime: { value: 0 }, uEye: { value: new T.Vector3() }, uFocus: { value: 70 }, uReach: { value: new T.Vector2(0, 0) }, uHue: { value: new T.Color(0.8, 0.86, 1) }, uScale: { value: new T.Vector4() }, uFilm: { value: new T.Vector4(1, 0, 0, 0) }, uBand: { value: new T.Vector4(0, 1e5, 1, 1) } };
+  const u = { uTime: { value: 0 }, uEye: { value: new T.Vector3() }, uFocus: { value: 70 }, uAlpha: { value: 0 }, uHue: { value: new T.Color(0.8, 0.86, 1) }, uScale: { value: new T.Vector4() }, uFilm: { value: new T.Vector4(1, 0, 0, 0) }, uBand: { value: new T.Vector4(0, 1e5, 1, 1) } };
   const m = new T.Mesh(g, new T.ShaderMaterial({
     glslVersion: '300 es', uniforms: u, transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor,
     vertexShader: /* glsl */`
       in vec4 seed;
       out vec2 vAt; out float vShow;
-      uniform float uTime, uFocus; uniform vec2 uReach; uniform vec3 uEye; uniform vec4 uScale;
+      uniform float uTime, uFocus, uAlpha; uniform vec3 uEye; uniform vec4 uScale;
       const vec3 BOX = vec3(${BOX.map((v) => v.toFixed(1)).join()});
       void main() {
         vec3 p = seed.xyz * BOX;
@@ -37,7 +37,7 @@ export function flakes(n = 2600) {
         float size = mix(.13, .40, seed.w * seed.w), blur = abs(1. / uFocus - 1. / d) * d * .62;      // 초점이 맞는 곳에서 벗어난 만큼 번집니다
         float all = size + blur, px = all / d * uScale.x;
         float grow = max(1., .9 / px); all *= grow;                                                // 한 화소보다 작아지면 깜박이므로 크기를 지키고 대신 옅게
-        vShow = min(1., size * size / (all * all) * 1.15) * smoothstep(5., 16., d) * smoothstep(310., 210., length(p.xz - uEye.xz)) * smoothstep(uReach.y, uReach.y - 26., near) * smoothstep(uReach.x - 26., uReach.x, near) * smoothstep(-${(EYE + 2).toFixed(1)}, -${(EYE - 14).toFixed(1)}, p.y);
+        vShow = min(1., size * size / (all * all) * 1.15) * smoothstep(5., 16., d) * smoothstep(310., 210., length(p.xz - uEye.xz)) * uAlpha * smoothstep(-${(EYE + 2).toFixed(1)}, -${(EYE - 14).toFixed(1)}, p.y);
         vAt = position.xy;
         vec4 v = viewMatrix * vec4(p, 1.); v.xy += position.xy * all;
         gl_Position = vShow < .004 ? vec4(2., 2., 2., 1.) : projectionMatrix * v;

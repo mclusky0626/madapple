@@ -9,6 +9,7 @@
    s는 선로를 따라 잰 거리로 헤드폰 옆이 0, 저편이 +입니다.
    ===================================================================== */
 import { T, asset, picture, glb, unpack, clamp, lerp, smooth, RAD } from './stage.js';
+import { CAB, fitCab } from './max-cab.js';
 import { FILM, SHELF } from './max-world.js';
 
 const BANKS = [-6, 2, 9, 17, 26, 36, 48];                              // 천장 등 여덟 무리의 경계 (s)
@@ -21,10 +22,10 @@ const SHOT = (g) => /* glsl */`
   uniform vec4 uGleam;                 // 등이 꺼져도 남는 불, 지나가는 열차가 비추는 빛, 문을 열고 선 열차가 비추는 빛, 열차 안의 밝기
   uniform vec4 uRun;                  // 열차가 놓인 자리(s)의 가까운 끝과 먼 끝, 문을 열고 선 정도, 있는 정도
   uniform vec4 uBeam;                 // 전조등의 자리와 세기
-  uniform vec3 uHead, uEyeAt;         // 헤드폰과 카메라의 자리 (m)
-  uniform vec4 uWave;                 // js/max-world.js와 같습니다
+  uniform vec3 uEyeAt;                // 카메라의 자리 (m)
   uniform float uSoft;                // 초점이 나간 정도: 0 또렷함, 1 0.18도, 2 0.5도, 3 1.3도
   uniform vec2 uHood;                 // 위쪽의 글자가 등불에 묻히지 않도록 화면 위를 가리는 정도와, 가리기 시작하는 높이
+  uniform float uFocus;               // 노이즈 캔슬링과 마이크 설명 중 승강장의 밝기
   uniform float uFine;                // 큰 그림의 화소가 화면의 화소보다 얼마나 잔지 (밉맵의 단)
   ${FILM}
   vec3 open(vec3 c) { c = pow(c, vec3(2.2)); return c / (1.012 - c); }
@@ -62,24 +63,9 @@ const SHOT = (g) => /* glsl */`
     ${BANKS.map((s, i) => `k = mix(k, uBank[${(i + 1) >> 2}][${(i + 1) & 3}], smoothstep(${f(s - 2)}, ${f(s + 2)}, s));`).join('\n    ')}
     return k;
   }
-  /* 고요가 번진 정도. 번지는 가장자리의 푸른 빛은 rim에 담깁니다 */
-  float hush(vec3 p, out float rim) {
-    rim = 0.;
-    if (uWave.x <= 0. || uWave.x > 90.) return 0.;
-    float far = length(p - uHead) / 1.6, deep = far * far * .006, e = uWave.y * .5 + deep, k = smoothstep(e, -e, far - uWave.x), r = (far - uWave.x) / (uWave.y + deep * .8);
-    rim = exp(-r * r * 3.) * uWave.z * 1.6;
-    return uWave.w > .5 ? k : 1. - k;
-  }
-  /* 가장자리가 지나가는 자리는 물결처럼 일렁입니다 */
-  vec3 ripple(vec3 p) {
-    if (uWave.x <= 0. || uWave.x > 90.) return p;
-    vec3 v = p - uHead; float k = (length(v) / 1.6 - uWave.x) / uWave.y;
-    return uHead + v * vec2(1. + uWave.z * exp(-k * k * .6) * sin(k * 2.2), 1.).xyx;
-  }
-  vec4 finish(vec3 c, vec3 p) {
-    float rim, k = hush(p, rim);
-    vec3 glow = vec3(.5, .68, 1.) * rim;
-    return vec4(develop(c + glow) * (1. - uHood.x * smoothstep(uHood.y, .97, gl_FragCoord.y / uBand.w)) * (1. - k) + glow * k * .5, 1. - k);
+  vec4 finish(vec3 c) {
+    float hood = uHood.x * smoothstep(uHood.y, .97, gl_FragCoord.y / uBand.w);
+    return vec4(develop(c) * uFocus * (1. - hood), 1.);
   }`;
 
 /* 헤드폰은 떠 있는 것이므로 승강장의 무엇에도 가려지지 않습니다. 승강장의 깊이는 먼 곳까지 고르게 가려낼 수 있도록 따로 셉니다 */
@@ -92,7 +78,7 @@ const wallFragment = (g) => /* glsl */`
   precision highp float;
   in vec3 vP; in vec2 vS;
   out vec4 color;
-  uniform vec4 uBead;                 // js/max-world.js와 같습니다
+  uniform vec4 uBead;                 // 버튼을 누를 때 퍼지는 막의 중심, 반지름과 세기
   ${SHOT(g)}
   void main() {
     if (shut()) { color = vec4(0., 0., 0., 1.); return; }
@@ -103,15 +89,12 @@ const wallFragment = (g) => /* glsl */`
       vec2 n = v / max(r, 1.) * -x * bead * .05 * uBand.w;
       p += dx * n.x + dy * n.y;
     }
-    p = ripple(p);
     vec2 q = shot(p); float lit = day(q);
     vec3 fine = uSoft < 1. ? sharp(q) : vec3(0.), dim = uSoft < 1. ? hazeA(0., q) : vec3(0.), here = bright(q, fine, dim);
     vec3 c = here * lit + (uGleam.x > 1.05 ? plate(uNightly, 1., q, uSoft) : lend(uNightly, 1., q, vec3(1.))) * uGleam.x;
-    float past = 0.;                                           // 열차의 창 너머로 보이는 정도
     if (uRun.w > 0.) {
       float on = uRun.w * smoothstep(uRun.x - 7., uRun.x + 3., vS.x) * smoothstep(uRun.y + 7., uRun.y - 3., vS.x);
       if (on > 0.) {
-        past = vS.y * on * smoothstep(-1.5, -1.2, vP.y) * smoothstep(1.7, 1.4, vP.y);        // 승강장과 열차 사이의 틈으로 보이는 선로, 지붕 위로 보이는 천장은 제자리에서 지워집니다
         vec3 grain = uSoft < 1. && uFine < 1. ? clamp((fine + .01) / (open(textureLod(uLamps, q, 1.).rgb) + .01), .5, 2.) : vec3(1.), t = lend(uPass, 2., q, grain) * lit;
         if (uRun.z < 1.) t += haze(4., q, max(uSoft, 1.)) * (uSoft < 1. ? mix(clamp((fine + .01) / (dim + .01), .4, 2.2), vec3(1.), max(uSoft, 0.)) : vec3(1.)) * uGleam.y * (1. - uRun.z) * .34;      // 이 빛은 흐린 그림뿐이라 무늬를 빌립니다
         if (uRun.z > 0.) t += lend(uStand, 3., q, grain) * uGleam.z * uRun.z;
@@ -122,7 +105,56 @@ const wallFragment = (g) => /* glsl */`
       vec3 v = p - uBeam.xyz, n = abs(vP.y + 1.6) < .07 ? vec3(0., 1., 0.) : normalize(cross(dx, dy)); float r = length(v); v /= r;      // 바닥의 얕은 턱은 바닥으로 칩니다
       c += (here + vec3(.030, .022, .014)) * vec3(1., .93, .8) * abs(uBeam.w) * abs(dot(n, v)) * smoothstep(.45, .97, v.z * sign(uBeam.w)) / (.02 + r * r * .012);
     }
-    color = finish(c + vec3(.55, .72, 1.) * bead * bead * .07, mix(vP, mix(uEyeAt, vP, .3), past));      // 창 너머의 벽은 열차의 옆면과 함께 지워집니다
+    // 타일과 천장의 백색등은 차갑게, 터널 안쪽의 나트륨등과 신호등은 따뜻하게 남깁니다.
+    c *= mix(vec3(.63, .91, 1.25), vec3(1., .95, .9), smoothstep(1.8, 3., p.x));
+    if (abs(p.y + 1.6) < .07) {
+      // 주황색 안전선에 점자블록을 새깁니다. 멀어지면 돌기보다 한 화소가 커지므로 명암만 남깁니다.
+      float paint = smoothstep(.22, .35, (here.r - here.g) / (here.r + .004));
+      // 가까운 선로의 곡률을 따릅니다. 안쪽 바닥에 비친 붉은 신호등은 안전선에서 제외합니다.
+      float across = p.x + .00075 * p.z * p.z;
+      paint *= smoothstep(.78, 1.17, across);
+      vec2 tile = vec2(across, vS.x) / .05;
+      vec2 stud = fract(tile) - .5;
+      float detail = (1. - smoothstep(.22, .8, max(length(dx), length(dy)) / .05)) * (1. - smoothstep(.1, .65, uSoft));
+      float bump = (1. - smoothstep(.16, .29, length(stud))) * (.24 + 2.6 * stud.y);
+      c *= mix(vec3(1.), vec3(3.25, 2.4, .72) * (1. + detail * bump), paint);
+    }
+    color = finish(c + vec3(.55, .72, 1.) * bead * bead * .07);
+  }`;
+
+/* 차체 도색. 달릴 때와 서 있을 때 모두 이음매에서 잰 거리와 레일에서 잰 높이로 같은 위치에 칠합니다. */
+const COACH = /* glsl */`
+  float stripe(float z, float lo, float hi, float w) {
+    return smoothstep(lo - w, lo + w, z) * (1. - smoothstep(hi - w, hi + w, z));
+  }
+  vec3 enamel(vec3 reflection, float z, float lit, float w) {
+    float blue = stripe(z, 1.36, 1.71, w), green = stripe(z, 1.49, 1.71, w);
+    float trim = stripe(z, 3.028, 3.09, w);
+    vec3 paint = mix(vec3(.009, .035, .105), vec3(.003, .221, .203), max(green, trim));
+    float shine = dot(reflection, vec3(.25, .55, .2));
+    return mix(reflection, paint * (lit * .26 + 2.7 * shine) + reflection * .09, max(blue, trim));
+  }
+  vec3 coach(vec3 reflection, float along, float z, float lit, float motion) {
+    float w = .005 + uSoft * .026;
+    float glass = stripe(z, 1.8, 2.94, w);
+    // 고정된 반사 위로 문짝 두 쌍, 창틀, 판 이음매가 흘러갑니다.
+    float door = min(abs(along - 3.24), abs(along - 9.7));
+    float blur = .012 + motion * .36 + w;
+    float seam = min(door, abs(door - .65));
+    float panel = stripe(z, 1., 2.96, w) * (1. - smoothstep(.64 - blur, .64 + blur, door));
+    float join = 1. - smoothstep(.28, .56 + blur, along);
+    float grain = dust(vec2(floor(along * .6), floor(z * 420.))) - .5;
+    vec3 steel = vec3(.56, .78, 1.) * reflection + vec3(.065, .1, .145) * lit * smoothstep(.74, 2.45, z);
+    steel *= 1. + .12 * grain - .2 * panel;
+    vec3 c = mix(steel, reflection * vec3(.28, .56, .76) + vec3(.005, .017, .033) * lit, glass);
+    c = enamel(c, z, lit, w);
+    // 굽은 판의 모서리와 창틀, 스테인리스 판을 누른 가는 홈
+    c += lit * vec3(.09, .12, .15) * (stripe(z, 1.776, 1.792, w) + stripe(z, 2.94, 2.952, w));
+    c *= 1. - .4 * stripe(z, 1.27, 1.295, w);
+    c *= 1. - .7 * join;
+    c += vec3(.08, .12, .16) * lit * panel * (.018 / blur) * smoothstep(.56 - blur, .63 + blur, door);
+    c *= 1. - (.014 / blur) * (1. - smoothstep(.0, blur, seam)) * stripe(z, 1., 2.97, w);
+    return c * (.41 + .59 * smoothstep(.94, 1.69, z));
   }`;
 
 /* 열차의 옆면. 문과 창은 빠르게 지나가며 번진 무늬이고, 강철에 비친 승강장은 그 자리에 머뭅니다 */
@@ -137,18 +169,26 @@ const hullFragment = (g) => /* glsl */`
   uniform sampler2D uStrip;
   uniform vec4 uBlur;                 // 번지는 길이(m), 무늬가 놓인 자리(s), 한 대의 길이(m), 보이는 정도
   ${SHOT(g)}
+  ${COACH}
   void main() {
     if (vS.x < uRun.x + 2.1 || vS.x > uRun.y || uBlur.w <= 0.) discard;
     if (shut()) { color = vec4(0., 0., 0., 1.); return; }
-    vec3 p = ripple(vP); vec2 q = shot(p); float lit = day(vS.x);
+    vec2 q = shot(vP); float lit = day(vS.x);
     vec3 c = plate(uPass, 2., q, uSoft) * lit + haze(4., q, max(uSoft, 1.)) * uGleam.y * .42;
     float row = clamp(log2(max(uBlur.x, .3) / .3) / 1.585, 0., 2.), i = floor(row), x = (vS.x - uBlur.y) / uBlur.z, y = clamp((3.03 - vS.y) / 1.26, 0., 1.);
     #define ROW(i) textureLod(uStrip, vec2(x, (min(i, 2.) * 520. + 4. + y * 512.) / 2340.), 0.).rgb
     #define VEIL(i) textureLod(uStrip, vec2(x, (1560. + min(i, 2.) * 260. + 2. + y * 256.) / 2340.), 0.).rg
-    vec3 room = mix(open(ROW(i)), open(ROW(i + 1.)), row - i); vec2 veil = mix(VEIL(i), VEIL(i + 1.), row - i);
+    vec3 room = mix(open(ROW(i)), open(ROW(i + 1.)), row - i);
+    float glass = mix(VEIL(i), VEIL(i + 1.), row - i).x;
     float band = smoothstep(1.78, 1.82, vS.y) * smoothstep(3.02, 2.98, vS.y);
-    c = c * (1. - .75 * veil.y * band) + room * band * uGleam.w * .8;
-    color = finish(c, vP) * uBlur.w;
+    float along = abs(fract(x) - .5) * (uBlur.z / 1.12);
+    c = coach(c, along, vS.y, lit, uBlur.x);
+    // 지붕으로 이어지는 둥근 어깨의 하이라이트
+    c += vec3(.08, .1, .12) * lit * exp(-pow(abs(vS.y - 3.34) * 22., 2.));
+    // 유리에 등과 벽의 반사를 남기고, 객실의 아래쪽과 창 가장자리는 어둡게 합니다.
+    vec3 tint = mix(vec3(1., .81, .57), vec3(.28, .46, .61), smoothstep(.31, .96, y));
+    c += room * tint * band * uGleam.w * (.12 + .28 * glass);
+    color = finish(c) * uBlur.w;
   }`;
 
 /* 열차의 진짜 모양. 두 량을 이은 한 대의 반쪽(앞머리부터 이음매까지)을 여러 번 놓습니다.
@@ -157,59 +197,57 @@ const carVertex = /* glsl */`
   in vec4 color;                      // 재질의 번호, 어느 문짝인지
   in vec3 seat;                       // 이음매의 s, 나아가는 쪽, 앞머리의 등 (1 흰 전조등, -1 붉은 후미등)
   out vec3 vP, vN, vL, vM; out vec2 vUv; out float vS;
-  flat out int vKind; flat out float vLamp; flat out vec3 vEye;
+  flat out int vKind; flat out float vLamp;
   uniform vec4 uRun;
-  uniform vec3 uEyeAt;
   void main() {
     vec3 p = position; float part = floor(color.g * 255. + .5);
     p.y += (part == 1. ? -.6 : part == 2. ? .6 : 0.) * uRun.z;
     vec4 w = instanceMatrix * vec4(p, 1.);
-    bool pane = abs(color.r * 255. - 9.) < .5 && p.y < -12.4 && abs(normal.y) > .5;      // 앞유리는 세 장으로 꺾여 있지만, 비치는 것은 둥근 유리 한 장처럼 잇습니다
-    vP = w.xyz; vN = mat3(instanceMatrix) * (pane ? vec3(p.x * .22, -1., (p.z - 2.) * .2) : normal); vL = p; vM = normal; vUv = uv; vS = seat.x + seat.y * p.y * 1.12;
-    vKind = int(color.r * 255. + .5); vLamp = seat.z; vEye = (uEyeAt - instanceMatrix[3].xyz) * mat3(instanceMatrix) / dot(instanceMatrix[0], instanceMatrix[0]);
+    vP = w.xyz; vN = mat3(instanceMatrix) * normal; vL = p; vM = normal; vUv = uv; vS = seat.x + seat.y * p.y * 1.12;
+    vKind = int(color.r * 255. + .5); vLamp = seat.z;
     gl_Position = projectionMatrix * modelViewMatrix * w; ${DEEP}
   }`;
 const carFragment = (g, clear) => /* glsl */`
   precision highp float;
   in vec3 vP, vN, vL, vM; in vec2 vUv; in float vS;
-  flat in int vKind; flat in float vLamp; flat in vec3 vEye;
+  flat in int vKind; flat in float vLamp;
   out vec4 color;
   uniform sampler2D uInside;
   uniform vec4 uBlur;
   ${SHOT(g)}
   ${SHELF}
+  ${clear ? '' : COACH}
   float lit;
-  /* 창과 문 너머로 보이는 객실은, 눈길이 열차의 옆면을 지난 자리에서 함께 지워집니다 */
-  vec3 gate() { float t = (-1.35 - vEye.x) / (vL.x - vEye.x); return vEye.x < -1.4 && t > 0. && t < 1. && mix(vEye.y, vL.y, t) > -13.2 ? mix(uEyeAt, vP, t) : vP; }
   vec3 around(vec3 r, float b) { vec2 at = pano(r); return open(blurry(at, 1., b)) * lit + open(blurry(at, 2., b)) * uGleam.x; }
+  ${clear ? '' : CAB}
   void main() {
+    if (vKind != 21 && vL.y < -11.9 && vL.z > .54) discard;
     if (uBlur.w > .99 && vL.y > -11.2) discard;                // 빠르게 지나갈 때는 운전실의 뒷벽까지만 진짜 모양입니다
     if (shut()) { color = vec4(0., 0., 0., 1.); return; }
     vec3 V = normalize(vP - uEyeAt), N = normalize(vN); if (dot(N, V) > 0.) N = -N;
-    vec3 R = reflect(V, N), p = ripple(vP); float face = max(dot(N, -V), 0.), fres = pow(1. - face, 5.) * smoothstep(.0, .3, face);      // 비스듬히 스쳐 보이는 얇은 테두리가 점선처럼 반짝이지 않게
-    vec2 q = shot(p); lit = day(vS);
+    vec3 R = reflect(V, N); float face = max(dot(N, -V), 0.), fres = pow(1. - face, 5.) * smoothstep(.0, .3, face);      // 비스듬히 스쳐 보이는 얇은 테두리가 점선처럼 반짝이지 않게
+    vec2 q = shot(vP); lit = day(vS);
     bool side = vM.x < -.35 && vL.x < -1.2; vec3 c;
     #define HULL (plate(uPass, 2., q, uSoft) * lit + haze(4., q, max(uSoft, 1.)) * mix(uGleam.y * .42, uGleam.z * .25, uRun.z))
     ${clear ? `
-    float a = .2;
-    if (vKind == 9) { c = around(R, .8) * (.05 + .95 * fres); a = .55; } else c = side ? HULL : around(R, .6) * (.04 + .96 * fres);
-    vec4 o = finish(c, gate()) * uRun.w; color = vec4(o.rgb, o.a * a);` : `
-    float cup = length(vL.xz - vec2(0., 3.3835));              // 지붕의 전조등은 깔때기 안에 들어 있고, 깔때기도 그 빛에 환합니다
-    if (vLamp > 0. && cup < .134 && vL.y < -12.75) c = vec3(1., .95, .84) * mix(60., 9., smoothstep(.07, .13, cup));
+    c = side ? HULL * vec3(.3, .56, .83) + vec3(.004, .012, .024) * lit : around(R, .6) * (.04 + .96 * fres);
+    float a = .29 + .18 * fres;
+    vec4 o = finish(c) * uRun.w; color = vec4(o.rgb, o.a * a);` : `
+    if (vKind == 21) c = cab(R, face, coach(HULL, abs(vL.y), vL.z, lit, 0.));
     else if (vKind == 16) c = vec3(1., .92, .80) * 30. * uGleam.w;
-    else if (vKind == 17) { vec2 at = (vL.xz - vec2(sign(vL.x) * .602, 1.179)) / vec2(.08, .045); c = mix(vec3(.02), vLamp > 0. ? vec3(1., .95, .84) * 60. : vLamp < 0. ? vec3(1., .035, .02) * 26. : vec3(.05), smoothstep(1., .5, dot(at, at))); }      // 네모난 면 안의 둥근 등
-    else if (vKind == 18) c = mix(vec3(.05), vec3(1., .95, .84) * 60., max(vLamp, 0.));
-    else if (vKind == 4 || vKind == 9 || vKind == 5) c = around(R, 1.5) * (.045 + .955 * fres) + around(N, 3.) * .02;
+    else if (vKind == 4 || vKind == 5) c = around(R, .9) * (.045 + .955 * fres) + around(N, 3.) * .02;
     else if (vKind == 2 || vKind == 6 || vKind == 7) c = around(N, 3.) * .04;
     else if (vKind == 14) c = (open(blurry(pano(R), 4., 1.)) * .8 + .35) * vec3(.80, .78, .74) * mix(.5, 1.5, smoothstep(1.0, 3.2, vL.z)) * uGleam.w;
-    else if (vKind <= 3 && (side || (vL.z > 3.02 && vL.y > -11.6) || abs(vL.y + 11.9) < .01)) c = HULL * mix(.35, 1., smoothstep(.2, .85, -vM.x));      // -11.9는 앞머리와 몸통이 맞닿은 이음매
-    else if (vKind <= 1 && vL.y < -11.6) c = around(R, 1.4) * .55 + around(N, 3.) * .05;
+    else if (vKind <= 3 && (side || (vL.z > 3.02 && vL.y > -11.6) || abs(vL.y + 11.9) < .01)) c = coach(HULL, abs(vL.y), vL.z, lit, 0.) * mix(.28, 1., smoothstep(.2, .85, -vM.x));      // -11.9는 앞머리와 몸통이 맞닿은 이음매
+    else if (vKind <= 1 && vL.y < -11.6) c = enamel(around(R, 1.4) * vec3(.29, .44, .6) + around(N, 3.) * .05, vL.z, lit, .012);
     else {
-      const vec3 TONE[8] = vec3[8](vec3(.62, .62, .60), vec3(.80, .80, .78), vec3(.09, .095, .105), vec3(.035, .11, .26), vec3(0.), vec3(.05, .05, .055), vec3(.5), vec3(.5));
+      const vec3 TONE[8] = vec3[8](vec3(.62, .62, .60), vec3(.80, .80, .78), vec3(.09, .095, .105), vec3(.012, .16, .28), vec3(0.), vec3(.05, .05, .055), vec3(.5), vec3(.5));
       vec3 tone = vKind == 20 ? vec3(.02, .02, .022) : vKind == 19 ? vec3(.035) : vKind <= 3 ? vec3(.42, .43, .44) : TONE[clamp(vKind - 10, 0, 7)];
+      if (vKind == 13) tone *= .72 + .45 * smoothstep(1.42, 1.8, vL.z);  // 등받이
+      if (vKind == 10) tone *= vec3(1., .86, .7);
       c = open(textureLod(uInside, vUv, 0.).rgb) * tone * uGleam.w * mix(.05, 1., step(-11.27, vL.y));      // 운전실은 불을 끄고 달립니다
     }
-    color = finish(c, gate()) * uRun.w;`}
+    color = finish(c) * uRun.w;`}
   }`;
 
 /* 전조등의 눈부심. 등마다 카메라를 보는 네모 한 장입니다 */
@@ -232,9 +270,8 @@ const glareFragment = (g) => /* glsl */`
     float r = length(vAt); if (r > 1. || shut()) discard;
     float edge = 1. - smoothstep(.55, 1., r), on = abs(vOn);
     vec3 c = (vOn > 0. ? vec3(1., .93, .80) : vec3(1., .05, .03)) * (exp(-r * r * 160.) * 5. + (exp(-r * r * 22.) * .55 + .012 / (r * r + .03)) / (1. + vFar * .07)) * edge * on;
-    float rim, k = hush(vP, rim);
     c = 1. - exp(-c * 1.3);
-    color = vec4(c * (1. - k), 0.);
+    color = vec4(c * uFocus, 0.);
   }`;
 
 const plain = (img, more) => Object.assign(new T.Texture(img), { colorSpace: T.NoColorSpace, flipY: false, generateMipmaps: false, minFilter: T.LinearFilter, magFilter: T.LinearFilter, wrapS: T.ClampToEdgeWrapping, wrapT: T.ClampToEdgeWrapping, needsUpdate: true }, more);
@@ -270,8 +307,8 @@ export async function loadStation(world) {
   const rail = new Rail(note);
   const u = {
     uLamps: { value: plain(lamps, { generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter }) }, uNightly: { value: plain(night) }, uPass: { value: plain(pass) }, uStand: { value: plain(stand) }, uHazeA: { value: plain(hazeA) }, uHazeB: { value: plain(hazeB) }, uBanks: { value: plain(banks) },
-    ...Object.fromEntries(['uStrip', 'uBank', 'uGleam', 'uRun', 'uBlur', 'uBeam', 'uWave', 'uFilm', 'uBand', 'uBlurs'].map((k) => [k, world.u[k]])), uBead: world.own.uBead,
-    uInside: { value: plain(inside) }, uHead: { value: new T.Vector3() }, uEyeAt: { value: new T.Vector3() }, uSoft: { value: 0 }, uFine: { value: 0 }, uHood: { value: new T.Vector2(0, 0.84) },
+    ...Object.fromEntries(['uBall', 'uStrip', 'uBank', 'uGleam', 'uRun', 'uBlur', 'uBeam', 'uFilm', 'uBand', 'uBlurs'].map((k) => [k, world.u[k]])), uBead: { value: new T.Vector4(0, 0, 1, 0) },
+    uInside: { value: plain(inside) }, uEyeAt: { value: new T.Vector3() }, uSoft: { value: 0 }, uFine: { value: 0 }, uFocus: { value: 1 }, uHood: { value: new T.Vector2(0, 0.84) },
   };
   const grain = lamps.width / (lon[1] - lon[0]);                        // 큰 그림에서 1도에 담긴 화소
   const make = (vertexShader, fragmentShader, more) => new T.ShaderMaterial({ glslVersion: '300 es', vertexShader, fragmentShader, uniforms: u, transparent: true, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, side: T.DoubleSide, ...more });
@@ -294,7 +331,14 @@ export async function loadStation(world) {
   // 열차의 진짜 모양과 유리, 전조등의 눈부심
   const seat = new T.InstancedBufferAttribute(new Float32Array(MOST * 3), 3), cars = {};
   car.scene.updateMatrixWorld(true);
-  car.scene.traverse((o) => { if (o.isMesh) { const geo = unpack(o); if (o.name !== 'glass') nearFirst(geo, (x) => x); geo.setAttribute('seat', seat); cars[o.name] = new T.InstancedMesh(geo, make(carVertex, carFragment(g, o.name === 'glass')), MOST); } });
+  car.scene.traverse((o) => {
+    if (!o.isMesh) return;
+    const geo = unpack(o), glass = o.name === 'glass';
+    fitCab(geo, glass);
+    if (!glass) nearFirst(geo, (x) => x);
+    geo.setAttribute('seat', seat);
+    cars[o.name] = new T.InstancedMesh(geo, make(carVertex, carFragment(g, glass)), MOST);
+  });
   cars.glass.instanceMatrix = cars.body.instanceMatrix;
   const flare = new T.InstancedBufferGeometry(), spots = new T.InstancedBufferAttribute(new Float32Array(LAMPS.length * 4), 4);
   flare.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
@@ -305,25 +349,10 @@ export async function loadStation(world) {
   room.renderOrder = 5; under.renderOrder = 5.1; back.renderOrder = 5.2; cars.glass.renderOrder = 7; glare.renderOrder = 8;
   cars.glass.material.depthWrite = false;
   for (const m of [back, under, room, cars.body, side, cars.glass, glare]) { m.frustumCulled = false; group.add(m); }
-  // 고요가 번지는 동안에는 깊이만 먼저 그립니다. 그러면 지워진 자리로 그 너머의 벽이나 바닥 밑이 아니라 곧바로 눈밭이 보입니다
-  const twins = [room, under, cars.body, side].map((m) => {
-    const material = make(m.material.vertexShader, m.material.fragmentShader, { colorWrite: false }), t = m.isInstancedMesh ? new T.InstancedMesh(m.geometry, material, MOST) : new T.Mesh(m.geometry, material);
-    if (m.isInstancedMesh) t.instanceMatrix = m.instanceMatrix;
-    Object.assign(t, { renderOrder: 4, frustumCulled: false, visible: false });
-    group.add(t);
-    return [t, m];
-  });
-
-  let whole = false, solid = false;                                    // 열차의 옆면이 온통 번진 무늬인지, 열차가 다 나타났는지
+  wall.blending = T.NoBlending;
   const eye = new T.Matrix4(), turn = new T.Quaternion(), tilt = new T.Euler(0, 0, 0, 'YXZ'), spot = new T.Vector3(), CM = new T.Matrix4().makeScale(100, 100, 100);
   return {
     group, u, rail, note,
-    /** 고요가 번지는 동안인지. 장면의 다른 것을 모두 정한 다음에 부릅니다. 반쯤 비치는 옆면은 깊이를 남기지 않아야 그 뒤의 진짜 모양이 지워지지 않습니다 */
-    hush(on) {
-      for (const [t, m] of twins) { t.visible = on && m.visible && (m !== side || whole); t.count = m.count; }
-      // 비칠 것이 없는 면은 섞지 않고 덮어 그립니다. 가려진 면을 아예 셈하지 않는 그래픽 칩이 많습니다
-      for (const [m, full] of [[wall, true], [cars.body.material, solid], [side.material, solid && whole]]) m.blending = full && !on ? T.NoBlending : T.CustomBlending;
-    },
     /** 열차를 선로에 놓습니다. fast는 빠르게 지나가는 정도(1이면 앞머리만 진짜 모양이고 옆면은 번진 무늬), beam은 전조등의 세기 */
     ride({ near, far, way, on }, fast, beam) {
       const it = cars.body, long = 2 * note.half * note.scale, { array } = seat, { array: spot } = spots;
@@ -344,8 +373,9 @@ export async function loadStation(world) {
       it.visible = cars.glass.visible = n > 0;
       it.instanceMatrix.needsUpdate = seat.needsUpdate = spots.needsUpdate = true;
       side.visible = on > 0 && fast > 0;
-      whole = fast >= 1;
-      solid = on >= 1;
+      const whole = fast >= 1, solid = on >= 1;
+      it.material.blending = solid ? T.NoBlending : T.CustomBlending;
+      side.material.blending = solid && whole ? T.NoBlending : T.CustomBlending;
       // 다 나타난 열차는 벽보다 먼저 그립니다. 그러면 열차에 가려질 벽은 셈하지 않습니다
       it.renderOrder = solid ? 4.5 : 5.5;
       side.renderOrder = solid && whole ? 4.6 : 6;
@@ -353,13 +383,12 @@ export async function loadStation(world) {
     },
     /** 선로를 따라 s만큼 간 자리의, 레일에서 h만큼 위 (m) */
     spot(s, h) { const p = rail.at(s); return [p.x, note.low + h * note.scale, p.z]; },
-    /** 카메라가 승강장의 어디에 있는지 정합니다. face는 선로 쪽으로 돌린 각도, el은 내려다보는 각도(도), [x, y, z]는 자리(m). d는 헤드폰까지의 거리(cm), dots는 화면의 세로 화소 수 */
-    place(cam, face, el, x, y, z, d, dots) {
+    /** 카메라가 승강장의 어디에 있는지 정합니다. face는 선로 쪽으로 돌린 각도, el은 내려다보는 각도(도), [x, y, z]는 자리(m). dots는 화면의 세로 화소 수 */
+    place(cam, face, el, x, y, z, dots) {
       tilt.set(-el * RAD, -face * RAD, 0);
       eye.compose(spot.set(x, y, z), turn.setFromEuler(tilt), ONE);
       u.uEyeAt.value.copy(spot);
       u.uFine.value = Math.max(0, Math.log2((grain * cam.fov) / dots));
-      u.uHead.value.set(0, 0, -d / 100).applyMatrix4(eye);
       group.matrix.copy(cam.matrixWorld).multiply(CM).multiply(eye.invert());
       group.matrixWorldNeedsUpdate = true;
     },
@@ -367,7 +396,7 @@ export async function loadStation(world) {
 }
 const ONE = new T.Vector3(1, 1, 1), AT = new T.Vector3(), CAR = new T.Matrix4();
 const MOST = 12;                                                       // 한꺼번에 놓는 반쪽의 수
-const LAMPS = [[-0.602, -13.213, 1.179], [0.602, -13.213, 1.179], [0, -12.9, 3.384], [-0.602, -13.213, 1.179, 1], [0.602, -13.213, 1.179, 1]];      // 앞머리의 등이 있는 자리 (열차의 m)
+const LAMPS = [[-0.602, -13.29, 1.17], [0.602, -13.29, 1.17], [0, -12.90, 3.43], [-0.602, -13.29, 1.17, 1], [0.602, -13.29, 1.17, 1]];      // 앞머리의 등이 있는 자리 (열차의 m)
 
 /* 세모꼴을 가까운 것부터 늘어놓습니다. 그러면 가려질 자리를 두 번 칠하지 않습니다 */
 function nearFirst(geo, far) {
@@ -376,7 +405,7 @@ function nearFirst(geo, far) {
   Uint32Array.from(key, (_, i) => i).sort((a, b) => key[a] - key[b]).forEach((t, i) => { for (let j = 0; j < 3; j++) to[i * 3 + j] = was[t * 3 + j]; });
   geo.index.array.set(to);
 }
-/* 모양이 없는 곳까지 메우는 배경: 그림이 담은 방향만큼의 막. 고요가 번질 때 둘레와 함께 지워지도록 굴의 굵기만 한 자리에 두되, 깊이는 언제나 맨 뒤입니다 */
+/* 모양이 없는 곳까지 메우는 배경: 그림이 담은 방향만큼의 막. 깊이는 언제나 맨 뒤입니다 */
 function dome({ lon: LON, lat: LAT, eye: FROM }) {
   const [n, m] = [60, 36], p = [], s = [], idx = [];
   for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) {
@@ -407,9 +436,17 @@ function slab(rail) {
 }
 /* 옆면의 윤곽을 선로를 따라 뽑아냅니다 */
 function sweep(rail, { hull, low, scale }) {
-  const p = [], s = [], idx = [], n = hull.length, rows = [];
+  // 윤곽의 꺾인 점 양쪽을 잘라 둥글게 잇습니다. 가는 홈은 그대로 둡니다.
+  const profile = [hull[0]];
+  for (let i = 1; i < hull.length - 1; i++) {
+    const b = hull[i], c = hull[i + 1];
+    if (b[1] < 3.33) { profile.push(b); continue; }
+    for (const t of [.25, .75]) profile.push([lerp(b[0], c[0], t), lerp(b[1], c[1], t)]);
+  }
+  profile.push(hull.at(-1));
+  const p = [], s = [], idx = [], n = profile.length, rows = [];
   for (let a = -16; a < 170; a += a < 24 ? 0.5 : 1) rows.push(a);
-  for (const a of rows) { const { x, z, dx, dz } = rail.at(a); for (const [w, h] of hull) { const k = w * scale * 1.006; p.push(x + dz * k, low + h * scale, z - dx * k); s.push(a, h); } }      // 진짜 모양보다 머리카락만큼 밖에
+  for (const a of rows) { const { x, z, dx, dz } = rail.at(a); for (const [w, h] of profile) { const k = w * scale * 1.006; p.push(x + dz * k, low + h * scale, z - dx * k); s.push(a, h); } }      // 진짜 모양보다 머리카락만큼 밖에
   for (let i = 0; i < rows.length - 1; i++) for (let j = 0; j < n - 1; j++) { const a = i * n + j; idx.push(a, a + 1, a + n + 1, a, a + n + 1, a + n); }
   const g = new T.BufferGeometry();
   g.setAttribute('position', new T.Float32BufferAttribute(p, 3));

@@ -25,10 +25,6 @@ body { background: #000; }
 #loud { transition: transform .35s cubic-bezier(.3, 1.6, .5, 1), opacity .3s, visibility .3s; }
 #loud[hidden] { visibility: hidden; opacity: 0; }
 
-/* 화면 아래의 검은 띠에 놓이는 자막. 띠의 높이는 --sill에 적힙니다 */
-.words .sub { left: var(--gutter); right: var(--gutter); bottom: calc(var(--sill, 20vh) / 2); translate: 0 50%; text-align: center; }
-.sub p { font-size: clamp(18px, min(2.1vw, 3.7vh), 34px); font-weight: 600; line-height: 1.4; letter-spacing: -.04em; }
-
 .words .top { left: var(--gutter); right: var(--gutter); top: 13.5vh; text-align: center; }
 .words .low { left: var(--gutter); right: var(--gutter); bottom: 8.5vh; text-align: center; }
 .words .side { left: calc(var(--gutter) + 1vw); top: 50%; width: min(38vw, 620px); translate: 0 -50%; }
@@ -43,7 +39,7 @@ body { background: #000; }
 .words .finish { bottom: calc(7vh + var(--bar)); }
 
 /* 청취 모드. 실제 헤드폰의 버튼과 같은 일을 합니다 */
-/* 역과 밝은 하늘 위에서도 두 모드를 읽을 수 있게 한다. */
+/* 열차가 지나가는 동안에도 두 모드를 읽을 수 있게 한다. */
 .hands { isolation: isolate; }
 .hands::before {
   content: "";
@@ -69,7 +65,7 @@ body { background: #000; }
   .words .intro { left: var(--gutter); right: var(--gutter); top: auto; bottom: calc(6svh + var(--bar)); translate: none; }
   .intro h1 { font-size: min(9.6vw, 5.6svh); }
   .words h2 { font-size: min(8.2vw, 5.4vh); }
-  .words .hush h2 { font-size: min(12.5vw, 8vh); }
+  .words .hush h2 { font-size: min(10vw, 7vh); }
   .words .side { right: var(--gutter); top: 12vh; width: auto; translate: none; text-align: center; }
   .side p { margin-inline: auto; }
 }
@@ -85,4 +81,4 @@ body { background: #000; }
 .flat .names { display: flex; flex-wrap: wrap; justify-content: center; gap: .4em 1.4em; margin-top: 1.2em; }
 .flat .names li { position: static; transform: none !important; }
 .flat .side::before { display: none; }
-.flat :is(#loud, .hands) { display: none; }
+.flat :is(#loud, .intro p, .hands) { display: none; }

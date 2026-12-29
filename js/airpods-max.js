@@ -2,15 +2,15 @@
    AirPods Max 페이지. 스크롤 한 화면을 1로 셉니다.
 
      선 → 눈꺼풀처럼 열리는 어두운 승강장 → 먼 등부터 불이 켜짐 → 열차가 지나감 → 단추
-       → [노이즈 캔슬링] 고요가 번져 눈밭 → 마이크, H2 칩, 정반대의 소리 → 노래와 오로라
-       → [주변음 허용] 승강장이 돌아옴 → 직접 눌러 보기 → 승강장에 나란히 선 다섯 가지 색 → 불이 꺼짐
+       → [노이즈 캔슬링] 같은 승강장에서 열차 소음과 떨림이 줄어듦 → 마이크, H2 칩, 정반대의 소리 → 노래와 오로라
+       → [주변음 허용] 승강장 소리가 돌아옴 → 직접 눌러 보기 → 승강장에 나란히 선 다섯 가지 색 → 불이 꺼짐
 
-   스크롤은 카메라를 정하고, 순간은 시간이 정합니다. 단추의 문턱을 넘으면 음이 울리고, 헤드폰에서 물결이 번지고,
+   스크롤은 카메라를 정하고, 순간은 시간이 정합니다. 단추의 문턱을 넘으면 음이 울리고,
    바깥 소리가 닫히고, 위아래를 가리던 띠가 열리는 일이 모두 같은 때에서 나옵니다.
    헤드폰은 처음부터 끝까지 원점에 떠 있습니다. 길이는 cm이고, 쓴 사람은 -z를 봅니다(az 180이 얼굴 앞).
    ===================================================================== */
 import { T, Stage, Spring, Watch, RAD, asset, clamp, lerp, smooth, smoother, span, reduced } from './stage.js';
-import { loadWorld, EYE } from './max-world.js';
+import { loadWorld } from './max-world.js';
 import { loadStation } from './max-station.js';
 import { loadMax } from './max.js';
 import { BUTTON } from './max-parts.js';
@@ -25,17 +25,15 @@ const show = $('#main'), nav = $('#nav'), loud = $('#loud'), bell = $('#sound');
 const PRESS = 4.75, AGAIN = 13.85;                         // 단추를 누르는 두 문턱
 const LIT = [0.5, 1.5];                                    // 먼 등부터 켜져 오는 동안
 const COME = 1.55;                                         // 열차가 다가오기 시작하는 자리
-const WORK = [6.75, 10.35];                                // 소리를 실로 그려 보이는 동안
+const WORK = 6.75;                                          // 소리를 실로 그리기 시작할 때
 const TUNE = 10.05;                                        // 노래가 들리기 시작하는 자리
+const SKY = [TUNE, 10.9, 13.02, 13.6];                     // 음악 장면을 오갈 때만 승강장과 밤하늘을 잇습니다
 const HANDS = [15.5, 17.12];                               // 직접 눌러 보는 동안
 const ROW = [17.12, 17.5];                                 // 다섯 가지 색이 줄지어 선 자리까지
 const LINE = [16.98, 17.74];                               // 나머지 네 색이 줄에 들어서는 동안
 const DUSK = [18.55, 19.35];                               // 불이 꺼지는 동안
 const captions = [
   ['.intro', -1, 0, 0.34, 0.66],
-  ['.late', 1.02, 1.24, 1.74, 1.94],
-  ['.rush', 2.34, 2.56, 3.36, 3.56],
-  ['.knob', 3.96, 4.18, 4.62, PRESS],
   ['.hush', PRESS - 0.02, PRESS, 6.3, 6.6],
   ['.mics', 7.02, 7.24, 7.86, 8.04],
   ['.chip', 8.1, 8.3, 8.94, 9.12],
@@ -73,7 +71,6 @@ function layout() {
   const asp = w / h, up = w <= h, k = low / h;
   const band = clamp(w / 2.2, 0.62 * low, 0.8 * low), mid = 0.47 * low;
   Object.assign(at, { w, h, up, band, mid, end: show.offsetHeight - h });
-  show.style.setProperty('--sill', `${Math.round(h - mid - band / 2)}px`);
   cross.measure();
   if (cross.goal) at.first = { ...cross.goal };
   /** 너비 a가 화면 너비의 p만큼, 높이 b가 화면 높이의 q만큼을 넘지 않게 담습니다 */
@@ -83,7 +80,7 @@ function layout() {
   const right = up ? 0.5 : 0.68;
   const hero = { az: 151, el: 2, tall: fit(17, up ? 0.78 : 0.4, 19, (up ? 0.5 : 0.78) * b), y: 4.1, cx: right, cy: up ? c - 0.09 * k : c };
   const button = { az: 137, el: 5, nod: 23, tall: fit(8.8, up ? 0.8 : 0.46, 6.8, 0.8 * b), x: 7.3, y: 3, z: -1.2, fov: 30, cx: 0.5, cy: c };
-  const wide = { az: 150, el: 2.5, tall: fit(17, up ? 0.4 : 0.2, 19, 0.155), x: 0, y: 4.1, z: 0, fov: 34, cx: 0.5, cy: 0.7 };
+  const wide = { az: 150, el: 2.5, tall: fit(17, up ? 0.72 : 0.34, 19, up ? 0.36 : 0.45), x: 0, y: 4.1, z: 0, fov: 34, cx: 0.5, cy: 0.59 };
   const front = { az: 180, el: 1, tall: fit(27, up ? 0.94 : 0.5, 19, up ? 0.3 : 0.47), x: 0, y: 3.4, z: 0, fov: 26, cx: 0.5, cy: up ? 0.42 : 0.4 };
   const gap = { az: 180, el: 0, tall: fit(20.4, up ? 0.96 : 0.6, 15.4, up ? 0.4 : 0.62), x: 0, y: -0.2, z: 0, fov: 26, cx: 0.5, cy: up ? 0.42 : 0.4 };
   gap.cy = Math.min(gap.cy, text('.chip')[0] - 0.03 - 5.4 / Math.exp(gap.tall));
@@ -114,7 +111,7 @@ function layout() {
     path([
       [PRESS, { ...wide, face: 14, pz: 1.22, haze: 0.6 }],
       [6.2, { az: 153, tall: wide.tall - 0.1 }],
-      [7.15, front],
+      [7.15, { ...front, haze: 2.2 }],
       [7.85, { az: 176 }],
       [8.45, gap],
       [9.2, { az: 182.5, tall: gap.tall - 0.05 }],
@@ -140,13 +137,11 @@ function layout() {
 const mixed = (a, b, t) => { if (t <= 0) return a; if (t >= 1) return b; const o = {}; for (const k in a) o[k] = lerp(a[k], k === 'az' ? b.az + 360 * Math.round((a.az - b.az) / 360) : b[k], t); return o; };
 
 /* ---------- 누르는 순간 ----------
-   to는 헤드폰에서 번져 나오는 곳(1 눈밭, 0 승강장)이고 t는 번지기 시작한 지 몇 초인지입니다. 번지는 중에 마음을 바꾸면 거꾸로 걷힙니다 */
-const DONE = 2.5;
-const wave = { to: 0, t: DONE };
+   모드는 소리의 크기와 떨림, 배경의 초점만 바꿉니다. 스크롤을 되돌리거나 다시 눌러도 현재 값에서 이어집니다. */
+const mode = { quiet: 0 };
 const push = { t: 9 };
 const ride = [0, 0];                                       // 첫 번째 길에서 두 번째로, 두 번째에서 세 번째로 옮겨 탄 시간
 let asked = 0, mine = 0;
-const reach = (t) => (t >= DONE ? 100 : t <= 0 ? 0 : 1.2 * (t / 0.45) ** 2.6 * (1 + 4 * Math.max(0, t - 0.95) ** 2));
 function steer(dt, s, leap) {
   const hands = s > HANDS[0] && s < HANDS[1];
   if (!hands && mine) mine = 0;
@@ -156,17 +151,11 @@ function steer(dt, s, leap) {
     asked = want;
     modes.forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.mode === 'quiet') === !!want)));
     if (!leap) { push.t = 0; if (want) score.tone('quiet', 0.22, 0.9); else score.tone('open', 0.05); }
-    if (want) depart(hands);
   }
   push.t += dt;
-  if (leap) { wave.to = want; wave.t = DONE; push.t = 9; return; }
-  if (wave.to === want) wave.t = Math.min(DONE, wave.t + dt);
-  else if (wave.t >= DONE) { wave.to = want; wave.t = 0; } else { wave.t -= dt * 1.8; if (wave.t <= 0) { wave.to = want; wave.t = DONE; } }
+  mode.quiet = leap ? want : clamp(mode.quiet + (want ? dt / .62 : -dt / 1.5));
 }
-/** 눈밭에 있는 정도. 헤드폰 바로 곁에서 먼저 바뀝니다 */
-const inside = () => { const k = smooth(span(wave.t, 0, 0.55)); return wave.to ? k : 1 - k; };
-/** 바깥 소리가 들리는 정도. 닫힐 때는 전환음이 가리지 않게 눈 깜짝할 사이에, 열릴 때는 전환음을 먼저 들려주고 물이 들어오듯 */
-const opened = () => (wave.to ? (1 - span(wave.t, 0.02, 0.62)) ** 1.8 : smooth(span(wave.t, 0.12, 1.5)));
+const opened = () => 1 - smooth(mode.quiet);
 
 /* ---------- 바깥 ----------
    자리마다 들리는 열차가 다릅니다. 들리는 열차가 곧 보이는 열차입니다 */
@@ -177,7 +166,7 @@ let zone = '';
 let empty = false;                                         // 마지막 열차까지 떠나 선로가 비었는지
 let rumble = 0;
 function outdoors(dt, s, leap) {
-  const now = s < COME ? 'far' : s < WORK[1] ? 'pass' : s < AGAIN ? 'none' : s < HANDS[0] ? 'stop' : s < HANDS[1] ? 'hands' : 'row';
+  const now = s < COME ? 'far' : s < SKY[1] ? 'pass' : s < SKY[2] ? 'none' : s < HANDS[0] ? 'stop' : s < HANDS[1] ? 'hands' : 'row';
   const { rush, station } = score, start = (line, t) => { line.hush(0.7); line.play(t); };
   if (now !== zone) {
     const was = zone, left = empty || !station.live;
@@ -241,12 +230,6 @@ function lamps(s) {
   kin.world.u.uGleam.value.x = lerp(2.6, 1, smooth(sum / 5));      // 어두워지면 눈이 익어, 남은 불이 더 밝아 보입니다
 }
 
-/* 눈밭 저편의 열차. 고요가 번진 다음 화면의 한쪽에서 나타나 소리 없이 지나갑니다. 눈밭을 빙 둘러 세 대가 돕니다 */
-const FAR = { from: -0.9, t: 0 };
-const rail = (calm) => FAR.from + (calm ? 0.16 : FAR.t * 0.05);
-function depart(hands) { FAR.t = 0; FAR.from = hands ? HAND_VIEW : -1.42; }
-const HAND_VIEW = -(143 - 130) * RAD - 0.42;
-
 /* ---------- 빛 ----------
    풍경은 금속에 그대로 비치고, 어두운 곳에서 윤곽을 세우는 가는 조명만 따로 둡니다. az는 카메라를 따라 돕니다 */
 const NONE = { az: 0, el: 0, w: 0.1, h: 0.1, soft: 0.1, light: 0, wash: 1, color: [1, 1, 1] };
@@ -265,7 +248,7 @@ function light(a, b, t) {
 }
 const blend = (x, y, t) => { const o = {}; for (const k in NONE) o[k] = k === 'color' ? x.color.map((v, i) => lerp(v, y.color[i], t)) : lerp(x[k], k === 'az' ? y.az + 360 * Math.round((x.az - y.az) / 360) : y[k], t); return o; };
 function shine(s, az, snow) {
-  const hall = s < 4.2 ? light('dark', 'hall', ramp(s, 0.9, 1.6)) : s < 6 ? light('hall', 'close', ramp(s, 3.9, 4.4)) : s < 18 ? light('hall', 'row', ramp(s, 17, 17.5)) : light('row', 'end', ramp(s, ...DUSK));
+  const hall = s < 3.9 ? light('dark', 'hall', ramp(s, 0.9, 1.6)) : s < 6 ? light('hall', 'close', within(s, 3.9, 4.4, 5.4, 6)) : s < 18 ? light('hall', 'row', ramp(s, 17, 17.5)) : light('row', 'end', ramp(s, ...DUSK));
   const field = s < 12 ? light('snow', 'night', ramp(s, 9.6, 10.9)) : light('night', 'snow', ramp(s, 14.6, 15.4));
   const panels = hall.panels.map((p, i) => blend(p, field.panels[i], snow));
   panels.forEach((p, i) => kin.max.rig.panel(i, { ...p, az: p.az + az, round: 0.2, color: { r: p.color[0], g: p.color[1], b: p.color[2] } }));
@@ -283,14 +266,14 @@ const trail = new Float32Array(32 * 4);
 let flow = 0;                                              // 실을 따라 흐른 시간
 const LEVEL = -0.4;                                        // 실이 놓인 높이
 function weave(s, calm) {
-  const on = within(s, WORK[0], 7.1, 11.2, 11.8), { line } = kin.strands;
+  const on = within(s, WORK, 7.1, 11.2, 11.8), { line } = kin.strands;
   kin.strands.visible = on > 0.004;
   kin.ears.visible = on > 0.004 && s < 8.3;
   if (on <= 0.004) return;
   const { rush } = score, t = calm ? 3.2 : rush.t - rush.lead, run = calm ? 4 : flow;
   for (let i = 0; i < KNOTS; i++) rush.bands.read((((t - (i / (KNOTS - 1)) * (REACH / PACE)) % rush.loop) + rush.loop) % rush.loop, heard[i]);
   if (score.song && score.song.bands && !calm) score.song.bands.read(score.song.t, tune); else tune.fill(calm ? 0.35 : 0);
-  const come = ramp(s, WORK[0], 7.35), inner = ramp(s, 7.95, 8.3), turn = ramp(s, 8.2, 8.8), meet = ramp(s, 9.12, 9.62), leave = 1 - ramp(s, 9.95, 10.45), sing = ramp(s, 10.05, 10.7);
+  const come = ramp(s, WORK, 7.35), inner = ramp(s, 7.95, 8.3), turn = ramp(s, 8.2, 8.8), meet = ramp(s, 9.12, 9.62), leave = 1 - ramp(s, 9.95, 10.45), sing = ramp(s, 10.05, 10.7);
   const W = POINTS * 4;
   for (let i = 0; i < POINTS; i++) {
     const x = lerp(-REACH, REACH, i / (POINTS - 1)), far = Math.abs(x), seed = x < 0 ? 0 : 317, k = i * 4;
@@ -352,14 +335,15 @@ function frame(dt) {
   cross.step(dt);
   score.step(dt);
   clock += dt;
-  if (!calm) { flow += dt; FAR.t += dt; }
+  if (!calm) flow += dt;
   steer(dt, s, leap);
   outdoors(dt, s, leap);
   const track = s > TUNE - 0.05 && s < HANDS[0] - 0.05 ? 'firstlove' : null;
   if (!score.song || score.song.track !== track) score.choose(track, 1.2, 0);
   if (score.song) { const duck = 1 - 0.72 * ramp(ride[1], 0, 0.8); score.song.set(ramp(s, TUNE - 0.05, TUNE + 0.35) * duck * (1 - ramp(s, 14.9, 15.4)), 20000, 0.12); }
 
-  const snow = inside(), open = opened(), r = reach(wave.t);
+  const open = opened(), snow = within(s, ...SKY);
+  const quiet = 1 - open, explain = within(s, 6.46, 7.15, 10.32, 10.86);
   const { world, station, max, row, snowfall } = kin, U = world.u, hero = max.hero;
 
   // 카메라
@@ -397,24 +381,24 @@ function frame(dt) {
 
   // 두 곳
   lamps(s);
-  U.uWave.value.set(wave.to ? r : r >= 100 ? 0 : r, 0.55, calm ? 0 : 0.11, wave.to);
-  if (!wave.to && r >= 100) U.uWave.value.set(0, 0.55, 0, 1);
-  // 눈밭의 하늘. 노래가 나오면 밤이 되고, 스무 시간을 듣는 동안 날이 밝았다가 다시 저물어 갑니다
+  // 파형이 한 줄로 모일 때 배경을 어둡게 한 뒤 밤하늘을 밝힙니다.
+  U.uSkyMix.value = snow;
+  // 음악을 들을 때만 밤하늘이 펼쳐지고, 재생 시간 안내에 맞춰 날이 밝습니다.
   const dusk = s < 11.95 ? lerp(0.36, 0.6, ramp(s, 6.4, 7.2)) + 0.4 * ramp(s, 9.8, 10.9) : s < 14.8 ? 1 - ramp(s, 11.95, 12.42) + 0.5 * ramp(s, 12.92, 13.36) : 0.4;
   const noon = s < 14.8 ? within(s, 12.22, 12.56, 12.72, 13.12) : 0;
   const glow = (calm ? ramp(s, 10, 11) : ramp(s, 10.1, 11.1)) * (s < 14.8 ? 1 - ramp(s, 11.95, 12.3) : 0);
   U.uNight.value.set(dusk, glow, ramp(dusk, 0.5, 1), noon);
   const hours = span(s, 11.7, 13.3) * 300 * RAD;
-  U.uRail.value.set(rail(calm), s < 14.8 ? 1 - ramp(s, 6.8, 7.4) : 1, Math.cos(hours), Math.sin(hours));
+  U.uStars.value.set(Math.cos(hours), Math.sin(hours));
   trains(dt, s, calm);
   // 승강장은 카메라에 매여 있습니다. 헤드폰의 둘레를 돌아도 카메라는 승강장의 정해진 자리에서 정해진 쪽을 봅니다
   const quake = calm ? 0 : rumble * open * 0.05, look = o.face + quake * rough(clock * 9 + 3), dip = el / RAD + o.tip + quake * rough(clock * 11 + 57);
-  station.place(stage.cam, look, dip, o.px, o.py, o.pz, d, stage.canvas.height);
-  station.u.uSoft.value = o.haze;
+  station.place(stage.cam, look, dip, o.px, o.py, o.pz, stage.canvas.height);
+  station.u.uSoft.value = Math.min(3, o.haze + .85 * quiet);
+  station.u.uFocus.value = (1 - .36 * quiet - .38 * explain) * (1 - ramp(snow, 0, .5));
   station.u.uHood.value.set(0.62 * wide, lerp(0.84, 0.62, within(s, 17.3, 17.7, 18.4, 18.8)));      // 다섯 가지 색의 제목 뒤로는 열차의 밝은 문이 지나갑니다
-  station.group.visible = wave.to ? r <= 90 : true;
-  station.hush(!!wave.to || r < 100);
-  world.wall.visible = wave.to ? r > 0 : r <= 90;
+  station.group.visible = snow < .5;
+  world.wall.visible = !station.group.visible;
   world.turn(-look - az / RAD, lerp(-92, -130, ramp(s, 6.2, 7.2)));
   if (glow > 0) sing(calm);
   const soft = s < 12 ? lerp(-2, -1.45, within(s, 6.6, 7.1, 10.2, 10.9)) : lerp(-2, -0.7, ramp(s, 13, 13.5));
@@ -435,7 +419,7 @@ function frame(dt) {
   OUT.fromArray(BUTTON.out).transformDirection(hero.right.matrixWorld);
   P.fromArray(BUTTON.at).sub(hero.right.position).applyMatrix4(hero.right.matrixWorld);
   const spot = stage.project(P.x, P.y, P.z);
-  world.own.uBead.value.set(spot[0] * px, (h - spot[1]) * px, h * px * (0.02 + 1.6 * span(t, 0.05, 0.85) ** 1.4), calm ? 0 : ramp(t, 0.04, 0.12) * (1 - ramp(t, 0.3, 0.8)));
+  station.u.uBead.value.set(spot[0] * px, (h - spot[1]) * px, h * px * (0.02 + 1.6 * span(t, 0.05, 0.85) ** 1.4), calm ? 0 : ramp(t, 0.04, 0.12) * (1 - ramp(t, 0.3, 0.8)));
   const touch = calm ? 0 : ramp(t, 0.02, 0.1) * (1 - ramp(t, 0.18, 0.9)) * 1.5;
   const ready = calm ? 0 : Math.max(within(s, 4.1, 4.5, 4.7, PRESS), within(s, 13.3, 13.6, 13.8, AGAIN)) * (0.3 + 0.2 * Math.sin(clock * 3.4));
   max.shared.uTouch.value.set(P.x + OUT.x * 0.3, P.y + OUT.y * 0.3, P.z + OUT.z * 0.3, Math.max(touch, ready));
@@ -444,12 +428,12 @@ function frame(dt) {
   shine(s, az / RAD, snow);
 
   // 공기
-  snowfall.visible = wave.to ? r > 0.2 : r < 99;
+  snowfall.visible = world.wall.visible;
   if (snowfall.visible) {
     if (!calm) snowfall.u.uTime.value += dt;
     snowfall.u.uEye.value.set(v.x, v.y, v.z);
     snowfall.u.uFocus.value = d;
-    snowfall.u.uReach.value.set(wave.to ? -99 : r * EYE, wave.to ? r * EYE : 1e6);
+    snowfall.u.uAlpha.value = ramp(snow, .5, 1);
     snowfall.u.uHue.value.setRGB(lerp(0.74, 0.2, dusk) + noon * 0.3, lerp(0.82, 0.27, dusk) + noon * 0.25, lerp(1, 0.42, dusk) + noon * 0.2);
     snowfall.u.uScale.value.x = (h * px) / (2 * Math.tan((o.fov * RAD) / 2));
   }
@@ -477,8 +461,8 @@ function frame(dt) {
   // 위쪽 막대의 소리 단추는 지금 귀에 들리는 만큼 섭니다
   if (score.on) meter(open);
 
-  const moving = [...Object.values(o), lean[0].v, lean[1].v, wave.t, wave.to, a, b, cross.in, cross.out, ...banks, soft, dusk, glow, Math.min(t, 1), ready, hero.root.position.y, scrollY > at.end ? 1 : 0];
-  const live = !calm && (snowfall.visible || (snow < 1 && ((run.on && (run.speed > 0 || (run.open > 0 && run.open < 1))) || wind > 0.02)) || glow > 0);
+  const moving = [...Object.values(o), lean[0].v, lean[1].v, mode.quiet, snow, explain, a, b, cross.in, cross.out, ...banks, soft, dusk, glow, Math.min(t, 1), ready, hero.root.position.y, scrollY > at.end ? 1 : 0];
+  const live = !calm && (snowfall.visible || kin.strands.visible || (station.group.visible && ((run.on && (run.speed > 0 || (run.open > 0 && run.open < 1))) || wind > 0.02)) || glow > 0);
   if (!watch.moved(moving) && !live) return false;
   return true;
 }
@@ -492,6 +476,8 @@ function meter(open) {
 
 // 동작 줄이기에서는 장면마다의 정지 구도로 바로 건너갑니다
 function still(s) {
+  // 자막이 없는 승강장에서도 점등, 열차, 버튼은 차례로 보입니다.
+  if (s >= .5 && s < PRESS) return s < 1.84 ? 1.5 : s < 3.46 ? 2.96 : 4.4;
   const scene = captions.find(([, , , end, leave]) => s < (end + leave) / 2) ?? captions.at(-1);
   if (scene === captions[0]) return 0;
   if (scene[0].matches('.finish')) return 19.4;
@@ -499,7 +485,7 @@ function still(s) {
 }
 
 // 3D를 켤 수 없으면 글은 그대로 두고, 장면 셋을 그림으로 보입니다 (tools/airpods-max/still.mjs)
-const STILLS = [['.intro', 'station', 558, '열차가 지나가는 지하철 승강장에 떠 있는 오렌지색 AirPods Max'], ['.hush', 'snow', 468, '해가 진 뒤의 눈밭에 떠 있는 AirPods Max. 멀리 열차가 소리 없이 지나갑니다'], ['.five', 'colors', 558, '승강장에 나란히 선 다섯 가지 색의 AirPods Max']];
+const STILLS = [['.intro', 'station', 558, '열차가 지나가는 지하철 승강장에 떠 있는 오렌지색 AirPods Max'], ['.hush', 'quiet', 558, '노이즈 캔슬링을 켜도 같은 승강장에서 열차가 지나갑니다'], ['.five', 'colors', 558, '승강장에 나란히 선 다섯 가지 색의 AirPods Max']];
 function fallback(e) {
   if (e instanceof Error) console.warn(e);
   if (show.className === 'flat') return;
@@ -567,4 +553,4 @@ stage.start(async (st) => {
 }).catch(fallback);
 
 const tick = (n = 60, dt = 1 / 60) => { for (let i = 0; i < n; i++) frame(dt); stage.draw(); };
-window.__page = { tick, frame, stage, at, scroll, cross, score, wave, ride, layout, voice, get kin() { return kin; } };
+window.__page = { tick, frame, stage, at, scroll, cross, score, mode, ride, layout, voice, get kin() { return kin; } };

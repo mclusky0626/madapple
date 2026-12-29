@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>AirPods Max · madapple</title>
-<meta name="description" content="열차가 지나가는 지하철 승강장에서 AirPods Max의 버튼을 누르면, 소리가 닫히고 그 자리에 눈밭이 펼쳐집니다. 노이즈 캔슬링과 주변음 허용을 소리와 3D로 겪어 보세요.">
+<meta name="description" content="지하철 소리로 AirPods Max 2의 노이즈 캔슬링과 주변음 허용 모드를 비교해 보세요.">
 <meta name="theme-color" content="#000000">
 <style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } } /* 페이지를 옮길 때 앞 장면이 선으로 접힙니다(css/site.css) */</style>
 <link rel="preload" as="fetch" href="assets/airpods-max/max.glb" crossorigin>
@@ -33,59 +33,54 @@
   <div class="show__stage" id="stage"></div>
   <div class="words over">
     <section class="intro">
-      <h1>버튼 하나로,<br>세상이 조용해집니다.</h1>
-      <p>AirPods Max의 노이즈 캔슬링을 지하철 승강장에서 켜 봅니다.</p>
+      <h1>AirPods Max 2</h1>
+      <p>소리를 켜고 스크롤해 보세요.</p>
       <button class="btn" type="button" id="loud"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M8.4 2.2 4.6 5.6H2.2A1.2 1.2 0 0 0 1 6.8v4.4a1.2 1.2 0 0 0 1.2 1.2h2.4l3.8 3.4a.8.8 0 0 0 1.4-.6V2.8a.8.8 0 0 0-1.4-.6z"/><path d="M12.4 6a4.2 4.2 0 0 1 0 6M14.6 3.6a7.6 7.6 0 0 1 0 10.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span>소리 켜기</span></button>
     </section>
-    <section class="sub late" inert><p>늦은 밤, 지하철 승강장입니다.</p></section>
-    <section class="sub rush" inert><p>열차가 지나가면, 옆&nbsp;사람의 말도 들리지 않습니다.</p></section>
-    <section class="sub knob" inert><p>오른쪽 이어컵 위에 버튼이 하나 있습니다.</p></section>
     <section class="top hush" inert>
-      <h2>눈 오는 날처럼,<br>조용합니다.</h2>
-      <p>노이즈 캔슬링을 켰습니다. 방금 그 열차는 아직 지나가는 중입니다.</p>
+      <h2>노이즈 캔슬링</h2>
     </section>
     <section class="low mics" inert>
-      <h2>마이크 8개가 바깥 소리를 듣고,</h2>
+      <h2>마이크 8개가 소음을 감지합니다.</h2>
     </section>
     <section class="low chip" inert>
-      <h2>H2 칩이 정반대의 소리를 만듭니다.</h2>
-      <p>양쪽 이어컵에 하나씩 들어 있습니다.</p>
+      <h2>양쪽 이어컵의 H2 칩</h2>
+      <p>주변 소음과 반대 위상의 소리를 만듭니다.</p>
     </section>
     <section class="low gone" inert>
-      <h2>둘이 만나면, 사라집니다.</h2>
-      <p>이전 세대보다 최대 1.5배 강력해졌습니다.<sup>1</sup></p>
+      <h2>최대 1.5배 강력한 노이즈 캔슬링<sup>1</sup></h2>
+      <p>이전 세대 AirPods Max 대비</p>
     </section>
     <section class="top music" inert>
-      <h2>남는 건,<br>음악입니다.</h2>
-      <p>First Love, Hikaru Utada</p>
+      <h2>First Love</h2>
+      <p>Hikaru Utada</p>
     </section>
     <section class="top hours" inert>
-      <h2>한 번 충전하면, 20시간.</h2>
-      <p>노이즈 캔슬링을 켠 채로, 밤 10시부터 다음 날 저녁 6시까지 듣습니다.<sup>2</sup></p>
+      <h2>한 번 충전으로 최대 20시간<sup>2</sup></h2>
+      <p>노이즈 캔슬링을 켜고 음악을 들을 때 기준입니다.</p>
     </section>
     <section class="side back" inert>
-      <h2>다시 누르면,<br>세상이 돌아옵니다.</h2>
-      <p>주변음 허용. 안내 방송도, 옆&nbsp;사람의 말도 귀에 아무것도 없는 듯 들립니다. 내릴 역을 놓치지 않습니다.</p>
+      <h2>주변음 허용</h2>
+      <p>헤드폰을 쓴 채로 안내 방송을 들을 수 있습니다.</p>
     </section>
     <section class="low hands" inert>
-      <h2>두 가지 청취 모드.</h2>
+      <h2>청취 모드 비교</h2>
       <div class="modes choices choices--dark" role="group" aria-label="청취 모드">
         <button type="button" data-mode="quiet" aria-pressed="false">노이즈 캔슬링</button><button type="button" data-mode="open" aria-pressed="true">주변음 허용</button>
       </div>
     </section>
     <section class="top five" inert>
-      <h2>다섯 가지 색.</h2>
+      <h2>다섯 가지 색상</h2>
       <ul class="names"><li>미드나이트</li><li>블루</li><li>오렌지</li><li>스타라이트</li><li>퍼플</li></ul>
     </section>
     <section class="low finish" inert>
-      <h2>언제 들을지는, 당신이 정합니다.</h2>
       <a class="btn" href="iphone.html" data-cross="iphone">iPhone 보러 가기</a>
     </section>
   </div>
 </main>
 
 <footer class="foot on-dark">
-  <p>2026년 3월에 나온 AirPods Max 2입니다. 기능과 수치는 Apple이 공개한 것이며 이 사이트에서 재지 않았습니다. 눈밭과 오로라, 빛의 실은 들리는 느낌과 원리를 옮긴 그림입니다. 이 페이지에서 줄어드는 바깥 소리는 녹음의 크기를 낮춘 것으로, 실제 노이즈 캔슬링의 성능을 나타내지 않습니다.</p>
+  <p>이 체험은 지하철 녹음의 음량과 음역을 조절해 두 모드의 차이를 보여 줍니다. 실제 소음 차단 성능과는 차이가 있습니다. 제품 사양과 시험 결과는 Apple이 공개한 자료를 기준으로 합니다.</p>
   <ol>
     <li><a href="https://www.apple.com/kr/airpods-max/">이전 세대 AirPods Max와 비교한 노이즈 캔슬링. IEC 60268-24 규격에 따라 시험한 결과</a>.</li>
     <li><a href="https://www.apple.com/kr/airpods-max/specs/">노이즈 캔슬링 또는 주변음 허용 모드를 켠 채 한 번 충전으로 최대 20시간</a>. 설정과 사용 환경에 따라 달라집니다.</li>
