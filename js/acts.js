@@ -30,10 +30,10 @@ const go = (t, a, b) => smoother(span(t, a, b));
 
 /** iPhone Duo가 가족사진에서 접혀 있는 정도 */
 export const FOLD = 0.36;
-export const FACE = { i18: 158, air: 0, i17: 180, i17e: 0, duo: -18, ipadpro: -22, ipadair: -24, ipad: 0, mini: -24, mba15: -18, neo: -24, mbp: -16, mba13: -30, imac: -20, macmini: -24, macstudio: -20, sd: -58, sdx: -16, pdx: 0, pro: -34, airpods: 0 };
+export const FACE = { i18: 158, air: 0, i17: 180, i17e: 0, duo: -18, ipadpro: -22, ipadair: -24, ipad: 0, mini: -24, mba15: -18, neo: -24, mbp: -16, mba13: -30, imac: -20, macmini: -24, macstudio: -20, sd: -58, sdx: -16, pdx: 0, pro: -34, airpods: 0, airtag: 0 };
 const PHONE = [2.5, 1.62, 5, 0.61];
 const BOOK = [2.05, 1.85, 9, 0.57];
-export const NEAR = { i18: PHONE, air: PHONE, i17: PHONE, i17e: PHONE, macmini: [2.6, 3, 16], macstudio: [2.3, 2.6, 13], mba13: BOOK, mba15: BOOK, neo: BOOK, mbp: BOOK, ipadair: BOOK, ipadpro: BOOK, airpods: [3, 3.1, 9, 0.67, 0], pdx: [1.9, 1.95, 6, 0.6] };
+export const NEAR = { i18: PHONE, air: PHONE, i17: PHONE, i17e: PHONE, macmini: [2.6, 3, 16], macstudio: [2.3, 2.6, 13], mba13: BOOK, mba15: BOOK, neo: BOOK, mbp: BOOK, ipadair: BOOK, ipadpro: BOOK, airpods: [3, 3.1, 9, 0.67, 0], airtag: [2.6, 2.4, 18, 0.62, 0], pdx: [1.9, 1.95, 6, 0.6] };
 
 /* 부품 묶음을 한 점 p를 축으로 돌리고 옮깁니다 */
 const E = new T.Euler(0, 0, 0, 'YXZ');
@@ -73,6 +73,14 @@ export const ACTS = {
   sdx: { long: 2.4, to: (t, d, { k }) => { d.view.uRows.value = 36 * (1 - smooth(span(t, 0.35, 2.2)) * k); return { yaw: 16 * go(t, 0.2, 2), dusk: go(t, 0.35, 2) }; } },
   /* 두 쪽이 떠올랐다가 돌아오고 뚜껑이 닫힙니다 */
   airpods: { long: 2.6, to: (t) => ({ seat: go(t, 0, 0.9) * (1 - go(t, 1.3, 2.5)), down: go(t, 1.3, 2.5), near: go(t, 1.3, 2.6), shot: { at: [0, 0.0237, 0], w: 0.187, h: 0.112, el: 9, cy: 0.58 } }) },
+  /* 열쇠를 단 채 떠올라 로고를 보였다가, 바닥에 떨어집니다 */
+  airtag: {
+    long: 2.8,
+    to: (t) => {
+      const up = go(t, 0.1, 1.2) * (1 - span(t, 1.9, 2.35) ** 2);
+      return { pitch: 30 * up, yaw: -14 * up, lift: 0.036 * up, near: go(t, 0, 1.3), shot: { at: [0.0295, 0.026, 0], w: 0.21, h: 0.125, el: 18, cy: 0.59 } };
+    },
+  },
 
   /* 옆으로 서면 5.64mm */
   air: { long: 2, to: (t) => ({ yaw: -90 * go(t, 0.35, 1.9) }) },

@@ -48,4 +48,6 @@ export const LINE = {
   sdx: { w: 0.5952, at: ([x, y, z], { face: { o, v, h } }) => [x, y + o[1] + v[1] * h * (0.5 + 0.5 / 36), z + o[2]], night: true },
   /* 뚜껑과 케이스의 이음새 */
   airpods: { w: 0.062, at: ([x, y, z]) => [x, y + 0.0324, z], put: flat },
+  /* 누운 AirTag와 고리, 열쇠. 원점은 AirTag의 한가운데라 선의 가운데는 그 오른쪽입니다 */
+  airtag: { w: 0.0962, thick: 0.008, at: ([x, y, z]) => [x + 0.0295, y + 0.004, z], put: flat },
 };

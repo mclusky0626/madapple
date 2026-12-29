@@ -45,8 +45,8 @@ const tags = $$('.tags li').map((li) => ({ is: li.dataset.is, el: li.firstElemen
 const tagOf = (name) => tags.find((t) => t.is === name.split('-')[0]);
 const PHONES = FINISH.map((f) => `i18-${f}`);
 const STACK = new Set([...PHONES, 'ipadpro', 'mbp', 'airpods']);       // 탑에 쌓여 있던 것
-const LATE = { iphone: 'iphone', ipad: 'ipad', note: 'mac', desk: 'mac' };                             // 뒤늦게 받는 무리와 그 파일
-const here = Object.fromEntries(['iphone', 'ipad', 'mac', 'night'].map((g) => [g, new Spring(0, 30, 11)]));   // 받은 다음 스며드는 정도. night는 창밖의 밤하늘입니다
+const LATE = { iphone: 'iphone', ipad: 'ipad', note: 'mac', desk: 'mac', airpods: 'airtag' };          // 뒤늦게 받는 무리와 그 파일
+const here = Object.fromEntries(['iphone', 'ipad', 'mac', 'airtag', 'night'].map((g) => [g, new Spring(0, 30, 11)]));   // 받은 다음 스며드는 정도. night는 창밖의 밤하늘입니다
 const come = (name) => (STACK.has(name) ? 1 : clamp(here[LATE[PLACE[name][0]]].v));                    // 받아 둔 정도. 탑에 있던 것은 처음부터 있습니다
 const scroll = new Spring(0, 260, 32);
 const watch = new Watch();
@@ -508,7 +508,7 @@ const PANES = {
   duoL: [{ ...HALF, o: [-HALF.w * cf, 0.115, HALF.w * sf], u: [cf, 0, -sf] }, 0],
   duoR: [{ ...HALF, o: [0, 0.115, 0], u: [cf, 0, sf] }, 0],
 };
-const ORDER = Object.keys(PLACE).filter((n) => !['airpods', 'macmini', 'macstudio', 'pro'].includes(n)).sort((a, b) => PLACE[b][2] - PLACE[a][2]);   // 앞에 선 것부터
+const ORDER = Object.keys(PLACE).filter((n) => !['airpods', 'airtag', 'macmini', 'macstudio', 'pro'].includes(n)).sort((a, b) => PLACE[b][2] - PLACE[a][2]);   // 앞에 선 것부터
 const sky = new Sky({ y: GROUND, names: ORDER.flatMap((n) => (n === 'duo' ? ['duoL', 'duoR'] : n)) });
 const lamps = Array.from({ length: 8 }, () => new T.Color());
 function lookout({ night, see, cam, ...st }) {
@@ -709,9 +709,9 @@ function plain() {
 const fresh = [];
 async function rest() {
   await Promise.allSettled(['ipadpro', 'mbp'].map(hang));
-  const first = { ipad: 'ipad', mac: 'mac', desk: 'mac', iphone: 'iphone' }[last.now];
+  const first = { ipad: 'ipad', mac: 'mac', desk: 'mac', iphone: 'iphone', airpods: 'airtag' }[last.now];
   const { gl, cam, scene } = stage;
-  for (const group of ['mac', 'ipad', 'iphone'].sort((a, b) => (b === first) - (a === first))) {
+  for (const group of ['mac', 'ipad', 'iphone', 'airtag'].sort((a, b) => (b === first) - (a === first))) {
     const names = await all.load(group).catch(() => 0);
     if (!names) continue;                                                // 받지 못한 무리는 비워 둡니다
     if (group === 'iphone') names.push('duo');

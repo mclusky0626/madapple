@@ -17,6 +17,7 @@ import { BODY as MAC } from './laptop.js';
 import { Family } from './family.js';
 import { loadDuo } from './duo.js';
 import { press } from './line.js';
+import { homeTag } from './home-tag.js';
 
 /** 탑이 놓인 바닥의 높이. 탑은 iPad의 화면을 0으로 셉니다 */
 export const GROUND = -0.0226;
@@ -137,6 +138,12 @@ export class Lineup {
     this.bent = 0;           // Duo가 접힌 정도
   }
   async load(group) {
+    if (group === 'airtag') {
+      const d = this.kin.of.airtag = await homeTag();
+      d.root.matrixAutoUpdate = false;
+      this.root.add(d.root, d.under);
+      return [group];
+    }
     const more = [];
     if (group === 'iphone') more.push(loadDuo(1, this.app.duo).then((duo) => { this.duo = duo; duo.night(0, 0); fading(duo.root, this.fade.duo); this.root.add(duo.root); }));
     if (!this.floor.book) more.push(this.floor.load());
@@ -161,6 +168,7 @@ export class Lineup {
   /** 바닥의 그늘. 떠오를수록 옅어집니다 */
   shade(name, x, z, yaw, lift, k, wide = 1, deep = 1) {
     const { floor, row } = this;
+    if (this.kin.of[name]?.shade) { this.kin.of[name].shade(x, GROUND, z, yaw, lift, k); return; }                 // 제 그늘을 가지고 온 것
     if (!floor.book) return;
     if (name === 'duo') {                                  // 반쪽의 그늘 두 벌을 접힌 각도만큼 돌려 겹칩니다. 거의 맞붙으면 두 벌이 같은 빛을 막으므로 그만큼 덜어 냅니다
       const turn = this.bent * 90 * RAD;
@@ -169,6 +177,7 @@ export class Lineup {
       this.shade('duo-left', x, z, yaw + turn, lift, less, -1);
       return;
     }
+    if (!(name in row) && !floor.book[name.split('-')[0]]) return;                                                  // 그늘을 가지고 오는 중입니다
     if (!(name in row)) floor.name(row[name] = Object.keys(row).length, name.split('-')[0]);
     floor.set(row[name], x, z, yaw, k * Math.exp(-Math.max(0, lift) / 0.05), wide, deep, Math.min(4.5, Math.max(0, lift) * 60));
   }
