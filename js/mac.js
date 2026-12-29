@@ -7,7 +7,7 @@
    창과 iPhone은 저마다 스프링으로 제자리를 찾아갑니다(js/panes.js). 스크롤은 어디로 갈지만 정합니다.
    화면 속 앱은 모두 그림 한 장입니다(js/print.js). 웹 요소를 3D에 겹치지 않으므로 창이 몇 개 떠 있어도 무겁지 않습니다.
    ===================================================================== */
-import { watchMotion } from './product.js';
+import { watchLayout } from './product.js';
 import { T, Stage, Spring, Watch, RAD, clamp, lerp, smooth, smoother, span, track, reduced, picture, texture } from './stage.js';
 import { loadMac, shared, seam, sunset, SCREEN, PT, BODY, KEYS } from './laptop.js';
 import { Panes, U } from './panes.js';
@@ -644,8 +644,7 @@ pass.addEventListener('click', () => { if (player.playing) handoff(); else { spe
 
 /* ---------- 시작 ---------- */
 stage.onratio = (w, h) => { RES.value.set(w, h); if (wet) wet.size(w, h); };
-stage.onresize = () => { if (mac) layout(); };
-watchMotion(stage, at);
+watchLayout(stage, at, () => { if (mac) layout(); });
 document.fonts.ready.then(() => { if (mac) layout(); });
 function fallback() {
   stage.onresize = stage.onframe = null;

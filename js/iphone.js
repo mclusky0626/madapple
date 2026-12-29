@@ -8,7 +8,7 @@
 
    대형 하나는 "i번째 휴대폰의 자리"를 돌려주는 함수입니다. 스크롤이 두 대형 사이에 있으면 자리를 섞습니다.
    ===================================================================== */
-import { readStory, watchMotion } from './product.js';
+import { readStory, watchLayout } from './product.js';
 import { T, Stage, Spring, Watch, RAD, asset, clamp, lerp, smooth, smoother, span, reduced } from './stage.js';
 import { loadFleet, lockScreen, FINISH, RES, Shadows, PHONE, SCREEN, LENS, STOPS, holeOf } from './fleet.js';
 import { Flow, Glow } from './flow.js';
@@ -780,8 +780,7 @@ slider.addEventListener('keydown', (e) => {
 marks.forEach((m, i) => m.addEventListener('click', () => setStop(i, true)));
 
 /* ---------- 시작 ---------- */
-stage.onresize = () => { if (shadows) layout(); };
-watchMotion(stage, at);
+watchLayout(stage, at, () => { if (shadows) layout(); });
 document.fonts.ready.then(() => { if (shadows) layout(); });
 stage.start(async (s) => {
   const files = Promise.all([loadFleet(N, { flow, app: feed.part }), feed.load()]);

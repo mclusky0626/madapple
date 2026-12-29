@@ -19,15 +19,17 @@ addEventListener('pagehide', (e) => {
 // 뒤의 장면을 더 붙이는 제품은 문서 높이가 확정될 때 직접 복원한다.
 if (!main.dataset.chapter && Number.isFinite(savedY)) scrollTo({ top: savedY, behavior: 'instant' });
 
-// 동작 줄이기를 바꾸면 긴 카메라 이동 구간만 짧아지고 무대의 크기는 그대로다.
-// 이때는 무대의 ResizeObserver가 동작하지 않으므로 장면의 시작과 끝을 다시 잰다.
-export function watchMotion(stage, at) {
+// 화면을 돌리거나 동작 줄이기를 바꿔도 링크로 연 장면과 마지막 화면은 그 자리를 지킨다.
+export function watchLayout(stage, at, layout) {
+  stage.onresize = () => {
+    const pin = ['begin', 'end'].find((key) => at[key] > 0 && Math.abs(scrollY - at[key]) <= 1);
+    layout();
+    if (pin && Math.abs(scrollY - at[pin]) > 1) scrollTo({ top: at[pin], behavior: 'instant' });
+  };
+  // 동작 줄이기에서는 긴 카메라 이동만 짧아져 무대의 ResizeObserver가 동작하지 않는다.
   new ResizeObserver(() => {
     if (!stage.gl || !stage.onresize || !main.classList.contains('show')) return;
-    if (at.H !== stage.h || at.end === main.offsetHeight - stage.h) return;
-    const wasLast = Math.abs(scrollY - at.end) <= 1;
-    stage.onresize();
-    if (wasLast) scrollTo({ top: at.end, behavior: 'instant' });
+    if (at.H === stage.h && at.end !== main.offsetHeight - stage.h) stage.onresize();
   }).observe(main);
 }
 

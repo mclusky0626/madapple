@@ -6,7 +6,7 @@
    화면에는 풍경 사진 다섯 장과 우주 영상 한 편이 나옵니다. 어느 것을 보일지, 사진에 얼마나 다가갈지는 스크롤이 정합니다.
    조명판의 칸마다의 밝기는 그 순간의 그림을 64 × 36칸으로 줄인 것이라, 빛기둥도 바닥에 비친 빛도 그림을 따라갑니다.
    ===================================================================== */
-import { watchMotion } from './product.js';
+import { watchLayout } from './product.js';
 import { T, Stage, Spring, Watch, RAD, clamp, lerp, smooth, smoother, span, track, course, reduced } from './stage.js';
 import { loadPanel, u, K, BODY, SCREEN, MID, ALL, ROWS } from './panel.js';
 import { Reel, stills } from './reel.js';
@@ -258,8 +258,7 @@ function fallback() {
 }
 stage.host.addEventListener('stage-lost', fallback, { once: true });
 stage.onratio = (w, h) => { if (wet) wet.size(w, h); };
-stage.onresize = () => { if (set) layout(); };
-watchMotion(stage, at);
+watchLayout(stage, at, () => { if (set) layout(); });
 document.fonts.ready.then(() => { if (set && stage.onresize) layout(); });
 stage.start(async (s) => {
   film = new Reel(await stills());

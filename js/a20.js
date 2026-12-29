@@ -26,7 +26,9 @@ const light = $('.light'), shadow = $('.shadow');
 const zoom = new Spring(0, 90, 19);                    // 배율의 log2
 const watch = new Watch();
 const at = {};
-let stage, cross, fleet, screen, original, road, chosen = 0, picked = null, active = false;
+let stage, cross, fleet, screen, original, road, chosen = 0, picked = null;
+// 중간 장면에서 열어도 첫 프레임에 앞부분의 글과 조명을 정리한다.
+let active = null;
 
 /* ---------- 고르는 단추 ---------- */
 const press = (list, on) => list.forEach((b) => b.setAttribute('aria-pressed', b === on));

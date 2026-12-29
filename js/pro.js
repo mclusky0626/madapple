@@ -39,7 +39,9 @@ const captions = [
 ].map(([q, ...times]) => [$(q), ...times]);
 const light = $('.light'), shadow = $('.shadow');
 const [score1, score5] = ['.pair__m1', '.pair__m5'].map((q) => $(q));
-let stage, cross, active = false;
+let stage, cross;
+// 중간 장면에서 열어도 첫 프레임에 앞부분의 글과 조명을 정리한다.
+let active = null;
 const watch = new Watch();
 const at = {};
 const view = 2 * Math.tan(11 * RAD);

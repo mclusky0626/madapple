@@ -6,7 +6,7 @@
    움직이는 값마다 [스크롤 위치, 값] 표가 하나씩 있고, 프레임마다 그 사이를 읽습니다.
    화면 속 앱은 웹 요소가 아니라 화면의 셰이더가 그립니다 (js/screen.js). 음악 장면의 카메라와 앨범 표지의 길은 js/gig.js에, 커피 블록과 그 카메라의 길은 js/cups.js에 있습니다.
    ===================================================================== */
-import { readStory, watchMotion } from './product.js';
+import { readStory, watchLayout } from './product.js';
 import { T, Stage, Spring, Watch, RAD, clamp, lerp, smooth, smoother, span, track, reduced } from './stage.js';
 import { RES } from './fleet.js';
 import { loadTablet, tabletFiles, makeFloor, FLOOR, KEY_TOP, PAD, BODY, KEYS } from './tablet.js';
@@ -219,7 +219,8 @@ function frame(dt) {
   if (intro && raw > 40 && cross.in < 1) cross.settle();
   cross.step(dt);
   if (intro) {
-    const before = s < L;
+    // #light로 바로 오면 소수점이 있는 장면의 시작과 브라우저의 스크롤 값이 한 픽셀 안에서 다르다.
+    const before = s < L - 1;
     if (intro.active !== before) {
       film.visible = !before;
       intro.toggle(before);
@@ -532,8 +533,7 @@ show.addEventListener('app-play', (e) => {
 
 /* ---------- 시작 ---------- */
 stage.onratio = (w, h) => { RES.value.set(w, h); if (aurora) { aurora.size(w, h); wet.size(w, h); haze.size(w, h); } };
-stage.onresize = () => { if (cups) layout(); };
-watchMotion(stage, at);
+watchLayout(stage, at, () => { if (cups) layout(); });
 document.fonts.ready.then(() => { if (set) layout(); });
 stage.start(async (s) => {
   const [files, digits] = [tabletFiles(), loadDigits()];
