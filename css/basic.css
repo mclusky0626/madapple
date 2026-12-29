@@ -20,19 +20,14 @@
 .words h1, .words .end h2 { font-size: clamp(66px, min(9.4vw, 18vh), 188px); letter-spacing: -.063em; font-weight: 730; line-height: 1.07; }
 :is(.intro,.end) p { margin-top: .48em; font-size: clamp(18px, min(2.1vw, 3.9vh), 38px); color: inherit; font-weight: 620; letter-spacing: -.043em; }
 .swatches { display: flex; margin: clamp(14px,3vh,36px) 0 0 -9px; }
-.swatches button, .switch button, .sources { appearance: none; cursor: pointer; border: none; color: inherit; background: none; }
-.swatches button { border-radius: 50%; display: grid; place-items: center; width: 46px; height: 46px; }
-.swatches button::before { content: ''; width: 27px; height: 27px; border-radius: 50%; background: var(--color); box-shadow: inset 0 1px 2px #0003; outline-offset: 3px; }
-.swatches button[aria-pressed=true]::before { outline: 2px solid #27272d; }
+.sources { appearance: none; cursor: pointer; border: none; color: inherit; background: none; }
 .cpu { color: #f8f8fc; }
 .cpu p { color: #bbc1cd; }
 dl { display: flex; margin: min(4vh,2em) 0 0; gap: 2.5vw; }
 dl div { display: flex; flex-direction: column-reverse; }
 dt { font-size: clamp(12px,1.1vw,18px); color: #aaaeba; font-weight: 550; margin-top: .3em; }
 dd { font-size: clamp(23px,min(2.35vw,5vh),45px); font-weight: 680; margin: 0; letter-spacing: -.045em; }
-.switch { display: inline-flex; border-radius: 36px; background: #10152b0e; padding: 4px; margin-top: 1.6em; }
-.switch button { border-radius: inherit; min-width: 74px; height: 42px; font-size: 16px; font-weight: 600; }
-.switch button[aria-pressed=true] { background: #fff; box-shadow: 0 1px 5px #11213924; }
+.switch { margin-top: 1.6em; }
 .end a { margin-top: 1.6em; }
 .sources { display: block; font-size: 14px; padding: 14px 0; color: #595961; }
 .sources:hover { text-decoration: underline; }

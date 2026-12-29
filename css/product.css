@@ -71,3 +71,111 @@ dialog[aria-labelledby] form button {
   display: block;
   margin: .55em auto 0;
 }
+
+/* 수치 비교와 배율은 본문 아래에서 같은 기준선 위에 고른다. */
+.choices {
+  --active: #19191d;
+  --idle: #565660;
+  --line: rgb(35 35 47 / .23);
+  display: inline-flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: clamp(14px, 1.7vw, 30px);
+  width: fit-content;
+  max-width: 100%;
+  box-shadow: inset 0 -1px var(--line);
+}
+.choices--dark {
+  --active: #fff;
+  --idle: #c1c3cc;
+  --line: rgb(255 255 255 / .32);
+}
+.choices button {
+  position: relative;
+  pointer-events: auto;
+  appearance: none;
+  min-height: 44px;
+  min-width: 44px;
+  padding: .65em 0;
+  color: var(--idle);
+  background: none;
+  border: 0;
+  cursor: pointer;
+  font-size: clamp(14px, min(1.18vw, 2.1vh), 19px);
+  font-weight: 590;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.025em;
+  line-height: 1.35;
+}
+.choices button[aria-pressed=true] { color: var(--active); }
+.choices button::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: currentColor;
+  transform: scaleX(0);
+}
+.choices button[aria-pressed=true]::after { transform: none; }
+.choices--dark button:focus-visible { outline-color: #fff; }
+@media (hover: hover) {
+  .choices button:hover { color: var(--active); }
+}
+@media (max-width: 480px), (max-height: 520px) {
+  .choices { gap: clamp(10px, 4vw, 18px); }
+  .choices button { font-size: 14px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .choices button { transition: color .2s; }
+  .choices button::after { transition: transform .22s ease; }
+}
+
+/* 색 견본 안쪽에만 음영을 넣고, 선택한 색을 테두리 한 개가 따라간다. */
+:is(.swatches, .colors) {
+  --step: clamp(40px, 12.5vw, 48px);
+  --selected: 0;
+  gap: 0;
+}
+:is(.swatches, .colors) button {
+  appearance: none;
+  flex: none;
+  position: relative;
+  width: var(--step);
+  height: var(--step);
+  padding: 9px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+:is(.swatches, .colors) button::before {
+  content: "";
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color, var(--paint, var(--c)));
+  box-shadow: inset 0 1px 2px #0003, inset 0 0 0 1px #0000000b;
+}
+:is(.swatches, .colors) button[aria-pressed=true]::before { outline: 2px solid var(--ink); outline-offset: 3px; }
+@supports selector(:has(*)) {
+  :is(.swatches, .colors):has(> :nth-child(2)[aria-pressed=true]) { --selected: 1; }
+  :is(.swatches, .colors):has(> :nth-child(3)[aria-pressed=true]) { --selected: 2; }
+  :is(.swatches, .colors):has(> :nth-child(4)[aria-pressed=true]) { --selected: 3; }
+  .swatches:has(> :nth-child(5)[aria-pressed=true]) { --selected: 4; }
+  .swatches:has(> :nth-child(6)[aria-pressed=true]) { --selected: 5; }
+  .swatches:has(> :nth-child(7)[aria-pressed=true]) { --selected: 6; }
+  :is(.swatches, .colors) button[aria-pressed=true]::before { outline: none; }
+  :is(.swatches, .colors) button:first-child::after {
+    content: "";
+    position: absolute;
+    inset: 4px;
+    border: 2px solid var(--ink);
+    border-radius: inherit;
+    transform: translateX(calc(var(--selected) * var(--step)));
+    pointer-events: none;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :is(.swatches, .colors) button:first-child::after { transition: transform .36s cubic-bezier(.22, .8, .28, 1); }
+  }
+}

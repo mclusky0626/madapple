@@ -34,11 +34,7 @@
 .show .words .use { left: 50%; translate: -50% -50%; top: calc(11.5svh + var(--nav)); width: 92%; text-align: center; }
 .words .use h2 { font-size: min(3.85vw, 6.2svh); }
 .words .use > p { margin: .7em auto 0; max-width: none; text-wrap: balance; }
-.picks { display: inline-flex; margin-top: min(3.4vh, 36px); padding: 4px; border-radius: 44px; background: #d9dfea; }
-.picks button { border: 0; border-radius: inherit; padding: .76em 1.2em; color: #3e4250; background: transparent; font-size: clamp(14px, min(1.14vw, 2vh), 19px); font-weight: 600; letter-spacing: -.025em; transition: background-color .23s, color .23s; }
-.cpu .picks { background: #22262d; }
-.cpu button { color: #d5d9e3; padding-inline: min(1.05em, max(.38em, 3vw - 17px)); }
-.picks button[aria-pressed=true] { background: #fff; color: #16161a; }
+.picks { margin-top: min(3.4vh, 36px); }
 .use .picks { margin-top: min(2vh, 24px); }
 .sources { display: block; padding: 0; margin-top: 1.4em; background: transparent; color: #434f68; font-size: clamp(14px, 1.1vw, 18px); font-weight: 550; border: none; text-decoration: underline; text-underline-offset: .22em; }
 @media (max-aspect-ratio: 1/1) {
@@ -54,8 +50,6 @@
   .words section > p { margin: .78em auto 0; max-width: 25em; font-size: clamp(15px, 2.45vw, 24px); text-wrap: balance; }
   .words .use > p { max-width: 23em; }
   .picks { margin-top: min(2.3vh, 3.8vw); }
-  .picks button { font-size: clamp(13px, 2.12vw, 20px); }
-  .cpu .picks button { min-width: min(16.6vw, 10svh); padding-inline: .48em; }
   .score { margin-top: 3.2svh; }
   .score p { font-size: clamp(14px, 2.2vw, 22px); }
   .score strong { font-size: min(12vw, 7.1svh); }
@@ -68,19 +62,15 @@
   .show .words :is(.cpu) { top: 73svh; }
   .show .words :is(.gpu, .memory, .ports, .use) { top: 27svh; }
   .words section > p, .score p { font-size: 13px; }
-  .words .picks button { font-size: 12px; padding-block: .65em; }
   .score { margin-top: 2.1svh; }
 }
 @media (max-height: 570px) and (orientation: landscape) {
   .words section > p, .score p, .words dt, .sources { font-size: clamp(12px, 3.22vh, 15px); }
-  .picks button { padding: .58em .78em; font-size: 12px; }
-  .cpu .picks button { padding-inline: min(.65em, 1vw); }
   .show .words .cpu { width: 47%; left: 52%; top: 55%; }
   .show .words .use { top: 26%; }
   .words .use p { display: none; }
   .words dl, .score { margin-top: 3.2vh; }
 }
-@media (prefers-reduced-motion: reduce) { .picks button { transition: none; } }
 .nav--flat { background: var(--paper); }
 .flat .light { display: none; }
 .flat .words section { margin: 0 calc(-1 * var(--gutter)); padding: 8vh var(--gutter); text-align: center; }

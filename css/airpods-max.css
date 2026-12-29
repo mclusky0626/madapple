@@ -43,10 +43,17 @@ body { background: #000; }
 .words .finish { bottom: calc(7vh + var(--bar)); }
 
 /* 청취 모드. 실제 헤드폰의 버튼과 같은 일을 합니다 */
-.modes { display: inline-flex; gap: 2px; margin-top: clamp(16px, 2.8vh, 28px); padding: 4px; border-radius: 30px; background: rgb(12 14 20 / .58); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .16); }
-.modes button { min-width: 136px; min-height: 48px; padding: 0 20px; border: 0; border-radius: 26px; background: none; color: #fff; font-size: 17px; font-weight: 600; letter-spacing: -.03em; cursor: pointer; transition: background .25s, color .25s; }
-.modes button[aria-pressed="true"] { background: #fff; color: var(--ink); }
-.modes button:focus-visible { outline-color: #fff; }
+/* 역과 밝은 하늘 위에서도 두 모드를 읽을 수 있게 한다. */
+.hands { isolation: isolate; }
+.hands::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -14vh calc(-1 * var(--gutter)) -12vh;
+  background: linear-gradient(transparent, rgb(5 10 20 / .55) 60%, rgb(5 10 20 / .75));
+}
+.hands .modes { --idle: #e1e2e8; }
+.modes { margin-top: clamp(16px, 2.8vh, 28px); }
 .show.is-pointing { cursor: pointer; }
 
 .foot { background: #000; color: #8d9099; }
@@ -65,7 +72,6 @@ body { background: #000; }
   .words .hush h2 { font-size: min(12.5vw, 8vh); }
   .words .side { right: var(--gutter); top: 12vh; width: auto; translate: none; text-align: center; }
   .side p { margin-inline: auto; }
-  .modes button { min-width: 0; padding: 0 17px; font-size: 16px; }
 }
 
 /* 3D를 켤 수 없을 때 */

@@ -24,9 +24,7 @@
 .pair p + p { border-left: 1px solid #ffffff40; }
 .pair strong { display: block; font-size: 1.68em; line-height: 1.24; letter-spacing: -.04em; margin-bottom: .3em; color: #a6d8ff; }
 .pair p + p strong { color: #ddbefb; }
-.apps { display: inline-flex; background: #222226; border-radius: 40px; padding: 4px; margin-top: min(2.4vh, 24px); }
-.apps button { border-radius: inherit; border: 0; font-size: clamp(13px, min(1.1vw, 1.9vh), 18px); font-weight: 600; padding: .76em 1.2em; letter-spacing: -.02em; color: #dfdfe7; background: transparent; transition: background .24s, color .24s; }
-.apps button[aria-pressed=true] { background: #fff; color: #16161a; }
+.apps { margin-top: min(2.4vh, 24px); }
 .render .pair { margin-top: min(2.9vh, 30px); }
 .render strong { font-size: min(5.3vw, 8.5vh); margin: 0 0 .04em; letter-spacing: -.065em; }
 .render small { font-size: .36em; letter-spacing: -.04em; }
@@ -38,11 +36,9 @@
 .battery h2 span { font-size: 1.65em; }
 .show .product .ports { top: 30%; }
 .show .product .finish { left: 73%; width: max-content; }
-.swatches { display: flex; justify-content: center; gap: 10px; margin-top: min(4.5vh, 42px); }
-.swatches button { border: 0; padding: 6px; width: 50px; height: 50px; background: none; border-radius: 50%; }
-.swatches button::before { display: block; content: ""; width: 100%; height: 100%; border-radius: inherit; box-shadow: inset 0 1px 3px #0004; background: linear-gradient(145deg, #b9b9bd, #e7e7ea); }
-.swatches button + button::before { background: linear-gradient(145deg, #363639, #58585d); }
-.swatches [aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--blue); }
+.swatches { display: flex; justify-content: center; margin-top: min(4.5vh, 42px); }
+.swatches button { --color: linear-gradient(145deg, #b9b9bd, #e7e7ea); }
+.swatches button + button { --color: linear-gradient(145deg, #363639, #58585d); }
 .swatches + p { font-size: clamp(15px, 1.18vw, 21px); margin-top: .55em; color: var(--ink); }
 .foot p + p { margin-top: 1em; }
 
@@ -57,7 +53,6 @@
   .product .render strong { font-size: 9.6vw; }
   .product .chips > p { width: 91%; }
   .chips > p br, .product .ports br { display: none; }
-  .apps button { padding: .85em 2.5vw; font-size: min(3.38vw, 16px); }
   .swatches { margin-top: 2.3vh; }
 }
 @media (min-width: 600px) and (max-aspect-ratio: 1/1) {
@@ -67,14 +62,13 @@
   .product section > p { font-size: 2.35vw; }
   .product .hero p { font-size: 4vw; }
   .product .pair p { font-size: 2.1vw; }
-  .product .render > p, .apps button { font-size: 1.9vw; }
+  .product .render > p { font-size: 1.9vw; }
 }
 @media (max-height: 580px) and (orientation: landscape) {
   .show .silicon { grid-template-columns: 40% 58%; align-items: center; }
   .show .silicon img { width: 100%; }
   .show .silicon section { grid-area: 1 / 2; height: auto; }
   .silicon .pair p { width: 50%; font-size: 12px; }
-  .apps button { padding: .6em .78em; font-size: 12px; }
   .product section > p { font-size: 14px; }
   .product .hero p { font-size: min(2.3vw, 4.3vh); }
   .product h2 { font-size: min(4vw, 7.2vh); }

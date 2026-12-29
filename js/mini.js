@@ -237,7 +237,6 @@ function frame(dt) {
 
 swatches.forEach((button, i) => button.addEventListener('click', () => {
   finish.to = i;
-  button.parentElement.style.setProperty('--selected', i);
   swatches.forEach((b) => b.setAttribute('aria-pressed', b === button));
   $('#color').textContent = button.getAttribute('aria-label');
 }));

@@ -239,7 +239,6 @@ swatches.forEach((button, i) => button.addEventListener('click', () => {
   finishes.forEach((color, j) => previous[j].copy(color));
   selected = i;
   elapsed = 0;
-  button.parentElement.style.setProperty('--selected', i);
   swatches.forEach((b) => b.setAttribute('aria-pressed', b === button));
   $('#color').textContent = button.getAttribute('aria-label');
 }));
