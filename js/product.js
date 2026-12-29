@@ -19,6 +19,18 @@ addEventListener('pagehide', (e) => {
 // 뒤의 장면을 더 붙이는 제품은 문서 높이가 확정될 때 직접 복원한다.
 if (!main.dataset.chapter && Number.isFinite(savedY)) scrollTo({ top: savedY, behavior: 'instant' });
 
+// 동작 줄이기를 바꾸면 긴 카메라 이동 구간만 짧아지고 무대의 크기는 그대로다.
+// 이때는 무대의 ResizeObserver가 동작하지 않으므로 장면의 시작과 끝을 다시 잰다.
+export function watchMotion(stage, at) {
+  new ResizeObserver(() => {
+    if (!stage.gl || !stage.onresize || !main.classList.contains('show')) return;
+    if (at.H !== stage.h || at.end === main.offsetHeight - stage.h) return;
+    const wasLast = Math.abs(scrollY - at.end) <= 1;
+    stage.onresize();
+    if (wasLast) scrollTo({ top: at.end, behavior: 'instant' });
+  }).observe(main);
+}
+
 // 단독 시네마틱의 경우에도 3D 없이 사진과 설명, 다음 기기 링크를 남긴다.
 export function readStory(name, width, height) {
   main.className = 'flat reading';
