@@ -5,6 +5,7 @@
 
    3D는 첫 페이지에 서는 Apple의 모델(js/family.js) 가운데 Mac Studio와 Studio Display이고, 도형만 assets/studio/에 따로 담았습니다.
    ===================================================================== */
+import './product.js';
 import { T, Stage, Spring, Watch, RAD, clamp, lerp, smooth, smoother, span, picture, texture, reduced } from './stage.js';
 import { Family } from './family.js';
 import { Wall, COUNT } from './mac-studio-wall.js';

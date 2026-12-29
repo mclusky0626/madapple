@@ -6,6 +6,7 @@
    성능은 막대 대신 하는 일로 보입니다. 영상은 다듬은 컷의 수로, 답은 M1이 읽는 동안 M5가 써 내려간 글로 배수를 옮깁니다.
    3D는 첫 페이지에 서는 Apple의 모델(js/family.js) 가운데 셋이고, 도형만 assets/mba/에 따로 담았습니다.
    ===================================================================== */
+import './product.js';
 import { T, Stage, Spring, Watch, RAD, clamp, lerp, smooth, smoother, span, picture, texture, reduced } from './stage.js';
 import { Family } from './family.js';
 import { loadFrames, CUTS, SHAPE } from './mba-frames.js';

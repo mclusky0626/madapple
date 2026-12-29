@@ -1,5 +1,6 @@
 /* Mac Pro 한 대를 따라간다. 케이스를 열어 부품을 살펴보고, 후면 슬롯에서
    앞으로 돌아오면 조명이 격자를 비춘다. 그 구멍을 따라 팬과 부품 사이로 들어간다. */
+import './product.js';
 import { T, Stage, Spring, Watch, RAD, clamp, lerp, smooth, smoother, span, reduced } from './stage.js';
 import { MacPro, SIZE } from './macpro.js';
 import { processor, DIE } from './xeon.js';

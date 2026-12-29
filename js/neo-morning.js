@@ -1,3 +1,4 @@
+import './product.js';
 import { solo } from './solo.js';
 import { Family } from './family.js';
 import { picture, texture } from './stage.js';

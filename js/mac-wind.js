@@ -1,3 +1,4 @@
+import './product.js';
 import { solo } from './solo.js';
 import { MacPro } from './macpro.js';
 import { airflow } from './airflow.js';

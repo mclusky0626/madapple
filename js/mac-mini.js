@@ -7,6 +7,7 @@
    성능은 막대 대신 하는 일로 보입니다. 렌더링은 그린 장 수로, 긴 글은 달린 쪽 수로 배수를 옮깁니다.
    Mac mini와 디스플레이는 첫 페이지에 서는 Apple의 모델(js/family.js)이고, 나머지는 js/mac-mini-parts.js에 있습니다.
    ===================================================================== */
+import './product.js';
 import { T, Stage, Spring, Watch, RAD, clamp, lerp, smooth, smoother, span, picture, texture, reduced } from './stage.js';
 import { Family } from './family.js';
 import { older, again, pressed, cable, lane, easel, breeze, shade, OLD, TALL, SHOTS, PAGE } from './mac-mini-parts.js';

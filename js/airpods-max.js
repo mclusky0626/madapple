@@ -9,6 +9,7 @@
    바깥 소리가 닫히고, 위아래를 가리던 띠가 열리는 일이 모두 같은 때에서 나옵니다.
    헤드폰은 처음부터 끝까지 원점에 떠 있습니다. 길이는 cm이고, 쓴 사람은 -z를 봅니다(az 180이 얼굴 앞).
    ===================================================================== */
+import './product.js';
 import { T, Stage, Spring, Watch, RAD, asset, clamp, lerp, smooth, smoother, span, reduced } from './stage.js';
 import { loadWorld } from './max-world.js';
 import { loadStation } from './max-station.js';

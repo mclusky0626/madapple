@@ -1,5 +1,6 @@
 /* MacBook Neo. A18 Pro에서 시작해 웹과 사진, 디스플레이, 배터리를 지나
    선택한 색의 Neo가 켜진 채로 카메라가 물러나며 아침이 열린다. 화면 높이 단위로 센다. */
+import './product.js';
 import { Stage, Spring, Watch, RAD, T, clamp, lerp, smooth, smoother, span, reduced } from './stage.js';
 import { Family } from './family.js';
 import { NeoScreen } from './neo-screen.js';

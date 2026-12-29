@@ -1,4 +1,5 @@
 /* iPad mini. 옆면에서 화면 속 A20 Pro로 다가가고, 불 꺼진 방의 물고기와 비를 지나 펜슬이 글씨를 다시 씁니다. */
+import './product.js';
 import { T, Stage, Spring, Watch, RAD, clamp, lerp, smooth, smoother, span, picture, texture, reduced, asset } from './stage.js';
 import { loadMini, PAD, SCREEN, AIR, NIB, HUES } from './mini-body.js';
 import { path } from './shots.js';

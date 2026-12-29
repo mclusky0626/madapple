@@ -9,7 +9,7 @@
 
    카메라 쪽 반은 제자리에 서 있고 바깥 화면 쪽 반만 돕니다. 사진은 두 화면에서 같은 자리, 같은 크기로 이어집니다.
    ===================================================================== */
-import './product.js';
+import { readStory } from './product.js';
 import { T, Stage, Spring, Watch, RAD, clamp, lerp, smooth, smoother, span, track, reduced, picture, texture, asset } from './stage.js';
 import { loadDuo } from './duo.js';
 import { Table } from './table.js';
@@ -17,7 +17,7 @@ import { Hinge } from './hinge.js';
 import { Pop } from './pop.js';
 import { Cross } from './cross.js';
 import { Clock } from './duo-clock.js';
-import { ink, tint, flat } from './site.js';
+import { ink, tint } from './site.js';
 
 const $ = (q) => document.querySelector(q);
 const show = $('#main');
@@ -252,7 +252,7 @@ stage.start(async (s) => {
     watch.a.length = 0;
     s.wake();
   }, () => {});
-}).catch((e) => { console.error(e); flat(show, 'duo', 1400, 900); });
+}).catch((e) => { console.warn(e); readStory('duo', 1400, 900); });
 /** 살펴볼 때: 그리지 않고 시간을 앞으로 돌립니다 */
 const tick = (n = 60, h = 1 / 60) => { for (let i = 0; i < n; i++) frame(h); stage.draw(); };
 Object.assign(window, { __page: { tick, frame, stage, at, tr, scroll, cross, layout, get duo() { return duo; } } });

@@ -109,7 +109,9 @@ export class Feed {
     this.turn(0);
   }
   /** 나머지 세 화면을 한 장씩 받아 둡니다 */
-  async rest() { for (let i = 1; i < PAGES.length; i++) await this.fetch(i); }
+  async rest() {
+    for (let i = 1; i < PAGES.length && !document.hidden; i++) await this.fetch(i);
+  }
   async fetch(i) {
     if (!this.maps[i]) this.maps[i] = this.prints.load(PAGES[i].name, { srgb: true, slow: true }).then((t) => { this.maps[i] = t; if (this.page === i) this.show(i); }).catch(() => { this.maps[i] = null; });
     return this.maps[i];

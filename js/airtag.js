@@ -7,6 +7,7 @@
    AirTag는 처음부터 끝까지 원점에 있습니다. 찾는 거리만 cm에서 지구까지 멀어집니다.
    부품과 셰이더는 js/airtag-parts.js에, 휴대폰은 첫 페이지의 모델(js/family.js)에 있습니다.
    ===================================================================== */
+import './product.js';
 import { T, Stage, Spring, Watch, RAD, clamp, lerp, smooth, smoother, span, picture, texture, reduced } from './stage.js';
 import { Family } from './family.js';
 import { tag, chair, shade, signal, thread, globe, orbit, Screens, chirp, SEOUL, PIN, TALL, SEAT } from './airtag-parts.js';

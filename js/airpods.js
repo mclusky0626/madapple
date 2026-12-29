@@ -6,7 +6,7 @@
    스크롤은 카메라와 빛을 정하고, 순간은 시간이 정합니다. 뚜껑은 문턱을 넘는 순간 제 힘으로 튀고,
    그 소리와 물결, 유리 고리와 글자의 흔들림이 모두 같은 때에서 나옵니다. 길이는 cm입니다.
    ===================================================================== */
-import './product.js';
+import { readStory } from './product.js';
 import { T, Stage, Spring, Watch, RAD, asset, clamp, lerp, smooth, smoother, span, reduced } from './stage.js';
 import { loadPods, mirror, BASE, HEART, HOVER, PANELS } from './pods.js';
 import { Pins } from './pins.js';
@@ -15,7 +15,7 @@ import { Liquid } from './liquid.js';
 import { Score } from './score.js';
 import { Cross } from './cross.js';
 import { Towns } from './towns.js';
-import { ink, tint, flat } from './site.js';
+import { ink, tint } from './site.js';
 
 const $ = (q, el = document) => el.querySelector(q);
 const $$ = (q, el = document) => [...el.querySelectorAll(q)];
@@ -805,7 +805,7 @@ stage.start(async (s) => {
   towns.start();
   document.documentElement.dataset.ready = '';
   window.__ready = true;
-}).catch((e) => { console.error(e); flat(show, 'airpods', 1400, 1050); });
+}).catch((e) => { console.warn(e); readStory('airpods', 1400, 1050); });
 /** 살펴볼 때: 그리지 않고 시간을 앞으로 돌립니다 */
 const tick = (n = 60, h = 1 / 60) => { for (let i = 0; i < n; i++) frame(h); stage.draw(); };
 Object.assign(window, { __page: { tick, frame, stage, score, at, flip, layout, scroll, cross, LIGHTS, T, voice, snap, quiet, streets, tune, talk, covers, get pods() { return pods; }, get pins() { return pins; }, get rings() { return rings; }, get liquid() { return liquid; }, get towns() { return towns; }, get eye() { return eyeAt(at.s); } } });

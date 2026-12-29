@@ -1,4 +1,5 @@
 /* iPad Air. 옆면에서 M4로 다가가고, 그래픽에서 다시 두 화면과 액세서리, 카메라, 네 가지 색으로 물러납니다. */
+import './product.js';
 import { T, Stage, Spring, Watch, RAD, clamp, lerp, smooth, smoother, span, picture, texture, reduced } from './stage.js';
 import { loadAir, PAD, SCREEN, HUES, LENS } from './air-body.js';
 import { loadAccessories } from './air-accessories.js';

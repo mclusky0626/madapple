@@ -8,6 +8,7 @@
 
    대형 하나는 "i번째 휴대폰의 자리"를 돌려주는 함수입니다. 스크롤이 두 대형 사이에 있으면 자리를 섞습니다.
    ===================================================================== */
+import { readStory } from './product.js';
 import { T, Stage, Spring, Watch, RAD, asset, clamp, lerp, smooth, smoother, span, reduced } from './stage.js';
 import { loadFleet, lockScreen, FINISH, RES, Shadows, PHONE, SCREEN, LENS, STOPS, holeOf } from './fleet.js';
 import { Flow, Glow } from './flow.js';
@@ -19,7 +20,7 @@ import { Song } from './song.js';
 import { Feed, WIDE, TALL } from './feed.js';
 import { Pool, END, DEEP } from './pool.js';
 import { Cross } from './cross.js';
-import { ink, tint, sound, flat, unclick, Voices } from './site.js';
+import { ink, tint, sound, unclick, Voices } from './site.js';
 
 const $ = (q, el = document) => el.querySelector(q);
 const N = 12;
@@ -792,12 +793,14 @@ stage.start(async (s) => {
   s.onframe = frame;
   s.onaim = () => { fleet.cast(s.cam); if (!intro?.active) { pool.aim(s); optics.aim(s.cam); } };
   if (intro || reduced()) flip.forEach((f) => f.jump(0)); else setTimeout(() => ripple(0, 80), cross.in < 1 ? 1350 : 350);
-  setTimeout(() => night.load(s.gl), 2500); // 밤 사진과 나머지 앱 화면은 첫 장면이 자리를 잡은 뒤에 미리 받아 둡니다
-  setTimeout(() => feed.rest(), 3200);
+  // 첫 장면과 무관한 사진은 나중에 받고, 새로고침한 뒤에는 옛 문서에서 요청하지 않는다.
+  const dusk = setTimeout(() => night.load(s.gl), 2500);
+  const screens = setTimeout(() => feed.rest(), 3200);
+  addEventListener('pagehide', () => { clearTimeout(dusk); clearTimeout(screens); }, { once: true });
   document.documentElement.dataset.ready = '';
   window.__ready = true;
 }).catch((e) => {
   if (intro) { console.warn(e); stage.host.dispatchEvent(new Event('stage-lost')); }
-  else { console.error(e); flat(show, 'iphone', 940, 960); }
+  else { console.warn(e); readStory('iphone', 940, 960); }
 });
 Object.assign(window, { __page: { stage, song, scroll, frame, intro, feed, get pool() { return pool; }, cross, flip, turn, get lift() { return lift; }, wheel, iris, setStop, at, v, voices, whirl, flow, night, seat, call, pose, get front() { return front; }, get carrier() { return carrier; }, get swapping() { return swapping; }, dive, get walls() { return walls; }, get optics() { return optics; }, get phase() { return phase; }, get fleet() { return fleet; }, get scene() { return scene; }, tick(n = 1) { for (let i = 0; i < n; i++) frame(1 / 60, 0); stage.draw(); } } });

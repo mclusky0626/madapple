@@ -243,3 +243,55 @@ dialog[aria-labelledby] form button {
   .s-shut .opening__copy p { font-size: min(4.45vw, 3svh); }
   .opening__copy .btn { min-height: 44px; margin-top: 2svh; font-size: 15px; }
 }
+
+/* 처음 HTML만 열려도 긴 스크롤 대신 글과 제품 링크를 그대로 읽는다. */
+.reading :is(.show__stage, .seam, .light, .room, .towns, .choices, .swatches, .mark, .texture-source, button),
+body:has(.reading) .nav__sound { display: none; }
+body:has(.reading) .nav { background: rgb(245 245 247 / .95); color: var(--ink); }
+body:has(.reading.is-dark) .nav { background: #000e; color: white; }
+.reading :is(.part, .scene) {
+  margin: 0 auto;
+  padding: 4vh 0;
+  max-width: 48rem;
+  text-align: center;
+  color: var(--ink);
+}
+.reading :is(.part, .scene),
+.reading :is(.part, .scene) :is(div, article, h1, h2, p) {
+  position: static;
+  display: block;
+  width: auto;
+  height: auto;
+  min-height: 0;
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  translate: none;
+  background: transparent;
+  pointer-events: auto;
+}
+.reading :is(.part, .scene) :is(div, article, h1, h2, p) {
+  max-width: none;
+  padding: 0;
+  margin: 0;
+  color: inherit;
+  text-align: inherit;
+  text-shadow: none;
+  white-space: normal;
+  mask: none;
+}
+.reading :is(.part, .scene) h1 { font-size: clamp(40px, 10vw, 92px); line-height: 1.12; letter-spacing: -.06em; }
+.reading :is(.part, .scene) h2 { font-size: clamp(26px, 6vw, 52px); line-height: 1.2; letter-spacing: -.05em; }
+.reading :is(.part, .scene) p { max-width: 32em; margin: 1em auto 0; font-size: 17px; line-height: 1.58; }
+.reading :is(.part, .scene) :is(.step, .card, .shade, .tune) + * { margin-top: 8vh; }
+.reading :is(.part, .scene) :is(input, button, canvas, .tunes, .key) { display: none; }
+.reading :is(.part, .scene) .btn { margin-top: 22px; pointer-events: auto; background: var(--ink); color: white; }
+.reading .s-product, .reading #card-glass { height: auto; min-height: 0; }
+.reading .part .pin.over, .reading .part .step.over { margin: 0; }
+.reading .part .pin + .pin, .reading .part .step + .step { margin-top: 5vh; }
+.reading .s-music .pin.over { margin-top: 0; }
+.reading :is(.s-end, .s-shut, .bloom) .btn { visibility: visible; opacity: 1; }
+.reading .scene .shade h2 { clip-path: none; overflow: visible; }
+.reading .part .num__sum { inset: auto; }
+.reading .part .num__sum .headline { font-size: clamp(26px, 6vw, 52px); font-weight: 750; line-height: 1.16; }
+.reading .scene img, .reading .part img { margin: 32px auto; }

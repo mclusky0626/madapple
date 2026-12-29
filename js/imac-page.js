@@ -6,6 +6,7 @@
 
    카메라는 앞으로 갈 뿐이고, 방이 바뀌는 순간은 js/worlds.js가 고릅니다. 모든 자리는 스크롤에서만 나옵니다.
    ===================================================================== */
+import './product.js';
 import { T, Stage, Spring, Watch, RAD, clamp, lerp, smooth, smoother, span, track, course, picture, texture, reduced } from './stage.js';
 import { loadImac, COLORS, EYE, WIDE } from './imac.js';
 import { Worlds, LAST } from './worlds.js';

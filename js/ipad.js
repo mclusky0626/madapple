@@ -6,6 +6,7 @@
    움직이는 값마다 [스크롤 위치, 값] 표가 하나씩 있고, 프레임마다 그 사이를 읽습니다.
    화면 속 앱은 웹 요소가 아니라 화면의 셰이더가 그립니다 (js/screen.js). 음악 장면의 카메라와 앨범 표지의 길은 js/gig.js에, 커피 블록과 그 카메라의 길은 js/cups.js에 있습니다.
    ===================================================================== */
+import { readStory } from './product.js';
 import { T, Stage, Spring, Watch, RAD, clamp, lerp, smooth, smoother, span, track, reduced } from './stage.js';
 import { RES } from './fleet.js';
 import { loadTablet, tabletFiles, makeFloor, FLOOR, KEY_TOP, PAD, BODY, KEYS } from './tablet.js';
@@ -21,7 +22,7 @@ import { Cups, END as TOP } from './cups.js';
 import { loadDigits } from './digits.js';
 import { Haze } from './haze.js';
 import { Song } from './song.js';
-import { ink, tint, sound, flat, unclick, Voices } from './site.js';
+import { ink, tint, sound, unclick, Voices } from './site.js';
 
 const $ = (q, el = document) => el.querySelector(q);
 const show = $('#main');
@@ -592,6 +593,6 @@ stage.start(async (s) => {
   window.__ready = true;
 }).catch((e) => {
   if (intro) { console.warn(e); stage.host.dispatchEvent(new Event('stage-lost')); }
-  else { document.documentElement.classList.remove('from-light'); console.error(e); flat(show, 'ipad', 940, 970); }
+  else { document.documentElement.classList.remove('from-light'); console.warn(e); readStory('ipad', 940, 970); }
 });
 Object.assign(window, { __page: { KEYS, stage, intro, scroll, song, spin, tip, at, tr, voices, cross, get set() { return set; }, get screen() { return screen; }, get gig() { return gig; }, get haze() { return haze; }, get cups() { return cups; }, get scene() { return scene; }, get aurora() { return aurora; }, get sketch() { return sketch; }, get veil() { return veil; }, get wet() { return wet; }, frame, tick(n = 1) { let on; for (let i = 0; i < n; i++) on = frame(1 / 60); stage.draw(); return on; } } });
