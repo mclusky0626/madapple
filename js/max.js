@@ -49,7 +49,6 @@ const fragment = (net) => /* glsl */`
   uniform vec3 uTone[9];              // 마감의 빛깔 (FINISHES와 같은 차례)
   uniform vec3 uCast;                 // 풍경의 빛에 더하는 색 온도. 푸른 저녁에도 제 빛깔이 남게 합니다
   uniform vec4 uTouch;                // 단추의 자리와, 눌린 순간의 빛
-  uniform float uFade;                // 옅어진 정도
   ${LIGHT}
   ${FILM}
   ${WORLD}
@@ -68,13 +67,13 @@ const fragment = (net) => /* glsl */`
     vec3 V = normalize(cameraPosition - vW), N = normalize(vN) * (gl_FrontFacing ? 1. : -1.), flat_ = N;
     vec3 o = vW / ${EYE.toFixed(1)};
     float ao = texture(uShade, vAo).r, alpha = 1.;
-    vec3 base = uTone[0]; float metal = 0., rough = .6, look = 1.75, fuzz = 0.;
+    vec3 base = uTone[0]; float metal = 0., rough = .6, look = 1.9, fuzz = 0.;
     vec2 at = vec2(vUv.x, -vUv.y);
     ${net ? `
     vec4 k = vPart == 12 ? texture(uNet, at) : texture(uNetIn, at);
     alpha = k.a;
     N = relief(N, (k.xy * 2. - 1.) * .8);
-    base = mix(uTone[7], uTone[8], k.b * k.b); fuzz = .5; ao = vPart == 13 ? .55 : 1.;` : `
+    base = mix(uTone[7], uTone[8], k.b * k.b) * 1.3; fuzz = .5; ao = vPart == 13 ? .72 : 1.;` : `
     if (vPart == 0) metal = 1.;
     else if (vPart == 1) { base = uTone[1]; metal = 1.; }
     else if (vPart == 2) { base = uTone[2]; rough = .7; look = 2.; }
@@ -82,8 +81,8 @@ const fragment = (net) => /* glsl */`
     else if (vPart == 4) {
       vec3 k = texture(uKnit, at).rgb;
       N = relief(N, (k.xy * 2. - 1.) * .9);
-      base = mix(uTone[5], uTone[6], k.b * k.b); fuzz = 1.;
-      ao *= mix(.55, 1., k.b);
+      base = mix(uTone[5], uTone[6], k.b * k.b) * 1.3; fuzz = 1.;
+      ao *= mix(.74, 1., k.b);
     }
     else if (vPart == 5) { base = uTone[4]; fuzz = .4; }
     else if (vPart == 6) base = vec3(.002);
@@ -109,7 +108,7 @@ const fragment = (net) => /* glsl */`
       c += f * e * so;
     }
     if (uTouch.w > 0.) { vec3 v = vW - uTouch.xyz; c += vec3(.75, .87, 1.) * uTouch.w * exp(-dot(v, v) * .55) * (metal * base + .1); }
-    ${net ? 'alpha *= uFade; color = vec4(develop(c) * alpha, alpha);' : 'color = vec4(develop(c), 1.) * uFade;'}
+    ${net ? 'color = vec4(develop(c), clamp((alpha - .5) * 1.3 + .5 + (dust(gl_FragCoord.xy + 3.7) - .5) * .25, 0., 1.));' : 'color = vec4(develop(c), 1.);'}
   }`;
 
 const map = (img, repeat = true) => Object.assign(new T.Texture(img), { colorSpace: T.NoColorSpace, flipY: false, anisotropy: 8, wrapS: repeat ? T.RepeatWrapping : T.ClampToEdgeWrapping, wrapT: repeat ? T.RepeatWrapping : T.ClampToEdgeWrapping, needsUpdate: true });
@@ -128,17 +127,17 @@ export async function loadMax(world) {
 
   /** 하나 더. 도형과 그림은 함께 쓰고 마감만 다릅니다 */
   function make(finish = 0) {
-    const own = { uTone: { value: Array.from({ length: 9 }, () => new T.Vector3()) }, uCast: { value: new T.Vector3(1, 1, 1) }, uFade: { value: 1 } };
+    const own = { uTone: { value: Array.from({ length: 9 }, () => new T.Vector3()) }, uCast: { value: new T.Vector3(1, 1, 1) } };
     const uniforms = { ...shared, ...own };
     const solid = new T.ShaderMaterial({ glslVersion: '300 es', vertexShader: vertex, fragmentShader: fragment(false), uniforms });
-    const thin = [T.BackSide, T.FrontSide].map((side) => new T.ShaderMaterial({ glslVersion: '300 es', vertexShader: vertex, fragmentShader: fragment(true), uniforms, side, transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor }));
+    // 그물은 비치는 만큼을 표본의 수로 바꿔 그립니다. 앞뒤로 겹친 두 겹의 차례를 따지지 않아도 됩니다
+    const thin = new T.ShaderMaterial({ glslVersion: '300 es', vertexShader: vertex, fragmentShader: fragment(true), uniforms, side: T.DoubleSide, alphaToCoverage: true, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.ZeroFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor });
     const mesh = (n) => new T.Mesh(forms[n], solid);
     const root = new T.Group(), left = new T.Group(), right = new T.Group(), button = mesh('button'), crown = mesh('crown');
     left.position.set(-JOINT[0], JOINT[1], JOINT[2]); right.position.set(...JOINT);
     button.position.fromArray(BUTTON.at).sub(right.position); crown.position.fromArray(CROWN.at).sub(right.position);
     left.add(mesh('left')); right.add(mesh('right'), button, crown);
-    const net = thin.map((m, i) => Object.assign(new T.Mesh(forms.net, m), { renderOrder: 6 + i }));
-    root.add(left, right, mesh('band'), ...net);
+    root.add(left, right, mesh('band'), new T.Mesh(forms.net, thin));
     root.traverse((o) => { o.frustumCulled = false; });
     const rest = button.position.clone();
     const it = {

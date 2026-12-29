@@ -127,7 +127,7 @@ def station():
     a = halo(a)
     save('station.webp', pack(lens(a, 4096, 2048, .55, 170, False)), 93, use_sharp_yuv=True)
     half = small(a, 4096)
-    save('station-soft.webp', pack(lens(half, 2048, 1024, 1.35, 220, False)), 88, use_sharp_yuv=True)
+    save('station-soft.webp', pack(lens(half, 2048, 1024, 1.35, 220, False)), 97, use_sharp_yuv=True)
     return half
 
 
@@ -152,7 +152,7 @@ def snow():
         grey = np.where(cover > .02, q[..., 0] / np.maximum(cover, .02), .2)
         return np.dstack([pack(grey), q[..., 1], np.zeros_like(cover)])
     save('snow.webp', out(.26, 4096, 90), 90, use_sharp_yuv=True)
-    save('snow-soft.webp', out(1.35, 2048, 220), 86, use_sharp_yuv=True)
+    save('snow-soft.webp', out(1.35, 2048, 220), 97, use_sharp_yuv=True)
     return b
 
 
@@ -169,7 +169,7 @@ def glow(st, sn):
             q = wrap(q); row.append(np.pad(q, ((0, 0), (0, 512 + 2 * PAD - q.shape[1]), (0, 0))))
         rows.append(np.concatenate(row, 1))
     a = np.concatenate(rows, 0)
-    save('glow.webp', a, 92, use_sharp_yuv=True)
+    save('glow.webp', a, 98, use_sharp_yuv=True)
 
 
 def train():

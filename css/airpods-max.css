@@ -1,0 +1,73 @@
+/* AirPods Max 페이지. 글의 자리만 여기서 정하고, 언제 보일지는 js/airpods-max.js가 정합니다 */
+body { background: #000; }
+.show { box-sizing: border-box; height: 2100vh; height: 2100lvh; padding-bottom: 100vh; padding-bottom: 100lvh; background: #000; color: #fff; } /* 아래 여백 덕분에 끝에서는 무대도 각주와 함께 올라갑니다 */
+.show .words { position: sticky; top: 0; height: 100vh; height: 100lvh; margin-bottom: -100vh; margin-bottom: -100lvh; pointer-events: none; overflow: clip; }
+.show .words section { position: absolute; }
+.show .words section[inert] { opacity: 0; visibility: hidden; }
+.words :is(a, button) { pointer-events: auto; }
+.words h2 { font-size: clamp(30px, min(4vw, 7vh), 80px); font-weight: 750; line-height: 1.16; letter-spacing: -.055em; text-wrap: balance; }
+.words p { font-size: clamp(16px, min(1.44vw, 2.5vh), 24px); font-weight: 550; line-height: 1.55; letter-spacing: -.032em; text-wrap: balance; }
+.words h2 + p { margin-top: .8em; }
+.words sup { font-size: .58em; margin-left: .16em; }
+
+/* 첫 장면. 불 꺼진 승강장의 어두운 쪽에 적힙니다 */
+.words .intro { left: calc(var(--gutter) + 1vw); top: 47svh; translate: 0 -50%; }
+.intro h1 { font-size: clamp(36px, min(4.7vw, 8.6svh), 92px); font-weight: 750; line-height: 1.14; letter-spacing: -.06em; white-space: nowrap; }
+.intro p { max-width: 21em; margin-top: 1.1em; color: #b9b6b3; }
+.words .btn { margin-top: clamp(20px, 3.6vh, 38px); }
+#loud { transition: transform .35s cubic-bezier(.3, 1.6, .5, 1), opacity .3s, visibility .3s; }
+#loud[hidden] { visibility: hidden; opacity: 0; }
+
+/* 화면 아래의 검은 띠에 놓이는 자막. 띠의 높이는 --sill에 적힙니다 */
+.words .sub { left: var(--gutter); right: var(--gutter); bottom: calc(var(--sill, 20vh) / 2); translate: 0 50%; text-align: center; }
+.sub p { font-size: clamp(18px, min(2.1vw, 3.7vh), 34px); font-weight: 600; line-height: 1.4; letter-spacing: -.04em; }
+
+.words .top { left: var(--gutter); right: var(--gutter); top: 13.5vh; text-align: center; }
+.words .low { left: var(--gutter); right: var(--gutter); bottom: 8.5vh; text-align: center; }
+.words .side { left: calc(var(--gutter) + 1vw); top: 50%; width: min(38vw, 620px); translate: 0 -50%; }
+.side p { max-width: 23em; }
+.words :is(.top, .low, .side) { text-shadow: 0 0 34px rgb(6 10 22 / .34); }
+.words .hush h2 { font-size: clamp(38px, min(6.2vw, 10.6vh), 124px); line-height: 1.1; }
+.words .five { inset: 0; padding: 13.5vh var(--gutter) 0; }
+.names { margin: 0; padding: 0; list-style: none; }
+.names li { position: absolute; left: 0; top: 0; font-size: clamp(14px, min(1.25vw, 2.2vh), 20px); font-weight: 600; letter-spacing: -.03em; white-space: nowrap; }
+/* 열차 앞의 글은 뒤를 조금 어둡게 눌러 읽히게 합니다 */
+.words .side::before { content: ""; position: absolute; z-index: -1; inset: -42vh -14vw -42vh -34vw; background: radial-gradient(closest-side, rgb(4 6 12 / .72), rgb(4 6 12 / .42) 52%, transparent); }
+.words .finish { bottom: calc(7vh + var(--bar)); }
+
+/* 청취 모드. 실제 헤드폰의 버튼과 같은 일을 합니다 */
+.modes { display: inline-flex; gap: 2px; margin-top: clamp(16px, 2.8vh, 28px); padding: 4px; border-radius: 30px; background: rgb(12 14 20 / .58); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .16); }
+.modes button { min-width: 136px; min-height: 48px; padding: 0 20px; border: 0; border-radius: 26px; background: none; color: #fff; font-size: 17px; font-weight: 600; letter-spacing: -.03em; cursor: pointer; transition: background .25s, color .25s; }
+.modes button[aria-pressed="true"] { background: #fff; color: var(--ink); }
+.modes button:focus-visible { outline-color: #fff; }
+.show.is-pointing { cursor: pointer; }
+
+.foot { background: #000; color: #8d9099; }
+.foot p { max-width: 84ch; }
+.foot ol { margin-block: 1em; padding-left: 1.5em; }
+
+/* 소리: 꺼져 있으면 막대에 줄이 그어지고, 켜면 바깥에서 들리는 만큼 섭니다 */
+.nav__sound i { position: relative; }
+.nav__sound[aria-pressed="false"] b { opacity: .5; }
+.nav__sound[aria-pressed="false"] i::after { content: ""; position: absolute; left: 50%; top: 50%; width: 25px; height: 2px; border-radius: 1px; background: currentColor; transform: translate(-50%, -50%) rotate(-42deg); }
+
+@media (max-aspect-ratio: 1/1) {
+  .words .intro { left: var(--gutter); right: var(--gutter); top: auto; bottom: calc(6svh + var(--bar)); translate: none; }
+  .intro h1 { font-size: min(9.6vw, 5.6svh); }
+  .words h2 { font-size: min(8.2vw, 5.4vh); }
+  .words .hush h2 { font-size: min(12.5vw, 8vh); }
+  .words .side { right: var(--gutter); top: 12vh; width: auto; translate: none; text-align: center; }
+  .side p { margin-inline: auto; }
+  .modes button { min-width: 0; padding: 0 17px; font-size: 16px; }
+}
+
+/* 3D를 켤 수 없을 때 */
+.nav--flat { background: #000c; }
+.flat { padding: 0 0 8vh; background: #000; color: #fff; }
+.flat .words section { position: static; translate: none; padding: 7vh var(--gutter); text-align: center; }
+.flat .words .intro { padding-top: 18vh; }
+.flat .words p { margin-inline: auto; }
+.flat .names { display: flex; flex-wrap: wrap; justify-content: center; gap: .4em 1.4em; margin-top: 1.2em; }
+.flat .names li { position: static; transform: none !important; }
+.flat .side::before { display: none; }
+.flat :is(#loud, .hands) { display: none; }
