@@ -164,7 +164,8 @@ const carVertex = /* glsl */`
     vec3 p = position; float part = floor(color.g * 255. + .5);
     p.y += (part == 1. ? -.6 : part == 2. ? .6 : 0.) * uRun.z;
     vec4 w = instanceMatrix * vec4(p, 1.);
-    vP = w.xyz; vN = mat3(instanceMatrix) * normal; vL = p; vM = normal; vUv = uv; vS = seat.x + seat.y * p.y * 1.12;
+    bool pane = abs(color.r * 255. - 9.) < .5 && p.y < -12.4 && abs(normal.y) > .5;      // 앞유리는 세 장으로 꺾여 있지만, 비치는 것은 둥근 유리 한 장처럼 잇습니다
+    vP = w.xyz; vN = mat3(instanceMatrix) * (pane ? vec3(p.x * .22, -1., (p.z - 2.) * .2) : normal); vL = p; vM = normal; vUv = uv; vS = seat.x + seat.y * p.y * 1.12;
     vKind = int(color.r * 255. + .5); vLamp = seat.z; vEye = (uEyeAt - instanceMatrix[3].xyz) * mat3(instanceMatrix) / dot(instanceMatrix[0], instanceMatrix[0]);
     gl_Position = projectionMatrix * modelViewMatrix * w; ${DEEP}
   }`;
@@ -182,7 +183,7 @@ const carFragment = (g, clear) => /* glsl */`
   vec3 gate() { float t = (-1.35 - vEye.x) / (vL.x - vEye.x); return vEye.x < -1.4 && t > 0. && t < 1. && mix(vEye.y, vL.y, t) > -13.2 ? mix(uEyeAt, vP, t) : vP; }
   vec3 around(vec3 r, float b) { vec2 at = pano(r); return open(blurry(at, 1., b)) * lit + open(blurry(at, 2., b)) * uGleam.x; }
   void main() {
-    if (uBlur.w > .99 && vL.y > -11.4) discard;                // 빠르게 지나갈 때는 앞머리만 진짜 모양입니다
+    if (uBlur.w > .99 && vL.y > -11.2) discard;                // 빠르게 지나갈 때는 운전실의 뒷벽까지만 진짜 모양입니다
     if (shut()) { color = vec4(0., 0., 0., 1.); return; }
     vec3 V = normalize(vP - uEyeAt), N = normalize(vN); if (dot(N, V) > 0.) N = -N;
     vec3 R = reflect(V, N), p = ripple(vP); float face = max(dot(N, -V), 0.), fres = pow(1. - face, 5.) * smoothstep(.0, .3, face);      // 비스듬히 스쳐 보이는 얇은 테두리가 점선처럼 반짝이지 않게
@@ -191,20 +192,22 @@ const carFragment = (g, clear) => /* glsl */`
     #define HULL (plate(uPass, 2., q, uSoft) * lit + haze(4., q, max(uSoft, 1.)) * mix(uGleam.y * .42, uGleam.z * .25, uRun.z))
     ${clear ? `
     float a = .2;
-    if (vKind == 9) { c = around(R, 1.5) * (.05 + .95 * fres); a = .55; } else c = side ? HULL : around(R, .6) * (.04 + .96 * fres);
+    if (vKind == 9) { c = around(R, .8) * (.05 + .95 * fres); a = .55; } else c = side ? HULL : around(R, .6) * (.04 + .96 * fres);
     vec4 o = finish(c, gate()) * uRun.w; color = vec4(o.rgb, o.a * a);` : `
-    if (vKind == 16) c = vec3(1., .92, .80) * 30. * uGleam.w;
-    else if (vKind == 17) c = vLamp > 0. ? vec3(1., .95, .84) * 60. : vLamp < 0. ? vec3(1., .035, .02) * 26. : vec3(.05);
+    float cup = length(vL.xz - vec2(0., 3.3835));              // 지붕의 전조등은 깔때기 안에 들어 있고, 깔때기도 그 빛에 환합니다
+    if (vLamp > 0. && cup < .134 && vL.y < -12.75) c = vec3(1., .95, .84) * mix(60., 9., smoothstep(.07, .13, cup));
+    else if (vKind == 16) c = vec3(1., .92, .80) * 30. * uGleam.w;
+    else if (vKind == 17) { vec2 at = (vL.xz - vec2(sign(vL.x) * .602, 1.179)) / vec2(.08, .045); c = mix(vec3(.02), vLamp > 0. ? vec3(1., .95, .84) * 60. : vLamp < 0. ? vec3(1., .035, .02) * 26. : vec3(.05), smoothstep(1., .5, dot(at, at))); }      // 네모난 면 안의 둥근 등
     else if (vKind == 18) c = mix(vec3(.05), vec3(1., .95, .84) * 60., max(vLamp, 0.));
     else if (vKind == 4 || vKind == 9 || vKind == 5) c = around(R, 1.5) * (.045 + .955 * fres) + around(N, 3.) * .02;
     else if (vKind == 2 || vKind == 6 || vKind == 7) c = around(N, 3.) * .04;
     else if (vKind == 14) c = (open(blurry(pano(R), 4., 1.)) * .8 + .35) * vec3(.80, .78, .74) * mix(.5, 1.5, smoothstep(1.0, 3.2, vL.z)) * uGleam.w;
-    else if (vKind <= 3 && (side || (vL.z > 3.02 && vL.y > -11.6))) c = HULL * mix(.35, 1., smoothstep(.2, .85, -vM.x));
+    else if (vKind <= 3 && (side || (vL.z > 3.02 && vL.y > -11.6) || abs(vL.y + 11.9) < .01)) c = HULL * mix(.35, 1., smoothstep(.2, .85, -vM.x));      // -11.9는 앞머리와 몸통이 맞닿은 이음매
     else if (vKind <= 1 && vL.y < -11.6) c = around(R, 1.4) * .55 + around(N, 3.) * .05;
     else {
       const vec3 TONE[8] = vec3[8](vec3(.62, .62, .60), vec3(.80, .80, .78), vec3(.09, .095, .105), vec3(.035, .11, .26), vec3(0.), vec3(.05, .05, .055), vec3(.5), vec3(.5));
       vec3 tone = vKind == 20 ? vec3(.02, .02, .022) : vKind == 19 ? vec3(.035) : vKind <= 3 ? vec3(.42, .43, .44) : TONE[clamp(vKind - 10, 0, 7)];
-      c = open(textureLod(uInside, vUv, 0.).rgb) * tone * uGleam.w * mix(.12, 1., step(-11.27, vL.y));      // 운전실은 불을 끄고 달립니다
+      c = open(textureLod(uInside, vUv, 0.).rgb) * tone * uGleam.w * mix(.05, 1., step(-11.27, vL.y));      // 운전실은 불을 끄고 달립니다
     }
     color = finish(c, gate()) * uRun.w;`}
   }`;
@@ -334,7 +337,7 @@ export async function loadStation(world) {
         const lamp = !tip ? 0 : to === way ? 1 : -1;
         it.setMatrixAt(n, CAR);
         array.set([j, -to, lamp], n * 3);
-        if (tip && to < 0) LAMPS.forEach(([x, y, z, red], i) => { AT.set(x, y - 0.05, z).applyMatrix4(CAR); spot.set([AT.x, AT.y, AT.z, red ? (lamp < 0 ? -on : 0) : lamp > 0 ? on * beam : 0], i * 4); });
+        if (tip && to < 0) LAMPS.forEach(([x, y, z, red], i) => { AT.set(x, y, z).applyMatrix4(CAR); spot.set([AT.x, AT.y, AT.z, red ? (lamp < 0 ? -on : 0) : lamp > 0 ? on * beam : 0], i * 4); });
         n++;
       }
       it.count = cars.glass.count = n;
@@ -364,7 +367,7 @@ export async function loadStation(world) {
 }
 const ONE = new T.Vector3(1, 1, 1), AT = new T.Vector3(), CAR = new T.Matrix4();
 const MOST = 12;                                                       // 한꺼번에 놓는 반쪽의 수
-const LAMPS = [[-0.602, -13.24, 1.179], [0.602, -13.24, 1.179], [0, -12.85, 3.384], [-0.602, -13.24, 1.179, 1], [0.602, -13.24, 1.179, 1]];      // 앞머리의 등이 있는 자리 (열차의 m)
+const LAMPS = [[-0.602, -13.213, 1.179], [0.602, -13.213, 1.179], [0, -12.9, 3.384], [-0.602, -13.213, 1.179, 1], [0.602, -13.213, 1.179, 1]];      // 앞머리의 등이 있는 자리 (열차의 m)
 
 /* 세모꼴을 가까운 것부터 늘어놓습니다. 그러면 가려질 자리를 두 번 칠하지 않습니다 */
 function nearFirst(geo, far) {
