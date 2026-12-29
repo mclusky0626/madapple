@@ -86,8 +86,8 @@ export function strands() {
           halo[r] = exp(-d * .22) * .16 + exp(-d * .045) * .035;
         }
         vec4 on = mix(texelFetch(uLine, k + ivec2(0, 3), 0), texelFetch(uLine, k + ivec2(1, 3), 0), f), one = vec4(1.);
-        vec4 pale = vec4(1., .86, .72, .6);                                       // 무리 안에서도 앞뒤가 있게 조금씩 옅어집니다
-        float line = dot(core[0], pale) * on.x + dot(core[1], pale) * on.y, mist = min(dot(halo[0], one) * on.x + dot(halo[1], one) * on.y, .5);
+        vec4 pale = vec4(1., .74, .56, .43);                                      // 무리 안에서도 앞뒤가 있게 조금씩 옅어집니다
+        float line = dot(core[0], pale) * on.x + dot(core[1], pale.wzyx * .8) * on.y, mist = min(dot(halo[0], one) * on.x + dot(halo[1], one) * on.y, .5);
         float back = dot(core[2].xyz, vec3(1., .8, .62)) * on.z, warm = dot(halo[2].xyz, vec3(1.)) * on.z;
         float flat_ = smoothstep(2.1, .7, -log(max(core[2].w, 1e-4))) * on.w + core[2].w * on.w, shine = halo[2].w * 2.6 * on.w;
         vec3 c = mix(uOuter, vec3(1.), .55) * min(line, 1.6) * .72 + uOuter * mist * .42 + mix(uAnti, vec3(1., .8, .6), .22) * back * 1.05 + uAnti * warm * .8 + vec3(1.) * core[2].w * on.w + uSong * (shine);

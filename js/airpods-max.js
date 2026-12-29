@@ -265,11 +265,11 @@ function weave(s, calm) {
     const swell = 0.42 + 0.8 * smooth(span(far, 6, 30));
     // 이어컵 사이에는 또렷한 물결 하나와, 그것을 뒤집은 물결 하나만 둡니다
     const near = Math.sqrt(x * x + 0.9), pure = (1.05 + 0.75 * heard[0][0]) * Math.sin(near * 1.18 + run * 7.5) * (0.72 + 0.28 * Math.sin(near * 0.5 + run * 2.3)) * (1 - meet);
-    const low = 2.3 * a0 * rough(u * 0.13) + 1.2 * a1 * Math.sin(u * 0.62 + 2.2 * rough(u * 0.07 + 5)) * (0.45 + 0.55 * rough(u * 0.11 + 40));
-    // 여덟 가닥은 굵은 물결을 함께 타면서, 높은 소리에서는 저마다 엇갈립니다
+    // 여덟 가닥은 마디를 함께 나누는 한 묶음의 물결입니다. 가닥마다 휘는 크기가 조금씩 달라 얇은 천처럼 겹쳐 보이고, 높은 소리는 그 위에 잔물결로 얹힙니다
+    const turn_ = u * 0.5 + 2.4 * rough(u * 0.055 + 5), sway = 1.5 * a0 * rough(u * 0.052 + 90), big = (2.5 * a0 + 1.3 * a1) * (0.5 + 0.5 * rough(u * 0.09 + 40)) + 0.5 * a1;
     for (let r = 0; r < 8; r++) {
-      const own = 1.25 * a2 * Math.sin(u * 1.45 + r * 0.8) * rough(u * 0.21 + r * 3.1) + 0.8 * a3 * Math.sin(u * 3.3 + r * 1.9) * rough(u * 0.33 + r * 7.7) + 0.5 * a1 * rough(u * 0.4 + r * 11);
-      const v = (low + own * 1.25) * swell;
+      const c = 1 - (r / 7) * 1.62;
+      const v = (sway + big * c * Math.sin(turn_) + 0.62 * a2 * Math.sin(turn_ * 2.6 + r * 0.22) * (1 - r * 0.09) + 0.2 * a3 * Math.sin(turn_ * 6.7 + r * 0.5) * rough(u * 0.2 + 7)) * swell;
       line[k + (r >> 2) * W + (r & 3)] = LEVEL + lerp(v, pure, deep);
       if (r < 3) line[k + 2 * W + r] = LEVEL - pure;                                  // 정반대의 소리
     }
