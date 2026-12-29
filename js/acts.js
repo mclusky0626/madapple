@@ -80,6 +80,14 @@ export const ACTS = {
   i17: {
     long: 7.4, loop: true,
     to: (t, d, star) => {
+      // 회전 도중 눌러도 그 각도에서 바로 눕고, 옆날에 빛이 비칠 때 라벤더로 돌아옵니다.
+      if (star.lie) {
+        star.wheel.w = 0;
+        const n = d.clothes.length, from = d.worn ?? 0;
+        d.wear(lerp(from, Math.round(from / n) * n, go(star.lie, 0.45, 0.8)));
+        if (star.lie >= 0.8) d.worn = 0;
+        return { yaw: star.yaw };
+      }
       const yaw = 1800 * go(t, -0.6, 7.6);
       if (star.on) {
         const u = ((star.free ? 0 : yaw) + star.wheel.a) / 360;
