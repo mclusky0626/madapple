@@ -11,7 +11,8 @@
    ===================================================================== */
 import { T, Stage, Spring, Watch, RAD, asset, clamp, lerp, smooth, smoother, span, reduced } from './stage.js';
 import { loadWorld, EYE } from './max-world.js';
-import { loadMax, BUTTON } from './max.js';
+import { loadMax } from './max.js';
+import { BUTTON } from './max-parts.js';
 import { flakes, strands, ears, MICS, POINTS, REACH } from './max-air.js';
 import { Platform } from './max-sound.js';
 import { path } from './shots.js';

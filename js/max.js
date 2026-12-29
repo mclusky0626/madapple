@@ -3,25 +3,12 @@
 
    열네 가지 재질을 셰이더 하나로 그립니다. 둘레의 풍경은 js/max-world.js의 world()가 그대로 비치고,
    어두운 곳에서 윤곽을 세우는 가는 조명만 js/pods.js의 소프트박스에서 빌려 옵니다.
-   길이는 cm, 원점은 두 이어컵의 한가운데입니다. 오른쪽 이어컵이 +x에 있고, 쓴 사람은 -z를 봅니다.
+   도형과 그림, 마감은 js/max-parts.js에 있습니다.
    ===================================================================== */
-import { T, glb, picture, unpack } from './stage.js';
+import { T } from './stage.js';
 import { Rig, LIGHT } from './pods.js';
 import { WORLD, FILM, EYE } from './max-world.js';
-
-export const MID = 0.52;                                  // 모델의 좌표에서 이어컵 한가운데의 높이
-export const JOINT = [7.8, 4.25 - MID, 0];                // 이어컵이 기우는 축. 스테인리스 스틸 팔과 이어컵이 만나는 곳입니다
-export const BUTTON = { at: [7.892, 4.359 - MID, -1.836], out: [0.4489, 0.8265, -0.3397] };   // 청취 모드 버튼의 한가운데와 바깥쪽
-export const CROWN = { at: [7.916, 4.41 - MID, 1.786], out: [0.4522, 0.8338, 0.3167] };
-
-/* 다섯 가지 마감 (빛의 세기). 알루미늄, 안쪽 테, 헤드밴드의 테, 크라운의 윗면, 드라이버를 덮은 천, 쿠션의 골과 결, 그물의 골과 결 */
-export const FINISHES = [
-  { id: 'midnight', name: '미드나이트', tones: [[0.111, 0.127, 0.15], [0.045, 0.055, 0.069], [0.026, 0.031, 0.04], [0.01, 0.013, 0.016], [0.022, 0.023, 0.028], [0.001, 0.001, 0.001], [0.199, 0.221, 0.264], [0.018, 0.02, 0.022], [0.045, 0.048, 0.056]] },
-  { id: 'starlight', name: '스타라이트', tones: [[0.85, 0.705, 0.578], [0.62, 0.514, 0.422], [0.9, 0.758, 0.657], [0.9, 0.803, 0.684], [0.48, 0.385, 0.31], [0.36, 0.27, 0.18], [0.996, 0.934, 0.848], [0.614, 0.463, 0.372], [1, 0.841, 0.674]] },
-  { id: 'blue', name: '블루', tones: [[0.429, 0.573, 0.65], [0.384, 0.532, 0.6], [0.124, 0.162, 0.19], [0.738, 0.833, 0.9], [0.046, 0.07, 0.092], [0.026, 0.041, 0.049], [0.514, 0.642, 0.709], [0.074, 0.098, 0.109], [0.211, 0.286, 0.331]] },
-  { id: 'purple', name: '퍼플', tones: [[0.716, 0.62, 0.85], [0.506, 0.438, 0.6], [0.829, 0.792, 0.88], [0.829, 0.792, 0.88], [0.152, 0.128, 0.285], [0.193, 0.173, 0.223], [0.849, 0.796, 0.989], [0.403, 0.383, 0.434], [0.84, 0.794, 0.906]] },
-  { id: 'orange', name: '오렌지', tones: [[1, 0.51, 0.4], [0.7, 0.357, 0.28], [1, 0.461, 0.276], [1, 0.764, 0.65], [0.945, 0.131, 0.028], [0.557, 0.113, 0.07], [0.988, 0.944, 0.652], [0.764, 0.171, 0.072], [0.982, 0.44, 0.246]] },
-];
+import { FINISHES, parts, assemble } from './max-parts.js';
 
 const vertex = /* glsl */`
   in vec2 uv1;
@@ -111,19 +98,12 @@ const fragment = (net) => /* glsl */`
     ${net ? 'color = vec4(develop(c), clamp((alpha - .5) * 1.3 + .5 + (dust(gl_FragCoord.xy + 3.7) - .5) * .25, 0., 1.));' : 'color = vec4(develop(c), 1.);'}
   }`;
 
-const map = (img, repeat = true) => Object.assign(new T.Texture(img), { colorSpace: T.NoColorSpace, flipY: false, anisotropy: 8, wrapS: repeat ? T.RepeatWrapping : T.ClampToEdgeWrapping, wrapT: repeat ? T.RepeatWrapping : T.ClampToEdgeWrapping, needsUpdate: true });
-
 /** 헤드폰. world는 js/max-world.js의 loadWorld()가 돌려준 값들(u)입니다 */
 export async function loadMax(world) {
-  const [file, ...pics] = await Promise.all([glb('assets/airpods-max/max.glb'), ...['shade', 'knit', 'net', 'net-in'].map((n) => picture(`assets/airpods-max/${n}.webp`))]);
+  const { forms, maps } = await parts();
   const rig = new Rig();
   for (const k of ['uSky', 'uEven', 'uEarth']) rig.uniforms[k].value.setRGB(0, 0, 0);
-  const forms = {};
-  for (const n of ['left', 'right', 'button', 'crown', 'band', 'net']) { forms[n] = unpack(file.scene.getObjectByName(n)); forms[n].translate(0, -MID, 0); }
-  // 움직이는 부품은 제 축이 원점에 오게 옮겨 둡니다
-  const pivot = (g, [x, y, z]) => g.translate(-x, -y, -z);
-  pivot(forms.left, [-JOINT[0], JOINT[1], JOINT[2]]); pivot(forms.right, JOINT); pivot(forms.button, BUTTON.at); pivot(forms.crown, CROWN.at);
-  const shared = { ...rig.uniforms, ...world, uShade: { value: map(pics[0], false) }, uKnit: { value: map(pics[1]) }, uNet: { value: map(pics[2]) }, uNetIn: { value: map(pics[3]) }, uTouch: { value: new T.Vector4(0, 0, 0, 0) } };
+  const shared = { ...rig.uniforms, ...world, uShade: { value: maps.shade }, uKnit: { value: maps.knit }, uNet: { value: maps.net }, uNetIn: { value: maps.netIn }, uTouch: { value: new T.Vector4(0, 0, 0, 0) } };
 
   /** 하나 더. 도형과 그림은 함께 쓰고 마감만 다릅니다 */
   function make(finish = 0) {
@@ -132,23 +112,10 @@ export async function loadMax(world) {
     const solid = new T.ShaderMaterial({ glslVersion: '300 es', vertexShader: vertex, fragmentShader: fragment(false), uniforms });
     // 그물은 비치는 만큼을 표본의 수로 바꿔 그립니다. 앞뒤로 겹친 두 겹의 차례를 따지지 않아도 됩니다
     const thin = new T.ShaderMaterial({ glslVersion: '300 es', vertexShader: vertex, fragmentShader: fragment(true), uniforms, side: T.DoubleSide, alphaToCoverage: true, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.ZeroFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor });
-    const mesh = (n) => new T.Mesh(forms[n], solid);
-    const root = new T.Group(), left = new T.Group(), right = new T.Group(), button = mesh('button'), crown = mesh('crown');
-    left.position.set(-JOINT[0], JOINT[1], JOINT[2]); right.position.set(...JOINT);
-    button.position.fromArray(BUTTON.at).sub(right.position); crown.position.fromArray(CROWN.at).sub(right.position);
-    left.add(mesh('left')); right.add(mesh('right'), button, crown);
-    root.add(left, right, mesh('band'), new T.Mesh(forms.net, thin));
-    root.traverse((o) => { o.frustumCulled = false; });
-    const rest = button.position.clone();
-    const it = {
-      root, left, right, button, crown, own,
-      /** 마감 a에서 b로 t만큼 바꿉니다 */
-      wear(a, b = a, t = 0) { FINISHES[a].tones.forEach((q, i) => own.uTone.value[i].fromArray(q).lerp(TONE.fromArray(FINISHES[b].tones[i]), t)); return it; },
-      /** 이어컵을 안쪽으로 deg도 기울입니다. 놓여 있을 때는 아래가 안으로 모이고, 쓰면 바로 섭니다 */
-      tilt(deg) { left.rotation.z = deg * Math.PI / 180; right.rotation.z = -deg * Math.PI / 180; },
-      /** 단추를 누릅니다. 0 – 1 */
-      press(k) { button.position.fromArray(BUTTON.out).multiplyScalar(-0.055 * k).add(rest); },
-    };
+    const it = assemble(forms, solid, thin);
+    it.own = own;
+    /** 마감 a에서 b로 t만큼 바꿉니다 */
+    it.wear = (a, b = a, t = 0) => { FINISHES[a].tones.forEach((q, i) => own.uTone.value[i].fromArray(q).lerp(TONE.fromArray(FINISHES[b].tones[i]), t)); return it; };
     return it.wear(finish);
   }
   return { make, rig, shared, forms };
