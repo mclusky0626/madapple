@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ko" data-seam style="--fold: 60vh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AirTag · madapple</title>
+<meta name="description" content="의자 밑의 열쇠부터 다른 나라에 두고 온 가방까지. AirTag가 소리와 정밀 탐색, 10억 대의 기기로 물건을 찾는 원리와 1년 넘게 가는 배터리를 3D로 살펴보세요.">
+<meta name="theme-color" content="#f5f5f7">
+<style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } } /* 페이지를 옮길 때 앞 장면이 선으로 접힙니다(css/site.css) */</style>
+<link rel="preload" as="fetch" href="assets/airtag/airtag.glb" crossorigin>
+<link rel="preload" as="fetch" href="assets/airtag/chair.glb" crossorigin>
+<link rel="preload" as="fetch" href="assets/home/iphone.glb" crossorigin>
+<link rel="preload" as="fetch" href="assets/home/family.json" crossorigin>
+<link rel="modulepreload" href="vendor/three.min.js">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400..800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/airtag.css">
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header class="nav" id="nav">
+  <a class="nav__home" href="./">madapple</a>
+  <nav aria-label="기기"><a href="./#iphone">iPhone</a><a href="./#ipad">iPad</a><a href="./#mac">Mac</a><a href="./#airpods">AirPods</a></nav>
+</header>
+
+<main id="main" class="show">
+  <div class="light" aria-hidden="true"></div>
+  <div class="seam seam--airtag" aria-hidden="true"><i></i></div>
+  <div class="show__stage" id="stage"></div>
+  <div class="words over">
+    <section class="intro">
+      <h1>AirTag</h1>
+      <p>열쇠를 잃어버려도,<br>어디 있는지 압니다.</p>
+    </section>
+    <section class="side sound" inert>
+      <h2>집 안이라면,<br>소리로.</h2>
+      <p>iPhone에서 누르면 열쇠가 울립니다. 이전보다 50% 커진 소리가 두 배 먼 곳까지 들립니다.<sup>1</sup></p>
+      <button class="btn btn--soft" type="button" id="ring">울려 보기</button>
+    </section>
+    <section class="side seek" inert>
+      <h2>가까이 있다면,<br>화살표로.</h2>
+      <p>초광대역 전파가 남은 거리와 방향을 잽니다. 화살표를 따라가면 열쇠 앞입니다.<sup>2</sup></p>
+    </section>
+    <section class="top lost" inert>
+      <h2>멀리 두고 왔다면,<br>지나가던 iPhone이 찾습니다.</h2>
+      <p>AirTag는 쉬지 않고 짧은 Bluetooth 신호를 보냅니다.<sup>3</sup></p>
+    </section>
+    <section class="top relay" inert>
+      <h2>신호를 받은 iPhone이<br>위치를 대신 알립니다.</h2>
+      <p>모르는 사람의 iPhone이라도 괜찮습니다. 위치는 암호로 잠겨 iCloud로 갑니다.</p>
+    </section>
+    <section class="top map" inert>
+      <h2>내 지도에 뜹니다.</h2>
+      <p>잠긴 위치는 내 기기에서만 열립니다. 전해 준 사람도, Apple도 볼 수 없습니다.</p>
+    </section>
+    <p class="mark mark--pass" aria-hidden="true">지나가던 iPhone</p>
+    <p class="mark mark--cloud" aria-hidden="true"><svg viewBox="0 0 64 44"><path d="M50 18.6A17 17 0 0 0 17.6 14 14.6 14.6 0 0 0 15 43h34a12.3 12.3 0 0 0 1-24.4Z" fill="#fff"/><path d="M25.5 25.5v-3.3a6.5 6.5 0 0 1 13 0v3.3" fill="none" stroke="#111" stroke-width="2.8"/><rect x="23" y="25" width="18" height="12.5" rx="3" fill="#111"/></svg>iCloud</p>
+    <p class="mark mark--mine" aria-hidden="true">내 iPhone</p>
+    <section class="side world" inert>
+      <h2>언제,<br>어디서나.</h2>
+      <p>전 세계 10억 대가 넘는 iPhone, iPad, Mac이 함께 찾습니다. 공항에서 놓친 가방은 50여&nbsp;개 항공사와 위치를 나눌 수도 있습니다.<sup>4</sup></p>
+    </section>
+    <section class="top year" inert>
+      <h2>한 번 넣으면,<br>1년이 넘도록.</h2>
+      <p>지구가 해를 한 바퀴 돌아 제자리에 와도, 동전만 한 배터리 하나가 아직 남아 있습니다.<sup>5</sup></p>
+    </section>
+    <p class="mark mark--year" aria-hidden="true">1년</p>
+    <section class="side swap" inert>
+      <h2>다 쓰면,<br>돌려서 갑니다.</h2>
+      <p>갈 때가 되면 iPhone이 알려 줍니다. 배터리는 어디서나 살 수 있는 CR2032입니다.</p>
+    </section>
+    <section class="side finish" inert>
+      <h2>달아 두면,<br>잊어도 됩니다.</h2>
+      <p>11.8g. 비를 맞거나 물에 빠져도 견디는 IP67 등급입니다.<sup>6</sup></p>
+      <a class="btn" href="./#family">모든 기기 보기</a>
+    </section>
+  </div>
+</main>
+
+<footer class="foot">
+  <p>2026년 1월에 나온 AirTag(2세대)입니다. 기능과 수치는 Apple이 공개한 것이며 이 사이트에서 재지 않았습니다. ‘나의 찾기’ 네트워크는 나라와 지역에 따라 쓸 수 없는 곳이 있습니다.</p>
+  <ol>
+    <li><a href="https://www.apple.com/kr/airtag/">이전 세대 AirTag와 비교한 스피커의 음량과, 소리를 들을 수 있는 거리</a>. ‘울려 보기’의 소리는 이 페이지에서 만든 것으로 AirTag의 소리와 다릅니다. 바닥의 물결도 소리를 옮긴 그림입니다.</li>
+    <li><a href="https://support.apple.com/ko-kr/109512">정밀 탐색을 지원하는 기기와 지역</a>. 화면은 나의 찾기 앱을 본떠 그렸고, 숫자는 이 장면 속의 거리입니다.</li>
+    <li><a href="https://www.apple.com/kr/airtag/">나의 찾기 네트워크의 작동 원리</a>. 크기와 거리는 한눈에 보이게 줄였습니다.</li>
+    <li><a href="https://www.apple.com/kr/airtag/">나의 찾기 네트워크의 기기 수와 분실한 물건의 위치 공유</a>. 지구의 불빛은 NASA가 찍은 밤의 도시이며, 기기가 있는 자리를 나타내지 않습니다.</li>
+    <li><a href="https://www.apple.com/kr/airtag/">배터리 사용 시간은 1년 이상</a>. Apple이 2025년 12월에 소리 재생과 정밀 탐색을 매일 평균만큼 쓰는 것으로 테스트한 결과이며, 쓰는 방식과 환경, 배터리 제조업체에 따라 달라집니다.</li>
+    <li><a href="https://www.apple.com/kr/airtag/">IEC 규격 60529의 IP67 등급. 최대 수심 1m에서 최대 30분</a>. 방수 성능은 쓰면서 약해질 수 있습니다.</li>
+  </ol>
+  <p>AirTag와 iPhone 모델의 저작권은 Apple에 있습니다. 건전지와 그 자리, 고리, 열쇠는 이 페이지를 위해 만들었습니다. 의자는 <a href="https://polyhaven.com/a/modern_arm_chair_01">Poly Haven</a>, 지구와 서울의 사진은 <a href="https://images.nasa.gov/details/iss073e0003716">NASA</a>에서 가져왔습니다. 이 사이트는 Apple과 관련이 없는 개인 작업입니다. <a href="https://github.com/mclusky0626/madapple#출처">자료 출처</a></p>
+</footer>
+
+<script type="module" src="js/airtag.js"></script>
+</body>
+</html>

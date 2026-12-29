@@ -1,0 +1,55 @@
+/* AirTag 페이지. 글의 자리만 여기서 정하고, 언제 보일지는 js/airtag.js가 정합니다 */
+.show { box-sizing: border-box; height: 1960vh; height: 1960lvh; padding-bottom: 100vh; padding-bottom: 100lvh; background: #f5f5f7; } /* 아래 여백 덕분에 끝에서는 무대도 각주와 함께 올라갑니다 */
+.light, .show .words { position: sticky; top: 0; height: 100vh; height: 100lvh; margin-bottom: -100vh; margin-bottom: -100lvh; pointer-events: none; overflow: clip; }
+.light { background: linear-gradient(175deg, #e9ebef, #f3f4f6 46%, #fafafb 88%); }
+.light::before, .light::after { content: ""; position: absolute; inset: 0; }
+.light::before { background: #f5f5f7; opacity: var(--even, 0); } /* 앞뒤 페이지의 고른 바탕 */
+.light::after { background: #000; opacity: var(--night, 0); }
+.show .words section { position: absolute; translate: -50% -50%; text-align: center; }
+.show .words section[inert] { opacity: 0; visibility: hidden; }
+.words :is(a, button) { pointer-events: auto; cursor: pointer; }
+.words sup { font-size: .58em; margin-left: .16em; }
+
+.show .words .intro { left: 26%; top: 49svh; width: max-content; }
+.intro h1 { font-size: min(7.8vw, 14.5svh); font-weight: 750; line-height: 1.06; letter-spacing: -.062em; }
+.words .intro > p { margin-top: .62em; color: #6a4a40; font-size: min(2.14vw, 3.9svh); line-height: 1.35; letter-spacing: -.04em; font-weight: 650; }
+
+.words h2 { font-size: clamp(32px, min(4.25vw, 7.3vh), 84px); font-weight: 750; line-height: 1.16; letter-spacing: -.055em; text-wrap: balance; }
+.words section > p { margin-top: .95em; color: #5c5d63; font-size: clamp(16px, min(1.46vw, 2.6vh), 24px); font-weight: 550; line-height: 1.55; letter-spacing: -.032em; text-wrap: balance; }
+.show .words .top { left: 50%; top: 21%; width: 92%; }
+.show .words .side { left: 22%; top: 50%; width: 36%; }
+.side > p { max-width: 20em; margin-inline: auto; }
+.top > p { max-width: 40em; margin-inline: auto; }
+.words .btn { margin-top: clamp(20px, 3.8vh, 40px); }
+.words :is(.lost, .relay, .map, .world, .year) { color: #fff; }
+.words :is(.lost, .relay, .map, .world, .year) > p { color: #b9bcc4; }
+.show .words .finish { left: 74%; }
+
+.mark { position: absolute; left: 0; top: 0; display: grid; justify-items: center; gap: .5em; opacity: 0; font-size: clamp(14px, min(1.4vw, 2.4vh), 23px); font-weight: 650; letter-spacing: -.03em; line-height: 1; white-space: nowrap; color: #fff; will-change: transform; }
+.mark svg { width: 4.4em; height: auto; }
+.mark--year { color: #58e07f; font-size: clamp(18px, min(2vw, 3.4vh), 32px); font-weight: 750; }
+
+.foot ol { margin-block: 1em; padding-left: 1.5em; }
+.foot p { max-width: 84ch; }
+
+@media (max-aspect-ratio: 1/1) {
+  .show .words :is(.intro, .top, .side, .finish) { left: 50%; top: 22svh; width: 90%; }
+  .intro h1 { font-size: min(18vw, 10.5svh); }
+  .words .intro > p { font-size: min(5.4vw, 3.4svh); }
+  .words h2 { font-size: min(8.6vw, 5.8vh); }
+}
+@media (max-height: 560px) and (orientation: landscape) {
+  .words section > p { font-size: 14px; }
+  .show .words .top { top: 25%; }
+}
+
+/* 3D를 켤 수 없을 때 */
+.nav--flat { background: #f5f5f7f2; }
+.flat .light, .flat .mark, .flat #ring { display: none; }
+.flat { height: auto; padding: 0; background: #f5f5f7; }
+.flat .words { position: static; height: auto; margin: 0; overflow: visible; }
+.flat .words section { position: static; translate: none; margin: 0 auto; padding: 8vh var(--gutter); width: 100%; text-align: center; opacity: 1; visibility: visible; }
+.flat .intro { padding-top: 16vh !important; }
+.flat .words section > p { max-width: 32em; margin-inline: auto; }
+.flat .words :is(.lost, .relay, .map, .world, .year) { background: #000; }
+.flat .words .world::after { content: ""; display: block; margin: 5vh auto 0; width: min(100%, 1100px); aspect-ratio: 2; background: center/cover url(../assets/airtag/night.webp); }

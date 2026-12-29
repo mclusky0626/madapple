@@ -164,6 +164,10 @@ tools/    모델과 그림, 소리, 글자의 윤곽을 만든 스크립트. 페
 
 체스 말과 하늘은 Poly Haven의 [Chess Set](https://polyhaven.com/a/chess_set)과 [The Sky is On Fire](https://polyhaven.com/a/the_sky_is_on_fire)(CC0)이고, 말에는 유리와 구리를 새로 입혀 Blender Cycles로 렌더링했습니다. 길에 적힌 글은 루이스 캐럴의 『이상한 나라의 앨리스』(1865년, 저작권 소멸)이며 [NLTK가 나누는 구텐베르크 묶음](https://github.com/nltk/nltk_data)에서 가져왔습니다. 디스플레이 세 대의 산은 Pexels의 [Mountains in Autumn](https://www.pexels.com/photo/mountains-in-autumn-12527038/)입니다.
 
+**AirTag(2세대).** 찾는 방법과 네트워크의 원리, 배터리 사용 시간, 무게와 방수 등급은 [Apple의 AirTag 제품 페이지](https://www.apple.com/kr/airtag/)를 2026년 12월에 읽고 옮긴 것이며 직접 재지 않았습니다. Apple이 밝힌 배터리 사용 시간은 "1년 이상"입니다. AirTag의 단면과 로고, 둘레의 글자는 [Apple의 AR 모델](https://www.apple.com/105/media/us/airtag/2025/dd31cc65-e757-4747-b418-df894c5a0d27/ar/airtag.usdz)에서 읽어 더 매끈하게 다시 돌렸습니다. AR 모델에 없는 건전지와 그 자리, 고리, 열쇠는 `tools/airtag/model.py`로 만들었고, 건전지 자리의 접점은 실물을 잰 것이 아닙니다.
+
+의자는 Poly Haven에 CC0로 공개된 [Modern Arm Chair 01](https://polyhaven.com/a/modern_arm_chair_01)입니다. 지도 속의 밤은 NASA가 국제우주정거장에서 찍은 [서울](https://images.nasa.gov/details/iss073e0003716), 지구의 낮과 밤은 NASA의 Blue Marble과 Black Marble로, npm의 [three-globe](https://www.npmjs.com/package/three-globe)에 담긴 것을 줄였습니다. NASA는 Apple이나 이 사이트를 보증하지 않습니다. 찾는 소리는 녹음이 아니라 페이지에서 만든 소리입니다.
+
 **MacBook Air의 성능.** 배수와 사양은 Apple의 [MacBook Air 제품 페이지](https://www.apple.com/kr/macbook-air/)와 [기술 사양](https://www.apple.com/kr/macbook-air/specs/)을 2026년 12월에 읽고 옮긴 것이며 직접 재지 않았습니다. 6.9배는 Topaz Video의 AI 영상 향상, 9.5배는 LM Studio에서 8,000토큰을 읽고 첫 토큰을 내기까지의 시간을 M1 MacBook Air와 견준 최댓값입니다. 화면 속 글이 써지는 속도와 답의 내용은 설명을 위해 만든 것입니다. M5 칩 그림은 [Apple의 2025년 10월 발표문](https://www.apple.com/newsroom/2025/10/apple-unleashes-m5-the-next-big-leap-in-ai-performance-for-apple-silicon/)에 실린 것을 고치지 않고 담았고 저작권은 Apple에 있습니다. 색마다의 배경화면과 재질 값은 Apple의 13형 AR 모델 네 가지에서 읽었습니다. 스카이 블루는 이 페이지의 빛에 맞춰 채도를 낮췄습니다.
 
 로켓은 NASA가 찍은 [Artemis II의 발사](https://images.nasa.gov/details/KSC-04012026-C4829) 영상에서 일곱 장면을 자른 것이고, 달은 달 정찰 궤도선이 찍은 [달의 뒷면](https://images.nasa.gov/details/GSFC_20171208_Archive_e001939)(NASA/Goddard)입니다. NASA는 Apple이나 이 사이트를 보증하지 않습니다. `tools/mba/`로 만들었습니다. 두 대의 MacBook Air와 디스플레이에 걸린 사진은 디스플레이, iPhone Duo, 첫 페이지의 것과 같습니다.
