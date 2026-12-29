@@ -4,7 +4,7 @@
    화면의 열차는 이 소리와 같은 시계를 봅니다. 소리가 꺼져 있어도 시계는 가므로 열차는 똑같이 지나갑니다.
    녹음과 음을 만든 방법은 tools/airpods-max/의 sound.py와 tones.py에 있습니다.
    ===================================================================== */
-import { asset, clamp, smooth, span } from './stage.js';
+import { asset, clamp, lerp, smooth, span } from './stage.js';
 import { Score, Line, Bands } from './score.js';
 import { CAR } from './max-world.js';
 
@@ -35,11 +35,11 @@ export class Platform extends Score {
     } catch (e) { console.warn('소리를 받지 못했습니다', name, e); }
   }
   /** 모드가 바뀔 때의 음. quiet 노이즈 캔슬링, open 주변음 허용. 바깥 소리와 달리 귀 바로 곁에서 들립니다 */
-  tone(kind, after = 0) {
+  tone(kind, after = 0, gain = 0.62) {
     if (!this.on || !this.files.tones) return;
     const { ctx } = this, s = ctx.createBufferSource(), g = ctx.createGain();
     s.buffer = this.files.tones;
-    g.gain.value = 0.62;
+    g.gain.value = gain;
     s.connect(g).connect(this.bus);
     s.start(ctx.currentTime + after, Math.max(0, this.note.tones[kind] + this.lead - 0.012), kind === 'quiet' ? 0.62 : 0.8);
   }
@@ -78,7 +78,10 @@ export class Platform extends Score {
     }
     return out;
   }
-  /** 바깥 소리의 크기. open이 0이면 노이즈 캔슬링, 1이면 다 들립니다. 닫힐 때는 높은 소리부터 사라집니다 */
-  shut(line, level, open, ease = 0.04) { line.mass = level; line.set(level * smooth(span(open, 0, 0.92)) ** 1.35, 180 * 111 ** smooth(span(open, 0.05, 1)), ease); }
+  /** 바깥 소리의 크기. open이 0이면 노이즈 캔슬링, 1이면 다 들립니다. 닫힐 때는 높은 소리부터 사라지고, 다 닫혀도 아주 낮은 울림은 실낱같이 남습니다 */
+  shut(line, level, open, ease = 0.04) {
+    line.mass = level;
+    line.set(level * (line === this.rush ? 0.64 : 0.8) * lerp(0.07, 1, smooth(span(open, 0, 0.92)) ** 1.35), 180 * 111 ** smooth(span(open, 0.05, 1)), ease);
+  }
 }
 const SIP = new Float32Array(4);

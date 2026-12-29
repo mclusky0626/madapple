@@ -151,7 +151,7 @@ function steer(dt, s, leap) {
   if (want !== asked) {
     asked = want;
     modes.forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.mode === 'quiet') === !!want)));
-    if (!leap) { push.t = 0; score.tone(want ? 'quiet' : 'open', 0.05); }
+    if (!leap) { push.t = 0; if (want) score.tone('quiet', 0.22, 0.9); else score.tone('open', 0.05); }
     if (want) depart(hands);
   }
   push.t += dt;
@@ -161,8 +161,8 @@ function steer(dt, s, leap) {
 }
 /** 눈밭에 있는 정도. 헤드폰 바로 곁에서 먼저 바뀝니다 */
 const inside = () => { const k = smooth(span(wave.t, 0, 0.55)); return wave.to ? k : 1 - k; };
-/** 바깥 소리가 들리는 정도. 닫힐 때는 눈 깜짝할 사이에, 열릴 때는 물이 들어오듯 */
-const opened = () => (wave.to ? 1 - smooth(span(wave.t, 0.06, 0.85)) : smooth(span(wave.t, 0.12, 1.5)));
+/** 바깥 소리가 들리는 정도. 닫힐 때는 전환음이 가리지 않게 눈 깜짝할 사이에, 열릴 때는 전환음을 먼저 들려주고 물이 들어오듯 */
+const opened = () => (wave.to ? (1 - span(wave.t, 0.02, 0.62)) ** 1.8 : smooth(span(wave.t, 0.12, 1.5)));
 
 /* ---------- 바깥 ----------
    자리마다 들리는 열차가 다릅니다. 들리는 열차가 곧 보이는 열차입니다 */
@@ -184,7 +184,7 @@ function outdoors(dt, s, leap) {
     if (now === 'row') start(station, was === 'last' ? 4 : 1.7);
     if (now === 'last') start(station, 20.9);                                                  // 마지막 열차가 떠납니다
   }
-  const to = { rush: { far: 0.2, pass: 1, hands: 1 }[now] || 0, station: { stop: 1, row: 1, last: station.t < 38 ? 1 : 0 }[now] || 0 };
+  const to = { rush: { far: 0.4, pass: 1, hands: 1 }[now] || 0, station: { stop: 1, row: 1, last: station.t < 38 ? 1 : 0 }[now] || 0 };
   const open = opened();
   for (const k in mass) {
     const line = score[k];
