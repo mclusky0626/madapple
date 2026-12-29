@@ -174,6 +174,10 @@ tools/    모델과 그림, 소리, 글자의 윤곽을 만든 스크립트. 페
 
 의자는 Poly Haven에 CC0로 공개된 [Modern Arm Chair 01](https://polyhaven.com/a/modern_arm_chair_01)입니다. 지도 속의 밤은 NASA가 국제우주정거장에서 찍은 [서울](https://images.nasa.gov/details/iss073e0003716), 지구의 낮과 밤은 NASA의 Blue Marble과 Black Marble로, npm의 [three-globe](https://www.npmjs.com/package/three-globe)에 담긴 것을 줄였습니다. NASA는 Apple이나 이 사이트를 보증하지 않습니다. 찾는 소리는 녹음이 아니라 페이지에서 만든 소리입니다.
 
+**AirPods Max 2.** 헤드폰은 [Apple의 AR 모델](https://www.apple.com/105/media/us/airpods-max/2024/e8f376d6-82b2-40ca-8a22-5f87de755d6b/ar/airpods-max-midnight-variant.usdz)입니다. 도형은 줄이지 않고 부품마다 재질 번호만 달았고, 다섯 가지 마감의 빛깔과 천의 짜임도 그 모델에서 읽었습니다(`tools/airpods-max/model.py`).
+
+승강장과 눈밭, 지나가는 열차는 Poly Haven에 CC0로 공개된 360도 사진 [Metro Vijzelgracht](https://polyhaven.com/a/metro_vijzelgracht)(Greg Zaal), [Metro Noord](https://polyhaven.com/a/metro_noord)(Greg Zaal), [Horn-Koppe Snow](https://polyhaven.com/a/horn-koppe_snow)(Grzegorz Wronkowski)로 만들었습니다. 암스테르담의 지하철역 두 곳과 폴란드 남서쪽의 눈밭으로, 승강장의 사진에 다른 역에 서 있던 열차를 펴서 얹었습니다(`tools/airpods-max/places.py`).
+
 **MacBook Air의 성능.** 배수와 사양은 Apple의 [MacBook Air 제품 페이지](https://www.apple.com/kr/macbook-air/)와 [기술 사양](https://www.apple.com/kr/macbook-air/specs/)을 2026년 12월에 읽고 옮긴 것이며 직접 재지 않았습니다. 6.9배는 Topaz Video의 AI 영상 향상, 9.5배는 LM Studio에서 8,000토큰을 읽고 첫 토큰을 내기까지의 시간을 M1 MacBook Air와 견준 최댓값입니다. 화면 속 글이 써지는 속도와 답의 내용은 설명을 위해 만든 것입니다. M5 칩 그림은 [Apple의 2025년 10월 발표문](https://www.apple.com/newsroom/2025/10/apple-unleashes-m5-the-next-big-leap-in-ai-performance-for-apple-silicon/)에 실린 것을 고치지 않고 담았고 저작권은 Apple에 있습니다. 색마다의 배경화면과 재질 값은 Apple의 13형 AR 모델 네 가지에서 읽었습니다. 스카이 블루는 이 페이지의 빛에 맞춰 채도를 낮췄습니다.
 
 로켓은 NASA가 찍은 [Artemis II의 발사](https://images.nasa.gov/details/KSC-04012026-C4829) 영상에서 일곱 장면을 자른 것이고, 달은 달 정찰 궤도선이 찍은 [달의 뒷면](https://images.nasa.gov/details/GSFC_20171208_Archive_e001939)(NASA/Goddard)입니다. NASA는 Apple이나 이 사이트를 보증하지 않습니다. `tools/mba/`로 만들었습니다. 두 대의 MacBook Air와 디스플레이에 걸린 사진은 디스플레이, iPhone Duo, 첫 페이지의 것과 같습니다.
