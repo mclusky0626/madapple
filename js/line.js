@@ -21,6 +21,12 @@ import { BODY as MAC } from './laptop.js';
 const lie = (out, x, y, z) => out.makeRotationX(-Math.PI / 2).setPosition(x, y, z);
 const flat = (out, [x, y, z]) => out.makeTranslation(x, y, z);
 
+/** 긴 옆날이 앞을, 뒷면이 위를 보고 카메라는 왼쪽에 놓입니다. 렌즈 돌출부만큼 치우친 본체 중심을 선에 맞춥니다. */
+const side = (w, thick, offset, edge = 0) => ({
+  w, thick, at: ([x, y, z]) => [x, y + w / 2, z + edge],
+  put: (out, [x, y, z]) => out.set(0, -1, 0, x + w / 2, 0, 0, -1, y + w / 2 + offset, 1, 0, 0, z, 0, 0, 0, 1),
+});
+
 /** 높이 y를 가운데로 위아래를 k배로 누릅니다 */
 const M = new T.Matrix4();
 export const press = (m, y, k) => m.premultiply(M.makeScale(1, k, 1).setPosition(0, y * (1 - k), 0));
@@ -28,9 +34,8 @@ export const press = (m, y, k) => m.premultiply(M.makeScale(1, k, 1).setPosition
 export const LINE = {
   /* 네 대가 나란히 누우면 다음 페이지에 누워 있는 열두 대의 한가운데 토막이 됩니다 */
   i18: { w: 12 * PHONE.w, thick: PHONE.d, part: [1 / 3, 2 / 3], at: ([x, y, z]) => [x, y + 0.075, z], put: (out, [x, y, z], i) => lie(out, x + (i - 1.5) * PHONE.w, y + 0.075, z) },
-  // 카메라가 왼쪽, 뒷면이 위를 본다. 돌출부를 뺀 본체의 중심을 선에 맞춘다.
-  air: { w: .15664, thick: .00564, at: ([x, y, z]) => [x, y + .07832, z],
-    put: (out, [x, y, z]) => out.set(0, -1, 0, x + .07832, 0, 0, -1, y + .08116, 1, 0, 0, z, 0, 0, 0, 1) },
+  air: side(.15664, .00564, .00284),
+  i17: side(.1498, .008, .0017, .024),  // 가까운 옆날의 둥근 모서리가 시작되는 곳에서 선의 길이를 잽니다
   i17e: { w: .0724, thick: .0078, at: ([x, y, z]) => [x, y + .075, z], put: (out, [x, y, z]) => lie(out, x, y + .075, z) },
   /* 접힌 채 옆으로 눕습니다. 등뼈는 왼쪽, 위쪽 옆날이 앞을 봅니다 */
   duo: { w: 0.083, at: ([x, y, z]) => [x - 0.0019, y + 0.056, z], put: (out, [x, y, z]) => out.set(0, 0, 1, x - 0.0415, 1, 0, 0, y + 0.056, 0, 1, 0, z - 0.1188, 0, 0, 0, 1) },

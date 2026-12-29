@@ -1,0 +1,127 @@
+@font-face {
+  font-family: 'Bodoni Moda';
+  src: url('../assets/iphone-17/bodoni.ttf') format('truetype');
+  font-weight: 500;
+  font-display: swap;
+}
+:root { --paper:#fcf4ef; --ink:#20171a; --red:#ec0a04; }
+.show { height:1050vh; height:1050lvh; }
+.show .stage__gl { transition:none; }
+.show .sheets { position:sticky; top:0; height:100vh; height:100lvh; margin-bottom:-100lvh; overflow:clip; }
+.show section { position:absolute; width:39%; left:8%; top:48%; transform:translateY(-50%); }
+.show .right { left:55%; }
+.show .cover { left:0; top:0; transform:none; width:100%; height:100svh; }
+.cover h1 { color:var(--red); }
+.cover svg { display:block; position:absolute; top:50.6%; height:min(44svh,32vw); transform:translateY(-50%); }
+.type { left:6.4%; width:44%; }
+.number { right:6.4%; width:17.5%; }
+.show section[inert], .show section:not([style]) { visibility:hidden; }
+.show .still { display:none; }
+main h2 { font:500 min(14vw,24vh)/1 'Bodoni Moda','Times New Roman',serif; letter-spacing:-.075em; }
+main p { margin-top:min(3vh,2vw); font-weight:500; font-size:clamp(16px,min(1.6vw,2.6vh),26px); letter-spacing:-.027em; line-height:1.43; }
+.sage { color:#233d2d; }
+.mist { color:#203a5b; }
+.mist h2, .portrait h2, .finish h2 { font-size:min(9.8vw,16.5vh); }
+.white { color:#39322d; }
+.black { color:#f8efe9; }
+.portrait { color:#ab121c; --ruler:min(100%,29vw,49vh); }
+button { border:none; background:none; appearance:none; color:inherit; cursor:pointer; }
+/* 렌즈의 초점 거리 눈금. 양 끝의 숫자로도 곧장 이동할 수 있다. */
+.zoom {
+  display:flex;
+  align-items:center;
+  gap:clamp(10px,1.4vw,28px);
+  width:var(--ruler);
+  margin-top:4vh;
+}
+.zoom button {
+  padding:0;
+  min-width:44px;
+  min-height:46px;
+  font:500 clamp(28px,min(2.9vw,5vh),52px)/1 'Bodoni Moda','Times New Roman',serif;
+  letter-spacing:-.05em;
+  color:#876965;
+}
+.zoom button span { font:400 .58em/1 var(--font); vertical-align:.32em; margin-left:.08em; }
+.zoom button[aria-pressed=true] { color:inherit; }
+@media (hover:hover) { .zoom button:hover { color:inherit; } }
+.scale { flex:1; height:46px; position:relative; display:flex; align-items:center; justify-content:space-between; }
+.scale span { width:1px; height:9px; background:currentColor; opacity:.55; }
+.scale span:nth-child(13n + 1) { height:18px; }
+.scale::after { content:""; position:absolute; left:var(--position,0%); width:2px; height:32px; background:currentColor; margin-left:-1px; }
+.scale input {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  -webkit-appearance:none;
+  appearance:none;
+  opacity:0;
+  margin:0;
+  z-index:1;
+  cursor:ew-resize;
+  touch-action:pan-y;
+}
+.scale input::-webkit-slider-thumb { -webkit-appearance:none; width:2px; height:46px; }
+.scale input::-moz-range-thumb { width:2px; height:46px; border:none; }
+.scale:has(:focus-visible) { outline:2px solid; outline-offset:3px; }
+#focal { width:var(--ruler); text-align:center; margin-top:.4em; font-size:16px; font-variant-numeric:tabular-nums; }
+#color { font-size:17px; margin-top:12px; }
+.show .finish { position:sticky; z-index:2; top:0; height:100vh; height:100lvh; margin-left:8%; transform:none; left:auto; display:flex; flex-direction:column; align-items:flex-start; justify-content:center; pointer-events:none; }
+.show .finish :is(a,button) { pointer-events:auto; }
+.show .finish[inert] :is(a,button) { pointer-events:none; }
+.finish h2 { color:var(--red); }
+.swatches { display:flex; gap:clamp(3px,.75vw,14px); margin:3.8vh 0 0 -6px; }
+.swatches button { width:46px; height:46px; display:grid; place-items:center; border-radius:50%; }
+.swatches button::before { content:""; width:32px; height:32px; border-radius:50%; box-shadow:inset 0 0 2px #291f2580; background:var(--tone); }
+.swatches button[aria-pressed=true] { box-shadow:inset 0 0 0 1.5px; }
+.finish .btn { margin-top:4vh; }
+.source { padding:14px 0; font-size:14px; }
+.source:hover { text-decoration:underline; }
+dialog { color:var(--ink); background:#fffaf7; border:0; border-radius:24px; padding:30px; width:min(92%,480px); line-height:1.52; }
+dialog button { float:right; font-size:24px; width:38px; height:38px; border-radius:50%; background:#221c1711; }
+dialog p { margin-top:1em; }
+dialog::backdrop { background:#21171977; }
+@media (max-aspect-ratio:1/1) {
+  .show section, .show .right { width:96%; left:2%; top:22%; text-align:center; }
+  .cover svg { top:24%; height:min(47vw,26svh); }
+  .type { left:5%; width:66%; }
+  .number { right:5%; width:22%; }
+  main h2, .mist h2, .portrait h2, .finish h2 { font-size:min(19vw,11svh); }
+  main p { margin-top:1.5svh; font-size:clamp(15px,min(4.3vw,2.45svh),22px); }
+  .portrait { --ruler:min(74vw,42svh); }
+  .zoom { margin:1.5vh auto 0; }
+  #focal { margin-inline:auto; }
+  .show .finish { align-items:center; justify-content:flex-start; height:100svh; margin:0 auto; padding-top:max(calc(var(--nav) + 1vh),10svh); }
+  .finish h2 { font-size:min(15vw,8svh); }
+  .swatches { margin:1svh auto 0; }
+  .show #color, .show #focal { margin-top:.4em; font-size:15px; }
+  .show .finish .btn { margin-top:auto; }
+  .source { margin-bottom:max(1vh,env(safe-area-inset-bottom)); }
+}
+@media (max-height:550px) and (orientation:landscape) {
+  .show .finish { padding-top:5vh; }
+  .show .finish h2 { font-size:13vh; }
+  .show .swatches, .show #color, .show .btn { margin-top:2vh; }
+  .show .swatches { gap:0; }
+  .show .source { padding:10px 0; }
+}
+.flat { padding:var(--nav) 0 6vh; text-align:center; }
+.flat :is(.seam,#stage,.zoom,.swatches,.source,#color,#focal) { display:none; }
+.flat section { padding:7vh 5vw; }
+.flat .cover { padding:0; position:relative; aspect-ratio:1.6; }
+.flat .cover svg { top:50.6%; height:44%; }
+.flat .cover .type { left:6.4%; width:44%; }
+.flat .cover .number { right:6.4%; width:17.5%; }
+.flat .sage { background:#f5f4e9; }
+.flat .mist { background:#eff5fc; }
+.flat .white { background:#f5eee5; }
+.flat .black { background:#252126; }
+.flat img[hidden] { display:none; }
+.flat img { width:min(100%,620px); margin:1.8em auto 0; }
+.flat h2 { font-size:clamp(50px,12vw,124px); }
+.flat .cover img { position:relative; width:100%; margin:0; -webkit-mask:none; mask:none; }
+.flat .portrait img { width:min(65vw,290px); }
+.flat + dialog:not([open]) { position:static; display:block; margin:1em auto 3em; }
+.flat + dialog form { display:none; }
+@media (prefers-reduced-motion:reduce) { .show * { transition:none !important; animation:none !important; } }

@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>iPhone 17 · madapple</title>
+<meta name="description" content="Five finishes of iPhone 17, from Lavender to Black. Follow the fabric into a portrait and frame it from 1× to 2×.">
+<meta name="theme-color" content="#fcf4ef">
+<style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>
+<link rel="preload" as="fetch" href="assets/home/iphone.glb" crossorigin>
+<link rel="preload" as="fetch" href="assets/home/family.json" crossorigin>
+<link rel="preload" as="font" href="assets/iphone-17/bodoni.ttf" type="font/ttf" crossorigin>
+<link rel="modulepreload" href="vendor/three.min.js">
+<link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/iphone-17.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav" id="nav">
+  <a class="nav__home" href="./">madapple</a>
+  <nav aria-label="Products"><a href="./#iphone" aria-current="true">iPhone</a><a href="./#ipad">iPad</a><a href="./#mac">Mac</a><a href="./#airpods">AirPods</a></nav>
+</header>
+<main id="main" class="flat">
+  <script>
+    const main = document.getElementById('main');
+    main.className = 'show';
+    main.addEventListener('error', e => {
+      if (e.target instanceof HTMLImageElement) e.target.hidden = true;
+    }, true);
+    addEventListener('load', () => { if (!window.__page) main.className = 'flat'; }, { once:true });
+  </script>
+  <div class="seam seam--iphone-17" aria-hidden="true"><i></i></div>
+  <div id="stage" class="show__stage" aria-hidden="true"></div>
+  <div class="sheets">
+    <section class="cover">
+      <h1>
+        <span class="vh">iPhone 17</span>
+        <svg class="type" viewBox="0 0 713 438" preserveAspectRatio="none" fill="currentColor" fill-rule="evenodd" aria-hidden="true">
+          <ellipse cx="41" cy="50" rx="29" ry="33"/>
+          <path d="M3 98H67V430H76V433H1V430H16V101H3Z"/>
+          <path d="M83 3H161C207 3 223 58 223 121C223 202 199 244 161 244H150V430H169V433H83V430H97V6H81ZM150 6V241H158C167 241 170 225 170 117C170 31 169 6 158 6Z"/>
+          <path d="M224 3H289V142Q301 94 324 94C347 94 354 123 354 179V430H365V433H292V430H302V142Q302 98 290 151L289 160V430H294V433H221V430H236V6H224Z"/>
+          <path d="M421 93C463 93 484 179 484 266C484 362 460 437 421 437C383 437 358 367 358 266C358 167 382 93 421 93ZM421 96C412 96 411 129 411 265C411 408 413 434 421 434C429 434 431 413 431 265C431 129 430 96 421 96Z"/>
+          <path d="M476 98H539V142Q551 94 574 94C597 94 604 123 604 179V430H616V433H543V430H552V142Q552 98 540 151L539 160V430H544V433H473V430H486V101H476Z"/>
+          <path d="M711 231H658V310C658 401 663 427 676 427C692 427 704 398 707 345H710C708 394 696 437 665 437C625 437 607 355 607 267C607 175 629 93 665 93C700 93 711 159 711 231ZM658 228H671C671 126 671 96 665 96C659 96 658 130 658 228Z"/>
+        </svg>
+        <svg class="number" viewBox="0 0 285 438" preserveAspectRatio="none" fill="currentColor" aria-hidden="true">
+          <path d="M2 66Q43 42 66 4H69V430H89V433H0V430H19V58L3 69Z"/>
+          <path d="M108 9H284C241 104 211 198 211 429H230V433H139V430H158C158 243 220 151 258 67H142Q118 67 108 146H104Z"/>
+        </svg>
+      </h1>
+      <img class="still" src="assets/iphone-17/lavender.webp" loading="lazy" alt="Lavender iPhone 17 floating above sheer chiffon">
+    </section>
+    <section class="sage right">
+      <h2>Sage</h2>
+      <p>Aluminum frame.<br>Color-infused glass back.</p>
+      <img class="still" src="assets/iphone-17/sage.webp" loading="lazy" alt="The soft green finish and matching camera rings of iPhone 17 in Sage">
+    </section>
+    <section class="mist">
+      <h2>Mist Blue</h2>
+      <p>6.3-inch Super Retina XDR display.<br>ProMotion up to 120Hz.</p>
+      <img class="still" src="assets/iphone-17/mist.webp" loading="lazy" alt="Mist Blue iPhone 17 with the display facing forward">
+    </section>
+    <section class="white right">
+      <h2>White</h2>
+      <p>Ceramic Shield 2 up front.<br>A19 chip inside.</p>
+      <img class="still" src="assets/iphone-17/white.webp" loading="lazy" alt="The aluminum frame catching the light on iPhone 17 in White">
+    </section>
+    <section class="black">
+      <h2>Black</h2>
+      <p>48MP Dual Fusion camera system.<br>Main and Ultra Wide.</p>
+      <img class="still" src="assets/iphone-17/black.webp" loading="lazy" alt="The two lenses on the back of iPhone 17 in Black">
+    </section>
+    <section class="portrait right">
+      <h2>In focus</h2>
+      <div class="zoom" role="group" aria-label="Framing">
+        <button type="button" aria-pressed="true">1<span>×</span></button>
+        <div class="scale">
+          <input id="lens" type="range" min="26" max="52" value="26" aria-label="Equivalent focal length" aria-valuetext="26 mm · Main">
+        </div>
+        <button type="button" aria-pressed="false">2<span>×</span></button>
+      </div>
+      <p id="focal">26 mm · Main</p>
+      <img class="still" src="assets/iphone-17/scarlet.webp" loading="lazy" alt="A profile seen through red chiffon">
+    </section>
+  </div>
+  <section class="finish">
+    <h2>iPhone 17</h2>
+    <div class="swatches" role="group" aria-label="Finish">
+      <button type="button" aria-label="Lavender" aria-pressed="true" style="--tone:#d6c3ea"></button>
+      <button type="button" aria-label="Sage" aria-pressed="false" style="--tone:#a6b49e"></button>
+      <button type="button" aria-label="Mist Blue" aria-pressed="false" style="--tone:#b2c6da"></button>
+      <button type="button" aria-label="White" aria-pressed="false" style="--tone:#fff"></button>
+      <button type="button" aria-label="Black" aria-pressed="false" style="--tone:#29292d"></button>
+    </div>
+    <p id="color" aria-live="polite">Lavender</p>
+    <p class="still">Lavender, Sage, Mist Blue, White, Black.</p>
+    <a class="btn" href="iphone-17e.html" data-cross="iphone-17e">Explore iPhone 17e</a>
+    <button type="button" class="source" aria-haspopup="dialog">Details &amp; credits</button>
+  </section>
+</main>
+<dialog aria-labelledby="credit">
+  <form method="dialog"><button aria-label="Close">×</button></form>
+  <h2 id="credit">Details &amp; credits</h2>
+  <p>Finishes are 3D representations. The display measures 6.27 inches diagonally as a rectangle. Actual viewable area is less.</p>
+  <p>The scale previews framing from 1× to 2× by cropping a single photograph. The portrait was not shot on iPhone 17.</p>
+  <p><a href="https://www.apple.com/iphone-17/specs/">Apple · Technical specifications</a><br>
+  <a href="https://www.pexels.com/photo/woman-under-red-scarf-5991452/">Portrait · Anna Tarazevich</a><br>
+  <a href="https://www.pexels.com/photo/woman-in-blue-dress-10034265/">Blue dress · cottonbro studio</a></p>
+</dialog>
+<script type="module" src="js/iphone-17.js"></script>
+</body>
+</html>
