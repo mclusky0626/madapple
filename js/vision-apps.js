@@ -164,10 +164,13 @@ export function workspace(stage, environment) {
         look = [x, y];
         if (opacity) render();
       }
-      if (!opacity && showing) { dialValue = null; drag = null; }
+      if (!opacity && showing) drag = null;
+      if (s <= 8.68 || s >= 11.25) dialValue = null;
       showing = opacity > 0;
       const auto = photoOpen ? ease(s, 10.8, 11.05) : ease(s, 10.06, 11.14);
-      const level = dialValue == null ? auto : lerp(auto, dialValue, ease(amount * appFade, .0, .55));
+      // 창이 사라져도 직접 고른 몰입도부터 남은 만큼만 풍경을 넓힌다.
+      const manual = (dialValue ?? 0) * ease(amount, 0, .55);
+      const level = lerp(manual, 1, auto);
       if (last !== level) {
         dial.value = Math.round(level * 100);
         dial.style.setProperty('--fill', dial.value + '%');

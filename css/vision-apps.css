@@ -72,13 +72,14 @@
   background: #ffffffe6; box-shadow: 0 2px 6px #120f2373;
 }
 .grab .move:active { cursor: grabbing; }
-.grab .close { position: absolute; right: calc(100% + 4px); top: 9px; height: 26px; width: 26px; border-radius: 50%; }
-.grab .close::before, .grab .close::after {
-  content: ""; position: absolute; height: 1.5px; width: 12px; border-radius: 4px;
-  background: white; transform: rotate(45deg);
+.grab .close { position: absolute; right: calc(100% + 9px); top: 9px; height: 26px; width: 26px; border-radius: 50%; }
+/* 보이는 원은 작게, 손끝이 닿는 영역은 아래 막대와 같은 44px로. */
+.grab .close::before {
+  content: ""; position: absolute; width: 44px; height: 44px;
+  background: linear-gradient(white, white) center / 12px 1.5px no-repeat,
+              linear-gradient(white, white) center / 1.5px 12px no-repeat;
+  transform: rotate(45deg); border-radius: 50%;
 }
-.grab .close::after { transform: rotate(-45deg); }
-.grab .close { outline-offset: 3px; }
 .floating .size { width: 44px; position: absolute; right: -10px; bottom: -10px; cursor: nwse-resize; }
 .floating .size::before {
   content: ""; position: absolute; bottom: 3px; right: 3px; width: 24px; height: 24px;
