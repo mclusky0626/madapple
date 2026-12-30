@@ -56,6 +56,7 @@ export const LINE = {
   airpods: { w: 0.062, at: ([x, y, z]) => [x, y + 0.0324, z], put: flat },
   /* 누운 AirTag와 고리, 열쇠. 원점은 AirTag의 한가운데라 선의 가운데는 그 오른쪽이고, 너비는 앞으로 나온 열쇠가 크게 보이는 만큼 넓습니다 */
   /* 옆에서 보아도 가로로 눕지 않는 것이라, 불이 꺼진 방에서 한 줄로 납작해집니다 */
+  vision: { w: .27, part: [.19, .81], flat: true, at: ([x, y, z]) => [x, y + .073, z], night: true },
   max: { w: 0.42, part: [0.29, 0.71], yaw: 180, flat: true, at: ([x, y, z]) => [x, y + 0.1018, z], night: true },
   airtag: { w: 0.1085, thick: 0.008, at: ([x, y, z]) => [x + 0.0352, y + 0.004, z], put: flat },
 };

@@ -50,9 +50,10 @@ function glass() {
 }
 
 export async function headset(view) {
-  const {scene} = await glb('assets/vision/headset.glb');
+  const {scene} = await glb(view ? 'assets/vision/headset.glb' : 'assets/vision/home.glb');
   const root = new T.Group(), layers = {};
-  const visor = glass(), optic = (await view).lens(glassVertex);
+  const visor = glass(), optic = view ? (await view).lens(glassVertex)
+    : new T.MeshStandardMaterial({ color: 0x28293e, roughness: .13, metalness: .43 });
   scene.traverse(mesh => {
     if (!mesh.isMesh) return;
     const [layer, kind] = mesh.name.split('_');

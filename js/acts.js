@@ -30,10 +30,10 @@ const go = (t, a, b) => smoother(span(t, a, b));
 
 /** iPhone Duo가 가족사진에서 접혀 있는 정도 */
 export const FOLD = 0.36;
-export const FACE = { i18: 158, air: 0, i17: 180, i17e: 0, duo: -18, ipadpro: -22, ipadair: -24, ipad: 0, mini: -24, mba15: -18, neo: -24, mbp: -16, mba13: -30, imac: -20, macmini: -24, macstudio: -20, sd: -58, sdx: -16, pdx: 0, pro: -34, airpods: 0, airtag: 0, max: 222 };
+export const FACE = { i18: 158, air: 0, i17: 180, i17e: 0, duo: -18, ipadpro: -22, ipadair: -24, ipad: 0, mini: -24, mba15: -18, neo: -24, mbp: -16, mba13: -30, imac: -20, macmini: -24, macstudio: -20, sd: -58, sdx: -16, pdx: 0, pro: -34, airpods: 0, airtag: 0, vision: 12, max: 222 };
 const PHONE = [2.5, 1.62, 5, 0.61];
 const BOOK = [2.05, 1.85, 9, 0.57];
-export const NEAR = { i18: PHONE, air: PHONE, i17: PHONE, i17e: PHONE, macmini: [2.6, 3, 16], macstudio: [2.3, 2.6, 13], mba13: BOOK, mba15: BOOK, neo: BOOK, mbp: BOOK, ipadair: BOOK, ipadpro: BOOK, airpods: [3, 3.1, 9, 0.67, 0], airtag: [2.6, 2.4, 18, 0.62, 0], max: [2.4, 1.6, 9, 0.59, 0], pdx: [1.9, 1.95, 6, 0.6] };
+export const NEAR = { i18: PHONE, air: PHONE, i17: PHONE, i17e: PHONE, macmini: [2.6, 3, 16], macstudio: [2.3, 2.6, 13], mba13: BOOK, mba15: BOOK, neo: BOOK, mbp: BOOK, ipadair: BOOK, ipadpro: BOOK, airpods: [3, 3.1, 9, 0.67, 0], airtag: [2.6, 2.4, 18, 0.62, 0], vision: [1.85, 1.94, 7, .59, 0], max: [2.4, 1.6, 9, 0.59, 0], pdx: [1.9, 1.95, 6, 0.6] };
 
 /* 부품 묶음을 한 점 p를 축으로 돌리고 옮깁니다 */
 const E = new T.Euler(0, 0, 0, 'YXZ');
@@ -79,6 +79,18 @@ export const ACTS = {
     to: (t) => {
       const up = go(t, 0.1, 1.2) * (1 - span(t, 1.9, 2.35) ** 2);
       return { pitch: 30 * up, yaw: -14 * up, lift: 0.036 * up, near: go(t, 0, 1.3), shot: { at: [0.0295, 0.026, 0], w: 0.21, h: 0.125, el: 18, cy: 0.59 } };
+    },
+  },
+  // 몸체가 들리고, 곡면을 따라 한 줄의 빛이 건너간다.
+  vision: {
+    long: 2.55,
+    to(t) {
+      const float = go(t, .1, 1.8);
+      return {
+        yaw: -39 * go(t, .4, 2.3), lift: .036 * float, roll: -5 * float,
+        near: go(t, .47, 2.45), dusk: go(t, 1.25, 2.43), hush: span(t, 1.22, 2.08),
+        shot: { at: [0, .105, .037], w: .331, h: .232, el: 3, cy: .515 },
+      };
     },
   },
   /* 버튼을 누르면 방이 어두워지고, 뒤에 선 이름이 지워집니다 */

@@ -1,4 +1,5 @@
 import './product.js';
+import { Cross } from './cross.js';
 import { Stage, RAD, course, span, smooth, reduced, Spring, Watch } from './stage.js';
 import { headset } from './vision-headset.js';
 import { board } from './vision-board.js';
@@ -10,6 +11,9 @@ const host = document.querySelector('#stage');
 const nav = document.querySelector('#nav');
 const stage = new Stage(host, { fov: 20 });
 stage.fine = 1.3;
+const cross = new Cross(stage, { come: 1.08 });
+if (!document.referrer.startsWith(new URL('./', location).href) || scrollY > 40) cross.settle();
+main.toggleAttribute('data-arrival', cross.in < 1);
 
 const scroll = new Spring(scrollY, 330, 36);
 const watch = new Watch();
@@ -111,9 +115,20 @@ function frame(dt) {
   const progress = span(pos, 0, main.offsetHeight - stage.h);
   const s = quiet ? stops[Math.round(progress * (stops.length - 1))] : progress * 14;
   lastScene = s;
+  if ((quiet || s > .05) && cross.in < 1) cross.settle();
+  cross.step(dt);
   const tilt = quiet ? 0 : ease(s, 7.27, 8.59) * (1 - ease(s, 11.88, 12.64));
   const x = tilt * lookX.step(dt), y = tilt * lookY.step(dt);
-  if (!watch.moved([s, stage.w, stage.h, x, y, +quiet, apps.revision])) return false;
+  if (!watch.moved([s, stage.w, stage.h, x, y, +quiet, apps.revision, cross.in])) return false;
+  if (cross.in < 1 && cross.goal) {
+    const closed = 1 - ease(cross.in, .03, .91);
+    const y = cross.goal.y;
+    stage.canvas.style.clipPath = 'inset(' + y * closed + 'px 0 ' + (stage.h - y) * closed + 'px)';
+    cross.show(1 - ease(cross.in, .02, .29));
+  } else {
+    stage.canvas.style.clipPath = '';
+    main.removeAttribute('data-arrival');
+  }
   const immersion = apps.show(s, x, y);
   model.root.visible = !environment.show(s, x, y, immersion);
   if (model.root.visible) pose(s);
@@ -121,7 +136,7 @@ function frame(dt) {
   captions.forEach((el, i) => {
     const [a, b, c, d] = ranges[i];
     const opacity = ease(s, a, b) * (1 - ease(s, c, d));
-    el.style.opacity = opacity;
+    el.style.opacity = i === 0 ? opacity * ease(cross.in, .23, .79) : opacity;
     el.inert = opacity < .5;
   });
   nav.classList.toggle('is-away', s > .45 && s < 13.73);
@@ -129,6 +144,7 @@ function frame(dt) {
 
 function read() {
   stage.onframe = () => false;
+  cross.settle();
   main.className = 'flat is-dark';
   nav.classList.remove('is-away');
   for (const el of captions) {
@@ -153,14 +169,16 @@ stage.start(async () => {
     }
     viewport = stage.h;
     compose();
+    cross.measure();
     apps.layout();
     scroll.jump(scrollY);
     frame(0);
   };
   stage.onresize();
 }).then(() => {
+  cross.start();
   stage.onframe = frame;
-  window.__page = { stage, scroll, model, tick(n = 60) {
+  window.__page = { stage, scroll, model, cross, tick(n = 60) {
     for (let i = 0; i < n; i++) frame(1 / 60);
     stage.draw();
   }};

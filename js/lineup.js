@@ -1,5 +1,5 @@
 /* =====================================================================
-   가족사진에 서는 기기 스물셋. 저마다 다른 모듈에서 온 모델을 같은 방법으로 다룹니다.
+   가족사진에 서는 기기 스물넷. 저마다 다른 모듈에서 온 모델을 같은 방법으로 다룹니다.
 
      const all = new Lineup({ fleet, set, mac, pods }, { duo });      탑에 쌓여 있던 기기는 넘겨받습니다. duo는 Duo의 화면을 그리는 셰이더 조각입니다
      stage.scene.add(all.root);
@@ -19,6 +19,7 @@ import { loadDuo } from './duo.js';
 import { press } from './line.js';
 import { homeTag } from './home-tag.js';
 import { homeMax } from './home-max.js';
+import { homeVision } from './home-vision.js';
 
 /** 탑이 놓인 바닥의 높이. 탑은 iPad의 화면을 0으로 셉니다 */
 export const GROUND = -0.0226;
@@ -140,10 +141,12 @@ export class Lineup {
   }
   async load(group) {
     if (group === 'airtag') {                              // AirPods 곁에 서는 것들
-      const [airtag, max] = await Promise.all([homeTag(), homeMax()]);
-      for (const d of [airtag, max]) { d.root.matrixAutoUpdate = false; this.root.add(d.root, d.under); }
-      Object.assign(this.kin.of, { airtag, max });
-      return ['airtag', 'max'];
+      const [airtag, max, vision] = await Promise.all([homeTag(), homeMax(), homeVision().catch(() => null)]);
+      const members = { airtag, max };
+      if (vision) { fading(vision.root, vision.fade); members.vision = vision; }
+      for (const d of Object.values(members)) { d.root.matrixAutoUpdate = false; this.root.add(d.root, d.under); }
+      Object.assign(this.kin.of, members);
+      return Object.keys(members);
     }
     const more = [];
     if (group === 'iphone') more.push(loadDuo(1, this.app.duo).then((duo) => { this.duo = duo; duo.night(0, 0); fading(duo.root, this.fade.duo); this.root.add(duo.root); }));

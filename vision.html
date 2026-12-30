@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko">
+<html lang="ko" data-seam style="--fold: 60svh">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -18,9 +18,10 @@
 <a class="skip" href="#main">본문으로 건너뛰기</a>
 <header class="nav is-light" id="nav">
   <a class="nav__home" href="./">madapple</a>
-  <nav aria-label="기기"><a href="./#iphone">iPhone</a><a href="./#ipad">iPad</a><a href="./#mac">Mac</a><a href="./#airpods">AirPods</a></nav>
+  <nav aria-label="기기"><a href="./#iphone">iPhone</a><a href="./#ipad">iPad</a><a href="./#mac">Mac</a><a href="./#airpods">AirPods</a><a href="vision.html" aria-current="page">Vision</a></nav>
 </header>
 <main id="main" class="flat is-dark">
+  <div class="seam seam--vision" aria-hidden="true"><i></i></div>
   <div id="stage" class="show__stage" aria-hidden="true"></div>
   <div class="words over">
     <section class="hero">

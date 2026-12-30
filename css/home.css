@@ -45,6 +45,13 @@
 .home__go { background: linear-gradient(90deg, var(--ink) calc(var(--p, 1) * 100%), #6e6e73 0); box-shadow: 0 0 0 1px rgb(255 255 255 / .18); }   /* 까만 기기 위에서도 테두리가 보입니다 */
 .is-dark .home__back:has(+ .home__go:not([hidden])) { background: #3a3a3c; color: #fff; }
 .is-dark .home__go { background: linear-gradient(90deg, #fff calc(var(--p, 1) * 100%), #98989d 0); }
+@media (max-width: 550px) {
+  .is-live [data-is="vision"] .home__say { bottom: calc(6.5vh + var(--bar) + 66px); }
+  .home__keys:has([href$="vision.html"]) .btn { padding-inline: clamp(10px, 3.4vw, 18px); font-size: clamp(14px, 4vw, 17px); }
+}
+@media (max-width: 550px) and (max-height: 475px) {
+  .is-live [data-is="vision"] .home__say { display: none; }
+}
 .home.is-leaving .home__keys { opacity: 0; transition: opacity .22s; pointer-events: none; }
 .home.is-leaving .stage__gl { transition: none; }               /* 선으로 누운 기기는 스크립트가 거둡니다 */
 
