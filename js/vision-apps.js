@@ -1,4 +1,5 @@
 /* 실제 페이지를 가리는 것은 작은 창뿐이다. 창 밖은 언제든지 스크롤할 수 있다. */
+import { photos } from './vision-photos.js';
 import { clamp, lerp, smooth, span } from './stage.js';
 
 const ease = (v, a, b) => smooth(span(v, a, b));
@@ -7,43 +8,46 @@ const arrows = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowR
 export function workspace(stage, environment) {
   const desk = document.querySelector('.workspace');
   const dial = desk.querySelector('.crown input');
-  const photo = desk.querySelector('#photo');
-  const strip = [...desk.querySelectorAll('.gallery__strip button')];
-  const descriptions = ['매서슨 호수에 비친 새벽 산봉우리', '해가 뜨며 피어오르는 물안개', '아오라키가 보이는 매서슨 호숫가'];
+  const panorama = desk.querySelector('.panorama');
+  photos(desk.querySelector('.gallery'), image => {
+    environment.select(image);
+    revision++;
+  }, () => enlarge(!wide));
   const apps = [...desk.querySelectorAll('.floating')].map((el, i) => ({
     el, gallery: !i, open: true, ratio: i === 0 ? 1.5 : .96,
     icon: desk.querySelector('[data-open="' + el.dataset.app + '"]')
   }));
-  let front = apps[0], single, width, height, limit, drag;
+  let front = apps[0], single, width, height, drag, wide = false;
   let showing = false, dialValue, last = 0;
   let look = [0, 0], amount = 0, expand = 0, revision = 0;
-  const narrow = () => width < 795 || height > width * 1.04;
 
   function paint(app) {
     const { el, x, y, w, ratio, gallery } = app;
-    const shown = app.open && (!single || front === app);
+    const shown = app.open && (!single || front === app) && (!wide || gallery);
     app.icon.setAttribute('aria-pressed', String(shown));
     el.hidden = !shown;
     if (!shown) return;
     const z = app === front ? 2 : 1;
-    const size = w / ratio;
+    const large = gallery && wide;
+    const base = large ? Math.min(width - 32, (height - 130) * ratio) : w;
+    const size = base / ratio;
     const dx = drag ? 0 : look[0] * (gallery ? -7 : -12);
     const dy = drag ? 0 : look[1] * (gallery ? 5 : 8);
-    const left = clamp(x + dx, w / 2 + 16, width - w / 2 - 16);
-    const top = clamp(y + dy, size / 2 + 14, limit - size / 2);
+    const left = large ? width * .5 : clamp(x + dx, w / 2 + 16, width - w / 2 - 16);
+    const top = large ? height * .5 - 35 : clamp(y + dy, size / 2 + 16, app.bottom - size / 2);
     // 사진의 중심과 확대율은 vision-view.js의 호수와 같다. 화면을 채운 뒤에만 창을 거둔다.
     const zoom = gallery ? expand : 0;
     const sky = Math.max(width, stage.h * 1.5) / .89;
     const tx = width * .5 - look[0] * sky * .026;
     const ty = stage.h * .5 + (.02 + look[1] * .021) * sky / 1.5;
     el.style.zIndex = zoom ? 3 : z;
-    el.style.width = lerp(w, sky, zoom) + 'px';
+    el.style.width = lerp(base, sky, zoom) + 'px';
     el.style.height = lerp(size, sky / 1.5, zoom) + 'px';
     el.style.left = lerp(left, tx, zoom) + 'px';
     el.style.top = lerp(top, ty, zoom) + 'px';
-    el.style.setProperty('--corner', clamp(w * .07, 18, 34) + 'px');
-    el.style.setProperty('--tilt', ((.5 - left / width) * 24 * (1 - zoom)) + 'deg');
-    el.style.setProperty('--zoom', .82 + .18 * amount);
+    el.style.setProperty('--corner', clamp(base * .05, 17, 38) + 'px');
+    el.style.setProperty('--tilt', ((.5 - left / width) * 35 * (1 - zoom)) + 'deg');
+    el.style.setProperty('--zoom', .84 + .16 * amount);
   }
 
   function render() {
@@ -53,21 +57,34 @@ export function workspace(stage, environment) {
   function layout() {
     width = stage.w;
     height = stage.low;
-    limit = height - (height <= 520 ? 102 : Math.max(height * .04, 16) + 123);
-    single = narrow();
     const short = height <= 520;
+    single = width < 800 || height > width * 1.04 || height < 470;
+    const reserve = short ? 61 : Math.max(height * .04, 16) + 89;
     for (const app of apps) {
       const { gallery, ratio } = app;
-      app.max = Math.min(width - 36, (limit - 22) * ratio);
-      app.min = Math.min(app.max, gallery ? 278 : short ? 190 : 276);
-      const w = single ? Math.min(width - 40, gallery ? 680 : 405)
-        : gallery ? Math.min(width * .504, height * .79) : Math.min(width * .273, height * .44);
+      app.bottom = height - reserve - (gallery ? short ? 93 : 118 : 65);
+      app.max = Math.min(width - 36, (app.bottom - 22) * ratio);
+      app.min = Math.min(app.max, gallery ? 270 : short ? 200 : 276);
+      const w = single ? Math.min(width - 40, gallery ? 740 : 550)
+        : gallery ? Math.min(width * .456, height * .8) : Math.min(width * .39, height * .682);
       app.w = clamp(w, app.min, app.max);
-      app.x = single ? width * .5 : width * (gallery ? .342 : .765);
-      app.y = height * (short ? .36 : single ? .433 : .449);
+      app.x = single ? width * .5 : width * (gallery ? .29 : .748);
+      app.y = height * (short ? .36 : gallery ? .435 : .475);
     }
     render();
   }
+
+  function enlarge(value) {
+    wide = value;
+    desk.classList.toggle('wide', wide);
+    panorama.setAttribute('aria-pressed', wide);
+    panorama.title = wide ? '원래 크기로 보기' : '사진 크게 보기';
+    panorama.setAttribute('aria-label', panorama.title);
+    render();
+  }
+  desk.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && wide) enlarge(false);
+  });
 
   function bring(app) {
     app.open = true;
@@ -76,6 +93,7 @@ export function workspace(stage, environment) {
   }
 
   function close(app) {
+    if (wide) enlarge(false);
     app.open = false;
     front = apps.find(other => other.open) || app;
     render();
@@ -94,7 +112,7 @@ export function workspace(stage, environment) {
       app.y = origin.y + dy;
     }
     app.x = clamp(app.x, app.w / 2 + 16, width - app.w / 2 - 16);
-    app.y = clamp(app.y, app.w / app.ratio / 2 + 14, limit - app.w / app.ratio / 2);
+    app.y = clamp(app.y, app.w / app.ratio / 2 + 14, app.bottom - app.w / app.ratio / 2);
     paint(app);
   }
 
@@ -104,6 +122,7 @@ export function workspace(stage, environment) {
     el.addEventListener('focusin', () => bring(app));
     el.querySelector('.close').addEventListener('click', () => close(app));
     icon.addEventListener('click', () => {
+      if (wide) enlarge(false);
       if (front === app && app.open) close(app);
       else bring(app);
     });
@@ -111,6 +130,7 @@ export function workspace(stage, environment) {
       const size = grip.classList.contains('size');
       grip.addEventListener('pointerdown', event => {
         if (event.button !== 0 || drag) return;
+        el.classList.add('held');
         grip.setPointerCapture(event.pointerId);
         drag = { id: event.pointerId, left: event.clientX, top: event.clientY, ...app };
       });
@@ -118,7 +138,7 @@ export function workspace(stage, environment) {
         if (drag?.id !== event.pointerId) return;
         adjust(app, size, drag, event.clientX - drag.left, event.clientY - drag.top);
       });
-      grip.addEventListener('lostpointercapture', () => { drag = null; });
+      grip.addEventListener('lostpointercapture', () => { el.classList.remove('held'); drag = null; });
       grip.addEventListener('keydown', event => {
         const d = arrows[event.key];
         if (!d) return;
@@ -129,17 +149,6 @@ export function workspace(stage, environment) {
     }
   }
 
-  strip.forEach((button, i) => {
-    button.addEventListener('click', async () => {
-      const image = button.querySelector('img');
-      try { await image.decode(); } catch { return; }
-      for (const other of strip) other.setAttribute('aria-pressed', String(button === other));
-      photo.src = image.src;
-      photo.alt = descriptions[i];
-      environment.select(image);
-      revision++;
-    });
-  });
   dial.addEventListener('input', () => {
     dialValue = dial.valueAsNumber / 100;
     revision++;
@@ -158,7 +167,6 @@ export function workspace(stage, environment) {
       if (opacity || showing) {
         desk.inert = amount * appFade < .55;
         desk.style.setProperty('--tools', appFade);
-        desk.style.setProperty('--edge', (1 - expand) * 6 + 'px');
         desk.style.opacity = opacity;
         desk.style.visibility = opacity ? 'visible' : 'hidden';
         look = [x, y];

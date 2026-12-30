@@ -1,5 +1,7 @@
-/* 기기 전용 막대를 붙잡은 동안만 세로 스크롤보다 창 이동을 우선한다. */
+/* 앱의 광학적 경계와 손끝이 닿는 영역은 서로 다르다. */
 .show .words { margin-bottom: -100lvh; }
+/* 투명해진 사이트 메뉴가 창 위쪽의 터치를 가로채지 않게 한다. */
+body:has(.show .workspace:not([inert])) .nav.is-away:not(:focus-within) a { pointer-events: none; }
 .flat .workspace { display: none; }
 .show .workspace {
   position: sticky; top: 0; height: 100lvh;
@@ -10,37 +12,88 @@
   display: grid; place-items: center; margin: 0; padding: 0; background: transparent;
   border: 0; color: inherit; cursor: pointer;
 }
-.workspace :focus-visible { outline-color: white; outline-offset: 3px; }
-.workspace :is(.floating, .dock) {
-  position: absolute; pointer-events: auto;
-  transform: translate(-50%, -50%) perspective(1450px) rotateY(var(--tilt, 0deg)) scale(var(--zoom, 1));
+.workspace svg { display: block; width: 1.2em; height: auto; }
+.workspace svg:not([fill]) {
+  fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round;
+}
+.workspace :focus-visible { outline-color: white; outline-offset: 2px; }
+.workspace .floating {
+  position: absolute; pointer-events: auto; container-type: inline-size;
+  transform: translate(-50%, -50%) perspective(1600px) rotateY(var(--tilt, 0deg)) scale(var(--zoom, 1));
 }
 .workspace [hidden] { display: none; }
-.workspace :is(.note, .dock, .gallery__strip, .gallery .grab, .gallery .size) { opacity: var(--tools, 1); }
-.workspace .glass, .dock, .gallery__strip, .grab .close {
-  border: 1px solid rgb(255 255 255 / .32);
-  background: linear-gradient(145deg, #ffffff35, #ffffff0d 42%, #ffffff24), #2524227d;
-  box-shadow: inset 0 .5px 1px #ffffff59, inset 0 -1px 2px #ffffff1c, 0 13px 48px #0d081e4a;
-  -webkit-backdrop-filter: blur(34px) saturate(1.4);
-  backdrop-filter: blur(34px) saturate(1.4);
+.workspace :is(.note, .dock, .gallery__viewer, .gallery__strip, .gallery .grab, .gallery .size, .library, .library__filter, .gallery__message) {
+  opacity: var(--tools, 1);
 }
-.workspace .glass {
-  position: relative; width: 100%; height: 100%; border-radius: var(--corner, 30px);
-  overflow: hidden;
+.workspace .glass, .dock, .workspace .disc {
+  background: linear-gradient(145deg, #fff2, #ffffff05 52%, #fff1), #35333370;
+  box-shadow: inset 0 1px 1px #ffffff58, inset 1px 0 1px #ffffff24, inset -1px -1px 1px #ffffff33,
+              0 12px 42px #0c091537;
+  -webkit-backdrop-filter: blur(32px) saturate(1.38);
+  backdrop-filter: blur(32px) saturate(1.38);
 }
-.gallery .glass { padding: var(--edge, 6px); background-color: #d8d7e324; }
-#photo { display: block; height: 100%; width: 100%; object-fit: cover; border-radius: calc(var(--corner, 30px) - 6px); }
-.gallery__strip {
-  position: absolute; bottom: clamp(14px, 2.4svh, 28px); left: 50%; transform: translateX(-50%);
-  display: flex; align-items: center; border-radius: 19px; padding: 0 6px;
-  background-color: #17182142; box-shadow: 0 3px 24px #10093440;
+.workspace .disc {
+  position: relative; width: clamp(32px, 6.1cqw, 44px); aspect-ratio: 1; border-radius: 50%;
+  box-shadow: inset 0 .5px 1px #ffffff3d, 0 2px 6px #0001;
+  font-size: clamp(14px, 2.5cqw, 19px);
 }
-.gallery__strip button { width: 53px; height: 44px; border-radius: 12px; }
-.gallery__strip img { width: 43px; height: 29px; border-radius: 8px; object-fit: cover; opacity: .75; }
-.gallery__strip [aria-pressed="true"] img { outline: 2px solid white; outline-offset: 1px; opacity: 1; }
+.workspace .disc::before { content: ""; position: absolute; width: 44px; height: 44px; border-radius: inherit; }
+.workspace .disc:is([aria-pressed=true], [aria-expanded=true]) { background: #fffe; color: #222; }
+.workspace .floating.held > :is(.glass, .gallery__frame, .gallery__strip) { opacity: .72; }
+.workspace.wide .dock, .workspace.wide :is(.grab, .size) { display: none; }
+.workspace::before {
+  content: ""; position: absolute; inset: 0; background: #0e0b14; opacity: 0;
+}
+.workspace.wide::before { opacity: calc(var(--tools, 1) * .57); }
+
+/* 막대 양쪽 점은 가까이 다가갈 때만 선명해진다. */
+.grab {
+  position: absolute; top: 100%; left: 50%; transform: translateX(-50%); width: max-content;
+  display: flex; align-items: center;
+}
+.grab .move, .grab .close, .floating .size { height: 44px; touch-action: none; }
+.grab .move { width: clamp(84px, 17cqw, 126px); cursor: grab; }
+.grab .move::before {
+  content: ""; width: 90%; height: clamp(5px, 1.05cqw, 7px); border-radius: 100px;
+  background: #fff9; box-shadow: 0 1px 5px #100b2254;
+}
+.grab .move:active { cursor: grabbing; }
+.grab .close { position: absolute; right: 100%; width: 44px; border-radius: 50%; }
+.grab .close::before, .grab::after {
+  content: ""; width: 8px; height: 8px; background: #fff8; border-radius: 50%; box-shadow: 0 1px 4px #120b2166;
+}
+.grab::after { position: absolute; left: calc(100% + 18px); pointer-events: none; }
+.grab .close:is(:hover, :focus-visible, :active)::before {
+  width: 28px; height: 28px;
+  background: linear-gradient(white, white) center / 12px 1.8px no-repeat,
+              linear-gradient(white, white) center / 1.8px 12px no-repeat, #38383baf;
+  transform: rotate(45deg);
+}
+.grab:has(.move:is(:focus-visible, :hover, :active)) .move::before { background: white; }
+.floating .size { width: 44px; position: absolute; right: -13px; bottom: -13px; cursor: nwse-resize; }
+.floating .size::before {
+  content: ""; position: absolute; bottom: 4px; right: 4px; width: 26px; height: 26px;
+  border: 4px solid white; border-width: 0 4px 4px 0; border-bottom-right-radius: 100%;
+  filter: drop-shadow(0 2px 4px #1812218c); opacity: 0;
+}
+@media (hover: none) {
+  .floating .size::before { opacity: .65; }
+  .grab .close::before { width: 12px; height: 12px; }
+}
+.floating .size:is(:hover, :active, :focus-visible)::before { opacity: 1; }
+@media (hover: hover) {
+  .workspace .disc:hover { background-color: #ffffff63; }
+  .workspace .disc:is([aria-pressed=true], [aria-expanded=true]):hover { background-color: white; }
+  .grab:not(:hover, :focus-within) :is(.close, .move)::before { opacity: .7; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .workspace .disc, .grab .move::before, .grab .close::before, .floating .size::before {
+    transition: opacity .16s, transform .2s, background-color .16s, width .18s, height .18s;
+  }
+}
 .note { container-type: inline-size; }
 .note .glass {
-  display: flex; flex-direction: column; justify-content: center;
+  border-radius: var(--corner); width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: center;
   padding: 5% 9%; background-color: #211d1b8f;
   font-size: clamp(15px, 5.45cqw, 30px); font-weight: 500; letter-spacing: -.026em;
 }
@@ -64,30 +117,8 @@
 }
 .note__line::placeholder { color: #fffb; }
 .note__line:focus-visible { outline: none; border-top-color: #ffdb67; }
-.grab { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); }
-.grab .move, .grab .close, .floating .size { height: 44px; touch-action: none; }
-.grab .move { width: 107px; cursor: grab; }
-.grab .move::before {
-  content: ""; width: 88px; height: 6px; border-radius: 100px;
-  background: #ffffffe6; box-shadow: 0 2px 6px #120f2373;
-}
-.grab .move:active { cursor: grabbing; }
-.grab .close { position: absolute; right: calc(100% + 9px); top: 9px; height: 26px; width: 26px; border-radius: 50%; }
-/* 보이는 원은 작게, 손끝이 닿는 영역은 아래 막대와 같은 44px로. */
-.grab .close::before {
-  content: ""; position: absolute; width: 44px; height: 44px;
-  background: linear-gradient(white, white) center / 12px 1.5px no-repeat,
-              linear-gradient(white, white) center / 1.5px 12px no-repeat;
-  transform: rotate(45deg); border-radius: 50%;
-}
-.floating .size { width: 44px; position: absolute; right: -10px; bottom: -10px; cursor: nwse-resize; }
-.floating .size::before {
-  content: ""; position: absolute; bottom: 3px; right: 3px; width: 24px; height: 24px;
-  border: 4px solid #fffc; border-width: 0 4px 4px 0; border-bottom-right-radius: 100%;
-  filter: drop-shadow(0 2px 4px #1812218c);
-}
 .workspace .dock {
-  bottom: calc(var(--bar) + max(4svh, 16px)); left: 50%; transform: translateX(-50%); z-index: 5;
+  position: absolute; pointer-events: auto; bottom: calc(var(--bar) + max(4svh, 16px)); left: 50%; transform: translateX(-50%); z-index: 5;
   display: flex; gap: 8px; border-radius: 80px; padding: 9px 15px 9px 9px;
 }
 .dock button { position: relative; width: clamp(44px, 5.8svh, 60px); aspect-ratio: 1; border-radius: 50%; }
@@ -110,15 +141,14 @@
 .crown input::-moz-range-track { height: 6px; border-radius: 6px; background: var(--track); }
 .crown input::-moz-range-thumb { background: white; width: 18px; height: 18px; border-radius: 50%; border: 0; }
 @media (hover: hover) {
-  .dock button:hover, .gallery__strip button:hover img { transform: scale(1.06); opacity: 1; }
+  .dock button:hover { transform: scale(1.06); opacity: 1; }
   .grab .move:hover::before { background: #fff; }
 }
 @media (max-height: 520px) {
   .workspace .dock { bottom: var(--bar); padding-block: 4px; }
   .dock button[aria-pressed=true]::after { bottom: -2px; }
   .note .glass { font-size: min(4svh, 5.35cqw); }
-  .gallery__strip { bottom: 10px; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .dock button, .gallery__strip img { transition: transform .16s; }
+  .dock button { transition: transform .16s; }
 }

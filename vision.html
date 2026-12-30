@@ -18,6 +18,7 @@
 <link rel="stylesheet" href="css/product.css">
 <link rel="stylesheet" href="css/vision.css">
 <link rel="stylesheet" href="css/vision-apps.css">
+<link rel="stylesheet" href="css/vision-photos.css">
 </head>
 <body>
 <a class="skip" href="#main">본문으로 건너뛰기</a>
@@ -69,14 +70,50 @@
   </div>
   <div class="workspace over" role="group" aria-label="공간에서 앱 사용하기" inert>
     <section class="floating gallery" data-app="photos" aria-label="사진">
-      <div class="glass">
-        <img id="photo" src="assets/vision/lake.webp" alt="매서슨 호수에 비친 새벽 산봉우리" width="1620" height="1080" draggable="false">
-        <div class="gallery__strip" role="group" aria-label="매서슨 호수의 풍경">
-          <button type="button" aria-pressed="true" aria-label="새벽"><img src="assets/vision/lake.webp" alt="" draggable="false"></button>
-          <button type="button" aria-pressed="false" aria-label="일출"><img src="assets/vision/sunrise.webp" fetchpriority="low" alt="" draggable="false"></button>
-          <button type="button" aria-pressed="false" aria-label="아침"><img src="assets/vision/shore.webp" fetchpriority="low" alt="" draggable="false"></button>
+      <div class="gallery__frame">
+        <img id="photo" src="assets/vision/lake.webp" alt="매서슨 호수에 비친 새벽 산봉우리" width="3240" height="2160" draggable="false">
+        <div class="gallery__viewer">
+          <button type="button" class="gallery__canvas" aria-label="사진 도구 가리기"></button>
+          <div class="gallery__caption" aria-live="polite">
+            <strong>매서슨 호수</strong><span></span>
+          </div>
+          <div class="gallery__actions">
+            <button type="button" class="disc library-open" aria-label="사진 보관함" title="사진 보관함">
+              <svg viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true">
+                <rect x="2.5" y="3" width="8.5" height="8" rx="1.7"/><rect x="13" y="3" width="8.5" height="8" rx="1.7"/>
+                <rect x="2.5" y="13" width="8.5" height="8" rx="1.7"/><rect x="13" y="13" width="8.5" height="8" rx="1.7"/>
+              </svg>
+            </button>
+            <button type="button" class="disc panorama" aria-pressed="false" aria-label="사진 크게 보기" title="사진 크게 보기">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4Q12 7.4 22 4V20Q12 16.6 2 20Z"/><circle cx="16.7" cy="9.2" r="1.6" fill="currentColor" stroke="none"/><path d="m2 15 5-6 5.4 6 2.3-2.4 3.8 3"/></svg>
+            </button>
+            <button type="button" class="disc details-toggle" aria-expanded="false" aria-controls="details" aria-label="사진 세부사항" title="사진 세부사항">
+              <svg viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+            </button>
+          </div>
+          <div class="glass" id="details" hidden>
+            <strong></strong><span></span>
+            <button type="button" class="favorite" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5 3.6 12C-1.6 6.1 6.7-.9 12 6.1 17.3-.9 25.6 6.1 20.4 12Z"/></svg>
+              즐겨찾기
+            </button>
+          </div>
+        </div>
+        <div class="library glass" hidden>
+          <div class="library__grid"></div>
+          <button type="button" class="disc library-back" aria-label="사진으로 돌아가기">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 4-8 8 8 8"/></svg>
+          </button>
+          <strong>매서슨 호수</strong>
+          <p hidden>즐겨찾기에 추가한 사진이 없습니다.</p>
         </div>
       </div>
+      <div class="gallery__strip" role="group" aria-label="매서슨 호수의 풍경"></div>
+      <div class="library__filter glass" role="group" aria-label="보관함 보기" hidden>
+        <button type="button" aria-pressed="true">모두</button>
+        <button type="button" aria-pressed="false">즐겨찾기</button>
+      </div>
+      <span class="gallery__message" role="status"></span>
       <div class="grab">
         <button type="button" class="close" aria-label="사진 닫기"></button>
         <button type="button" class="move" aria-label="사진 옮기기" aria-describedby="moving"></button>
@@ -138,7 +175,7 @@
   <p>듀얼 니트 밴드와 칩, 디스플레이의 설명은 Apple의 <a href="https://www.apple.com/kr/apple-vision-pro/">제품 소개</a>와 <a href="https://www.apple.com/kr/apple-vision-pro/specs/">기술 사양</a>을 따릅니다. 픽셀 수는 두 디스플레이의 합계입니다.</p>
   <p>헤드셋은 <a href="https://www.apple.com/105/media/us/apple-vision-pro/2025/fda8750c-030b-40f2-a0f7-60ba2db6b547/ar/apple-vision-pro-dual-knit.usdz">Apple의 AR 모델</a>입니다. 배터리와 케이블은 생략했습니다. 칩과 회로는 <a href="https://www.apple.com/v/apple-vision-pro/l/images/overview/technology/features/sensors_chips__s805s5o3gkii_large_2x.jpg">Apple의 내부 사진</a>을 바탕으로 구성한 설명용 모형입니다.</p>
   <p>작업실은 justnecessary의 <a href="https://www.cgtrader.com/items/7878313/download-page" lang="en">Reading Corner Interior Scene</a>을 Blender에서 렌더링해 재구성했습니다. 앱과 환경은 웹용 시연입니다. 메모 입력 내용은 저장하지 않습니다.</p>
-  <p>매서슨 호수의 <a href="https://commons.wikimedia.org/wiki/File:Morning_Fog_at_Lake_Matheson_(Unsplash).jpg">새벽</a>은 Jingwei Ke의 사진(CC0)입니다. <a href="https://commons.wikimedia.org/wiki/File:Calm_Lake_Matheson_with_mist_at_sunrise.jpg">일출</a>과 <a href="https://commons.wikimedia.org/wiki/File:Aoraki_Mount_Cook_and_Mount_Tasman_across_Lake_Matheson.jpg">아침</a>은 Pseudopanax가 퍼블릭 도메인으로 공개한 사진입니다.</p>
+  <p>매서슨 호수의 <a href="https://commons.wikimedia.org/wiki/File:Morning_Fog_at_Lake_Matheson_(Unsplash).jpg">새벽</a>은 Jingwei Ke의 사진(CC0)입니다. <a href="https://commons.wikimedia.org/wiki/File:Calm_Lake_Matheson_with_mist_at_sunrise.jpg">일출</a>, <a href="https://commons.wikimedia.org/wiki/File:Aoraki_Mount_Cook_and_Mount_Tasman_across_Lake_Matheson.jpg">아침</a>, <a href="https://commons.wikimedia.org/wiki/File:Clear_sky_spring_morning_at_Lake_Matheson_lookout.jpg">전망대</a>, <a href="https://commons.wikimedia.org/wiki/File:Glassy_mirror-like_Lake_Matheson_from_Reflection_Island_jetty.jpg">선착장</a>, <a href="https://commons.wikimedia.org/wiki/File:Morning_mist_over_Lake_Matheson_with_Mount_Tasman_and_Mount_Cook_behind.jpg">물안개</a>, <a href="https://commons.wikimedia.org/wiki/File:Mount_Tasman_behind_Lake_Matheson.jpg">태즈먼산</a>은 Pseudopanax가 퍼블릭 도메인으로 공개한 사진입니다.</p>
 </footer>
 <script type="module" src="js/credits.js"></script>
 <script type="module" src="js/vision.js"></script>
