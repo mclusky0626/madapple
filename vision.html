@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="css/site.css">
 <link rel="stylesheet" href="css/product.css">
 <link rel="stylesheet" href="css/vision.css">
+<link rel="stylesheet" href="css/vision-apps.css">
 </head>
 <body>
 <a class="skip" href="#main">본문으로 건너뛰기</a>
@@ -44,15 +45,93 @@
       <h2>두 눈 앞에 2,300만 픽셀.</h2>
       <p>마이크로 OLED 디스플레이 두 장이 작은 글자부터 눈앞에 펼쳐진 풍경까지 선명하게 그려냅니다.</p>
     </section>
+    <section class="space" data-later>
+      <h2>사진은 크게. 메모는 곁에.</h2>
+      <p class="hint">창 아래의 막대를 끌어 옮기고, 모서리를 당겨 크기를 바꿔보세요.</p>
+      <p class="reading">사진과 메모를 공간에 나란히 두고, 창마다 원하는 위치와 크기를 정할 수 있습니다.</p>
+    </section>
+    <section class="nature" data-later>
+      <h2>어느새, 호숫가에.</h2>
+      <p>Digital Crown을 돌리면 주변 풍경이 서서히 바뀝니다.</p>
+      <img src="assets/vision/lake.webp" width="3240" height="2160" alt="뉴질랜드 매서슨 호수 수면에 비친 새벽 산봉우리">
+    </section>
     <section class="finish" data-later>
       <h2>Apple Vision Pro</h2>
       <a class="btn" href="./">다른 기기 둘러보기</a>
     </section>
   </div>
+  <div class="workspace over" role="group" aria-label="공간에서 앱 사용하기" inert>
+    <section class="floating gallery" data-app="photos" aria-label="사진">
+      <div class="glass">
+        <img id="photo" src="assets/vision/lake.webp" alt="매서슨 호수에 비친 새벽 산봉우리" width="1620" height="1080" draggable="false">
+        <div class="gallery__strip" role="group" aria-label="매서슨 호수의 풍경">
+          <button type="button" aria-pressed="true" aria-label="새벽"><img src="assets/vision/lake.webp" alt="" draggable="false"></button>
+          <button type="button" aria-pressed="false" aria-label="일출"><img src="assets/vision/sunrise.webp" alt="" draggable="false"></button>
+          <button type="button" aria-pressed="false" aria-label="아침"><img src="assets/vision/shore.webp" alt="" draggable="false"></button>
+        </div>
+      </div>
+      <div class="grab">
+        <button type="button" class="close" aria-label="사진 닫기"></button>
+        <button type="button" class="move" aria-label="사진 옮기기" aria-describedby="moving"></button>
+      </div>
+      <button type="button" class="size" aria-label="사진 크기 조절" aria-describedby="sizing"></button>
+    </section>
+    <section class="floating note" data-app="notes" aria-labelledby="note-title">
+      <div class="glass">
+        <div class="note__heading">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="2.5" y="3" width="19" height="18" rx="4"/><path d="M2.5 9h19M6 13h12M6 16.5h8"/></svg>메모
+        </div>
+        <h3 id="note-title">새벽 출사</h3>
+        <p>뉴질랜드, 매서슨 호수</p>
+        <label><input type="checkbox" checked>배터리 충전하기</label>
+        <label><input type="checkbox">삼각대 챙기기</label>
+        <label><input type="checkbox">해 뜨기 전 출발</label>
+        <input class="note__line" aria-label="메모 한 줄 추가" placeholder="메모 추가" maxlength="80" autocomplete="off">
+      </div>
+      <div class="grab">
+        <button type="button" class="close" aria-label="메모 닫기"></button>
+        <button type="button" class="move" aria-label="메모 옮기기" aria-describedby="moving"></button>
+      </div>
+      <button type="button" class="size" aria-label="메모 크기 조절" aria-describedby="sizing"></button>
+    </section>
+    <span id="moving" class="vh">막대를 끌거나 방향키를 누르세요.</span>
+    <span id="sizing" class="vh">모서리를 끌거나 방향키를 누르세요.</span>
+    <div class="dock" role="group" aria-label="앱 및 환경">
+      <button type="button" data-open="photos" aria-label="사진 창" aria-pressed="true">
+        <svg viewBox="0 0 48 48" aria-hidden="true">
+          <circle cx="24" cy="24" r="24" fill="white"/>
+          <g transform="translate(24 24)" fill-opacity=".82">
+            <rect x="-5.7" y="-20" width="11.4" height="19" rx="5.7" fill="#ff9f05"/>
+            <rect x="-5.7" y="-20" width="11.4" height="19" rx="5.7" transform="rotate(45)" fill="#ffdb0d"/>
+            <rect x="-5.7" y="-20" width="11.4" height="19" rx="5.7" transform="rotate(90)" fill="#74cc44"/>
+            <rect x="-5.7" y="-20" width="11.4" height="19" rx="5.7" transform="rotate(135)" fill="#03afca"/>
+            <rect x="-5.7" y="-20" width="11.4" height="19" rx="5.7" transform="rotate(180)" fill="#347af3"/>
+            <rect x="-5.7" y="-20" width="11.4" height="19" rx="5.7" transform="rotate(225)" fill="#9847cc"/>
+            <rect x="-5.7" y="-20" width="11.4" height="19" rx="5.7" transform="rotate(270)" fill="#f25190"/>
+            <rect x="-5.7" y="-20" width="11.4" height="19" rx="5.7" transform="rotate(315)" fill="#fc4933"/>
+          </g>
+        </svg>
+      </button>
+      <button type="button" data-open="notes" aria-label="메모 창" aria-pressed="true">
+        <svg viewBox="0 0 48 48" aria-hidden="true">
+          <circle cx="24" cy="24" r="24" fill="#fff"/>
+          <path d="M1.37 16a24 24 0 0 1 45.26 0Z" fill="#ffd43b"/>
+          <path d="M5 20h38" stroke="#94958f" stroke-dasharray="1.2 1.9"/>
+          <path d="M8 26h32M10 32h28M15 38h18" stroke="#c1c1bc" stroke-width="1.4"/>
+        </svg>
+      </button>
+      <label class="crown">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="6.5" r="2.8"/><path d="M1 19l6-8 3.6 4.3L16 7l7 12z"/></svg>
+        <input type="range" min="0" max="100" value="0" step="1" aria-label="환경 몰입도">
+      </label>
+    </div>
+  </div>
 </main>
 <footer class="foot on-dark" data-finish>
   <p>듀얼 니트 밴드와 칩, 디스플레이의 설명은 Apple의 <a href="https://www.apple.com/kr/apple-vision-pro/">제품 소개</a>와 <a href="https://www.apple.com/kr/apple-vision-pro/specs/">기술 사양</a>을 따릅니다. 픽셀 수는 두 디스플레이의 합계입니다.</p>
   <p>헤드셋은 <a href="https://www.apple.com/105/media/us/apple-vision-pro/2025/fda8750c-030b-40f2-a0f7-60ba2db6b547/ar/apple-vision-pro-dual-knit.usdz">Apple의 AR 모델</a>입니다. 배터리와 케이블은 생략했습니다. 칩과 회로는 <a href="https://www.apple.com/v/apple-vision-pro/l/images/overview/technology/features/sensors_chips__s805s5o3gkii_large_2x.jpg">Apple의 내부 사진</a>을 바탕으로 구성한 설명용 모형입니다.</p>
+  <p>작업실은 justnecessary의 <a href="https://www.cgtrader.com/items/7878313/download-page" lang="en">Reading Corner Interior Scene</a>을 Blender에서 렌더링해 재구성했습니다. 앱과 환경은 웹용 시연입니다. 메모 입력 내용은 저장하지 않습니다.</p>
+  <p>매서슨 호수의 <a href="https://commons.wikimedia.org/wiki/File:Morning_Fog_at_Lake_Matheson_(Unsplash).jpg">새벽</a>은 Jingwei Ke의 사진(CC0)입니다. <a href="https://commons.wikimedia.org/wiki/File:Calm_Lake_Matheson_with_mist_at_sunrise.jpg">일출</a>과 <a href="https://commons.wikimedia.org/wiki/File:Aoraki_Mount_Cook_and_Mount_Tasman_across_Lake_Matheson.jpg">아침</a>은 Pseudopanax가 퍼블릭 도메인으로 공개한 사진입니다.</p>
 </footer>
 <script type="module" src="js/credits.js"></script>
 <script type="module" src="js/vision.js"></script>

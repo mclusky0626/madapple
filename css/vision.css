@@ -1,5 +1,5 @@
 html, body { background: #050506; color: #f5f5f7; }
-.show { height: 900lvh; }
+.show { height: 1500lvh; }
 .show #stage { background: radial-gradient(ellipse at 50% 56%, #1b1c22, #050506 68%); }
 .show .words { position: sticky; top: 0; height: 100lvh; pointer-events: none; }
 .show .words section { position: absolute; width: 100%; text-align: center; top: max(var(--nav), 10svh); }
@@ -17,7 +17,18 @@ html, body { background: #050506; color: #f5f5f7; }
 .show .finish .credits-link, .foot { color: #b9bac3; }
 .flat .words { max-width: 820px; margin: auto; }
 .flat .words p { margin-left: 0; }
-.show .words img { display: none; }
+.show .words img, .show .space .reading, .flat .space .hint { display: none; }
+/* 모형을 받는 중에는 같은 구도로 렌더한 첫 장면을 보여준다. */
+.show #stage:not(.is-3d) + .words .hero img {
+  display: block; position: fixed; left: 50%; top: 65.3svh; transform: translate(-50%, -50%);
+  width: min(94vw, 93.33svh); height: auto;
+}
+@media (max-aspect-ratio: 1/1) {
+  .show #stage:not(.is-3d) + .words .hero img { top: 57.7svh; }
+}
+@media (max-height: 520px) {
+  .show #stage:not(.is-3d) + .words .hero img { top: 69.4svh; width: min(92vw, 75svh); }
+}
 .flat #stage { display: none; }
 .flat .hero img { width: min(92%, 700px); mask: none; }
 .flat section + section { margin-top: clamp(64px, 12vh, 148px); }
@@ -47,5 +58,12 @@ html, body { background: #050506; color: #f5f5f7; }
 @media (max-height: 520px) { .show .words .processor { top: 62svh; } }
 @media (prefers-reduced-motion: reduce) {
   .stage__gl { transition: none; }
-  .show { height: 600lvh; }
+  .show { height: 900lvh; }
+}
+
+.show .words :is(.space, .nature) { color: #fff; padding-inline: var(--gutter); }
+.show .words :is(.space, .nature) p { color: #fff; }
+.show .words :is(.space, .nature)::before {
+  content: ""; position: absolute; z-index: -1; left: 0; right: 0; top: -23svh; bottom: -18svh;
+  background: linear-gradient(#080716d9 35%, #08071682 63%, transparent);
 }

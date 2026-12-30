@@ -49,28 +49,10 @@ function glass() {
   });
 }
 
-function lens() {
-  return new T.ShaderMaterial({
-    vertexShader:glassVertex,side:T.DoubleSide,
-    fragmentShader:`
-      varying vec3 point, eye, norm;
-      void main(){
-        vec3 N=normalize(norm),V=normalize(eye);
-        vec3 r=reflect(-V,N);
-        vec2 q=vec2(abs(point.x)-.034,point.y+.012)*vec2(49.,60.);
-        vec3 c=vec3(.037,.03,.058)+vec3(.04,.095,.21)*smoothstep(-.4,.82,r.y+.22*r.x);
-        c+=vec3(.32,.16,.44)*exp(-6.*length(q+vec2(.24,.58)));
-        c+=vec3(.35,.48,.67)*(1.-smoothstep(.0,.12,abs(r.y-.23+.12*r.x)))*.37;
-        c+=vec3(.21,.25,.4)*smoothstep(.6,1.15,length(q));
-        gl_FragColor=vec4(c,1.);
-      }`
-  });
-}
-
-export async function headset() {
+export async function headset(view) {
   const {scene} = await glb('assets/vision/headset.glb');
   const root = new T.Group(), layers = {};
-  const visor = glass(), optic = lens();
+  const visor = glass(), optic = (await view).lens(glassVertex);
   scene.traverse(mesh => {
     if (!mesh.isMesh) return;
     const [layer, kind] = mesh.name.split('_');
