@@ -1,6 +1,7 @@
 import './product.js';
 import { Stage, RAD, course, span, smooth, reduced, Spring, Watch } from './stage.js';
 import { headset } from './vision-headset.js';
+import { board } from './vision-board.js';
 
 const main = document.querySelector('#main');
 const host = document.querySelector('#stage');
@@ -11,10 +12,14 @@ stage.fine = 1.3;
 const scroll = new Spring(scrollY, 330, 36);
 const watch = new Watch();
 const captions = Array.from(document.querySelectorAll('.words section'));
-const ranges = [[-1, 0, .18, .67], [.88, 1.32, 1.91, 2.16], [2.79, 3.14, 3.54, 3.85], [4.52, 4.91, 6, 7]];
-const stops = [0, 1.65, 3.35, 5];
+const ranges = [
+  [-1, 0, .18, .67], [.88, 1.32, 1.91, 2.16],
+  [3.02, 3.28, 3.78, 4.04], [4.04, 4.3, 4.81, 5.12],
+  [5.89, 6.23, 6.66, 6.96], [7.52, 7.91, 9, 10]
+];
+const stops = [0, 1.65, 3.52, 4.56, 6.46, 8];
 const ease = (s, a, b) => smooth(span(s, a, b));
-let model, shots;
+let model, parts, shots;
 
 function compose() {
   const ratio = stage.w / stage.low;
@@ -28,11 +33,19 @@ function compose() {
     [.72, -49, 8, -10, wide(.284, .21), .02, .014, .026, tall ? .5 : .42, .55],
     [1.38, -83, 21, -13, tall ? .248 : wide(.40, .204), .034, .027, -.021, side, tall ? .68 : .51],
     [1.92, -99, 26, -10, tall ? .205 : wide(.37, .19), .04, .03, -.047, side, tall ? .68 : .51],
-    [2.43, -125, 18, -5, wide(.309, .211), .016, .012, .03, tall ? .5 : .41, .54],
-    [3.12, -173, 0, 2, wide(.217, .182), 0, -.004, .072, .5, tall ? .60 : .65],
-    [3.69, -180, 0, 0, wide(.179, .16), 0, -.005, .072, .5, tall ? .60 : .657],
-    [4.19, -269, 18, -12, wide(.32, .224), 0, .01, .032, .5, .48],
-    [5, -338, -5, 3, wide(.265, low ? .287 : .271), 0, .009, .055, .5, tall ? .397 : .345]
+    [2.45, -64, 16, -9, wide(.371, .21), 0, 0, .128, .50, .52],
+    [2.82, -29, 4, -5, wide(.265, .182), 0, .013, .133, .5, .44],
+    [3.3, 6, -3, -3, wide(.074, .085), -.011, .018, .13, .5, .355],
+    [3.71, 12, -6, -3, wide(.051, .055), -.017, .018, .13, .5, .342],
+    [4.04, 0, -4, 0, wide(.089, .07), 0, .018, .13, .5, .345],
+    [4.37, -10, -5, 3, wide(.051, .055), .017, .018, .13, .5, .342],
+    [4.75, -15, -6, 4, wide(.057, .063), .017, .018, .13, .5, .355],
+    [5.22, -48, 7, 9, wide(.278, .166), 0, 0, .127, .5, .5],
+    [5.61, -113, 11, 7, wide(.246, .16), 0, 0, .088, .5, .54],
+    [6.23, -173, 0, 2, wide(.217, .182), 0, -.004, .072, .5, tall ? .60 : .65],
+    [6.78, -180, 0, 0, wide(.179, .16), 0, -.005, .072, .5, tall ? .60 : .657],
+    [7.19, -269, 18, -12, wide(.32, .224), 0, .01, .032, .5, .48],
+    [8, -338, -5, 3, wide(.265, low ? .287 : .271), 0, .009, .055, .5, tall ? .397 : .345]
   ];
 }
 
@@ -42,10 +55,22 @@ function pose(s) {
   root.rotation.set(pitch * RAD, yaw * RAD, roll * RAD, 'ZXY');
   root.position.set(-x, -y, -z).applyQuaternion(root.quaternion);
   // 옆모습에서 밴드를 먼저 빼야 뒤에서 다가갈 때 광학계가 가려지지 않는다.
-  const gap = ease(s, 1.99, 2.65) * (1 - ease(s, 4.03, 4.52));
+  const gap = ease(s, 1.99, 2.65) * (1 - ease(s, 7.03, 7.52));
   layers.knit.position.z = -.57 * gap;
   layers.arm.position.z = -.43 * gap * gap;
   layers.arm.visible = layers.knit.visible = gap < 1;
+  // 옆으로 벌어진 유리와 패널이 시야를 벗어나면 그 안의 회로로 다가간다.
+  const open = ease(s, 2.04, 2.5) * (1 - ease(s, 5.21, 5.63));
+  const above = ease(s, 2.51, 3.02) * (1 - ease(s, 5.02, 5.35));
+  const front = open * (1 - .68 * above);
+  layers.visor.position.set(0, .215 * above, .127 * front);
+  layers.rim.position.copy(layers.visor.position);
+  layers.panel.position.set(0, .15 * above, .066 * front);
+  layers.visor.visible = layers.panel.visible = layers.rim.visible = above < 1;
+  layers.seal.position.z = -.041 * open;
+  parts.mesh.position.z = .012 * open;
+  parts.mesh.visible = open > .02;
+  parts.focus.value = ease(s, 3.72, 4.37);
   stage.view.z = width * stage.h / stage.w / (2 * Math.tan(stage.view.fov * RAD / 2));
   stage.view.sx = (sx - .5) * stage.w;
   stage.view.sy = sy * stage.low - stage.h / 2;
@@ -56,17 +81,19 @@ function frame(dt) {
   const quiet = reduced();
   if (quiet || Math.abs(scrollY - scroll.v) > 1.25 * stage.h) scroll.jump(scrollY);
   scroll.to = scrollY;
-  const progress = span(scroll.step(dt), 0, main.offsetHeight - stage.h);
-  const s = quiet ? stops[Math.round(progress * (stops.length - 1))] : progress * 5;
-  if (!watch.moved([s, stage.w, stage.h, +quiet])) return false;
+  const pos = scroll.step(dt);
+  if (!watch.moved([pos, stage.w, stage.h, +quiet])) return false;
+  const progress = span(pos, 0, main.offsetHeight - stage.h);
+  const s = quiet ? stops[Math.round(progress * (stops.length - 1))] : progress * 8;
   pose(s);
+  host.style.setProperty('--shade', ease(s, 2.88, 3.28) * (1 - ease(s, 4.81, 5.16)));
   captions.forEach((el, i) => {
     const [a, b, c, d] = ranges[i];
     const opacity = ease(s, a, b) * (1 - ease(s, c, d));
     el.style.opacity = opacity;
     el.inert = opacity < .5;
   });
-  nav.classList.toggle('is-away', s > .45 && s < 4.73);
+  nav.classList.toggle('is-away', s > .45 && s < 7.73);
 }
 
 function read() {
@@ -81,7 +108,8 @@ function read() {
 
 host.addEventListener('stage-lost', read);
 stage.start(async () => {
-  model = await headset();
+  [model, parts] = await Promise.all([headset(), board()]);
+  model.root.add(parts.mesh);
   stage.scene.add(model.root);
   stage.scene.environmentIntensity = .36;
   stage.onresize = () => { compose(); scroll.jump(scrollY); frame(0); };
