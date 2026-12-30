@@ -91,32 +91,6 @@ body:has(.show .workspace:not([inert])) .nav.is-away:not(:focus-within) a { poin
     transition: opacity .16s, transform .2s, background-color .16s, width .18s, height .18s;
   }
 }
-.note { container-type: inline-size; }
-.note .glass {
-  border-radius: var(--corner); width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: center;
-  padding: 5% 9%; background-color: #211d1b8f;
-  font-size: clamp(15px, 5.45cqw, 30px); font-weight: 500; letter-spacing: -.026em;
-}
-.note__heading { display: flex; align-items: center; gap: .48em; color: #ffde83; font-size: .9em; font-weight: 650; }
-.note__heading svg { width: 1.24em; height: 1.24em; }
-.note h3 { margin: .55em 0 .14em; font-size: 1.78em; letter-spacing: -.055em; line-height: 1.22; }
-.note p { color: #ffffffcd; margin-bottom: 1em; font-size: .88em; }
-.note label { cursor: pointer; display: flex; align-items: center; gap: .66em; min-height: 2.24em; }
-.note input[type=checkbox] {
-  appearance: none; display: grid; place-items: center; width: 1.2em; height: 1.2em;
-  border: 1.5px solid #fffc; border-radius: 50%; margin: 0; font: inherit; cursor: pointer;
-}
-.note input[type=checkbox]:checked { background: #ffdb67; border-color: #ffdb67; }
-.note input[type=checkbox]:checked::before {
-  content: ""; width: .63em; height: .36em; border: solid #5f4d25; border-width: 0 0 .12em .12em; transform: translateY(-.08em) rotate(-45deg);
-}
-.note label:has(:checked) { color: #ffffffa8; }
-.note__line {
-  margin-top: .6em; font: inherit; color: white; background: none; border: 0; outline: none;
-  width: 100%; border-top: 1px solid #ffffff4a; padding: .7em 0 .35em; user-select: text; -webkit-user-select: text;
-}
-.note__line::placeholder { color: #fffb; }
-.note__line:focus-visible { outline: none; border-top-color: #ffdb67; }
 .workspace .dock {
   position: absolute; pointer-events: auto; bottom: calc(var(--bar) + max(4svh, 16px)); left: 50%; transform: translateX(-50%); z-index: 5;
   display: flex; gap: 8px; border-radius: 80px; padding: 9px 15px 9px 9px;
@@ -147,7 +121,6 @@ body:has(.show .workspace:not([inert])) .nav.is-away:not(:focus-within) a { poin
 @media (max-height: 520px) {
   .workspace .dock { bottom: var(--bar); padding-block: 4px; }
   .dock button[aria-pressed=true]::after { bottom: -2px; }
-  .note .glass { font-size: min(4svh, 5.35cqw); }
 }
 @media (prefers-reduced-motion: no-preference) {
   .dock button { transition: transform .16s; }

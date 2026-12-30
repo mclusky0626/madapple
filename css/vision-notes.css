@@ -1,0 +1,106 @@
+/* 유리창 안의 목록과 밝은 편집지. 창 폭에 따라 한 열과 두 열을 오간다. */
+.workspace .note { container-type: size; }
+.note .note__window {
+  --space: max(6px, 1.32cqw);
+  display: grid; grid-template-rows: clamp(42px, 9.7cqw, 70px) minmax(0, 1fr);
+  grid-template-columns: 37% minmax(0, 1fr);
+  height: 100%; padding: 0 var(--space) var(--space); column-gap: var(--space);
+  border-radius: var(--corner); background-color: #403d3d83; letter-spacing: -.025em;
+}
+.note__bar {
+  grid-column: 1 / -1; display: flex; align-items: center; gap: max(12px, 1.8cqw);
+  padding-inline: 2.1cqw 1cqw;
+}
+.note h3 { margin-right: auto; font-size: clamp(18px, 3.75cqw, 27px); letter-spacing: -.05em; }
+.note__bar .disc {
+  background: #ffffff21; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+.note__index {
+  display: flex; flex-direction: column; min-height: 0; gap: 4px;
+  font-size: clamp(12px, 2.33cqw, 18px); font-weight: 510;
+}
+.note__index > span { text-align: center; font-size: .93em; padding-block: .25em .8em; }
+.note__items, .paper { overflow: auto; scrollbar-width: none; }
+.note__items { flex: 1; }
+.note__items button {
+  width: 100%; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto;
+  column-gap: .5em; justify-items: start; min-height: 44px; padding: .6em .7em .63em 1.22em;
+  text-align: left; border-radius: clamp(10px, 1.8cqw, 20px); letter-spacing: inherit; line-height: 1.45;
+}
+.note__items button:focus-visible { outline-offset: -2px; }
+.note__items strong, .note__items span {
+  display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.note__items strong { font-weight: 630; }
+.note__items span { grid-row: 2; font-size: .93em; color: #fffc; }
+.note__items img { grid-column: 2; grid-row: 1 / -1; width: 2.75em; height: 2.75em; border-radius: .38em; object-fit: cover; }
+.note__items button[aria-pressed=true] { background: #ffffff2b; }
+.note__window:has(.note__index[hidden]) .paper, .note.list-only .note__index { grid-column: 1 / -1; }
+.note .paper {
+  position: relative; background: #fff; border-radius: clamp(11px, 1.8cqw, 19px);
+  padding: 3.15cqw 3.5cqw max(36px, 6cqw); color: #19191b; line-height: 1.45;
+  font-size: clamp(13px, 2.65cqw, 20px); scroll-padding-block: 18px 35px;
+}
+.note .paper.large { font-size: clamp(17px, 3.27cqw, 26px); }
+.paper :is(input, textarea) {
+  display: block; appearance: none; border: 0; background: transparent; color: inherit; font: inherit;
+  border-radius: 0; width: 100%; min-width: 0; margin: 0; padding: 0; letter-spacing: inherit;
+  caret-color: #d79402; user-select: text; -webkit-user-select: text;
+}
+.paper :is(input, textarea):focus-visible { outline: 2px solid #deb04294; outline-offset: 1px; }
+.paper .note__title { font-size: 1.43em; line-height: 1.33; font-weight: 720; margin-bottom: .42em; letter-spacing: -.04em; }
+.paper .note__body { resize: none; overflow: hidden; }
+.note__image { display: block; width: 100%; height: 20cqw; object-fit: cover; margin: .9em 0 .71em; border-radius: 1.5cqw; }
+.note__tasks:not(:empty) { margin-block: .55em .38em; }
+.note__tasks > div { display: flex; align-items: center; gap: .6em; min-height: 2.06em; }
+.note__tasks input[type=checkbox] {
+  flex-shrink: 0; width: 1.25em; height: 1.25em; display: grid; place-items: center;
+  border: 1.5px solid #bcbcc1; border-radius: 50%; cursor: pointer; margin: .2em;
+}
+.note__tasks input[type=checkbox]:checked { background: #ffc02e; border-color: #ffc02e; }
+.note__tasks input[type=checkbox]:checked::before {
+  content: ""; width: .65em; height: .35em; border: solid #fff;
+  border-width: 0 0 .14em .14em; transform: translateY(-.08em) rotate(-45deg);
+}
+.note__tasks :checked + input { color: #737378; }
+.note__line:not(:focus):placeholder-shown { opacity: 0; }
+.note .note__tools {
+  position: absolute; display: flex; align-items: center; left: 50%; bottom: 0;
+  transform: translate(-50%, 55%); border-radius: 50px; padding: 4px; font-weight: 530;
+  background-color: #4b484873; box-shadow: 0 9px 22px #07041529, inset 0 1px 1px #ffffff68, inset 1px 0 2px #fff3;
+}
+.note__tools button { width: clamp(39px, 7.35cqw, 48px); height: clamp(36px, 6.5cqw, 44px); border-radius: 24px; font-size: clamp(14px, 2.65cqw, 20px); }
+.note__tools [data-tool=large] { position: relative; margin-left: .6em; }
+.note__tools [data-tool=large]::before {
+  content: ""; position: absolute; right: calc(100% + .3em); width: 1px; height: 53%; background: #ffffff42;
+}
+.note__tools button:disabled { color: #ffffff80; cursor: default; }
+.note__tools [aria-pressed=true] { background: #fff3; }
+.note .grab { top: calc(100% + clamp(22px, 4cqw, 30px)); }
+.note.list-only .grab { top: 100%; }
+@container (width < 433px) {
+  .note__index, .note .paper { font-size: 15px; }
+  .note .paper { padding: 4cqw 5cqw 40px; }
+  .note__image { height: 20cqw; margin-block: .65em; }
+}
+@media (hover: hover) {
+  .note__items button:hover, .note__tools button:enabled:hover { background-color: #ffffff36; }
+  .note__line:not(:focus):placeholder-shown:hover { opacity: 1; }
+  .note__tasks input[type=checkbox]:hover { border-color: #f6b300; }
+}
+@media (hover: none) {
+  .paper :is(input, textarea) { font-size: max(1em, 16px); }
+  .paper .note__title { font-size: 1.45em; }
+  .note__tasks input[type=checkbox] { margin: .21em; }
+  .note__tasks > div { min-height: 30px; }
+  .note__tools button { width: 44px; height: 44px; }
+}
+@container (height < 353px) {
+  .note .paper { padding: 2.6cqw 4cqw 40px; }
+  .note__image { height: 20cqh; margin-block: .42em; }
+  .note__tasks:not(:empty) { margin-block: .35em; }
+}
+@container (height < 298px) {
+  .note__image { float: right; width: 38%; height: 33cqh; margin: .85em 0 0 .25em; }
+  .note__tasks { overflow: hidden; }
+}

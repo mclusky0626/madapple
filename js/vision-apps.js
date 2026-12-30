@@ -1,4 +1,5 @@
 /* 실제 페이지를 가리는 것은 작은 창뿐이다. 창 밖은 언제든지 스크롤할 수 있다. */
+import { notes } from './vision-notes.js';
 import { photos } from './vision-photos.js';
 import { clamp, lerp, smooth, span } from './stage.js';
 
@@ -9,12 +10,13 @@ export function workspace(stage, environment) {
   const desk = document.querySelector('.workspace');
   const dial = desk.querySelector('.crown input');
   const panorama = desk.querySelector('.panorama');
-  photos(desk.querySelector('.gallery'), image => {
+  const album = photos(desk.querySelector('.gallery'), image => {
     environment.select(image);
     revision++;
   }, () => enlarge(!wide));
+  notes(desk.querySelector('.note'), album);
   const apps = [...desk.querySelectorAll('.floating')].map((el, i) => ({
-    el, gallery: !i, open: true, ratio: i === 0 ? 1.5 : .96,
+    el, gallery: !i, open: true, ratio: i === 0 ? 1.5 : 1.33,
     icon: desk.querySelector('[data-open="' + el.dataset.app + '"]')
   }));
   let front = apps[0], single, width, height, drag, wide = false;
@@ -58,18 +60,33 @@ export function workspace(stage, environment) {
     width = stage.w;
     height = stage.low;
     const short = height <= 520;
-    single = width < 800 || height > width * 1.04 || height < 470;
+    const side = width >= 800 && height <= width * 1.04 && height >= 470;
+    const stack = !side && height >= 790;
+    single = !side && !stack;
     const reserve = short ? 61 : Math.max(height * .04, 16) + 89;
+    const room = height - reserve;
+    const noteWidth = Math.min(width * .39, height * .682);
+    const stackHeight = room - 218;
     for (const app of apps) {
-      const { gallery, ratio } = app;
-      app.bottom = height - reserve - (gallery ? short ? 93 : 118 : 65);
+      const { gallery } = app;
+      const ratio = app.ratio = gallery ? 1.5 : side && noteWidth > 432 ? 1.29 : 1.11;
+      app.bottom = room - (gallery ? short ? 94 : 120 : 76);
       app.max = Math.min(width - 36, (app.bottom - 22) * ratio);
       app.min = Math.min(app.max, gallery ? 270 : short ? 200 : 276);
-      const w = single ? Math.min(width - 40, gallery ? 740 : 550)
-        : gallery ? Math.min(width * .456, height * .8) : Math.min(width * .39, height * .682);
+      const w = stack ? Math.min(width - 40, stackHeight * (gallery ? .435 : .565) * ratio)
+        : single ? Math.min(width - 40, gallery ? 740 : 550)
+        : gallery ? Math.min(width * .456, height * .8) : noteWidth;
       app.w = clamp(w, app.min, app.max);
-      app.x = single ? width * .5 : width * (gallery ? .29 : .748);
+      app.x = side ? width * (gallery ? .29 : .748) : width * .5;
       app.y = height * (short ? .36 : gallery ? .435 : .475);
+    }
+    // 세로 화면에서 두 창과 그 아래의 손잡이가 서로 가리지 않게 한다.
+    if (stack) {
+      const [gallery, note] = apps;
+      const a = gallery.w / gallery.ratio, b = note.w / note.ratio;
+      const start = Math.max(18, (room - a - b - 194) * .5);
+      gallery.y = start + a / 2;
+      note.y = start + a + 116 + b / 2;
     }
     render();
   }
