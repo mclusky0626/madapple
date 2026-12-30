@@ -7,6 +7,11 @@
 <meta name="theme-color" content="#050506">
 <meta name="description" content="Apple Vision Pro의 M5와 R1, 두 눈 앞의 마이크로 OLED를 살펴보고 렌즈 안으로 들어가 보세요.">
 <style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>
+<script>
+  // 모듈을 받는 동안 정지 화면을 미리 내려받지 않는다. 모듈이 막혀도 본문은 남는다.
+  document.documentElement.classList.add('vision-loading');
+  document.addEventListener('DOMContentLoaded', () => document.documentElement.classList.remove('vision-loading'));
+</script>
 <link rel="modulepreload" href="vendor/three.min.js">
 <link rel="preload" as="fetch" href="assets/vision/headset.glb" crossorigin>
 <link rel="stylesheet" href="css/site.css">
@@ -50,6 +55,7 @@
       <h2>사진은 크게. 메모는 곁에.</h2>
       <p class="hint">창 아래의 막대를 끌어 옮기고, 모서리를 당겨 크기를 바꿔보세요.</p>
       <p class="space__copy">사진과 메모를 공간에 나란히 두고, 창마다 원하는 위치와 크기를 정할 수 있습니다.</p>
+      <img src="assets/vision/workspace.webp" loading="lazy" fetchpriority="low" width="1440" height="900" alt="작업실에서 왼쪽에는 호수 사진이, 오른쪽에는 새벽 출사 준비물 메모가 떠 있는 모습">
     </section>
     <section class="nature" data-later>
       <h2>어느새, 호숫가에.</h2>
@@ -67,8 +73,8 @@
         <img id="photo" src="assets/vision/lake.webp" alt="매서슨 호수에 비친 새벽 산봉우리" width="1620" height="1080" draggable="false">
         <div class="gallery__strip" role="group" aria-label="매서슨 호수의 풍경">
           <button type="button" aria-pressed="true" aria-label="새벽"><img src="assets/vision/lake.webp" alt="" draggable="false"></button>
-          <button type="button" aria-pressed="false" aria-label="일출"><img src="assets/vision/sunrise.webp" alt="" draggable="false"></button>
-          <button type="button" aria-pressed="false" aria-label="아침"><img src="assets/vision/shore.webp" alt="" draggable="false"></button>
+          <button type="button" aria-pressed="false" aria-label="일출"><img src="assets/vision/sunrise.webp" fetchpriority="low" alt="" draggable="false"></button>
+          <button type="button" aria-pressed="false" aria-label="아침"><img src="assets/vision/shore.webp" fetchpriority="low" alt="" draggable="false"></button>
         </div>
       </div>
       <div class="grab">
