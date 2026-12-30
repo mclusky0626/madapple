@@ -17,7 +17,6 @@
 .workspace.launcher-on::before {
   opacity: var(--shade-home);
   background: radial-gradient(ellipse, #19152442, #18111e28 70%, #100c181c);
-  -webkit-backdrop-filter: blur(5px) brightness(.75); backdrop-filter: blur(5px) brightness(.75);
 }
 .home-view__rail, #apps .token:not([data-open=photos]), #apps [data-open=photos] span {
   opacity: calc(1 - var(--focus, 0));
@@ -35,12 +34,10 @@
 .home-view .token {
   display: block; position: relative; width: var(--icon); height: var(--icon);
   font-size: var(--caption); line-height: 1.2; border-radius: 50%;
-}
-#apps .token::before, .token img {
-  content: ""; display: block; width: 100%; height: 100%; border-radius: inherit;
   box-shadow: 0 .09em .28em #1308192e, 0 .55em 1.2em #180b211f;
 }
 #apps .token::before {
+  content: ""; display: block; width: 100%; height: 100%; border-radius: inherit;
   background-image: url(../assets/vision/launcher.svg); background-size: 1300% 100%;
   background-position: calc(100% / 12 * var(--app)) center; background-repeat: no-repeat;
 }
@@ -81,7 +78,7 @@
 .home-view__rail:focus-within:has(:focus-visible) span { opacity: 1; }
 
 #places { gap: .2em; }
-#places .token img { object-fit: cover; }
+#places .token { background-size: cover; background-position: center; }
 #places .token[aria-pressed=true]::after { outline: 2px solid #fff; outline-offset: 4px; }
 #places [role=status] { position: absolute; top: 100%; margin-top: 18px; color: white; text-shadow: 0 2px 6px #000; }
 .workspace .crown {

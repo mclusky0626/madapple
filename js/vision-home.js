@@ -15,13 +15,11 @@ export function homeView(desk, album, switchTo, setLevel) {
     const item = document.createElement('button');
     item.className = 'token';
     item.type = 'button';
-    const photo = new Image();
-    photo.alt = '';
-    photo.draggable = false;
-    photo.src = view.thumb;
+    // WebKit에서도 원형 버튼의 광택과 같은 면에 미리보기를 그린다.
+    item.style.backgroundImage = 'url("' + view.thumb + '")';
     const label = document.createElement('span');
     label.textContent = titles[i];
-    item.append(photo, label);
+    item.append(label);
     fields[i < 3 ? 0 : 1].append(item);
     item.addEventListener('click', async () => {
       status.textContent = '';

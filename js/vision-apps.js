@@ -233,6 +233,10 @@ export function workspace(stage, environment) {
       desk.style.visibility = opacity ? 'visible' : 'hidden';
       look = [x, y];
       const onHome = homeAmount > .5;
+      // 홈과 작업실의 초점을 함께 넘긴다. 유리 뒤의 WebGL을 흐리지 못하는
+      // 브라우저에서도 창과 아이콘은 또렷하도록 3D 무대에만 적용한다.
+      const depth = opacity * homeAmount;
+      stage.host.style.filter = depth ? 'blur(' + 5 * depth + 'px) brightness(' + (1 - .25 * depth) + ')' : '';
       home.show(homeAmount, onHome, x, y, enter, guided ? ease(s, 8.91, 9.11) : 0);
       windows.hidden = !amount;
       windows.inert = tools < .5 || onHome;
