@@ -14,10 +14,10 @@ async function capture() {
     await page.addStyleTag({ content: '* { transition: none !important; }' });
     await page.evaluate(async () => {
       await document.fonts.ready;
-      await Promise.all([...document.querySelectorAll('.gallery img')].map(img => img.decode()));
+      await Promise.all([...document.querySelectorAll('.workspace img[src]')].map(img => img.decode()));
       const a = __page;
       a.stage.onframe = () => false;
-      scrollTo(0, 9.55 * innerHeight);
+      scrollTo(0, 10.65 * innerHeight);
       a.scroll.jump(scrollY);
       a.tick(1);
       if (document.querySelector('.workspace').inert) throw Error('사진과 메모 창이 보이지 않습니다.');

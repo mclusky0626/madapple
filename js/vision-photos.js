@@ -80,13 +80,14 @@ export function photos(el, change, enlarge) {
       try {
         await original.decode();
       } catch {
-        if (request === id) message.textContent = '사진을 불러오지 못했습니다.';
+        if (request !== id) return;
+        message.textContent = '사진을 불러오지 못했습니다.';
         return false;
       } finally {
         if (request === id) el.removeAttribute('aria-busy');
       }
       // 빠르게 넘길 때 늦게 도착한 원본이 지금 선택한 사진을 덮지 않도록 한다.
-      if (request !== id) return false;
+      if (request !== id) return;
       current = view;
       image.src = original.src;
       image.alt = view.title;
@@ -155,5 +156,13 @@ export function photos(el, change, enlarge) {
     if (e.target !== canvas) strip.children[next].focus({ preventScroll: true });
     select(views[next]);
   });
-  return { select, get current() { return current; } };
+  return {
+    select,
+    browse(open) {
+      controls(true);
+      collection(open);
+      if (open) get('.library-back').focus({ preventScroll: true });
+    },
+    get current() { return current; }
+  };
 }

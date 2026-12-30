@@ -21,11 +21,18 @@ const captions = Array.from(document.querySelectorAll('.words section'));
 const ranges = [
   [-1, 0, .18, .67], [.88, 1.32, 1.91, 2.16],
   [3.02, 3.28, 3.78, 4.04], [4.04, 4.3, 4.81, 5.12],
-  [5.89, 6.23, 6.66, 6.96], [7.99, 8.26, 8.54, 8.89], [11.11, 11.37, 11.68, 11.96], [13.52, 13.91, 15, 16]
+  [5.89, 6.23, 6.66, 6.96], [7.97, 8.17, 8.39, 8.61], [11.11, 11.37, 11.68, 11.96], [13.52, 13.91, 15, 16]
 ];
-const stops = [0, 1.65, 3.52, 4.56, 6.46, 8.4, 9.5, 11.5, 14];
+const stops = [0, 1.65, 3.52, 4.56, 6.46, 8.28, 8.84, 9.55, 11.5, 14];
 const ease = (s, a, b) => smooth(span(s, a, b));
-let model, parts, shots, environment, apps, touch, lastScene = 0;
+let model, parts, shots, environment, apps, touch, lastScene = 0, lastProgress = 0;
+
+// 홈과 창을 조작할 수 있도록 각각 한 화면을 더 쓴다. 광학계와 풍경으로 넘어가는 속도는 유지한다.
+function story(progress, quiet) {
+  if (quiet) return stops[Math.round(progress * (stops.length - 1))];
+  const t = progress * 16;
+  return t - span(t, 8.68, 9.92) - span(t, 10.5, 12);
+}
 const lookX = new Spring(), lookY = new Spring();
 function glance(event) {
   if (event.pointerType === 'touch' || apps?.dragging) return;
@@ -35,7 +42,7 @@ function glance(event) {
 main.addEventListener('pointermove', glance);
 // 창이 없는 자리에서 옆으로 쓸어 시선을 바꾼다. 세로 스크롤은 브라우저에 맡긴다.
 main.addEventListener('pointerdown', event => {
-  if (event.pointerType !== 'touch' || event.target.closest('.floating, .dock') || lastScene < 7.92 || lastScene > 12) return;
+  if (event.pointerType !== 'touch' || event.target.closest('.floating, .home-view, .home-key') || lastScene < 7.92 || lastScene > 12) return;
   touch = { id: event.pointerId, x: event.clientX, start: lookX.to };
 });
 main.addEventListener('pointermove', event => {
@@ -113,12 +120,14 @@ function frame(dt) {
   scroll.to = scrollY;
   const pos = scroll.step(dt);
   const progress = span(pos, 0, main.offsetHeight - stage.h);
-  const s = quiet ? stops[Math.round(progress * (stops.length - 1))] : progress * 14;
+  lastProgress = progress;
+  const s = story(progress, quiet);
   lastScene = s;
   if ((quiet || s > .05) && cross.in < 1) cross.settle();
   cross.step(dt);
   const tilt = quiet ? 0 : ease(s, 7.27, 8.59) * (1 - ease(s, 11.88, 12.64));
   const x = tilt * lookX.step(dt), y = tilt * lookY.step(dt);
+  apps.step(dt);
   if (!watch.moved([s, stage.w, stage.h, x, y, +quiet, apps.revision, cross.in])) return false;
   if (cross.in < 1 && cross.goal) {
     const closed = 1 - ease(cross.in, .03, .91);
@@ -164,8 +173,7 @@ stage.start(async () => {
   let viewport = 0;
   stage.onresize = () => {
     if (viewport && viewport !== stage.h && stage.ready) {
-      const pos = reduced() ? stops.indexOf(lastScene) / (stops.length - 1) : lastScene / 14;
-      if (pos >= 0) scrollTo(0, pos * (main.offsetHeight - stage.h));
+      scrollTo(0, lastProgress * (main.offsetHeight - stage.h));
     }
     viewport = stage.h;
     compose();

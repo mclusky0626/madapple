@@ -1,5 +1,5 @@
 html, body { background: #050506; color: #f5f5f7; }
-.show { height: 1500lvh; }
+.show { height: 1700lvh; }
 .show #stage { background: radial-gradient(ellipse at 50% 56%, #1b1c22, #050506 68%); }
 .show .words { position: sticky; top: 0; height: 100lvh; pointer-events: none; }
 .show .words section { position: absolute; width: 100%; text-align: center; top: max(var(--nav), 10svh); }
@@ -62,7 +62,7 @@ body:has(main.flat) .nav { background: #050506f5; }
 @media (max-height: 520px) { .show .words .processor { top: 62svh; } }
 @media (prefers-reduced-motion: reduce) {
   .stage__gl { transition: none; }
-  .show { height: 900lvh; }
+  .show { height: 1000lvh; }
 }
 
 .show .words :is(.space, .nature) { color: #fff; padding-inline: var(--gutter); }

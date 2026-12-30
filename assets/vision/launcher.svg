@@ -1,0 +1,138 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1300 100">
+  <!-- 홈 보기의 원형 아이콘. 배경과 전경은 한 칸이 100인 벡터로 그린다. -->
+  <defs>
+    <linearGradient id="tv" x2=".1" y2="1"><stop stop-color="#414344"/><stop offset="1" stop-color="#050506"/></linearGradient>
+    <linearGradient id="music" x2=".4" y2="1"><stop stop-color="#ff4864"/><stop offset=".68" stop-color="#ff0347"/><stop offset="1" stop-color="#dd003b"/></linearGradient>
+    <linearGradient id="mind" x2=".4" y2="1"><stop stop-color="#98e1d6"/><stop offset=".62" stop-color="#3ccbc5"/><stop offset="1" stop-color="#2d98a2"/></linearGradient>
+    <linearGradient id="folder" x2=".2" y2="1"><stop stop-color="#b4c1d3"/><stop offset="1" stop-color="#627598"/></linearGradient>
+    <linearGradient id="sky" x2=".25" y2="1"><stop stop-color="#4faafa"/><stop offset=".4" stop-color="#79caff"/><stop offset="1" stop-color="#dcf3ff"/></linearGradient>
+    <linearGradient id="blue" x2=".1" y2="1"><stop stop-color="#13deff"/><stop offset=".5" stop-color="#009cfd"/><stop offset="1" stop-color="#0f65e3"/></linearGradient>
+    <linearGradient id="safari" x2=".1" y2="1"><stop stop-color="#1cd7ff"/><stop offset=".6" stop-color="#1e9cff"/><stop offset="1" stop-color="#1042c7"/></linearGradient>
+    <linearGradient id="mail" x2="0" y2="1"><stop stop-color="#1557d3"/><stop offset=".5" stop-color="#0c99f9"/><stop offset="1" stop-color="#1bb9fb"/></linearGradient>
+    <linearGradient id="green" x2=".1" y2="1"><stop stop-color="#5bff70"/><stop offset=".5" stop-color="#12ec46"/><stop offset="1" stop-color="#00bb43"/></linearGradient>
+    <linearGradient id="yellow" x2=".5" y2="1"><stop stop-color="#ffff9d"/><stop offset=".38" stop-color="#ffe75c"/><stop offset="1" stop-color="#ffd831"/></linearGradient>
+    <linearGradient id="paper" x2=".2" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#f6f3ec"/></linearGradient>
+    <linearGradient id="tools" x2=".4" y2="1"><stop stop-color="#c6bcb6"/><stop offset="1" stop-color="#584e49"/></linearGradient>
+    <radialGradient id="chrome" cx=".59" cy=".54" r=".59"><stop stop-color="#332e27"/><stop offset=".48" stop-color="#696771"/><stop offset=".64" stop-color="#c1c7d2"/><stop offset=".83" stop-color="#fff"/><stop offset="1" stop-color="#d3dae0"/></radialGradient>
+    <linearGradient id="sphere" x1=".41" x2=".56" y2="1"><stop stop-color="#202532"/><stop offset=".36" stop-color="#414248"/><stop offset=".57" stop-color="#a3c5ea"/><stop offset=".61" stop-color="white"/><stop offset=".73" stop-color="#998d85"/><stop offset="1" stop-color="#f8f7ee"/></linearGradient>
+    <linearGradient id="glass" x1=".1" x2=".8" y2="1"><stop stop-color="white"/><stop offset=".47" stop-color="#e0dce1"/><stop offset="1" stop-color="#fdfcfd"/></linearGradient>
+    <linearGradient id="white" x2=".14" y2="1"><stop stop-color="white"/><stop offset="1" stop-color="#e1e4ec"/></linearGradient>
+    <linearGradient id="prism"><stop stop-color="#16275f"/><stop offset="1" stop-color="#182158"/></linearGradient>
+    <linearGradient id="red"><stop stop-color="#ff5675"/><stop offset=".55" stop-color="#f30019"/><stop offset="1" stop-color="#bf001a"/></linearGradient>
+    <linearGradient id="prism-blue" x2="1" y2=".2"><stop stop-color="#2c63ff"/><stop offset=".5" stop-color="#0aa9fc"/><stop offset=".53" stop-color="#165be5"/><stop offset="1" stop-color="#2050ff"/></linearGradient>
+    <linearGradient id="prism-rose"><stop stop-color="#fdffff"/><stop offset=".56" stop-color="#ffe2f0"/><stop offset="1" stop-color="#ffb8d3"/></linearGradient>
+    <linearGradient id="prism-pink" x2="1" y2=".4"><stop stop-color="#ed1461"/><stop offset=".5" stop-color="#cc004d"/><stop offset="1" stop-color="#ac0a72"/></linearGradient>
+    <circle id="disc" cx="50" cy="50" r="50"/>
+    <circle id="petal" cx="50" cy="34" r="20"/>
+    <rect id="leaf" x="38.5" y="8" width="23" height="39" rx="11.5"/>
+    <path id="ticks" d="M50 7V13M54.5 7.2 54 11M58.95 7.97 58.1 12M63.28 9.1 62.05 12.9M67.5 10.73 65.85 14.37"/>
+    <g id="quarter"><use xlink:href="#ticks"/><use xlink:href="#ticks" transform="rotate(30 50 50)"/><use xlink:href="#ticks" transform="rotate(60 50 50)"/></g>
+    <g id="clock">
+      <rect width="24" height="24" rx="5" fill="#414149"/>
+      <circle cx="12" cy="12" r="10" fill="white"/>
+      <path d="M6 7l6 5 5-5" stroke="#212332" stroke-width="1.2" fill="none"/>
+      <path d="M12 12v9" stroke="#e85d28"/>
+    </g>
+    <g id="weather">
+      <rect width="24" height="24" rx="5" fill="url(#sky)"/>
+      <circle cx="15" cy="9" r="4" fill="#ffe14b"/>
+      <path fill="#fff" d="M6 18a3 3 0 0 1-1-6 5 5 0 0 1 10-.5 3.3 3.3 0 0 1 1 6.5Z"/>
+    </g>
+  </defs>
+  <g>
+    <use xlink:href="#disc" fill="url(#tv)"/>
+    <path fill="url(#white)" d="M37 34q-1-9 9-12 0 9-9 12M50 39c-3-5-8-4-11-3-6 2-9-4-15 0-12 7-1 34 7 32 8-3 6-1 12 0 4 0 8-6 9-11q-13-7-2-18Z"/>
+    <path d="M58 33v27q0 7 8 5M53 41h12M69 41l9 24 9-24" fill="none" stroke="url(#white)" stroke-width="5.4"/>
+  </g>
+  <g transform="translate(100)">
+    <use xlink:href="#disc" fill="url(#music)"/>
+    <path fill="url(#white)" d="M38 25 74 18q2 0 2 3v45c0 12-19 13-19 3 0-8 10-7 15-10V32l-32 6v34c0 12-20 14-20 4 0-8 10-8 16-10V29q0-3 2-4Z"/>
+  </g>
+  <g transform="translate(200)">
+    <use xlink:href="#disc" fill="url(#mind)"/>
+    <g fill="#e3fffa" fill-opacity=".45">
+      <use xlink:href="#petal"/><use xlink:href="#petal" transform="rotate(60 50 50)"/><use xlink:href="#petal" transform="rotate(120 50 50)"/><use xlink:href="#petal" transform="rotate(180 50 50)"/><use xlink:href="#petal" transform="rotate(240 50 50)"/><use xlink:href="#petal" transform="rotate(300 50 50)"/>
+    </g>
+  </g>
+  <g transform="translate(300)">
+    <use xlink:href="#disc" fill="url(#folder)"/>
+    <use xlink:href="#clock" transform="translate(23 22) scale(1.35)"/>
+    <rect x="34" y="34" width="48" height="48" rx="12" fill="#354f85" opacity=".24"/>
+    <use xlink:href="#weather" transform="translate(35 34) scale(1.86)"/>
+  </g>
+  <g transform="translate(400)">
+    <use xlink:href="#disc" fill="url(#chrome)"/>
+    <circle cx="50" cy="50" r="39.5" fill="url(#sphere)"/>
+    <path d="M10 50C31 21 60 94 89 51 73 97 18 48 10 50" fill="white" opacity=".26"/>
+  </g>
+  <g transform="translate(500)">
+    <use xlink:href="#disc" fill="url(#safari)"/>
+    <g fill="none" stroke="#edffff" stroke-width="1.2">
+      <use xlink:href="#quarter"/><use xlink:href="#quarter" transform="rotate(90 50 50)"/><use xlink:href="#quarter" transform="rotate(180 50 50)"/><use xlink:href="#quarter" transform="rotate(270 50 50)"/>
+    </g>
+    <g transform="rotate(43 50 50)">
+      <path d="M50 7 57.5 50 50 93 42.5 50Z" fill="url(#white)"/>
+      <path d="M50 7 57.5 50H42.5Z" fill="url(#red)"/>
+      <path d="M50 7 57.5 50 50 93Z" fill="#100b30" opacity=".14"/>
+    </g>
+  </g>
+  <g transform="translate(600)">
+    <use xlink:href="#disc" fill="url(#white)"/>
+    <g fill-opacity=".84">
+      <use xlink:href="#leaf" fill="#ff9700"/>
+      <use xlink:href="#leaf" transform="rotate(45 50 50)" fill="#ffdc00"/>
+      <use xlink:href="#leaf" transform="rotate(90 50 50)" fill="#72c500"/>
+      <use xlink:href="#leaf" transform="rotate(135 50 50)" fill="#09bebb"/>
+      <use xlink:href="#leaf" transform="rotate(180 50 50)" fill="#296fff"/>
+      <use xlink:href="#leaf" transform="rotate(225 50 50)" fill="#8131da"/>
+      <use xlink:href="#leaf" transform="rotate(270 50 50)" fill="#f33797"/>
+      <use xlink:href="#leaf" transform="rotate(315 50 50)" fill="#ff301e"/>
+    </g>
+  </g>
+  <g transform="translate(700)">
+    <use xlink:href="#disc" fill="url(#prism)"/>
+    <path d="M18 31 50 12 82 31 50 51Z" fill="url(#prism-blue)"/>
+    <path d="M18 31 50 50 50 88 18 69Z" fill="url(#prism-rose)"/>
+    <path d="M82 31 50 50 50 88 82 69Z" fill="url(#prism-pink)"/>
+    <path d="m18 69 32-19 32 19-32 19Z" fill="#d00044" opacity=".24"/>
+  </g>
+  <g transform="translate(800)">
+    <use xlink:href="#disc" fill="url(#blue)"/>
+    <path d="M43 21 75 77M57 21 25 77M18 62h64" stroke="url(#white)" stroke-linecap="round" stroke-width="9.2"/>
+  </g>
+  <g transform="translate(900)">
+    <use xlink:href="#disc" fill="url(#mail)"/>
+    <rect x="17" y="28" width="66" height="45" rx="6" fill="url(#white)"/>
+    <path d="m18 30 32 26 32-26M18 70l22-21m20 0 22 21" fill="none" stroke="#abb7ce" stroke-width="1.5"/>
+  </g>
+  <g transform="translate(1000)">
+    <use xlink:href="#disc" fill="url(#green)"/>
+    <path d="M30 68C3 50 20 19 50 19 94 19 96 75 51 76Q47 76 43 75 36 81 23 81 28 76 30 68Z" fill="url(#white)"/>
+  </g>
+  <g transform="translate(1100)">
+    <use xlink:href="#disc" fill="url(#yellow)"/>
+    <rect x="24" y="20" width="57" height="68" rx="8" fill="#a05f13" opacity=".31"/>
+    <rect x="22" y="18" width="56" height="67" rx="7" fill="url(#paper)"/>
+    <path d="M22 33v-8q0-7 7-7h42q7 0 7 7v8Z" fill="#ffda25"/>
+    <path d="M22 34h56" stroke="#a78c44" stroke-width="1.5" stroke-dasharray="2 2.3"/>
+    <path d="M29 47h42M29 59h42M29 71h42" stroke="#bebdaf" stroke-width="1.8"/>
+  </g>
+  <g transform="translate(1200)">
+    <use xlink:href="#disc" fill="url(#tools)"/>
+    <rect x="25" y="11" width="24" height="24" rx="5" fill="#ff921b"/>
+    <path d="M28 18q5-2 8 1v11q-4-3-8-1Zm18 0q-5-2-8 1v11q4-3 8-1Z" fill="white"/>
+    <rect x="53" y="11" width="24" height="24" rx="5" fill="white"/>
+    <path d="M53 18v-2q0-5 5-5h14q5 0 5 5v2Z" fill="#eb3b5b"/>
+    <path d="M56 22h18M56 26h13M56 30h16" stroke="#686771"/>
+    <use xlink:href="#clock" x="10" y="39"/>
+    <rect x="38" y="39" width="24" height="24" rx="5" fill="#fff"/>
+    <path d="m41 50 9-8 9 8v9H41Z" fill="#ffad23"/>
+    <rect x="66" y="39" width="24" height="24" rx="5" fill="#e1efff"/>
+    <circle cx="78" cy="51" r="8" stroke="#58c939" stroke-width="3.2" fill="white"/>
+    <circle cx="78" cy="51" r="3" fill="#007efe"/>
+    <use xlink:href="#weather" x="25" y="67"/>
+    <rect x="53" y="67" width="24" height="24" rx="5" fill="#9947ed"/>
+    <circle cx="65" cy="77" r="6" stroke="#ddaeef" stroke-width="1.7" fill="none"/>
+    <circle cx="65" cy="76" r="2" fill="white"/><path d="M65 81v5" stroke="white" stroke-width="4" stroke-linecap="round"/>
+  </g>
+</svg>
